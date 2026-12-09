@@ -1,0 +1,89 @@
+# Configure title timings (in ticks) for StrikePractice titles.
+# The `default` block is applied to every title unless a more specific override exists.
+# To override a specific title, use the exact message key used in `messages.yml`
+# (e.g. `countdown-title`, `you-won-title`, etc.) and set `fade-in`, `stay`, `fade-out`.
+titles:
+  default:
+    fade-in: 10
+    stay: 70
+    fade-out: 20
+
+  # Example overrides. Adjust or add/remove entries as needed.
+  countdown-title:
+    fade-in: 0
+    stay: 20
+    fade-out: 5
+
+  countdown-go-title:
+    fade-in: 0
+    stay: 20
+    fade-out: 10
+
+  respawn-countdown-title:
+    fade-in: 0
+    stay: 20
+    fade-out: 5
+
+  respawn-countdown-go-title:
+    fade-in: 0
+    stay: 20
+    fade-out: 10
+
+  you-won-title:
+    fade-in: 10
+    stay: 70
+    fade-out: 20
+
+  did-not-win-title:
+    fade-in: 10
+    stay: 70
+    fade-out: 20
+
+  your-team-won-title:
+    fade-in: 10
+    stay: 70
+    fade-out: 20
+
+  your-team-did-not-win-title:
+    fade-in: 10
+    stay: 70
+    fade-out: 20
+
+# Configure sound settings for StrikePractice sounds.
+sounds:
+  bedwars-bed-break:
+    sound: ENDERDRAGON_GROWL
+    volume: 1.0
+    pitch: 1.0
+  countdown-tick:
+    sound: NOTE_PLING
+    volume: 1.0
+    pitch: 1.0
+  countdown-go:
+    sound: LEVEL_UP
+    volume: 1.0
+    pitch: 1.5
+  respawn-countdown-tick:
+    sound: NOTE_PLING
+    volume: 1.0
+    pitch: 1.0
+  respawn-countdown-go:
+    sound: LEVEL_UP
+    volume: 1.0
+    pitch: 1.5
+  round-win:
+    sound: ORB_PICKUP
+    volume: 1.0
+    pitch: 2.0
+  round-loss:
+    sound: ANVIL_LAND
+    volume: 1.0
+    pitch: 1.0
+  fight-win:
+    sound: LEVEL_UP
+    volume: 1.0
+    pitch: 1.0
+  fight-loss:
+    sound: EXPLODE
+    volume: 0.5
+    pitch: 0.5

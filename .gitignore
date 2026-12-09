@@ -1,0 +1,18 @@
+# Maven build artifacts
+target/
+dependency-reduced-pom.xml
+
+# IDE files
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+
+# Reverse-engineering logs & scratch files
+/analysis/
+/tools/
+
+# Original binary (keep local only if desired)
+strikepractice-4.0.0.jar
+/.serena/

@@ -1,0 +1,91 @@
+general:
+  title: '&6&lDuel <target>'
+  rows: QUINTUPLE # Sizes are: SINGLE, DOUBLE, TRIPLE, QUADRUPLE, QUINTUPLE and SEXTUPLE
+  base-buttons:
+    fill-button:
+      enabled: true
+      slots: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: STAINED_GLASS_PANE
+        damage: 7
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: " "
+      actions: {}
+    previous-button:
+      enabled: true
+      slots: [ 39 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: WOOD_BUTTON
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: "\xa76Previous"
+      actions:
+        previous-action: # name it anything
+          # Types are COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+          type: 'PAGE'
+          value: 'PREVIOUS'
+          # types are: RIGHT, LEFT, SHIFT_RIGHT, SHIFT_LEFT, MIDDLE
+          # NUMBER_KEY, DROP, CONTROL_DROP and anything in the Bukkit ClickType class
+          # P.S. keep empty for all
+          click-types: [ ]
+    next-button:
+      enabled: true
+      slots: [ 41 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: WOOD_BUTTON
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: "\xa76Next"
+      actions:
+        next-action: # name it anything
+          # Types are COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+          type: 'PAGE'
+          value: 'NEXT' # page action values are (NEXT, PREVIOUS or the page number ex. 1, 2, 3 etc...)
+          # types are: RIGHT, LEFT, SHIFT_RIGHT, SHIFT_LEFT, MIDDLE
+          # NUMBER_KEY, DROP, CONTROL_DROP and anything in the Bukkit ClickType class
+          # P.S. keep empty for all
+          click-types: [ ]
+    random-button:
+      enabled: true
+      slots: [ 40 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: EMPTY_MAP
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: "\xa7eRandom Map"
+      actions:
+        random-action: # name it anything
+          # Types are RANDOM, COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+          type: 'RANDOM'
+          click-types: [ ]
+arenas:
+  lore:
+    - ' '
+    - '&6Left-Click &fto select'
+  actions:
+    duel-action: # name it anything
+      # Types are COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+      # Execlusive type for this menu is "DUEL"
+      type: 'DUEL'
+      value: '<arena_name>'
+      # types are: RIGHT, LEFT, SHIFT_RIGHT, SHIFT_LEFT, MIDDLE
+      # NUMBER_KEY, DROP, CONTROL_DROP and anything in the Bukkit ClickType class
+      # P.S. keep empty for all
+      click-types: []
+    close-action: # name it anything
+      # Types are COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+      # Execlusive type for this menu is "DUEL"
+      type: 'CLOSE'
+      # types are: RIGHT, LEFT, SHIFT_RIGHT, SHIFT_LEFT, MIDDLE
+      # NUMBER_KEY, DROP, CONTROL_DROP and anything in the Bukkit ClickType class
+      # P.S. keep empty for all
+      click-types: []

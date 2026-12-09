@@ -1,0 +1,225 @@
+###################################################
+# Configurating the StrikePractice bots:
+#
+# cps              -> clicks per seconds bot executes
+# reach            -> the distance a bot can damage you from
+# search-range:    -> the range in which the bot will be selecting
+#                     a specified target anime. The higher the
+#                     more impact on performance.
+#                     default to 200 by default if not set.
+# miss-chance      -> a chance of the bot missing  it's hits
+# path-update-rate -> the higher this value is the faster a
+#                     bot will act on stuff, also the more
+#                     performance it will consume
+# tag-color        -> the color of the bot's tag
+# fast-potions     -> makes the bot fast-pot player-like
+# pathfinder       -> types are MINECRAFT, CITIZENS
+# profiles         -> profiles are names and skins
+#                     of the bots, 1 is selected
+#                     randomly on every match.
+#                     You can find skin textures and signatures
+#                     on websites like https://mineskin.org/
+###################################################
+settings:
+  # allows bots to have tag colors (configurable per type)
+  tag-colors: true
+bot-settings:
+  easy:
+    icon:
+      ==: org.bukkit.inventory.ItemStack
+      type: STAINED_GLASS_PANE
+      damage: 5
+      meta:
+        ==: ItemMeta
+        meta-type: UNSPECIFIC
+        display-name: §a§lEasy
+    cps: 7
+    reach: 1.9
+    miss-chance:
+      attack: 35.5
+      potion: 15
+    speed-modifier: 1.0
+    path-update-rate: 35
+    tag-color: RED
+    fast-potions: false
+    pathfinder: CITIZENS
+    profiles:
+      iforgor:
+        name: 'IForgor'
+        skin:
+          textures: 'eyJ0aW1lc3RhbXAiOjE0OTYwNzM4ODI5NDksInByb2ZpbGVJZCI6ImUzYjQ0NWM4NDdmNTQ4ZmI4YzhmYTNmMWY3ZWZiYThlIiwicHJvZmlsZU5hbWUiOiJNaW5pRGlnZ2VyVGVzdCIsInNpZ25hdHVyZVJlcXVpcmVkIjp0cnVlLCJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODM5OTJkZmQ1MjNhODg3NjU3NDFmYmE5YzIyZWI1MjcxZTQ1M2NlNWNjMGUzOWUyZTFkYzFmMmZlMTMwYmQifX19'
+          signature: 'cfljYDVDss1puvTrbHshGnjYOU67Ypr5a5txaM7nE8BXDXk4SMwyVmLnjaQYGpTvKP05AQwtEfo7MOD5y7JaGwyVuNlYx+9sVyJq2sDIOMRDWjAoF2x0wGhpVkSzSZBou9p1C2mg3rpB8UFS9mDnGAeK+A+ndKpuX994GvC0YtV4eBaCKe3ujEckVHO63dgnDN9c5IETNyS2ppcWhNTAvd4hja4Xim0FMq9kSuXY5HsZmu+4XmsPeMZ4kSUVKeUmO9OHdR1EIfF5B1nW5WqJMjJMNqpxNRfecXpQiewlHJ95RqxPuce+nObhOaOGtSraFcWYEUuabK2g5Y8sXyp7gCTy9BIHRd5M5f2h5My9bRO/vL13jnZiIi7tL7LJWDRW44PGzIqcRWem1GriQaESCZHXGw4A11/DAQLvh1ZxGGYqueet+QQ0S8SLVjIww/OF87vlr9zDylit3GkM4SWn1j8418pbBYfnN7NnxCxM5ikT4YC2QnL86PMM0iHtvPvhGtsNXBPP9k1juPldEioLO1Az2qoumybFsvxPKlTz7VyQ03U7mA/R5W56yQakM6tG7+4FEnFGga2jEFJvqztOyU7KviiDV4V9ZApWTzfyDJQ7D3yQ9ALh14EGBZe7BHyGIoNPMXmtLmX0jRICZ+ErD8BYtnFJq6qKZydJ53ECUSs='
+      uuhwhat:
+        name: 'uhh_what346'
+        skin:
+          textures: 'eyJ0aW1lc3RhbXAiOjE1MTEwNzk5NDE0MDMsInByb2ZpbGVJZCI6IjVjN2ZiNzhhMmQxMzQ5NTZhNWE1M2EyNGQ5NWY1YjRmIiwicHJvZmlsZU5hbWUiOiJQZWFyc29uSW5tYW4iLCJzaWduYXR1cmVSZXF1aXJlZCI6dHJ1ZSwidGV4dHVyZXMiOnsiU0tJTiI6eyJ1cmwiOiJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzM4N2Q1MzJmNzJjZTE3MDVlODlmNGE3ZDRjMzIwNjgyZTFlMmRiNTJlZDEzODIxYjgxOTI4OTNkYmEzYjU0YiJ9fX0='
+          signature: 'TdfPZh9GMB8aFBr/Mw3s2QoWLjb+nGeI1VO2UpuaGbH7uA0jfmmsC4wTx+dV+EqzZBgvgwTLAdAKhgMdOO75rsQgtgijxux1Hy5ZI28a0/0Si43XO4j1gXTPkSM2yReH4YugRRhOkTUXRVuqNxSmB5rlyEA3utIgGg5MvPRHGRadr/aF0G57CESVrpTLIWz9i5mq/San21Ry/mRiQs0DocMPYjK5YdfMCihCYpOEmH6CvHoOxDVsF7ehXGzdz9gI3zow3CfzmP+L85ZhVq9YN34lIrM2ERUzQfyG57vuV9CqZIP0kGmQsCCPuHGAQ6mjVAm/bjneSv3JLy/I7XUfG8If6mVz2ouBPJqR7MUd+jPHZXQHAWbd96eeqX6sMBipKlYEXjqUzI3AKR8SiTCIFBxNaC07s0rnwMJidEkWKUe8aWvZJPtZEKU7bTVp1vb9u+GrlpjCUKTkq4xScbtsNHf7zXNCmMwwGMOhfMfhTFe8M/KhJtBNHcarDE5hNn5RSD2UeugaUmWiFh2TJAFqz+wrCN+i9OupDpmKSUH1oUTKBYHZXG4wCk4Yk4cw96OpF15QBnukRpYUAUYvbDMwYjQf1prpN6beJYN2MB/8GLedcxnstwxelQjeXrFx3EvukNj1GsF9SOTQ9HueTEwNCc5wHgQc7BkDovy7za7xGV8='
+      lifeowner11:
+        name: 'LifeOwner11'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTYwODQ5MDkxMjk4OCwKICAicHJvZmlsZUlkIiA6ICJiMGQ3MzJmZTAwZjc0MDdlOWU3Zjc0NjMwMWNkOThjYSIsCiAgInByb2ZpbGVOYW1lIiA6ICJPUHBscyIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9kMWRjMzA3M2IzYmRiZjNlNGI0YzNlNzAyNDBmNjUzNjhkNjk3YmNmMGI4MDFkNTQzOTU1YjBjODc3ZDA2MjdkIgogICAgfQogIH0KfQ=='
+          signature: 'Ebk6ExqVXn5Kty2l9lEsVbXm+ebJQ3Tl9wpD2VjrkZWa+pPPJGg3g3cSgRhpBE0EOwo+fM52jicFRbBo2XVjcvi+tj1VuPvShzKWr9xDNyDPwxgu+ykqCq8UUB1cXfRsmCc+MseAh0sbpPW8qC+I2VIIn8aJ12vDGyDjPLlsJNNqXmMVL0x8mGSswUpbSdaywm4O083Xf4TmrlbEQ673OwiXWN+I6knCuFqWsQOrE2Kmc6BRMGn6Ngi132qmBczPSEpKAnxYsHnv0cDdWzSfvaQkVIGzEnuHzqI48bN45ZdMg0925XZ0iXIQ2kXUJY1bpJzV1z8NLSfjP9R6DNc3ZyAN8Zb4tJZ12nxU24ZfY+PODzNFteh046qREXCO18pZ1f0cP4oz16M5iY/l3hI/C6MLJKXBFZ8KV2vUIhWURDlFaRLnFrMdYH92gb4LubirFsnmeV9YRRKpG0WfxO9W4D0yEBhlMf0/pZqnwXDptEHyzmHMcV8C28tzC+WfsH8vD2YfZaugHHnNP1TwwlNJDVlDsLDmotj1bdbJ29biQxhS6Vwt+OnleuwruvjQWjwGE50NZCrso4OhQQ3gqzwzhgpzpca4UJy01KitDc/6EPwf73D29siJNqix0na++4ybnLVPvDyI9mHI+HL3gmsGFSWXL8N6Ly+XjbBKHwBIlsQ='
+  normal:
+    icon:
+      ==: org.bukkit.inventory.ItemStack
+      type: STAINED_GLASS_PANE
+      damage: 4
+      meta:
+        ==: ItemMeta
+        meta-type: UNSPECIFIC
+        display-name: §6§lNormal
+    cps: 9
+    reach: 2.4
+    miss-chance:
+      attack: 25.5
+      potion: 10
+    speed-modifier: 1.0
+    path-update-rate: 20
+    tag-color: RED
+    fast-potions: false
+    pathfinder: CITIZENS
+    profiles:
+      itsmedanny:
+        name: 'ItsMeDanny'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTY4OTEzNTY4NDU2OCwKICAicHJvZmlsZUlkIiA6ICI2ODAwNzFmZTIxOWE0OWNmYmM3MDIxMjc1NTI0NDIwMiIsCiAgInByb2ZpbGVOYW1lIiA6ICJSZXphYm95ODAiLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvY2NiZmMxYmVjMTY0NmJkYTg4ODZlM2E2ZmQ2ZmY5ZWFjMzNhMDIzNzA5YzhlYTYwOTVkYWZlNGMxZDUyMWI4MyIKICAgIH0KICB9Cn0='
+          signature: 'dQP+Al2/mVEDdiGbF2x6k+on3r5FiWdjG+2LCtdqRKnsp+ypznBsCdJPADRifCetAPivE5Joz21V3iVYb7Yjb7Uo7BiyUieUpwMtDzOx2rg4BDyCvXS3OCUCZzjDY7riS8DKdvXZAzVwXwecWHDauDj/V4f8kuRvtYN2vWrVWfzFtNZZeas6pUmyjwkYS1LKZpB+hFqOt6CApB0CbawvrJGQQMj3LIBrWCIV6KmAl2E2AB8UfYBzBTGx7+SvXVc1umvtduAgt/iqOPoUruxByPGmcU31B247Kugt2yJ6yORx0LI70e70hKuhgU+1ezermgaZ04uibWdB7amwYhkp9U0W4R6oEE0tyiKrB4NSVKFJSxK+o44J8c+vUJJ5FEHkK01G74r3i3d4ZH+mU1b3gySD/mjbK/6NogZhfICnyQMo5XM3hClozk31fAevold/diDfUp+s1nkU1FAUP1d7qWiZFTohbn2FiH30AzMeDzJoAjkyMx6AKaAJVoQddqZTzTn+4fzWgSFrNx0vWwDRYt7Nphu6UvGB7N+pxgPCudJATtpBc+h19CowQru1MMI+jR4U2jOY53A8nOHH/pbf21hgpCcG0U0YCkkLGUtN7dJQFZKGAD3Wi63GXU7KRVo0akAZa5wp6GJZXCqPhJ9yPNgVXTY4DcTDBYsp8UWTXqc='
+      flapjack:
+        name: 'FlapJack'
+        skin:
+          textures: 'eyJ0aW1lc3RhbXAiOjE1MzA3NDI4NTkzODcsInByb2ZpbGVJZCI6ImIwZDczMmZlMDBmNzQwN2U5ZTdmNzQ2MzAxY2Q5OGNhIiwicHJvZmlsZU5hbWUiOiJPUHBscyIsInNpZ25hdHVyZVJlcXVpcmVkIjp0cnVlLCJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvYTcyZmIxYWM4M2RhNDY1ZjczYWM5NjMyNjk4OWI0ZjQ5OTVjNzZjMjlhMjllN2M0MzVkNzdiNDhhN2FkMzg0ZiJ9fX0=='
+          signature: 'SZM5tFNVD9hbt82xz33+wPTL9kQsFrO/0ad8U3kEEBS2x0ESjIuPo8nRjwDIGqN4oS6qS02f7tKGFzZfFz6V7iWrVVKk0Biy1tnb8GZkhqmlYb9xE0LZomDuNUYyZQBX/gUsquxIIFKdJkrJdwuItNbNE8Lzf4J66eDonnZ/nX1TV8WVbcK1EKN1PEj3jRyNKdxfW4Np9g5Iy9+F8VxRnRKNJSplRmZR40dEVcJ9JmqmIGp4b/pWqoarybtDVwavmBkTMpi1Q65q+K5V5W8dpxoUdcIUxsIjHt6Ni7+KjSZWZ/t/4mXKuEtDakfuXlJ+zGEXjhu1PBZlh/853XG6Kg+6VUoVKxQMULNInBPnxMJuC6zyEFcNDFwLGtlpbjUeGjE9oQcE3dr7fROghmetOwmKvC0y7UwhGJlXjYfQVSW+h/g3QGRShTBwnHBy2+K0HfjcsreWtuBTSdVeDYIV2A/2Jqx47hhl/HJxjAjbNrhkehz0olDQo3HQO08XPjfRQ+D63bjPVbvYagcBRay5tkwc08KVlY8oVnI2Q0Fm5B6tOP2Nkq20FPrUppOcBcPoUgPbckSGD4EtrB72BC0BwpKqphaGmiBCK920jAfu43bgt+gUbBl3IzgIp0+IgD0cxG9jHb+uPMt4gZMgrzkt/AfoWnihKBnC8LjUeOi/RqA='
+      poopybuttom:
+        name: 'Poopy_Buttom1'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTU5MTg1OTc1MjgyMCwKICAicHJvZmlsZUlkIiA6ICI1YjZhNTAxNWE2ZWI0MDVkYmVlNmEwYTNlMDUxNDEyOSIsCiAgInByb2ZpbGVOYW1lIiA6ICJwb29wIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzhlMjRlYzU1ZTUyZDM5MTkxNzI4YThkN2M2MGQ2Yzc3NWQ3Mzg0ZTcyNGI4ZDU2ZmNmMDM2MGI5ZjYwNjY0NmEiCiAgICB9CiAgfQp9'
+          signature: 's1q6rftL0qEv1wvntILjAT6XtUe6NvDWVrLWzrNchaW0mc+jvFeGJMGFY53AT+T+kX1TW3bGSMud79IlcOCtAa49GMz35y56Vqh87wcQo7Sy5BnsMFsVlu+61QB1T6Bao728D5w7D464TW2stfsJ79l0LEUjgXVdiGFsddKn1qF+wQ6Xh5uUFM9HsHyju7+7u0YATK8KjE70miFHpMSZMVA33A2I3EQZmNkuCeZ03xKqo374JCmDFoek1EWZxpaP/WGfNGCI1jGCg18ex0rpHVfCW9jwxO3hd12sY9kH24Fqkx/rtO2nD+swtk+pGwi7s11QBpSbVFGLNel+ftIS2zvhdam92RJ+JedE9dF+vQgXZ3oaNa81tYh8FMEw+lo4RMut9SFdyDsHkNjUtH40d9Y65gxWU7LdLC1c10/TQA6ricIiuAARqdXUQeosJmLGXWohvf3mJP+UGaNl2sALvGYQvg2at9kISBbmPkY0KcYm4zQCRovkmm4IIK1/Z99Te4c/auN+McRa5trvvZ4oXpIpIWyN5ekk/09JUom3GqQ7b8G3syocZer1slST1xVELM8boj4fJ02dmy2xJws/oeWY+AVDNV4W9CYT37z5Hy+AmikXepNkSEAtPyrPcNsBP5rROCJjY3yP8nEWwsfHlAXpZN5KzqOoiQPOq5HPfq4='
+  hard:
+    icon:
+      ==: org.bukkit.inventory.ItemStack
+      type: STAINED_GLASS_PANE
+      damage: 2
+      meta:
+        ==: ItemMeta
+        meta-type: UNSPECIFIC
+        display-name: §5§lHard
+    cps: 12
+    reach: 2.7
+    miss-chance:
+      attack: 20
+      potion: 5
+    speed-modifier: 1.0
+    path-update-rate: 18
+    tag-color: RED
+    fast-potions: true
+    pathfinder: CITIZENS
+    strafe:
+      enabled: true
+      move-distance:
+        min: 0.43
+        max: 0.51
+      required-combo: 5
+    w-tap:
+      enabled: false
+    profiles:
+      pvpsteve:
+        name: 'PvPSteve'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTU4OTYzODg5Njg3MSwKICAicHJvZmlsZUlkIiA6ICIyNmM1MmQzZjgxMzQ0ZjUzYmNhYzA0Mjc4ODBiZDVjNCIsCiAgInByb2ZpbGVOYW1lIiA6ICJBbWJpZ3VvdXNCaXZhbHZlIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzM4MWU5OTJiZTAxMWZjZTUwNTlmOTJiMGIyYTZiMmVlMjQ2N2NiZDhhZDMyYmQ0Yjc5NDIwNTZjNGVlZTYyZmUiCiAgICB9CiAgfQp9='
+          signature: 'u1nM62OClfmFfa6eIT+VVuBsXkJMb+NbokMwdg72kRHV8lXOWWuZDmowgbEA+ZS0aHuGeyYoWE/lzYfdClSx95CU1QItJzy7XEgypHjnr3ppizzLMN7DWuE23ljXmOmLvh1XB6BtmVIaZmEvW1iLk4c9nM5rpucarO9u0684vBYel1gVJIk/gn5xPuVikfN5slFyp0+sbo+vwaRTiK0M+k58m8gM6bXv5jYLTEw0BL2/lQVOS1kFzACzrtDATlZST9lQolIHNK/4w+nejPSqNBKdokDlpRPoVLbEVnbT487GQpDuMM1otV5eaFmbiHHmbthYYG4kKTBMrKdAgqXZ1XdhHJqEWo7WOifPGpNILIz5BH9e0vMdggclDYdlgfzmlmSKcn/pPWIVl7MCcVkGp1Cy4FltZe/iOVcWvceCWMIV2mUZbQgTkd+TXREx8tXvvmNrfG9jurs038EM2xguNve5WUDNnksqRJJgpxF1jl8dCTcsacdE6/5f5JKoCZ9tIJ21PpgFgFLhBtJNfP9NO+0dRIU57Xkkv26/CMdVbH4F/XeNwzu6A3DZMFAMnU3uvQS+vZWV8k5HXJB4PEUD/dzl0gSaLBQULx8YfkqqewNwIBrXGQR/U2Tm4EgkT4/3N1lSTIsmMe5eNoEoLrgJcFUp/h8Sa+HkI8Q2797g820='
+      ninjaman:
+        name: 'NinjaMan'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTU4OTgwMjg1ODI5MCwKICAicHJvZmlsZUlkIiA6ICI3M2ZkNzU2NWJkZTY0MGQzYWE4MGUxMWUwMTMwMjc3OCIsCiAgInByb2ZpbGVOYW1lIiA6ICJHYUJySWVMVnR6IiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2EzN2JkYmU0MmMyMzg5N2I3ZjlkYTg5ZDllZDNjM2Y0YWFjOTgyZGY4Y2NjNjNmZjQ3OTJkZDk5Yzg4YmRkYzkiCiAgICB9CiAgfQp9'
+          signature: 'SZM5tFNVD9hbt82xz33+wPTL9kQsFrO/0ad8U3kEEBS2x0ESjIuPo8nRjwDIGqN4oS6qS02f7tKGFzZfFz6V7iWrVVKk0Biy1tnb8GZkhqmlYb9xE0LZomDuNUYyZQBX/gUsquxIIFKdJkrJdwuItNbNE8Lzf4J66eDonnZ/nX1TV8WVbcK1EKN1PEj3jRyNKdxfW4Np9g5Iy9+F8VxRnRKNJSplRmZR40dEVcJ9JmqmIGp4b/pWqoarybtDVwavmBkTMpi1Q65q+K5V5W8dpxoUdcIUxsIjHt6Ni7+KjSZWZ/t/4mXKuEtDakfuXlJ+zGEXjhu1PBZlh/853XG6Kg+6VUoVKxQMULNInBPnxMJuC6zyEFcNDFwLGtlpbjUeGjE9oQcE3dr7fROghmetOwmKvC0y7UwhGJlXjYfQVSW+h/g3QGRShTBwnHBy2+K0HfjcsreWtuBTSdVeDYIV2A/2Jqx47hhl/HJxjAjbNrhkehz0olDQo3HQO08XPjfRQ+D63bjPVbvYagcBRay5tkwc08KVlY8oVnI2Q0Fm5B6tOP2Nkq20FPrUppOcBcPoUgPbckSGD4EtrB72BC0BwpKqphaGmiBCK920jAfu43bgt+gUbBl3IzgIp0+IgD0cxG9jHb+uPMt4gZMgrzkt/AfoWnihKBnC8LjUeOi/RqA='
+      strongboi5:
+        name: 'Strongboi5'
+        skin:
+          textures: 'eyJ0aW1lc3RhbXAiOjE1NjkwNDQ5MDUxNTgsInByb2ZpbGVJZCI6Ijk2OGYzNjNiYzBjYzRhZWViNTNhNWIwNmMxMjc1YWY5IiwicHJvZmlsZU5hbWUiOiJSaWNreV8yMiIsInNpZ25hdHVyZVJlcXVpcmVkIjp0cnVlLCJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvN2RiOWExODFjZjgyNmM3ZjAxNzM1MjBhOTIyZmMyNDVmMDAxYjM2NTkwZjFmZjY5ZjU0OWE5YzgzNGMyZGE0MCJ9fX0='
+          signature: 'IlUwFvgf4Ybntc3NiaxLxMjOfefQ6C+AaYVK/mCEVb4VAgb6H6H4DUQlH8StKXSzrJht0Hr5M8VcanAqLsrxUyYFhwL+sTgqDe9pX6ggWb7bOKPzC71HMobaMw18Ko1H3CPtpCQEMxyjgjIFALXcdnDnUoqIQSD5q9qSDULNKo0P6hAgXfmYrnEm2xfB6dxZM0xyV4t5dkZNtRj++K8gRhjOazxqV+SAj8WHAhUkWEgqsqjoFdw8YLFwAohP6LAp50FMRS1GMbUO/JtpHvuvzeUYmSQ2iJFWUEN3nP79RRuH4dwKrNTlnPk2LCVuO9o67Ws9k4AreUOfb1RyfJFc5lIdGH0wU3MfTcF3zOzI3UToO9WhDLbDNA1ZyaN7njWNylfsbXCrbI2lQTg1ZAKMzG4/7wAEgpNjQQYQ3tc2K6Dx4HBnMQVb5BMrJkAeJtoEJ6Gx+e/s4xAbioAju65RIrVYoMvIILEygNgqvGBqYNQ6kCZ/Bff8Ox0ZTBa++GVlkzkM0xz21VZ9tlIY+DRKriLW7cgC0UtFfvelJiEo/Llr+5BAqL9o6bPEBjoAy4vRcECRyXzRAhzI8qZRghxaVIYh0UUHaUE6CV9YpYMZ2sJ2sr3hDnGtTJwOkcay4W/pK1IN2vCyK4d8Xt/BOPgxempaCHZ1KWstKxnFQoTfTEo='
+  expert:
+    icon:
+      ==: org.bukkit.inventory.ItemStack
+      type: STAINED_GLASS_PANE
+      damage: 6
+      meta:
+        ==: ItemMeta
+        meta-type: UNSPECIFIC
+        display-name: §c§lExpert
+    cps: 15
+    reach: 3.0
+    miss-chance:
+      attack: 9
+      potion: 3
+    speed-modifier: 1.0
+    path-update-rate: 9
+    tag-color: RED
+    fast-potions: true
+    pathfinder: CITIZENS
+    strafe:
+      enabled: true
+      move-distance:
+        min: 0.43
+        max: 0.51
+      required-combo: 3
+    w-tap:
+      enabled: true
+    profiles:
+      muscleman12:
+        name: 'Muscleman12'
+        skin:
+          textures: 'eyJ0aW1lc3RhbXAiOjE1NjkwNDU1NTEwOTEsInByb2ZpbGVJZCI6ImMxYWYxODI5MDYwZTQ0OGRhNjYwOWRmZGM2OGEzOWE4IiwicHJvZmlsZU5hbWUiOiJCQVJLeDQiLCJzaWduYXR1cmVSZXF1aXJlZCI6dHJ1ZSwidGV4dHVyZXMiOnsiU0tJTiI6eyJ1cmwiOiJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzY2MzBiZWIxZDY2YTVhN2E1MmIxNWJmODA4ZTVhYjM5YWI2YzUyZTdmNzIxOTM5YjE2YTZiNjg5NTQ4NTU2NGIifX19'
+          signature: 'vF7Qp4M1EoVmSp/mDYbD2ygP42kzhOOF6cS7JKsJmAh9W1AXGoTjOW6yIKKBpXIRMeknRgmPhjjafz7zryMwmE0NFKOalmwRRro1XvkOxQfE9PGguO7GZUrkcob+EwBLaw3oQ/bMAj92h8Zmp47QYz/diWZ8qkak0qhYjXH1UdWSYUr8KTyinIXXZ0XyjgGnwhgkFQIlLtTmZfUYm8LH3ESCANfVUh6EF2tA4QNHJaspMXtOMkxp6KjKxfkGI0eBEfEdSxItJTL5xLad4faZnUaLRUyivDcvHhiQLibeDYf+9iysf2SG3zo5zDoAeGGWgmng0XqE2S93wrVhF1i6QATDU7qnRX49ZXCjpbUV5Z8FeddRpcgEaflot8NCQHymulXyaHnUAuIfOugwepjxhkZam02mtRESTCQibkvHBkbYh7ya6ro0jqiT81XBRhX4Zxmd4RaBokl04m0tZR7dcaRe8VskLvg/ygoywFRwa18Si1GUhSKfLjOUMvhGshxg+WhCmqLI55l6rlDE6NGa52Sxgc3EsXOcmmZdsR6y4r7cLRCEcrOQT3APO/3cW2PvmIrh1DrHWxp3XJ70VzLvbCY1Tb1HdnlnHFx+bY3fMX1fANbkwy3wysJwrsqzvOaomopcfkuTyoYnGCwelFOsCmQ6w0jdHZgA0o7HyylcRk8='
+      spykid33:
+        name: 'Spykid33'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTY5OTY4MzU2MDY1OSwKICAicHJvZmlsZUlkIiA6ICIwZWQ2MDFlMDhjZTM0YjRkYWUxZmI4MDljZmEwNTM5NiIsCiAgInByb2ZpbGVOYW1lIiA6ICJOZWVkTW9yZUFjY291bnRzIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzlkODMzMjI2ZTBjZGMwZDczMDVkNGQzNzU5NmQzZTkyYWU3OGY2OTgwMzEyMGY1NGVhYTUyMTEyMmVkZWM0ZjciCiAgICB9CiAgfQp9'
+          signature: 'YCKPNeZqDnxCsEm2+NuybZ867qJIxfh627n/KRQT0Y54luaWjua+5EfxuJon8B7S+BrxHAJBe1qJVZg6JWLy2QIpn9ebpcJtvgflqLXLY0lfEQWLz4Yg4bhCOYi2dwsmu6IS1S7cnhHGOElQIQ+mlr0XSwIpEg77bWPz5mF+NwJp3RfTnJAAwwk0srR7jH5t57MRCZ77L9MiG5Ls3AcI8VVBgIaXtoIOv+FKnQMOVmS5/FCPxcvj9Fe5LZvhG6rbpYQmuKD0+BcE7gSUQLkCQtpQw7uNtp3dv7swvuyPqtc3IAiAp3CrEx2w08eBCLYSMHGzgVTH1iBYW8mr7b99BtriaJLtuf910VkTliQbRX6lMr6rM/FLrzxHx6+8f8/DmWu4hAlh4ahQDgOex+Orl1YT284xPYD4TzJU0Iyxhrsm1eHi3g30R/x9VandmiuHduhvaCoK+NUyvDIhFFoskTup3JUHNiKDqtJujGxYk3NmA7bAUq9Uth7hK1tkhIAtbckswIaAjpHnWq5nKRELRf2mnHNtivMLPe1maeclsJ35339pMbuHbn7gDyvB5lA2P3jT/E+EQ5MZruRoR7ATU+c1a+C8UZsokPxM4aIMfF5FX8d6YFTa8iyUDXn1svf5f1cQkTUB7uekwazX8TOiJ6W2ZPgHErkJdcUXzIheELM='
+      mohalloween:
+        name: 'Mohalloween'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTY5ODI2MDkzNTI1MywKICAicHJvZmlsZUlkIiA6ICI2NmI0ZDRlMTFlNmE0YjhjYTFkN2Q5YzliZTBhNjQ5OSIsCiAgInByb2ZpbGVOYW1lIiA6ICJBcmFzdG9vWXNmIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzRjNGZkNWY4OGFhNWM3N2M1NWE1ZWMxODdlODI5YTA0N2RmYzliNjc5ZjlkNjBhOTRkNDlkYTAzZmZjODg2YSIsCiAgICAgICJtZXRhZGF0YSIgOiB7CiAgICAgICAgIm1vZGVsIiA6ICJzbGltIgogICAgICB9CiAgICB9CiAgfQp9'
+          signature: 'Fy56g+Yf7Bqvs2PnUir4gmMSe4twhgkA8nKHKr89WaT5DHxuEJ++sIgB0UgaM9zsSulkBYsM6Ab6TRsUuVq1vsJl34hMzN4hLC2PCQRMf9ZrgXAjA02bQZ17MU+5KGlxHifXy6O/9DTdyxmxn3l3c1iu7zJYt6yoxOWw6WJLv+0FdL7hHLEf7/CPy7leTr0//hqmQxIbqRZpgbAp9WXjR6SxduFmlYqCLFrrG+aAMXt8yvO2fv6DFUu/rAgWqjiU78S3FonyE6u0OeDoItd+j/EoXALVX5g4DOi+ZJcsm9aS7S7t2xPXVBsp7+5UwO/ScDiy/6CrN1MRlnHlN3x0UoGVNiv97t7IkSbZPH89hP/umvWpydcJzgjYz32v5GhLujuKEg1K8+hY49FOcWPpUhK2qW5XRvzdexyyvrpifQfKyAqrysnJytG/jcVUZMSkEgTLPrOFcp3ZT6iMlLRIWGHVWZt0SE7iFjko4M6aL7O+rNX8rIH1ervxKGfLKtlM4UOm0bSAdM7bWy+fCdJ+xp29LKvxp+rGDuq7SCl9WQVcgypeZF1LBhYY5g1l6uD4gD63oRaSO0968mt0YEQup9w+1A6czH+XfoxUVP69JET6xkPcRe2sTzWjZuc/9/J/MP863yi7tzt1ch2yFn+8+7jk9Z2GpeLSvsQAo74psTE='
+  hacker:
+    icon:
+      ==: org.bukkit.inventory.ItemStack
+      type: STAINED_GLASS_PANE
+      damage: 14
+      meta:
+        ==: ItemMeta
+        meta-type: UNSPECIFIC
+        display-name: §4§lHacker
+    cps: 21
+    reach: 3.1
+    miss-chance:
+      attack: 1.0
+      potion: 0
+    speed-modifier: 1.0
+    path-update-rate: 8
+    tag-color: RED
+    fast-potions: true
+    pathfinder: CITIZENS
+    strafe:
+      enabled: true
+      move-distance:
+        min: 0.43
+        max: 0.51
+      required-combo: 2
+    w-tap:
+      enabled: true
+    profiles:
+      totallylegit2:
+        name: 'TotallyLegit2'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTY1NjM0NDA0MTM2MSwKICAicHJvZmlsZUlkIiA6ICJmMjc0YzRkNjI1MDQ0ZTQxOGVmYmYwNmM3NWIyMDIxMyIsCiAgInByb2ZpbGVOYW1lIiA6ICJIeXBpZ3NlbCIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS85MjJlZDY0YWVlOWVjMWUzZDgxM2NiNGI0NWZlMWYwNzBmODEyZGU2MjMyNzFkZjBmOWQ1MWYzMTY4YTk3OGI5IiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0='
+          signature: 'o1KyV2I76nvsxMFHQRNtar046yjuQWItHZYJ589EtgrqP3AsP3Fn03HiL7mdprebsKsKJeQMxcCApEYESc/mM/xkhEL3oo+6/J265iV/FAh4ZMEXEyTauPi8jq02AVfELOxK/KiBIEre74e353XwPi2JUhrecHO2BLXl5XKiRh0hS2yWcZZxAEbchQAbc8H55v3kSpvp9Na1LwbFq4xifLMX1igoqjqvflXRyuTW6ZQs5N6unhqpy/YAn8Viat4S3atOaDhSPkZIpnalQiQpV4lp+vcp1VKgvtypSSQUMA/2e7UVbpsc7wfXYBHg8GZTsisPtdAE/GYR4i4ridnRPfEUjgELigU6W1aR4M1bfjRL0Bjlq+DNeA2lIj6I3yLefYJH4niPjBxuA4Mx7RGkUdNmSsklMci3j5eArse5TrrgYe59fysWuY71Mp+rCK7fvIwnzEaxSUkUwX1Fr7o7HpfR5glW2lIFwIwxtLvMLGeTSjFKvLx31lTS6hEDJqNJxE1gqQEhAnOJEmrxVbINTkoQxwOKlmi7AOhaA1w2UzKdpY0TfrIEbKf80m3oKjbg06rzyJlFMoCW1XJsZwjtTk8ZfGl+6VwI5m3zyzPwajnlHlr9iYfTf+0qY3YQpoA5svWhEHgalDeBeWm81Ru7qe3IXKfBi5HUn0rwEg9O66A='
+      s0ulcollector:
+        name: 'S0ULCOLLECTOR'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTYxNTY4ODY4MjU0NiwKICAicHJvZmlsZUlkIiA6ICJkZGVkNTZlMWVmOGI0MGZlOGFkMTYyOTIwZjdhZWNkYSIsCiAgInByb2ZpbGVOYW1lIiA6ICJEaXNjb3JkQXBwIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlL2FlYWJjMzA3NWNmNDFmMzhlNmRmMTIzNmI5NWNhYWZjYmExYmVlMjJjNDlkODA0Yjk0Mjc0ODhjMmY2ZTBlZmMiCiAgICB9CiAgfQp9'
+          signature: 'm4plawVXDUok5fDPikwctxONkdFLJzurPyrMdGK7dYKG9OfIID7ar+V7SYwVnRG8zphE5XJqUiOQj0XUTRtJ0M7bxlfnBISZAcrD4+2eafzB2ATe8a4NqzhkW9/QwiBVZ913U9kdIorc22gnA1EX0Gx4i0FHW2bgIcsXklWyLCYB4Un664p9KNPqLzACtebsFmszcNeYYll5b4QRgTI5yaD58Fp+Sxvyf4lBStNWXHOmcFI1FnvJF5IN4iJLO6scI1ngit1XLt5G3zPqTD1JEou+p82wPhlCOkDsemzhjfMtFoYfX9VhbURPtrk4Gu4HmPSYUqPB4Ug/BFGyoUUo4dw1uEWv4s6vJgOuvv8aaf8KmRut25eckEfTVjUDgKxN7brnu5heUPU4QOchSE70miVqKi8WSxn8v6Evol0eQReOuc1CF5J6rAn/7IahZLpIeQ8IfPX4Dg4hT35jUG1U0lFyzRevwDm0vZ8DCs2sruB/vQHkhv6uD3F1M7PMP3wrogpinM215hVj6T+KYgHnxs/quNxglahBxPF1w+5uGJHsJABJYvOs7pUyMJ0HGCLdhsp+HGa0gGGZKFfo3MLkt1QqAYI7lVi61B3A+8w9NXZ5KZZ/9QBAMBPL/Ci53oZrkPCHlthd0J66YPNT9c2LiUV9/aUsMsCD7HgnH25G+Cc='
+      yourquiteangel:
+        name: 'YourQuiteAngel'
+        skin:
+          textures: 'ewogICJ0aW1lc3RhbXAiIDogMTcxMDM1NTE2MjM5NSwKICAicHJvZmlsZUlkIiA6ICJhY2UwMjNlNTA5Nzk0YzUzYTBhOGU4ZTkzZDZhMTE1NCIsCiAgInByb2ZpbGVOYW1lIiA6ICJBcnplcGgiLAogICJzaWduYXR1cmVSZXF1aXJlZCIgOiB0cnVlLAogICJ0ZXh0dXJlcyIgOiB7CiAgICAiU0tJTiIgOiB7CiAgICAgICJ1cmwiIDogImh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvZWY1NWEyNjUyNGM5OGIwNjJkYjhhMjgyNGViODkwMDZlZDY5ZDFmZjlkM2Q2ZjEwNGRjOTY5OGRhMDY1YjEwZCIKICAgIH0KICB9Cn0='
+          signature: 'xBViawrPiedDRCh6Aguhm7RiQCeLYGl4zix79fvuZ4FhtPWzA98kleqj9DMEnQfYPjM+r42VBmC8+dpw3bjJhg2Ou08XNNsBTUMdj2NdT7AElhyLUD353nTP2KQmmYgqo8IPEdsZICGShyBbHvpMNf26trc/NFkCMRqy4BICy0ORGVtqbWViGPvHvKcN1GTmhbP1LRBl5GpvX8uYS+ko8eZPHznLJgtlc+uSI5UNA0bDr1BXnLK9vSJ3JcSVGwbPKwDRoob/fuOiQvB+7gpO4SIRiMUidFM2W2niWE75sS/WOAvJGj0UAO02wQqCMw6PwpXS5a/EnXV3t08GstV2UJdmIJnQ1FdD0ysTwI+FD3SkirhLdC0zjQizzKDf3TFhuPZ6AiGDoBEoheQnpwf8/4ILvzHaTlb2UbqpV+CHei3388Lws7rhLzYindy/kPRUmmK50SidaYbPxwdj2AhmDquy2Xuls10XcYHtEA+/Au4IXEgk4fHoQXBBQlI07lVfVKRF6L7k5YgaTxvxs5lnUTCyEMldHqCRsWtqJnOwoJI6Yxjb19BH4GhzE1OKsE8PmCfPYYs3CWUe0pHQKaSdHJ5X2gvdKoOkPE8An7Lf2rqe7XXmmmM3+dWJBgniJ/u5ZG1G/owMS4P/2tH9qHwUnfq0TFMT7b4G/grgxNmUl/U='

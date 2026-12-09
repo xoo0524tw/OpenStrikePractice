@@ -1,0 +1,43 @@
+# Elo ranks configuration for StrikePractice
+# Each rank requires a unique identifier key, a display name, and an elo-range.
+# Elo ranges must not overlap.
+ranks:
+  silver1:
+    name: '&7Silver I'
+    elo-range: '0-900'
+  silver2:
+    name: '&7Silver II'
+    elo-range: '901-930'
+  silver3:
+    name: '&7Silver III'
+    elo-range: '931-950'
+  silver4:
+    name: '&7Silver IV'
+    elo-range: '951-980'
+  silver5:
+    name: '&7Silver V'
+    elo-range: '981-1000'
+  gold1:
+    name: '&6Gold I'
+    elo-range: '1001-1010'
+  gold2:
+    name: '&6Gold II'
+    elo-range: '1011-1020'
+  gold3:
+    name: '&6Gold III'
+    elo-range: '1021-1035'
+  gold4:
+    name: '&6Gold IV'
+    elo-range: '1036-1050'
+  emerald1:
+    name: '&aEmerald I'
+    elo-range: '1051-1100'
+  emerald2:
+    name: '&aEmerald II'
+    elo-range: '1101-1150'
+  emerald3:
+    name: '&aEmerald III'
+    elo-range: '1151-1200'
+  diamond:
+    name: '&bDiamond'
+    elo-range: '1201-9999'

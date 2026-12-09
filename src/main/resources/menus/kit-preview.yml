@@ -1,0 +1,66 @@
+general:
+  title: '&6&lKit Preview'
+  base-buttons:
+    fill-button:
+      enabled: true
+      slots: [ 0, 2, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: STAINED_GLASS_PANE
+        damage: 7
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: " "
+      actions: {}
+    back-button:
+      enabled: <has_back>
+      slots: [ 8 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: INK_SACK
+        damage: 1
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: "&6Back to <previous_title>"
+      actions:
+        back-action: # name it anything
+          # Types are COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+          type: 'BACK'
+          value: ''
+          # types are: RIGHT, LEFT, SHIFT_RIGHT, SHIFT_LEFT, MIDDLE
+          # NUMBER_KEY, DROP, CONTROL_DROP and anything in the Bukkit ClickType class
+          # P.S. keep empty for all
+          click-types: [ ]
+    info-button:
+      enabled: true
+      slots: [ 1 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: EYE_OF_ENDER
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: "<kit_fancyname>&6&l's Info"
+          lore:
+            - " "
+            - "&6Properties:"
+            - "  &7» &fbuild: &6<kit_is_build>"
+            - "  &7» &fcombo: &6<kit_is_combo>"
+            - "  &7» &fdamage: &6<kit_is_damage>"
+            - "  &7» &ffall-damage: &6<kit_is_falldamage>"
+            - " "
+      actions: {}
+kit-preview:
+  helmet:
+    slot: 3
+  chestplate:
+    slot: 4
+  leggings:
+    slot: 5
+  boots:
+    slot: 6
+  content:
+    start-slot: 18
+    end-slot: 53

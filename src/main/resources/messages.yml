@@ -1,0 +1,2167 @@
+english:
+  # General
+  yes-or-true: '<green>Yes'
+  no-or-false: '<red>No'
+  no-permission: '<red>You don''t have permission to do that.'
+  not-online: '<red>That player isn''t online.'
+  has-not-played: '<red>That player has never joined the server.'
+  data-not-loaded: '<red><bold>Your data is still loading!</bold> <gray>Please wait a moment.'
+
+  # Cooldowns & Spam
+  cooldown-message: '<red>Wait <yellow><time></yellow> seconds before using that again.'
+  do-not-spam-things: '<red>Slow down!'
+  queue-cooldown: '<red>Wait <yellow><time></yellow> seconds before joining the queue again.'
+  elo-queue-cooldown: '<red>Wait <yellow><time></yellow> seconds before joining ranked again.'
+
+  # Party - General
+  party-created: '<green>Party created!'
+  in-party: '<red>You''re already in a party.'
+  not-own-party: '<red>You don''t own a party.'
+  must-own-party: '<red>You must be the party owner to do this.'
+  party-size: '<red>Party must have <yellow><number></yellow> players.'
+  not-in-your-party: '<red>That player isn''t in your party.'
+  does-not-have-party: '<red>That player no longer has a party.'
+  party-full: '<red>That party is full.'
+  party-was-deleted: '<red>Party disbanded.'
+  not-enough-players: '<red>You need at least <yellow>2</yellow> players in your party.'
+
+  # Party - Invites & Join
+  want-to-invite: '<yellow><player></yellow> <white>invited you to their party. <gray>/party join <player>'
+  sent-invite: '<green>Invite sent!'
+  alread-invited: '<red>That player is already invited.'
+  has-not-invited: '<red>Nobody has invited you.'
+  party-joined: '<yellow><player></yellow> <white>joined the party!'
+  left-party: '<yellow><player></yellow> <white>left the party.'
+  was-kicked: '<yellow><player></yellow> <red>was kicked from the party.'
+
+  # Party - Public
+  public-party-no-permission: '<red>You can''t host public parties.'
+  public-party-on: '<green>Your party is now public!'
+  public-party-off: '<white>Your party is no longer public.'
+  public-party-broadcast: '<yellow><player></yellow> <white>is hosting a public party! <click:run_command:/party join <player>><hover:show_text:''<green>Click to join''><gold>[Join]</hover></click>'
+
+  # Party - Management
+  party-promoted: '<yellow><player></yellow> <white>was promoted!'
+  disband-to-leave: '<red>You''re the owner. Disband the party or promote someone else first.'
+  no-party-limit-bypass: '<red>You can''t change the party player limit.'
+
+  # Party - Chat
+  party-chat-join: '<green>Now chatting in party chat.'
+  party-chat-leave: '<white>Now chatting in public chat.'
+  can-not-do-party-commands: '<red>You can''t use party commands right now.'
+
+  # Duels - Requests
+  request-sent: '<white>Sent <yellow><kit></yellow> <white>duel request to <yellow><target></yellow> <gray>on <arena>'
+  wants-duel: '<yellow><player></yellow> <white>wants to duel with <yellow><kit></yellow>. <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Click to accept"><gold>[Accept]</hover></click>'
+  wants-duel-with-custom-kit: '<yellow><player></yellow> <white>wants to duel with a <hover:show_text:"Click to preview"><click:run_command:"/previewkit <inventoryid>">custom kit</click></hover> <gray>(<kit>). <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Click to accept"><gold>[Accept]</hover></click>'
+  bestof-duel-request: '<white>Best of <yellow><rounds></yellow> rounds!'
+  has-not-dueled: '<red>That player hasn''t dueled you or the request expired.'
+  can-not-duel-that-player: '<red>You can''t duel that player right now.'
+  can-not-duel-that-party: '<red>You can''t duel that party right now.'
+  you-can-not-duel-now: '<red>You can''t duel anyone right now.'
+  duel-request-denied:
+    sender: '<yellow><player></yellow> <red>denied</red> <white>your duel request.'
+    receiver: '<white>You <red>denied</red> <yellow><player></yellow>''s duel request.'
+
+  # Duels - Party Requests
+  party-wants-duel: '<yellow><player></yellow> <white>wants to party duel with <yellow><kit></yellow>. <click:run_command:"/party match <player>"><hover:show_text:"<green>Click to accept"><gold>[Accept]</hover></click>'
+  party-wants-duel-with-custom-kit: '<yellow><player></yellow> <white>wants to party duel with a <hover:show_text:"Click to preview"><click:run_command:"/previewkit <inventoryid>">custom kit</click></hover> <gray>(<kit>). <click:run_command:"/party match <player>"><hover:show_text:"<green>Click to accept"><gold>[Accept]</hover></click>'
+  party-has-not-dueled: '<red>That party hasn''t requested a duel or it expired.'
+
+  # Duels - Settings
+  duel-requests-off: '<white>Duel requests disabled.'
+  duel-requests-on: '<white>Duel requests enabled.'
+  has-requests-disabled: '<yellow><player></yellow> <red>has duel requests disabled.'
+
+  # Queue
+  waiting-for-duel: '<white>Searching for opponent... <gray><kit>'
+  left-queue: '<red>Left the queue.'
+  queue-ping-limit: '<red>Your ping is too high for ranked. <gray>(<ping>ms)'
+
+  # Ranked
+  ranked-range: '<white>Searching in ELO range <yellow><range1>-<range2></yellow>...'
+  ranked-anyone: '<white>Searching for any ELO...'
+  ranked-kills-required: '<red>You need <yellow><required></yellow> kills to join ranked. <gray>You have <kills>.'
+  no-rankeds-left: '<red>No ranked matches left today.'
+  no-unrankeds-left: '<red>No unranked matches left today.'
+  no-premium-matches-left: '<red>No premium matches left.'
+  elo-fight: '<white>ELO: <yellow><player1></yellow> <gray><old1> → <new1></gray> <gold>(<diff1>)</gold> <dark_gray>|</dark_gray> <yellow><player2></yellow> <gray><old2> → <new2></gray> <gold>(<diff2>)</gold>'
+  rank-message: '<white>Your rank: <gold><bold><rank></bold></gold>'
+
+  # Match - General
+  can-not-do-while-in-match: '<red>You can''t do that while in a match.'
+  can-not-do-while-in-party: '<red>You can''t do that while in a party.'
+  can-not-do-while-in-party-other-player: '<red>You can''t do that while they''re in a party.'
+  in-fight: '<red>Someone is still in a fight.'
+  not-in-fight: '<red>That player must be in a fight.'
+  player-left-fight: '<red>That player is no longer in a fight.'
+  not-pvp-fight: '<red>You can''t hit others in this fight.'
+
+  # Match - Countdown
+  countdown-message: '<white>Starting in <yellow><bold><seconds></bold></yellow>...'
+  respawn-countdown-message: '<white>Respawning in <yellow><bold><seconds></bold></yellow>...'
+  countdown-go: '<green><bold>FIGHT!</bold>'
+  countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  countdown-subtitle: '<white>Starting in <yellow><bold><seconds></bold></yellow>...</white>'
+  respawn-countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  respawn-countdown-subtitle: '<white>Respawning in <yellow><bold><seconds></bold></yellow>...</white>'
+  countdown-go-title: '<green><bold>FIGHT!</bold>'
+  countdown-go-subtitle: ''
+  respawn-countdown-go: '<green><bold>RESPAWNED</bold>'
+  respawn-countdown-go-title: '<green><bold>RESPAWNED</bold>'
+  respawn-countdown-go-subtitle: ''
+
+  # Match - Results
+  you-won: '<green><bold>VICTORY</bold>'
+  you-won-title: '<green><bold>VICTORY</bold>'
+  you-won-subtitle: '<green><own_wins></green> <gray>-</gray> <green><opponent_wins></green>'
+  did-not-win: '<red><bold>DEFEAT</bold>'
+  did-not-win-title: '<red><bold>DEFEAT</bold>'
+  did-not-win-subtitle: '<red><own_wins></red> <gray>-</gray> <red><opponent_wins></red>'
+  bed-broken-title: '<red><bold>Bed Destroyed</bold></red>'
+  bed-broken-subtitle: '<gray><bold>You will no longer respawn</bold></gray>'
+  your-team-won: '<green><bold>Your team won!</bold>'
+  your-team-won-title: '<green><bold>Your team won!</bold>'
+  your-team-won-subtitle: ''
+  your-team-did-not-win: '<red><bold>Your team lost!</bold>'
+  your-team-did-not-win-title: '<red><bold>Your team lost!</bold>'
+  your-team-did-not-win-subtitle: ''
+  your-team-won-disband: '<green>You win! <gray>Opponent disbanded.'
+
+  # Match - Best of Rounds
+  best-of-round: '<white>Best of <yellow><total_rounds></yellow> <dark_gray>|</dark_gray> Round <yellow><round></yellow> <dark_gray>|</dark_gray> <yellow><player1></yellow>: <gold><player1_wins></gold> <yellow><player2></yellow>: <gold><player2_wins></gold>'
+  round-won-title: '<green><bold>ROUND WON</bold>'
+  round-won-subtitle: '<yellow>Round <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <green><own_wins></green> <gray>-</gray> <red><opponent_wins></red>'
+  round-lost-title: '<red><bold>ROUND LOST</bold>'
+  round-lost-subtitle: '<yellow>Round <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <red><own_wins></red> <gray>-</gray> <green><opponent_wins></green>'
+
+  # Match - Duration
+  fight-duration-limit: '<red>Time limit: <yellow><limit></yellow> minutes. <yellow><left></yellow> remaining.'
+  fight-duration-force-end: '<red><bold>Fight ended!</bold> <gray>Time limit exceeded.'
+
+  # Match - Deaths
+  your-member-died: '<yellow><player></yellow> <red>died! <white><yellow><alive></yellow> players remaining.'
+  opponent-member-died: '<yellow><player></yellow> <white>died! <gray>Enemy has <alive> left.'
+  ffa-died: '<yellow><player></yellow> <red>died! <gray><alive> remaining.'
+  ffa-winner: '<yellow><player></yellow> <green>won the FFA!'
+
+  # Match - Surrender
+  surrender: '<white>You surrendered.'
+  surrender-announce: '<yellow><player></yellow> <white>surrendered.'
+
+  # Arena & Movement
+  no-arenas-found: '<red>No arenas available. Try again soon!'
+  cannot-leave-arena: '<red>You can''t leave the arena.'
+  can-not-teleport: '<red>You can''t teleport during a match.'
+  stay-away-from-other-players: '<red>Stay away from players while spectating.'
+  teleporting: '<white>Teleporting in <yellow><seconds></yellow>...'
+  teleport-cancelled: '<red>Teleport cancelled. <gray>You moved or took damage.'
+
+  # Spectating
+  started-spectating: '<yellow><player></yellow> <white>is spectating your match.'
+  stopped-spectating: '<yellow><player></yellow> <white>stopped spectating.'
+  leave-spectator-mode: '<red>You can''t do that right now. <gray>/leave to exit spectator mode.'
+
+  # Kit Editor
+  invalid-kit: '<red>Invalid kit.'
+  kit-saved: '<green><bold>Kit saved!</bold>'
+  kit-reset: '<green><bold>Kit reset!</bold>'
+  leave-kit-editor-first: '<red>Leave the kit editor first. <gray>/kiteditor leave'
+
+  # Inventory & Items
+  invalid-inventory: '<red>Inventory not found.'
+  inventory-message: '<white>Inventories <gray>(click): '
+  bow-health-message: '<yellow><player></yellow> <white>is at <gold><hearts></gold> HP.'
+  block-limit-reached: '<red><bold>BLOCK LIMIT REACHED</bold> <gray>No more blocks can be placed.'
+  player-result-format: '<yellow><hover:show_text:"<yellow>Click to view inventory"><click:run_command:"clickablefightinventory <inventoryid>"><player> <gray>- <remaining></gray></click></hover></yellow>'
+  player-result-separator: '<gray>, </gray>'
+  inventory-remaining-format:
+    potions: "<green><amount> pot(s)</green>"
+    soups: "<yellow><amount> soup(s)</yellow>"
+    health: "<red><amount>❤</red>"
+  duel-result:
+    - " "
+    - "<yellow><bold>Match Results</bold></yellow> <gray>(Click to view)"
+    - "<green>⬤ Winner:</green> <winner>"
+    - "<red>⬤ Loser:</red> <loser>"
+    - " "
+  fight-result:
+    - " "
+    - "<yellow><bold>Match Results</bold></yellow> <gray>(Click to view)"
+    - "<green>⬤ Winner(s):</green>"
+    - "<winners>"
+    - "<red>⬤ Loser(s):</red>"
+    - "<losers>"
+    - " "
+
+  # Economy
+  no-enough-money: '<red>You need <yellow>$<needed></yellow>.'
+
+  # Stats
+  stats-message: '<yellow><player></yellow>''s <white>Stats'
+  showing-stats: '<white>Showing <yellow><player></yellow>''s stats.'
+  stats:
+    kills: '<white>Kills: <gold><value></gold>'
+    deaths: '<white>Deaths: <gold><value></gold>'
+    elo: '<white><kit> ELO: <gold><value></gold>'
+    party-wins: '<white>Party Wins: <gold><value></gold>'
+    brackets: '<white>Brackets Wins: <gold><value></gold>'
+    lms: '<white>LMS Wins: <gold><value></gold>'
+    global-elo: '<white>Global ELO: <gold><value></gold>'
+
+  # Playback
+  playback-not-found: '<red>Replay not found.'
+  playback-can-not-start: '<red>Can''t start replay. <gray>Arena is in use.'
+  kill-cam: '<click:run_command:/replay><hover:show_text:''<white>Watch the last few seconds''><gold>[Replay]</hover></click>'
+
+  # Commands
+  can-not-do-command: '<red>You can''t use that command right now.'
+  blocked-command: '<red>You can''t use that command. <gray>Leave your queue, event, or match first.'
+  type-name: '<gray>Type their name here.'
+  scoreboard-enabled: '<green>Scoreboard enabled!'
+  scoreboard-disabled: '<red>Scoreboard disabled!'
+
+  # Events - General
+  event-stopped: '<red><bold>Event ended!</bold>'
+
+  # Events - LMS
+  lms-joined: '<yellow><player></yellow> <white>joined LMS!'
+  lms-left: '<yellow><player></yellow> <white>left LMS.'
+  lms-death-message: '<yellow><player></yellow> <red>died! <gray><alive> remaining.'
+  lms-already-started: '<red>LMS has already started.'
+  lms-has-not-started: '<red>LMS isn''t open yet.'
+  lms-winner: '<yellow><bold><player></bold></yellow> <green><bold>won LMS!</bold>'
+  lms-starting: '<white>Starting LMS event...'
+
+  # Events - KOTH
+  koth-joined: '<yellow><player></yellow> <white>joined KOTH!'
+  koth-left: '<yellow><player></yellow> <white>left KOTH.'
+  koth-already-started: '<red>KOTH has already started.'
+  koth-has-not-started: '<red>KOTH isn''t open yet.'
+  koth-winner: '<yellow><bold><team></bold></yellow> <green><bold>won KOTH!</bold>'
+  koth-join-back: '<white>Rejoin with <gray>/koth join'
+  koth-starting: '<white>Starting KOTH event...'
+
+  # Events - Brackets
+  brackets-joined: '<yellow><player></yellow> <white>joined brackets!'
+  brackets-left: '<yellow><player></yellow> <white>left brackets.'
+  brackets-already-started: '<red>Brackets has already started.'
+  brackets-not-started: '<red>Brackets isn''t open yet.'
+  brackets-next-fight: '<white>Next: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  brackets-slays: '<yellow><player1></yellow> <white>defeated <yellow><player2></yellow>!'
+  brackets-winner: '<yellow><bold><player></bold></yellow> <green><bold>won brackets!</bold>'
+  brackets-starting: '<white>Starting brackets event...'
+
+  # Events - Sumo
+  sumo-joined: '<yellow><player></yellow> <white>joined sumo!'
+  sumo-left: '<yellow><player></yellow> <white>left sumo.'
+  sumo-already-started: '<red>Sumo has already started.'
+  sumo-not-started: '<red>Sumo isn''t open yet.'
+  sumo-next-fight: '<white>Next: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  sumo-slays: '<yellow><player1></yellow> <white>defeated <yellow><player2></yellow>!'
+  sumo-winner: '<yellow><bold><player></bold></yellow> <green><bold>won sumo!</bold>'
+  sumo-starting: '<white>Starting sumo event...'
+
+  # Events - Juggernaut
+  juggernaut-not-open: '<red>Juggernaut isn''t open right now.'
+  juggernaut-not-started: '<white>You''ve been added to the queue. <gray>Event hasn''t started yet.'
+  juggernaut-eliminated: '<red><bold>The juggernaut was eliminated by <yellow><player></yellow>!</bold>'
+  juggernaut-eliminated-logging-out: '<red><bold>The juggernaut was eliminated!</bold> <gray>They logged out.'
+  juggernaut-join-back: '<white>Rejoin with <gray>/juggernaut join'
+  juggernaut-chance: '<white>You have a chance to become the juggernaut!'
+  player-is-juggernaut: '<red><bold><yellow><player></yellow> is the juggernaut!</bold>'
+  juggernaut-starting: '<white>Starting juggernaut event...'
+
+  # Events - FFA
+  ffa-arena-reset: '<red><bold>FFA arenas reset in <yellow><time></yellow>!</bold>'
+
+  # Language
+  language-set: '<white>Language set to <gold><language></gold>.'
+
+  # Help
+  party-help:
+    - '<gray><strikethrough>            </strikethrough> <gold><bold>Party Commands</bold></gold> <strikethrough>            </strikethrough>'
+    - '<gold>/party create</gold> <gray>Create a party'
+    - '<gold>/party invite <player></gold> <gray>Invite a player'
+    - '<gold>/party join <player></gold> <gray>Join a party'
+    - '<gold>/party kick <player></gold> <gray>Kick a member'
+    - '<gold>/party leave</gold> <gray>Leave your party'
+    - '<gold>/party disband</gold> <gray>Disband your party'
+    - '<gold>/party info</gold> <gray>View party info'
+    - '<gold>/party chat</gold> <gray>Toggle party chat'
+    - '<gold>/party promote <player></gold> <gray>Promote a member'
+    - '<gold>/party settings</gold> <gray>Open settings'
+    - '<gold>/party fight</gold> <gray>Start a fight'
+    - '<gold>/party list</gold> <gray>List public parties'
+    - '<gray><strikethrough>                                        </strikethrough>'
+
+  # Fight Start Messages
+  fight-start-message:
+    build: '<white>Building is enabled!'
+    elo: '<yellow><you></yellow> <gray>(<your_elo>)</gray> <red>vs</red> <yellow><opponent></yellow> <gray>(<opponent_elo>)</gray>'
+    only-bow: '<white>Bow only!'
+    horse: 'false'
+    combo: '<white>Fast combos enabled!'
+    duel: '<white>1v1 vs <yellow><opponent></yellow>'
+    party-ffa: '<white>Party FFA!'
+    party-vs-party: '<white>Party vs Party vs <yellow><opponent></yellow>!'
+    party-split: '<white>Your party was split into two teams!'
+    party-bots: '<white>Party vs Bots!'
+#French
+français:
+  # Général
+  yes-or-true: '<green>Oui'
+  no-or-false: '<red>Non'
+  no-permission: '<red>Tu n''as pas la permission.'
+  not-online: '<red>Ce joueur n''est pas en ligne.'
+  has-not-played: '<red>Ce joueur n''a jamais rejoint le serveur.'
+  data-not-loaded: '<red><bold>Tes données sont en cours de chargement!</bold> <gray>Patiente un instant.'
+
+  # Cooldowns & Spam
+  cooldown-message: '<red>Attends <yellow><time></yellow> secondes avant de réutiliser.'
+  do-not-spam-things: '<red>Ralentis!'
+  queue-cooldown: '<red>Attends <yellow><time></yellow> secondes avant de rejoindre la file.'
+  elo-queue-cooldown: '<red>Attends <yellow><time></yellow> secondes avant de rejoindre le classé.'
+
+  # Party - Général
+  party-created: '<green>Groupe créé!'
+  in-party: '<red>Tu es déjà dans un groupe.'
+  not-own-party: '<red>Tu ne possèdes pas de groupe.'
+  must-own-party: '<red>Tu dois être le chef du groupe.'
+  party-size: '<red>Le groupe doit avoir <yellow><number></yellow> joueurs.'
+  not-in-your-party: '<red>Ce joueur n''est pas dans ton groupe.'
+  does-not-have-party: '<red>Ce joueur n''a plus de groupe.'
+  party-full: '<red>Ce groupe est complet.'
+  party-was-deleted: '<red>Groupe supprimé.'
+  not-enough-players: '<red>Ton groupe nécessite au moins <yellow>2</yellow> joueurs.'
+
+  # Party - Invitations
+  want-to-invite: '<yellow><player></yellow> <white>t''a invité dans son groupe. <gray>/party join <player>'
+  sent-invite: '<green>Invitation envoyée!'
+  alread-invited: '<red>Ce joueur est déjà invité.'
+  has-not-invited: '<red>Personne ne t''a invité.'
+  party-joined: '<yellow><player></yellow> <white>a rejoint le groupe!'
+  left-party: '<yellow><player></yellow> <white>a quitté le groupe.'
+  was-kicked: '<yellow><player></yellow> <red>a été expulsé du groupe.'
+
+  # Party - Public
+  public-party-no-permission: '<red>Tu ne peux pas héberger de groupes publics.'
+  public-party-on: '<green>Ton groupe est maintenant public!'
+  public-party-off: '<white>Ton groupe n''est plus public.'
+  public-party-broadcast: '<yellow><player></yellow> <white>héberge un groupe public! <click:run_command:/party join <player>><hover:show_text:''<green>Clique pour rejoindre''><gold>[Rejoindre]</hover></click>'
+
+  # Party - Gestion
+  party-promoted: '<yellow><player></yellow> <white>a été promu!'
+  disband-to-leave: '<red>Tu es le chef. Supprime le groupe ou promeut quelqu''un d''abord.'
+  no-party-limit-bypass: '<red>Tu ne peux pas changer la limite de joueurs.'
+
+  # Party - Chat
+  party-chat-join: '<green>Tu parles maintenant dans le chat de groupe.'
+  party-chat-leave: '<white>Tu parles maintenant dans le chat public.'
+  can-not-do-party-commands: '<red>Tu ne peux pas utiliser les commandes de groupe.'
+
+  # Duels - Demandes
+  request-sent: '<white>Demande de duel <yellow><kit></yellow> <white>envoyée à <yellow><target></yellow> <gray>sur <arena>'
+  wants-duel: '<yellow><player></yellow> <white>veut te défier avec <yellow><kit></yellow>. <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Clique pour accepter"><gold>[Accepter]</hover></click>'
+  wants-duel-with-custom-kit: '<yellow><player></yellow> <white>veut te défier avec un <hover:show_text:"Clique pour prévisualiser"><click:run_command:"/previewkit <inventoryid>">kit custom</click></hover> <gray>(<kit>). <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Clique pour accepter"><gold>[Accepter]</hover></click>'
+  bestof-duel-request: '<white>Meilleur de <yellow><rounds></yellow> rounds!'
+  has-not-dueled: '<red>Ce joueur ne t''a pas défié ou la demande a expiré.'
+  can-not-duel-that-player: '<red>Tu ne peux pas défier ce joueur.'
+  can-not-duel-that-party: '<red>Tu ne peux pas défier ce groupe.'
+  you-can-not-duel-now: '<red>Tu ne peux défier personne maintenant.'
+  duel-request-denied:
+    sender: '<red><player> a refusé ta demande de duel.'
+    receiver: '<white>Tu as refusé la demande de duel de <yellow><player></yellow>.'
+
+  # Duels - Demandes de groupe
+  party-wants-duel: '<yellow><player></yellow> <white>veut un duel de groupe avec <yellow><kit></yellow>. <click:run_command:"/party match <player>"><hover:show_text:"<green>Clique pour accepter"><gold>[Accepter]</hover></click>'
+  party-wants-duel-with-custom-kit: '<yellow><player></yellow> <white>veut un duel de groupe avec un <hover:show_text:"Clique pour prévisualiser"><click:run_command:"/previewkit <inventoryid>">kit custom</click></hover> <gray>(<kit>). <click:run_command:"/party match <player>"><hover:show_text:"<green>Clique pour accepter"><gold>[Accepter]</hover></click>'
+  party-has-not-dueled: '<red>Ce groupe n''a pas demandé de duel ou ça a expiré.'
+
+  # Duels - Paramètres
+  duel-requests-off: '<white>Demandes de duel désactivées.'
+  duel-requests-on: '<white>Demandes de duel activées.'
+  has-requests-disabled: '<yellow><player></yellow> <red>a désactivé les demandes de duel.'
+
+  # File d'attente
+  waiting-for-duel: '<white>Recherche d''adversaire... <gray><kit>'
+  left-queue: '<red>Tu as quitté la file.'
+  queue-ping-limit: '<red>Ton ping est trop élevé pour le classé. <gray>(<ping>ms)'
+
+  # Classé
+  ranked-range: '<white>Recherche dans la plage ELO <yellow><range1>-<range2></yellow>...'
+  ranked-anyone: '<white>Recherche tous niveaux ELO...'
+  ranked-kills-required: '<red>Tu as besoin de <yellow><required></yellow> kills pour le classé. <gray>Tu en as <kills>.'
+  no-rankeds-left: '<red>Plus de matchs classés aujourd''hui.'
+  no-unrankeds-left: '<red>Plus de matchs non-classés aujourd''hui.'
+  no-premium-matches-left: '<red>Plus de matchs premium.'
+  elo-fight: '<white>ELO: <yellow><player1></yellow> <gray><old1> → <new1></gray> <gold>(<diff1>)</gold> <dark_gray>|</dark_gray> <yellow><player2></yellow> <gray><old2> → <new2></gray> <gold>(<diff2>)</gold>'
+  rank-message: '<white>Ton rang: <gold><bold><rank></bold></gold>'
+
+  # Match - Général
+  can-not-do-while-in-match: '<red>Tu ne peux pas faire ça pendant un match.'
+  can-not-do-while-in-party: '<red>Tu ne peux pas faire ça dans un groupe.'
+  can-not-do-while-in-party-other-player: '<red>Tu ne peux pas faire ça quand il est dans un groupe.'
+  in-fight: '<red>Quelqu''un est encore en combat.'
+  not-in-fight: '<red>Ce joueur doit être en combat.'
+  player-left-fight: '<red>Ce joueur n''est plus en combat.'
+  not-pvp-fight: '<red>Tu ne peux pas frapper les autres dans ce combat.'
+
+  # Match - Compte à rebours
+  countdown-message: '<white>Début dans <yellow><bold><seconds></bold></yellow>...'
+  respawn-countdown-message: '<white>Réapparition dans <yellow><bold><seconds></bold></yellow>...'
+  countdown-go: '<green><bold>COMBAT!</bold>'
+  countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  countdown-subtitle: '<white>Début dans <yellow><bold><seconds></bold></yellow>...</white>'
+  respawn-countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  respawn-countdown-subtitle: '<white>Réapparition dans <yellow><bold><seconds></bold></yellow>...</white>'
+  countdown-go-title: '<green><bold>COMBAT!</bold>'
+  countdown-go-subtitle: ''
+  respawn-countdown-go: '<green><bold>RÉAPPARU</bold>'
+  respawn-countdown-go-title: '<green><bold>RÉAPPARU</bold>'
+  respawn-countdown-go-subtitle: ''
+
+  # Match - Résultats
+  you-won: '<green><bold>VICTOIRE</bold>'
+  you-won-title: '<green><bold>VICTOIRE</bold>'
+  you-won-subtitle: '<green><own_wins></green> <gray>-</gray> <green><opponent_wins></green>'
+  did-not-win: '<red><bold>DÉFAITE</bold>'
+  did-not-win-title: '<red><bold>DÉFAITE</bold>'
+  did-not-win-subtitle: '<red><own_wins></red> <gray>-</gray> <red><opponent_wins></red>'
+  bed-broken-title: '<red><bold>Lit détruit</bold></red>'
+  bed-broken-subtitle: '<gray><bold>Vous ne réapparaîtrez plus</bold></gray>'
+  your-team-won: '<green><bold>Ton équipe a gagné!</bold>'
+  your-team-won-title: '<green><bold>Ton équipe a gagné!</bold>'
+  your-team-won-subtitle: ''
+  your-team-did-not-win: '<red><bold>Ton équipe a perdu!</bold>'
+  your-team-did-not-win-title: '<red><bold>Ton équipe a perdu!</bold>'
+  your-team-did-not-win-subtitle: ''
+  your-team-won-disband: '<green>Tu gagnes! <gray>L''adversaire a quitté.'
+
+  # Match - Meilleur de
+  best-of-round: '<white>Meilleur de <yellow><total_rounds></yellow> <dark_gray>|</dark_gray> Round <yellow><round></yellow> <dark_gray>|</dark_gray> <yellow><player1></yellow>: <gold><player1_wins></gold> <yellow><player2></yellow>: <gold><player2_wins></gold>'
+  round-won-title: '<green><bold>ROUND GAGNÉ</bold>'
+  round-won-subtitle: '<yellow>Round <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <green><own_wins></green> <gray>-</gray> <red><opponent_wins></red>'
+  round-lost-title: '<red><bold>ROUND PERDU</bold>'
+  round-lost-subtitle: '<yellow>Round <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <red><own_wins></red> <gray>-</gray> <green><opponent_wins></green>'
+
+  # Match - Durée
+  fight-duration-limit: '<red>Limite de temps: <yellow><limit></yellow> minutes. <yellow><left></yellow> restantes.'
+  fight-duration-force-end: '<red><bold>Combat terminé!</bold> <gray>Temps écoulé.'
+
+  # Match - Morts
+  your-member-died: '<yellow><player></yellow> <red>est mort! <white><yellow><alive></yellow> joueurs restants.'
+  opponent-member-died: '<yellow><player></yellow> <white>est mort! <gray>L''ennemi a <alive> restants.'
+  ffa-died: '<yellow><player></yellow> <red>est mort! <gray><alive> restants.'
+  ffa-winner: '<yellow><player></yellow> <green>a gagné le FFA!'
+
+  # Match - Abandon
+  surrender: '<white>Tu as abandonné.'
+  surrender-announce: '<yellow><player></yellow> <white>a abandonné.'
+
+  # Arène & Mouvement
+  no-arenas-found: '<red>Aucune arène disponible. Réessaye bientôt!'
+  cannot-leave-arena: '<red>Tu ne peux pas quitter l''arène.'
+  can-not-teleport: '<red>Tu ne peux pas te téléporter pendant un match.'
+  stay-away-from-other-players: '<red>Éloigne-toi des joueurs en spectateur.'
+  teleporting: '<white>Téléportation dans <yellow><seconds></yellow>...'
+  teleport-cancelled: '<red>Téléportation annulée. <gray>Tu as bougé ou pris des dégâts.'
+
+  # Spectateur
+  started-spectating: '<yellow><player></yellow> <white>regarde ton match.'
+  stopped-spectating: '<yellow><player></yellow> <white>ne regarde plus.'
+  leave-spectator-mode: '<red>Tu ne peux pas faire ça. <gray>/leave pour quitter le mode spectateur.'
+
+  # Éditeur de kit
+  invalid-kit: '<red>Kit invalide.'
+  kit-saved: '<green><bold>Kit sauvegardé!</bold>'
+  kit-reset: '<green><bold>Kit réinitialisé!</bold>'
+  leave-kit-editor-first: '<red>Quitte l''éditeur d''abord. <gray>/kiteditor leave'
+
+  # Inventaire & Objets
+  invalid-inventory: '<red>Inventaire introuvable.'
+  inventory-message: '<white>Inventaires <gray>(clic): '
+  bow-health-message: '<yellow><player></yellow> <white>est à <gold><hearts></gold> PV.'
+  block-limit-reached: '<red><bold>LIMITE DE BLOCS ATTEINTE</bold> <gray>Plus de blocs possibles.'
+  player-result-format: '<yellow><hover:show_text:"<yellow>Clique pour voir l''inventaire"><click:run_command:"clickablefightinventory <inventoryid>"><player> <gray>- <remaining></gray></click></hover></yellow>'
+  player-result-separator: '<gray>, </gray>'
+  inventory-remaining-format:
+    potions: "<green><amount> potion(s)</green>"
+    soups: "<yellow><amount> soupe(s)</yellow>"
+    health: "<red><amount>❤</red>"
+  duel-result:
+    - " "
+    - "<yellow><bold>Résultats du match</bold></yellow> <gray>(Clique pour voir)"
+    - "<green>⬤ Vainqueur :</green> <winner>"
+    - "<red>⬤ Perdant :</red> <loser>"
+    - " "
+  fight-result:
+    - " "
+    - "<yellow><bold>Résultats du match</bold></yellow> <gray>(Clique pour voir)</gray>"
+    - "<green>⬤ Vainqueur(s) :</green>"
+    - "<winners>"
+    - "<red>⬤ Perdant(s) :</red>"
+    - "<losers>"
+    - " "
+
+  # Économie
+  no-enough-money: '<red>Tu as besoin de <yellow>$<needed></yellow>.'
+
+  # Statistiques
+  stats-message: '<yellow><player></yellow> <white>Stats'
+  showing-stats: '<white>Affichage des stats de <yellow><player></yellow>.'
+  stats:
+    kills: '<white>Kills: <gold><value></gold>'
+    deaths: '<white>Morts: <gold><value></gold>'
+    elo: '<white>ELO <kit>: <gold><value></gold>'
+    party-wins: '<white>Victoires Groupe: <gold><value></gold>'
+    brackets: '<white>Victoires Brackets: <gold><value></gold>'
+    lms: '<white>Victoires LMS: <gold><value></gold>'
+    global-elo: '<white>ELO Global: <gold><value></gold>'
+
+  # Replay
+  playback-not-found: '<red>Replay introuvable.'
+  playback-can-not-start: '<red>Impossible de lancer le replay. <gray>Arène utilisée.'
+  kill-cam: '<click:run_command:/replay><hover:show_text:''<white>Regarder les dernières secondes''><gold>[Replay]</hover></click>'
+
+  # Commandes
+  can-not-do-command: '<red>Tu ne peux pas utiliser cette commande.'
+  blocked-command: '<red>Tu ne peux pas utiliser cette commande. <gray>Quitte ta file, ton événement ou ton match d''abord.'
+  type-name: '<gray>Tape son nom ici.'
+  scoreboard-enabled: '<green>Scoreboard activé !'
+  scoreboard-disabled: '<red>Scoreboard désactivé !'
+
+  # Événements - Général
+  event-stopped: '<red><bold>Événement terminé!</bold>'
+
+  # Événements - LMS
+  lms-joined: '<yellow><player></yellow> <white>a rejoint le LMS!'
+  lms-left: '<yellow><player></yellow> <white>a quitté le LMS.'
+  lms-death-message: '<yellow><player></yellow> <red>est mort! <gray><alive> restants.'
+  lms-already-started: '<red>Le LMS a déjà commencé.'
+  lms-has-not-started: '<red>Le LMS n''est pas encore ouvert.'
+  lms-winner: '<yellow><bold><player></bold></yellow> <green><bold>a gagné le LMS!</bold>'
+  lms-starting: '<white>Lancement du LMS...'
+
+  # Événements - KOTH
+  koth-joined: '<yellow><player></yellow> <white>a rejoint le KOTH!'
+  koth-left: '<yellow><player></yellow> <white>a quitté le KOTH.'
+  koth-already-started: '<red>Le KOTH a déjà commencé.'
+  koth-has-not-started: '<red>Le KOTH n''est pas encore ouvert.'
+  koth-winner: '<yellow><bold><team></bold></yellow> <green><bold>a gagné le KOTH!</bold>'
+  koth-join-back: '<white>Rejoins avec <gray>/koth join'
+  koth-starting: '<white>Lancement du KOTH...'
+
+  # Événements - Brackets
+  brackets-joined: '<yellow><player></yellow> <white>a rejoint le tournoi!'
+  brackets-left: '<yellow><player></yellow> <white>a quitté le tournoi.'
+  brackets-already-started: '<red>Le tournoi a déjà commencé.'
+  brackets-not-started: '<red>Le tournoi n''est pas encore ouvert.'
+  brackets-next-fight: '<white>Suivant: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  brackets-slays: '<yellow><player1></yellow> <white>a battu <yellow><player2></yellow>!'
+  brackets-winner: '<yellow><bold><player></bold></yellow> <green><bold>a gagné le tournoi!</bold>'
+  brackets-starting: '<white>Lancement du tournoi...'
+
+  # Événements - Sumo
+  sumo-joined: '<yellow><player></yellow> <white>a rejoint le sumo!'
+  sumo-left: '<yellow><player></yellow> <white>a quitté le sumo.'
+  sumo-already-started: '<red>Le sumo a déjà commencé.'
+  sumo-not-started: '<red>Le sumo n''est pas encore ouvert.'
+  sumo-next-fight: '<white>Suivant: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  sumo-slays: '<yellow><player1></yellow> <white>a battu <yellow><player2></yellow>!'
+  sumo-winner: '<yellow><bold><player></bold></yellow> <green><bold>a gagné le sumo!</bold>'
+  sumo-starting: '<white>Lancement du sumo...'
+
+  # Événements - Juggernaut
+  juggernaut-not-open: '<red>Le juggernaut n''est pas ouvert.'
+  juggernaut-not-started: '<white>Tu as été ajouté à la file. <gray>L''événement n''a pas encore commencé.'
+  juggernaut-eliminated: '<red><bold>Le juggernaut a été éliminé par <yellow><player></yellow>!</bold>'
+  juggernaut-eliminated-logging-out: '<red><bold>Le juggernaut a été éliminé!</bold> <gray>Il s''est déconnecté.'
+  juggernaut-join-back: '<white>Rejoins avec <gray>/juggernaut join'
+  juggernaut-chance: '<white>Tu as une chance de devenir le juggernaut!'
+  player-is-juggernaut: '<red><bold><yellow><player></yellow> est le juggernaut!</bold>'
+  juggernaut-starting: '<white>Lancement du juggernaut...'
+
+  # Événements - FFA
+  ffa-arena-reset: '<red><bold>Reset des arènes FFA dans <yellow><time></yellow>!</bold>'
+
+  # Langue
+  language-set: '<white>Langue définie sur <gold><language></gold>.'
+
+  # Aide
+  party-help:
+    - '<gray><strikethrough>            </strikethrough> <gold><bold>Commandes Groupe</bold></gold> <strikethrough>            </strikethrough>'
+    - '<gold>/party create</gold> <gray>Créer un groupe'
+    - '<gold>/party invite <joueur></gold> <gray>Inviter un joueur'
+    - '<gold>/party join <joueur></gold> <gray>Rejoindre un groupe'
+    - '<gold>/party kick <joueur></gold> <gray>Expulser un membre'
+    - '<gold>/party leave</gold> <gray>Quitter ton groupe'
+    - '<gold>/party disband</gold> <gray>Supprimer ton groupe'
+    - '<gold>/party info</gold> <gray>Voir les infos du groupe'
+    - '<gold>/party chat</gold> <gray>Basculer le chat de groupe'
+    - '<gold>/party promote <joueur></gold> <gray>Promouvoir un membre'
+    - '<gold>/party settings</gold> <gray>Ouvrir les paramètres'
+    - '<gold>/party fight</gold> <gray>Lancer un combat'
+    - '<gold>/party list</gold> <gray>Lister les groupes publics'
+    - '<gray><strikethrough>                                        </strikethrough>'
+
+  # Messages de début de combat
+  fight-start-message:
+    build: '<white>Construction activée!'
+    elo: '<yellow><you></yellow> <gray>(<your_elo>)</gray> <red>vs</red> <yellow><opponent></yellow> <gray>(<opponent_elo>)</gray>'
+    only-bow: '<white>Arc seulement!'
+    horse: 'false'
+    combo: '<white>Combos rapides activés!'
+    duel: '<white>1v1 vs <yellow><opponent></yellow>'
+    party-ffa: '<white>FFA de groupe!'
+    party-vs-party: '<white>Groupe vs Groupe vs <yellow><opponent></yellow>!'
+    party-split: '<white>Ton groupe a été divisé en deux équipes!'
+    party-bots: '<white>Groupe vs Bots!'
+#Dutch
+nederlands:
+  # Algemeen
+  yes-or-true: '<green>Ja'
+  no-or-false: '<red>Nee'
+  no-permission: '<red>Je hebt geen rechten.'
+  not-online: '<red>Die speler is niet online.'
+  has-not-played: '<red>Die speler heeft nooit gespeeld.'
+  data-not-loaded: '<red><bold>Je data wordt nog geladen!</bold> <gray>Wacht even.'
+
+  # Cooldowns & Spam
+  cooldown-message: '<red>Wacht <yellow><time></yellow> seconden voordat je dit weer gebruikt.'
+  do-not-spam-things: '<red>Rustig aan!'
+  queue-cooldown: '<red>Wacht <yellow><time></yellow> seconden voordat je weer in de wachtrij gaat.'
+  elo-queue-cooldown: '<red>Wacht <yellow><time></yellow> seconden voordat je weer in ranked gaat.'
+
+  # Party - Algemeen
+  party-created: '<green>Party aangemaakt!'
+  in-party: '<red>Je zit al in een party.'
+  not-own-party: '<red>Je hebt geen party.'
+  must-own-party: '<red>Je moet de eigenaar zijn.'
+  party-size: '<red>Party moet <yellow><number></yellow> spelers hebben.'
+  not-in-your-party: '<red>Die speler zit niet in je party.'
+  does-not-have-party: '<red>Die speler heeft geen party meer.'
+  party-full: '<red>Die party is vol.'
+  party-was-deleted: '<red>Party verwijderd.'
+  not-enough-players: '<red>Je hebt minimaal <yellow>2</yellow> spelers nodig.'
+
+  # Party - Uitnodigingen
+  want-to-invite: '<yellow><player></yellow> <white>heeft je uitgenodigd. <gray>/party join <player>'
+  sent-invite: '<green>Uitnodiging verstuurd!'
+  alread-invited: '<red>Die speler is al uitgenodigd.'
+  has-not-invited: '<red>Niemand heeft je uitgenodigd.'
+  party-joined: '<yellow><player></yellow> <white>is de party gejoind!'
+  left-party: '<yellow><player></yellow> <white>heeft de party verlaten.'
+  was-kicked: '<yellow><player></yellow> <red>is gekickt uit de party.'
+
+  # Party - Publiek
+  public-party-no-permission: '<red>Je kunt geen publieke parties hosten.'
+  public-party-on: '<green>Je party is nu publiek!'
+  public-party-off: '<white>Je party is niet meer publiek.'
+  public-party-broadcast: '<yellow><player></yellow> <white>host een publieke party! <click:run_command:/party join <player>><hover:show_text:''<green>Klik om te joinen''><gold>[Join]</hover></click>'
+
+  # Party - Beheer
+  party-promoted: '<yellow><player></yellow> <white>is gepromoot!'
+  disband-to-leave: '<red>Je bent de eigenaar. Verwijder de party of promoot iemand eerst.'
+  no-party-limit-bypass: '<red>Je kunt de spelerlimiet niet aanpassen.'
+
+  # Party - Chat
+  party-chat-join: '<green>Je praat nu in party chat.'
+  party-chat-leave: '<white>Je praat nu in publieke chat.'
+  can-not-do-party-commands: '<red>Je kunt nu geen party commando''s gebruiken.'
+
+  # Duels - Verzoeken
+  request-sent: '<white>Duel verzoek <yellow><kit></yellow> <white>verstuurd naar <yellow><target></yellow> <gray>op <arena>'
+  wants-duel: '<yellow><player></yellow> <white>wil duelleren met <yellow><kit></yellow>. <click:run_command:/duel accept <player>><hover:show_text:''<green>Klik om te accepteren''><gold>[Accepteer]</hover></click>'
+  wants-duel-with-custom-kit: '<yellow><player></yellow> <white>wil duelleren met een <hover:show_text:"Klik om te bekijken"><click:run_command:"/previewkit <inventoryid>">custom kit</click></hover> <gray>(<kit>). <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Klik om te accepteren"><gold>[Accepteer]</hover></click>'
+  bestof-duel-request: '<white>Best of <yellow><rounds></yellow> rondes!'
+  has-not-dueled: '<red>Die speler heeft je niet uitgedaagd of het is verlopen.'
+  can-not-duel-that-player: '<red>Je kunt die speler nu niet duelleren.'
+  can-not-duel-that-party: '<red>Je kunt die party nu niet duelleren.'
+  you-can-not-duel-now: '<red>Je kunt nu niemand duelleren.'
+  duel-request-denied:
+    sender: '<red><player> heeft je duelverzoek geweigerd.'
+    receiver: '<white>Je hebt het duelverzoek van <yellow><player></yellow> geweigerd.'
+
+  # Duels - Party verzoeken
+  party-wants-duel: '<yellow><player></yellow> <white>wil party duelleren met <yellow><kit></yellow>. <click:run_command:"/party match <player>"><hover:show_text:"<green>Klik om te accepteren"><gold>[Accepteer]</hover></click>'
+  party-wants-duel-with-custom-kit: '<yellow><player></yellow> <white>wil party duelleren met een <hover:show_text:"Klik om te bekijken"><click:run_command:"/previewkit <inventoryid>">custom kit</click></hover> <gray>(<kit>). <click:run_command:"/party match <player>"><hover:show_text:"<green>Klik om te accepteren"><gold>[Accepteer]</hover></click>'
+  party-has-not-dueled: '<red>Die party heeft geen verzoek gestuurd of het is verlopen.'
+
+  # Duels - Instellingen
+  duel-requests-off: '<white>Duel verzoeken uitgeschakeld.'
+  duel-requests-on: '<white>Duel verzoeken ingeschakeld.'
+  has-requests-disabled: '<yellow><player></yellow> <red>heeft duel verzoeken uit staan.'
+
+  # Wachtrij
+  waiting-for-duel: '<white>Zoeken naar tegenstander... <gray><kit>'
+  left-queue: '<red>Je hebt de wachtrij verlaten.'
+  queue-ping-limit: '<red>Je ping is te hoog voor ranked. <gray>(<ping>ms)'
+
+  # Ranked
+  ranked-range: '<white>Zoeken in ELO range <yellow><range1>-<range2></yellow>...'
+  ranked-anyone: '<white>Zoeken op alle ELO niveaus...'
+  ranked-kills-required: '<red>Je hebt <yellow><required></yellow> kills nodig voor ranked. <gray>Je hebt <kills>.'
+  no-rankeds-left: '<red>Geen ranked wedstrijden meer vandaag.'
+  no-unrankeds-left: '<red>Geen unranked wedstrijden meer vandaag.'
+  no-premium-matches-left: '<red>Geen premium wedstrijden meer.'
+  elo-fight: '<white>ELO: <yellow><player1></yellow> <gray><old1> → <new1></gray> <gold>(<diff1>)</gold> <dark_gray>|</dark_gray> <yellow><player2></yellow> <gray><old2> → <new2></gray> <gold>(<diff2>)</gold>'
+  rank-message: '<white>Je rank: <gold><bold><rank></bold></gold>'
+
+  # Match - Algemeen
+  can-not-do-while-in-match: '<red>Je kunt dat niet doen tijdens een match.'
+  can-not-do-while-in-party: '<red>Je kunt dat niet doen in een party.'
+  can-not-do-while-in-party-other-player: '<red>Je kunt dat niet doen als die speler in een party zit.'
+  in-fight: '<red>Iemand is nog in een gevecht.'
+  not-in-fight: '<red>Die speler moet in een gevecht zijn.'
+  player-left-fight: '<red>Die speler is niet meer in een gevecht.'
+  not-pvp-fight: '<red>Je kunt anderen niet raken in dit gevecht.'
+
+  # Match - Aftellen
+  countdown-message: '<white>Start over <yellow><bold><seconds></bold></yellow>...'
+  respawn-countdown-message: '<white>Respawn over <yellow><bold><seconds></bold></yellow>...'
+  countdown-go: '<green><bold>FIGHT!</bold>'
+  countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  countdown-subtitle: '<white>Start over <yellow><bold><seconds></bold></yellow>...</white>'
+  respawn-countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  respawn-countdown-subtitle: '<white>Respawn over <yellow><bold><seconds></bold></yellow>...</white>'
+  countdown-go-title: '<green><bold>FIGHT!</bold>'
+  countdown-go-subtitle: ''
+  respawn-countdown-go: '<green><bold>HERLEVEN!</bold>'
+  respawn-countdown-go-title: '<green><bold>HERLEVEN!</bold>'
+  respawn-countdown-go-subtitle: ''
+
+  # Match - Resultaten
+  you-won: '<green><bold>OVERWINNING</bold>'
+  you-won-title: '<green><bold>OVERWINNING</bold>'
+  you-won-subtitle: '<green><own_wins></green> <gray>-</gray> <green><opponent_wins></green>'
+  did-not-win: '<red><bold>NEDERLAAG</bold>'
+  did-not-win-title: '<red><bold>NEDERLAAG</bold>'
+  did-not-win-subtitle: '<red><own_wins></red> <gray>-</gray> <red><opponent_wins></red>'
+  bed-broken-title: '<red><bold>Bed Vernietigd</bold></red>'
+  bed-broken-subtitle: '<gray><bold>Je zult niet meer respawnen</bold></gray>'
+  your-team-won: '<green><bold>Je team heeft gewonnen!</bold>'
+  your-team-won-title: '<green><bold>Je team heeft gewonnen!</bold>'
+  your-team-won-subtitle: ''
+  your-team-did-not-win: '<red><bold>Je team heeft verloren!</bold>'
+  your-team-did-not-win-title: '<red><bold>Je team heeft verloren!</bold>'
+  your-team-did-not-win-subtitle: ''
+  your-team-won-disband: '<green>Je wint! <gray>Tegenstander disbandde.'
+
+  # Match - Best of
+  best-of-round: '<white>Best of <yellow><total_rounds></yellow> <dark_gray>|</dark_gray> Ronde <yellow><round></yellow> <dark_gray>|</dark_gray> <yellow><player1></yellow>: <gold><player1_wins></gold> <yellow><player2></yellow>: <gold><player2_wins></gold>'
+  round-won-title: '<green><bold>RONDE GEWONNEN</bold>'
+  round-won-subtitle: '<yellow>Ronde <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <green><own_wins></green> <gray>-</gray> <red><opponent_wins></red>'
+  round-lost-title: '<red><bold>RONDE VERLOREN</bold>'
+  round-lost-subtitle: '<yellow>Ronde <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <red><own_wins></red> <gray>-</gray> <green><opponent_wins></green>'
+
+  # Match - Duur
+  fight-duration-limit: '<red>Tijdslimiet: <yellow><limit></yellow> minuten. <yellow><left></yellow> over.'
+  fight-duration-force-end: '<red><bold>Gevecht beëindigd!</bold> <gray>Tijd verstreken.'
+
+  # Match - Deaths
+  your-member-died: '<yellow><player></yellow> <red>is dood! <white><yellow><alive></yellow> spelers over.'
+  opponent-member-died: '<yellow><player></yellow> <white>is dood! <gray>Tegenstander heeft <alive> over.'
+  ffa-died: '<yellow><player></yellow> <red>is dood! <gray><alive> over.'
+  ffa-winner: '<yellow><player></yellow> <green>heeft de FFA gewonnen!'
+
+  # Match - Opgeven
+  surrender: '<white>Je hebt opgegeven.'
+  surrender-announce: '<yellow><player></yellow> <white>heeft opgegeven.'
+
+  # Arena & Beweging
+  no-arenas-found: '<red>Geen arena''s beschikbaar. Probeer het later!'
+  cannot-leave-arena: '<red>Je kunt de arena niet verlaten.'
+  can-not-teleport: '<red>Je kunt niet teleporteren tijdens een match.'
+  stay-away-from-other-players: '<red>Blijf uit de buurt van spelers tijdens spectaten.'
+  teleporting: '<white>Teleporteren over <yellow><seconds></yellow>...'
+  teleport-cancelled: '<red>Teleport geannuleerd. <gray>Je bewoog of kreeg damage.'
+
+  # Spectaten
+  started-spectating: '<yellow><player></yellow> <white>kijkt naar je match.'
+  stopped-spectating: '<yellow><player></yellow> <white>kijkt niet meer.'
+  leave-spectator-mode: '<red>Je kunt dat nu niet. <gray>/leave om spectator mode te verlaten.'
+
+  # Kit Editor
+  invalid-kit: '<red>Ongeldige kit.'
+  kit-saved: '<green><bold>Kit opgeslagen!</bold>'
+  kit-reset: '<green><bold>Kit gereset!</bold>'
+  leave-kit-editor-first: '<red>Verlaat de kit editor eerst. <gray>/kiteditor leave'
+
+  # Inventaris & Items
+  invalid-inventory: '<red>Inventaris niet gevonden.'
+  inventory-message: '<white>Inventarissen <gray>(klik): '
+  bow-health-message: '<yellow><player></yellow> <white>heeft <gold><hearts></gold> HP.'
+  block-limit-reached: '<red><bold>BLOK LIMIET BEREIKT</bold> <gray>Geen blokken meer plaatsen.'
+  player-result-format: '<yellow><hover:show_text:"<yellow>Klik om inventaris te bekijken"><click:run_command:"clickablefightinventory <inventoryid>"><player> <gray>- <remaining></gray></click></hover></yellow>'
+  player-result-separator: '<gray>, </gray>'
+  inventory-remaining-format:
+    potions: "<green><amount> potje(s)</green>"
+    soups: "<yellow><amount> soep(en)</yellow>"
+    health: "<red><amount>❤</red>"
+  duel-result:
+    - " "
+    - "<yellow><bold>Matchresultaten</bold></yellow> <gray>(Klik om te bekijken)</gray>"
+    - "<green>⬤ Winnaar:</green> <winner>"
+    - "<red>⬤ Verliezer:</red> <loser>"
+    - " "
+  fight-result:
+    - " "
+    - "<yellow><bold>Matchresultaten</bold></yellow> <gray>(Klik om te bekijken)"
+    - "<green>⬤ Winnaar(s):</green>"
+    - "<winners>"
+    - "<red>⬤ Verliezer(s):</red>"
+    - "<losers>"
+    - " "
+
+  # Economie
+  no-enough-money: '<red>Je hebt <yellow>$<needed></yellow> nodig.'
+
+  # Statistieken
+  stats-message: '<yellow><player></yellow> <white>Stats'
+  showing-stats: '<white>Stats van <yellow><player></yellow> weergeven.'
+  stats:
+    kills: '<white>Kills: <gold><value></gold>'
+    deaths: '<white>Deaths: <gold><value></gold>'
+    elo: '<white><kit> ELO: <gold><value></gold>'
+    party-wins: '<white>Party Wins: <gold><value></gold>'
+    brackets: '<white>Brackets Wins: <gold><value></gold>'
+    lms: '<white>LMS Wins: <gold><value></gold>'
+    global-elo: '<white>Globale ELO: <gold><value></gold>'
+
+  # Replay
+  playback-not-found: '<red>Replay niet gevonden.'
+  playback-can-not-start: '<red>Kan replay niet starten. <gray>Arena is bezet.'
+  kill-cam: '<click:run_command:/replay><hover:show_text:''<white>Bekijk de laatste seconden''><gold>[Replay]</hover></click>'
+
+  # Commando''s
+  can-not-do-command: '<red>Je kunt dat commando nu niet gebruiken.'
+  blocked-command: '<red>Je kunt dat commando niet gebruiken. <gray>Verlaat eerst je wachtrij, event of match.'
+  type-name: '<gray>Typ hun naam hier.'
+  scoreboard-enabled: '<green>Scoreboard ingeschakeld!'
+  scoreboard-disabled: '<red>Scoreboard uitgeschakeld!'
+
+  # Events - Algemeen
+  event-stopped: '<red><bold>Event beëindigd!</bold>'
+
+  # Events - LMS
+  lms-joined: '<yellow><player></yellow> <white>joined LMS!'
+  lms-left: '<yellow><player></yellow> <white>verliet LMS.'
+  lms-death-message: '<yellow><player></yellow> <red>is dood! <gray><alive> over.'
+  lms-already-started: '<red>LMS is al gestart.'
+  lms-has-not-started: '<red>LMS is nog niet open.'
+  lms-winner: '<yellow><bold><player></bold></yellow> <green><bold>heeft LMS gewonnen!</bold>'
+  lms-starting: '<white>LMS starten...'
+
+  # Events - KOTH
+  koth-joined: '<yellow><player></yellow> <white>joined KOTH!'
+  koth-left: '<yellow><player></yellow> <white>verliet KOTH.'
+  koth-already-started: '<red>KOTH is al gestart.'
+  koth-has-not-started: '<red>KOTH is nog niet open.'
+  koth-winner: '<yellow><bold><team></bold></yellow> <green><bold>heeft KOTH gewonnen!</bold>'
+  koth-join-back: '<white>Rejoin met <gray>/koth join'
+  koth-starting: '<white>KOTH starten...'
+
+  # Events - Brackets
+  brackets-joined: '<yellow><player></yellow> <white>joined brackets!'
+  brackets-left: '<yellow><player></yellow> <white>verliet brackets.'
+  brackets-already-started: '<red>Brackets is al gestart.'
+  brackets-not-started: '<red>Brackets is nog niet open.'
+  brackets-next-fight: '<white>Volgende: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  brackets-slays: '<yellow><player1></yellow> <white>versloeg <yellow><player2></yellow>!'
+  brackets-winner: '<yellow><bold><player></bold></yellow> <green><bold>heeft brackets gewonnen!</bold>'
+  brackets-starting: '<white>Brackets starten...'
+
+  # Events - Sumo
+  sumo-joined: '<yellow><player></yellow> <white>joined sumo!'
+  sumo-left: '<yellow><player></yellow> <white>verliet sumo.'
+  sumo-already-started: '<red>Sumo is al gestart.'
+  sumo-not-started: '<red>Sumo is nog niet open.'
+  sumo-next-fight: '<white>Volgende: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  sumo-slays: '<yellow><player1></yellow> <white>versloeg <yellow><player2></yellow>!'
+  sumo-winner: '<yellow><bold><player></bold></yellow> <green><bold>heeft sumo gewonnen!</bold>'
+  sumo-starting: '<white>Sumo starten...'
+
+  # Events - Juggernaut
+  juggernaut-not-open: '<red>Juggernaut is niet open.'
+  juggernaut-not-started: '<white>Je bent toegevoegd aan de wachtrij. <gray>Event is nog niet gestart.'
+  juggernaut-eliminated: '<red><bold>De juggernaut is geëlimineerd door <yellow><player></yellow>!</bold>'
+  juggernaut-eliminated-logging-out: '<red><bold>De juggernaut is geëlimineerd!</bold> <gray>Hij logde uit.'
+  juggernaut-join-back: '<white>Rejoin met <gray>/juggernaut join'
+  juggernaut-chance: '<white>Je hebt een kans om de juggernaut te worden!'
+  player-is-juggernaut: '<red><bold><yellow><player></yellow> is de juggernaut!</bold>'
+  juggernaut-starting: '<white>Juggernaut starten...'
+
+  # Events - FFA
+  ffa-arena-reset: '<red><bold>FFA arena''s resetten over <yellow><time></yellow>!</bold>'
+
+  # Taal
+  language-set: '<white>Taal ingesteld op <gold><language></gold>.'
+
+  # Help
+  party-help:
+    - '<gray><strikethrough>            </strikethrough> <gold><bold>Party Commando''s</bold></gold> <strikethrough>            </strikethrough>'
+    - '<gold>/party create</gold> <gray>Maak een party'
+    - '<gold>/party invite <speler></gold> <gray>Nodig een speler uit'
+    - '<gold>/party join <speler></gold> <gray>Join een party'
+    - '<gold>/party kick <speler></gold> <gray>Kick een lid'
+    - '<gold>/party leave</gold> <gray>Verlaat je party'
+    - '<gold>/party disband</gold> <gray>Verwijder je party'
+    - '<gold>/party info</gold> <gray>Bekijk party info'
+    - '<gold>/party chat</gold> <gray>Toggle party chat'
+    - '<gold>/party promote <speler></gold> <gray>Promoot een lid'
+    - '<gold>/party settings</gold> <gray>Open instellingen'
+    - '<gold>/party fight</gold> <gray>Start een gevecht'
+    - '<gold>/party list</gold> <gray>Lijst publieke parties'
+    - '<gray><strikethrough>                                        </strikethrough>'
+
+  # Gevecht Start Berichten
+  fight-start-message:
+    build: '<white>Bouwen ingeschakeld!'
+    elo: '<yellow><you></yellow> <gray>(<your_elo>)</gray> <red>vs</red> <yellow><opponent></yellow> <gray>(<opponent_elo>)</gray>'
+    only-bow: '<white>Alleen boog!'
+    horse: 'false'
+    combo: '<white>Snelle combo''s ingeschakeld!'
+    duel: '<white>1v1 vs <yellow><opponent></yellow>'
+    party-ffa: '<white>Party FFA!'
+    party-vs-party: '<white>Party vs Party vs <yellow><opponent></yellow>!'
+    party-split: '<white>Je party is gesplitst in twee teams!'
+    party-bots: '<white>Party vs Bots!'
+#Thanks to JuliCarles
+spanish:
+  # General
+  yes-or-true: '<green>Sí'
+  no-or-false: '<red>No'
+  no-permission: '<red>No tienes permiso.'
+  not-online: '<red>Ese jugador no está conectado.'
+  has-not-played: '<red>Ese jugador nunca ha entrado al servidor.'
+  data-not-loaded: '<red><bold>¡Tus datos se están cargando!</bold> <gray>Espera un momento.'
+
+  # Cooldowns & Spam
+  cooldown-message: '<red>Espera <yellow><time></yellow> segundos antes de usar eso.'
+  do-not-spam-things: '<red>¡Más despacio!'
+  queue-cooldown: '<red>Espera <yellow><time></yellow> segundos antes de entrar en la cola.'
+  elo-queue-cooldown: '<red>Espera <yellow><time></yellow> segundos antes de entrar en ranked.'
+
+  # Party - General
+  party-created: '<green>¡Party creado!'
+  in-party: '<red>Ya estás en un party.'
+  not-own-party: '<red>No tienes un party.'
+  must-own-party: '<red>Debes ser el líder del party.'
+  party-size: '<red>El party debe tener <yellow><number></yellow> jugadores.'
+  not-in-your-party: '<red>Ese jugador no está en tu party.'
+  does-not-have-party: '<red>Ese jugador ya no tiene party.'
+  party-full: '<red>Ese party está lleno.'
+  party-was-deleted: '<red>Party eliminado.'
+  not-enough-players: '<red>Necesitas al menos <yellow>2</yellow> jugadores.'
+
+  # Party - Invitaciones
+  want-to-invite: '<yellow><player></yellow> <white>te invitó a su party. <gray>/party join <player>'
+  sent-invite: '<green>¡Invitación enviada!'
+  alread-invited: '<red>Ese jugador ya está invitado.'
+  has-not-invited: '<red>Nadie te ha invitado.'
+  party-joined: '<yellow><player></yellow> <white>se unió al party!'
+  left-party: '<yellow><player></yellow> <white>salió del party.'
+  was-kicked: '<yellow><player></yellow> <red>fue expulsado del party.'
+
+  # Party - Público
+  public-party-no-permission: '<red>No puedes hostear parties públicos.'
+  public-party-on: '<green>¡Tu party ahora es público!'
+  public-party-off: '<white>Tu party ya no es público.'
+  public-party-broadcast: '<yellow><player></yellow> <white>está hosteando un party público! <click:run_command:/party join <player>><hover:show_text:''<green>Clic para unirse''><gold>[Unirse]</hover></click>'
+
+  # Party - Gestión
+  party-promoted: '<yellow><player></yellow> <white>fue promovido!'
+  disband-to-leave: '<red>Eres el líder. Elimina el party o promueve a alguien primero.'
+  no-party-limit-bypass: '<red>No puedes cambiar el límite de jugadores.'
+
+  # Party - Chat
+  party-chat-join: '<green>Ahora hablas en el chat del party.'
+  party-chat-leave: '<white>Ahora hablas en el chat público.'
+  can-not-do-party-commands: '<red>No puedes usar comandos de party ahora.'
+
+  # Duelos - Solicitudes
+  request-sent: '<white>Solicitud de duelo <yellow><kit></yellow> <white>enviada a <yellow><target></yellow> <gray>en <arena>'
+  wants-duel: '<yellow><player></yellow> <white>quiere duelear con <yellow><kit></yellow>. <click:run_command:/duel accept <player>><hover:show_text:''<green>Clic para aceptar''><gold>[Aceptar]</hover></click>'
+  wants-duel-with-custom-kit: '<yellow><player></yellow> <white>quiere duelear con un <hover:show_text:"Clic para previsualizar"><click:run_command:"/previewkit <inventoryid>">kit custom</click></hover> <gray>(<kit>). <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Clic para aceptar"><gold>[Aceptar]</hover></click>'
+  bestof-duel-request: '<white>¡Mejor de <yellow><rounds></yellow> rondas!'
+  has-not-dueled: '<red>Ese jugador no te ha retado o la solicitud expiró.'
+  can-not-duel-that-player: '<red>No puedes duelear a ese jugador ahora.'
+  can-not-duel-that-party: '<red>No puedes duelear a ese party ahora.'
+  you-can-not-duel-now: '<red>No puedes duelear ahora.'
+  duel-request-denied:
+    sender: '<red><player> rechazó tu solicitud de duelo.'
+    receiver: '<white>Has rechazado la solicitud de duelo de <yellow><player></yellow>.'
+
+  # Duelos - Solicitudes de party
+  party-wants-duel: '<yellow><player></yellow> <white>quiere un duelo de party con <yellow><kit></yellow>. <click:run_command:"/party match <player>"><hover:show_text:"<green>Clic para aceptar"><gold>[Aceptar]</hover></click>'
+  party-wants-duel-with-custom-kit: '<yellow><player></yellow> <white>quiere un duelo de party con un <hover:show_text:"Clic para previsualizar"><click:run_command:"/previewkit <inventoryid>">kit custom</click></hover> <gray>(<kit>). <click:run_command:"/party match <player>"><hover:show_text:"<green>Clic para aceptar"><gold>[Aceptar]</hover></click>'
+  party-has-not-dueled: '<red>Ese party no ha enviado solicitud o expiró.'
+
+  # Duelos - Configuración
+  duel-requests-off: '<white>Solicitudes de duelo desactivadas.'
+  duel-requests-on: '<white>Solicitudes de duelo activadas.'
+  has-requests-disabled: '<yellow><player></yellow> <red>tiene las solicitudes desactivadas.'
+
+  # Cola
+  waiting-for-duel: '<white>Buscando oponente... <gray><kit>'
+  left-queue: '<red>Saliste de la cola.'
+  queue-ping-limit: '<red>Tu ping es muy alto para ranked. <gray>(<ping>ms)'
+
+  # Ranked
+  ranked-range: '<white>Buscando en rango ELO <yellow><range1>-<range2></yellow>...'
+  ranked-anyone: '<white>Buscando en cualquier ELO...'
+  ranked-kills-required: '<red>Necesitas <yellow><required></yellow> kills para ranked. <gray>Tienes <kills>.'
+  no-rankeds-left: '<red>No te quedan partidas ranked hoy.'
+  no-unrankeds-left: '<red>No te quedan partidas unranked hoy.'
+  no-premium-matches-left: '<red>No te quedan partidas premium.'
+  elo-fight: '<white>ELO: <yellow><player1></yellow> <gray><old1> → <new1></gray> <gold>(<diff1>)</gold> <dark_gray>|</dark_gray> <yellow><player2></yellow> <gray><old2> → <new2></gray> <gold>(<diff2>)</gold>'
+  rank-message: '<white>Tu rango: <gold><bold><rank></bold></gold>'
+
+  # Partida - General
+  can-not-do-while-in-match: '<red>No puedes hacer eso durante una partida.'
+  can-not-do-while-in-party: '<red>No puedes hacer eso en un party.'
+  can-not-do-while-in-party-other-player: '<red>No puedes hacer eso mientras está en un party.'
+  in-fight: '<red>Alguien todavía está en combate.'
+  not-in-fight: '<red>Ese jugador debe estar en combate.'
+  player-left-fight: '<red>Ese jugador ya no está en combate.'
+  not-pvp-fight: '<red>No puedes golpear a otros en este combate.'
+
+  # Partida - Cuenta regresiva
+  countdown-message: '<white>Iniciando en <yellow><bold><seconds></bold></yellow>...'
+  respawn-countdown-message: '<white>Reapareciendo en <yellow><bold><seconds></bold></yellow>...'
+  countdown-go: '<green><bold>¡PELEA!</bold>'
+  countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  countdown-subtitle: '<white>Iniciando en <yellow><bold><seconds></bold></yellow>...</white>'
+  respawn-countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  respawn-countdown-subtitle: '<white>Reapareciendo en <yellow><bold><seconds></bold></yellow>...</white>'
+  countdown-go-title: '<green><bold>¡PELEA!</bold>'
+  countdown-go-subtitle: ''
+  respawn-countdown-go: '<green><bold>REAPARECISTE</bold>'
+  respawn-countdown-go-title: '<green><bold>REAPARECISTE</bold>'
+  respawn-countdown-go-subtitle: ''
+
+  # Partida - Resultados
+  you-won: '<green><bold>¡VICTORIA!</bold>'
+  you-won-title: '<green><bold>¡VICTORIA!</bold>'
+  you-won-subtitle: '<green><own_wins></green> <gray>-</gray> <green><opponent_wins></green>'
+  did-not-win: '<red><bold>DERROTA</bold>'
+  did-not-win-title: '<red><bold>DERROTA</bold>'
+  did-not-win-subtitle: '<red><own_wins></red> <gray>-</gray> <red><opponent_wins></red>'
+  bed-broken-title: '<red><bold>Cama Destruida</bold></red>'
+  bed-broken-subtitle: '<gray><bold>Ya no reaparecerás</bold></gray>'
+  your-team-won: '<green><bold>¡Tu equipo ganó!</bold>'
+  your-team-won-title: '<green><bold>¡Tu equipo ganó!</bold>'
+  your-team-won-subtitle: ''
+  your-team-did-not-win: '<red><bold>¡Tu equipo perdió!</bold>'
+  your-team-did-not-win-title: '<red><bold>¡Tu equipo perdió!</bold>'
+  your-team-did-not-win-subtitle: ''
+  your-team-won-disband: '<green>¡Ganaste! <gray>El oponente se desconectó.'
+
+  # Partida - Mejor de
+  best-of-round: '<white>Mejor de <yellow><total_rounds></yellow> <dark_gray>|</dark_gray> Ronda <yellow><round></yellow> <dark_gray>|</dark_gray> <yellow><player1></yellow>: <gold><player1_wins></gold> <yellow><player2></yellow>: <gold><player2_wins></gold>'
+  round-won-title: '<green><bold>RONDA GANADA</bold>'
+  round-won-subtitle: '<yellow>Ronda <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <green><own_wins></green> <gray>-</gray> <red><opponent_wins></red>'
+  round-lost-title: '<red><bold>RONDA PERDIDA</bold>'
+  round-lost-subtitle: '<yellow>Ronda <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <red><own_wins></red> <gray>-</gray> <green><opponent_wins></green>'
+
+  # Partida - Duración
+  fight-duration-limit: '<red>Límite de tiempo: <yellow><limit></yellow> minutos. <yellow><left></yellow> restantes.'
+  fight-duration-force-end: '<red><bold>¡Combate terminado!</bold> <gray>Se acabó el tiempo.'
+
+  # Partida - Muertes
+  your-member-died: '<yellow><player></yellow> <red>murió! <white><yellow><alive></yellow> jugadores restantes.'
+  opponent-member-died: '<yellow><player></yellow> <white>murió! <gray>El enemigo tiene <alive> restantes.'
+  ffa-died: '<yellow><player></yellow> <red>murió! <gray><alive> restantes.'
+  ffa-winner: '<yellow><player></yellow> <green>¡ganó el FFA!'
+
+  # Partida - Rendirse
+  surrender: '<white>Te rendiste.'
+  surrender-announce: '<yellow><player></yellow> <white>se rindió.'
+
+  # Arena & Movimiento
+  no-arenas-found: '<red>No hay arenas disponibles. ¡Intenta más tarde!'
+  cannot-leave-arena: '<red>No puedes salir de la arena.'
+  can-not-teleport: '<red>No puedes teletransportarte durante una partida.'
+  stay-away-from-other-players: '<red>Aléjate de los jugadores mientras observas.'
+  teleporting: '<white>Teletransportando en <yellow><seconds></yellow>...'
+  teleport-cancelled: '<red>Teletransporte cancelado. <gray>Te moviste o recibiste daño.'
+
+  # Espectador
+  started-spectating: '<yellow><player></yellow> <white>está observando tu partida.'
+  stopped-spectating: '<yellow><player></yellow> <white>dejó de observar.'
+  leave-spectator-mode: '<red>No puedes hacer eso ahora. <gray>/leave para salir del modo espectador.'
+
+  # Editor de Kit
+  invalid-kit: '<red>Kit inválido.'
+  kit-saved: '<green><bold>¡Kit guardado!</bold>'
+  kit-reset: '<green><bold>¡Kit reiniciado!</bold>'
+  leave-kit-editor-first: '<red>Sal del editor primero. <gray>/kiteditor leave'
+
+  # Inventario & Items
+  invalid-inventory: '<red>Inventario no encontrado.'
+  inventory-message: '<white>Inventarios <gray>(clic): '
+  bow-health-message: '<yellow><player></yellow> <white>tiene <gold><hearts></gold> HP.'
+  block-limit-reached: '<red><bold>¡LÍMITE DE BLOQUES ALCANZADO!</bold> <gray>No se pueden colocar más bloques.'
+  player-result-format: '<yellow><hover:show_text:"<yellow>Haz clic para ver el inventario"><click:run_command:"clickablefightinventory <inventoryid>"><player> <gray>- <remaining></gray></click></hover></yellow>'
+  player-result-separator: '<gray>, </gray>'
+  inventory-remaining-format:
+    potions: "<green><amount> poción(es)</green>"
+    soups: "<yellow><amount> sopa(s)</yellow>"
+    health: "<red><amount>❤</red>"
+  duel-result:
+    - " "
+    - "<yellow><bold>Resultados del partido</bold></yellow> <gray>(Haz clic para ver)</gray>"
+    - "<green>⬤ Ganador:</green> <winner>"
+    - "<red>⬤ Perdedor:</red> <loser>"
+    - " "
+  fight-result:
+    - " "
+    - "<yellow><bold>Resultados del partido</bold></yellow> <gray>(Haz clic para ver)"
+    - "<green>⬤ Ganador(es):</green>"
+    - "<winners>"
+    - "<red>⬤ Perdedor(es):</red>"
+    - "<losers>"
+    - " "
+
+  # Economía
+  no-enough-money: '<red>Necesitas <yellow>$<needed></yellow>.'
+
+  # Estadísticas
+  stats-message: '<yellow><player></yellow> <white>Stats'
+  showing-stats: '<white>Mostrando stats de <yellow><player></yellow>.'
+  stats:
+    kills: '<white>Kills: <gold><value></gold>'
+    deaths: '<white>Muertes: <gold><value></gold>'
+    elo: '<white>ELO <kit>: <gold><value></gold>'
+    party-wins: '<white>Victorias Party: <gold><value></gold>'
+    brackets: '<white>Victorias Brackets: <gold><value></gold>'
+    lms: '<white>Victorias LMS: <gold><value></gold>'
+    global-elo: '<white>ELO Global: <gold><value></gold>'
+
+  # Replay
+  playback-not-found: '<red>Replay no encontrado.'
+  playback-can-not-start: '<red>No se puede iniciar el replay. <gray>Arena en uso.'
+  kill-cam: '<click:run_command:/replay><hover:show_text:''<white>Ver los últimos segundos''><gold>[Replay]</hover></click>'
+
+  # Comandos
+  can-not-do-command: '<red>No puedes usar ese comando ahora.'
+  blocked-command: '<red>No puedes usar ese comando. <gray>Sal de tu cola, evento o partida primero.'
+  type-name: '<gray>Escribe su nombre aquí.'
+  scoreboard-enabled: '<green>¡Scoreboard activado!'
+  scoreboard-disabled: '<red>¡Scoreboard desactivado!'
+
+  # Eventos - General
+  event-stopped: '<red><bold>¡Evento terminado!</bold>'
+
+  # Eventos - LMS
+  lms-joined: '<yellow><player></yellow> <white>se unió al LMS!'
+  lms-left: '<yellow><player></yellow> <white>salió del LMS.'
+  lms-death-message: '<yellow><player></yellow> <red>murió! <gray><alive> restantes.'
+  lms-already-started: '<red>LMS ya comenzó.'
+  lms-has-not-started: '<red>LMS aún no está abierto.'
+  lms-winner: '<yellow><bold><player></bold></yellow> <green><bold>¡ganó LMS!</bold>'
+  lms-starting: '<white>Iniciando LMS...'
+
+  # Eventos - KOTH
+  koth-joined: '<yellow><player></yellow> <white>se unió al KOTH!'
+  koth-left: '<yellow><player></yellow> <white>salió del KOTH.'
+  koth-already-started: '<red>KOTH ya comenzó.'
+  koth-has-not-started: '<red>KOTH aún no está abierto.'
+  koth-winner: '<yellow><bold><team></bold></yellow> <green><bold>¡ganó KOTH!</bold>'
+  koth-join-back: '<white>Únete con <gray>/koth join'
+  koth-starting: '<white>Iniciando KOTH...'
+
+  # Eventos - Brackets
+  brackets-joined: '<yellow><player></yellow> <white>se unió al torneo!'
+  brackets-left: '<yellow><player></yellow> <white>salió del torneo.'
+  brackets-already-started: '<red>El torneo ya comenzó.'
+  brackets-not-started: '<red>El torneo aún no está abierto.'
+  brackets-next-fight: '<white>Siguiente: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  brackets-slays: '<yellow><player1></yellow> <white>derrotó a <yellow><player2></yellow>!'
+  brackets-winner: '<yellow><bold><player></bold></yellow> <green><bold>¡ganó el torneo!</bold>'
+  brackets-starting: '<white>Iniciando torneo...'
+
+  # Eventos - Sumo
+  sumo-joined: '<yellow><player></yellow> <white>se unió al sumo!'
+  sumo-left: '<yellow><player></yellow> <white>salió del sumo.'
+  sumo-already-started: '<red>Sumo ya comenzó.'
+  sumo-not-started: '<red>Sumo aún no está abierto.'
+  sumo-next-fight: '<white>Siguiente: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  sumo-slays: '<yellow><player1></yellow> <white>derrotó a <yellow><player2></yellow>!'
+  sumo-winner: '<yellow><bold><player></bold></yellow> <green><bold>¡ganó sumo!</bold>'
+  sumo-starting: '<white>Iniciando sumo...'
+
+  # Eventos - Juggernaut
+  juggernaut-not-open: '<red>Juggernaut no está abierto.'
+  juggernaut-not-started: '<white>Fuiste añadido a la cola. <gray>El evento aún no ha comenzado.'
+  juggernaut-eliminated: '<red><bold>¡El juggernaut fue eliminado por <yellow><player></yellow>!</bold>'
+  juggernaut-eliminated-logging-out: '<red><bold>¡El juggernaut fue eliminado!</bold> <gray>Se desconectó.'
+  juggernaut-join-back: '<white>Únete con <gray>/juggernaut join'
+  juggernaut-chance: '<white>¡Tienes una oportunidad de ser el juggernaut!'
+  player-is-juggernaut: '<red><bold>¡<yellow><player></yellow> es el juggernaut!</bold>'
+  juggernaut-starting: '<white>Iniciando juggernaut...'
+
+  # Eventos - FFA
+  ffa-arena-reset: '<red><bold>¡Las arenas FFA se reiniciarán en <yellow><time></yellow>!</bold>'
+
+  # Idioma
+  language-set: '<white>Idioma configurado a <gold><language></gold>.'
+
+  # Ayuda
+  party-help:
+    - '<gray><strikethrough>            </strikethrough> <gold><bold>Comandos de Party</bold></gold> <strikethrough>            </strikethrough>'
+    - '<gold>/party create</gold> <gray>Crear un party'
+    - '<gold>/party invite <jugador></gold> <gray>Invitar a un jugador'
+    - '<gold>/party join <jugador></gold> <gray>Unirse a un party'
+    - '<gold>/party kick <jugador></gold> <gray>Expulsar a un miembro'
+    - '<gold>/party leave</gold> <gray>Salir del party'
+    - '<gold>/party disband</gold> <gray>Eliminar el party'
+    - '<gold>/party info</gold> <gray>Ver info del party'
+    - '<gold>/party chat</gold> <gray>Alternar chat de party'
+    - '<gold>/party promote <jugador></gold> <gray>Promover a un miembro'
+    - '<gold>/party settings</gold> <gray>Abrir ajustes'
+    - '<gold>/party fight</gold> <gray>Iniciar una pelea'
+    - '<gold>/party list</gold> <gray>Listar parties públicos'
+    - '<gray><strikethrough>                                        </strikethrough>'
+
+  # Mensajes de Inicio de Combate
+  fight-start-message:
+    build: '<white>¡Construcción activada!'
+    elo: '<yellow><you></yellow> <gray>(<your_elo>)</gray> <red>vs</red> <yellow><opponent></yellow> <gray>(<opponent_elo>)</gray>'
+    only-bow: '<white>¡Solo arco!'
+    horse: 'false'
+    combo: '<white>¡Combos rápidos activados!'
+    duel: '<white>1v1 vs <yellow><opponent></yellow>'
+    party-ffa: '<white>¡Party FFA!'
+    party-vs-party: '<white>¡Party vs Party vs <yellow><opponent></yellow>!'
+    party-split: '<white>¡Tu party se dividió en dos equipos!'
+    party-bots: '<white>¡Party vs Bots!'
+#Finnish
+suomi:
+  # General
+  yes-or-true: '<green>Kyllä'
+  no-or-false: '<red>Ei'
+  no-permission: '<red>Sinulla ei ole oikeutta tehdä tätä.'
+  not-online: '<red>Pelaaja ei ole online-tilassa.'
+  has-not-played: '<red>Tämä pelaaja ei ole koskaan liittynyt palvelimelle.'
+  data-not-loaded: '<red><bold>Tietojasi ladataan edelleen!</bold> <gray>Odota hetki.'
+
+  # Cooldowns & Spam
+  cooldown-message: '<red>Odota <yellow><time></yellow> sekuntia ennen kuin käytät tätä uudelleen.'
+  do-not-spam-things: '<red>Ota rauhallisesti!'
+  queue-cooldown: '<red>Odota <yellow><time></yellow> sekuntia ennen kuin liityt jonoon uudelleen.'
+  elo-queue-cooldown: '<red>Odota <yellow><time></yellow> sekuntia ennen kuin liityt ranked-jonoon uudelleen.'
+
+  # Party - General
+  party-created: '<green>Party luotu!'
+  in-party: '<red>Olet jo partyssa.'
+  not-own-party: '<red>Et omista partya.'
+  must-own-party: '<red>Sinun on oltava partyn omistaja tehdäksesi tämän.'
+  party-size: '<red>Partyssa on oltava <yellow><number></yellow> pelaajaa.'
+  not-in-your-party: '<red>Tuo pelaaja ei ole partyssasi.'
+  does-not-have-party: '<red>Tuolla pelaajalla ei ole enää partya.'
+  party-full: '<red>Tuo party on täynnä.'
+  party-was-deleted: '<red>Party lakkautettu.'
+  not-enough-players: '<red>Tarvitset vähintään <yellow>2</yellow> pelaajaa partyysi.'
+
+  # Party - Invites & Join
+  want-to-invite: '<yellow><player></yellow> <white>kutsui sinut partyynsä. <gray>/party join <player>'
+  sent-invite: '<green>Kutsu lähetetty!'
+  alread-invited: '<red>Tuo pelaaja on jo kutsuttu.'
+  has-not-invited: '<red>Kukaan ei ole kutsunut sinua.'
+  party-joined: '<yellow><player></yellow> <white>liittyi partyyn!'
+  left-party: '<yellow><player></yellow> <white>poistui partysta.'
+  was-kicked: '<yellow><player></yellow> <red>potkittiin partysta.'
+
+  # Party - Public
+  public-party-no-permission: '<red>Et voi isännöidä julkisia partyja.'
+  public-party-on: '<green>Partysi on nyt julkinen!'
+  public-party-off: '<white>Partysi ei ole enää julkinen.'
+  public-party-broadcast: '<yellow><player></yellow> <white>isännöi julkista partya! <click:run_command:/party join <player>><hover:show_text:''<green>Klikkaa liittyäksesi''><gold>[Liity]</hover></click>'
+
+  # Party - Management
+  party-promoted: '<yellow><player></yellow> <white>ylennettiin!'
+  disband-to-leave: '<red>Olet omistaja. Lakkauta party tai ylennä joku muu ensin.'
+  no-party-limit-bypass: '<red>Et voi muuttaa partyn pelaajaryhmää.'
+
+  # Party - Chat
+  party-chat-join: '<green>Keskustelet nyt party-chatissa.'
+  party-chat-leave: '<white>Keskustelet nyt julkisessa chatissa.'
+  can-not-do-party-commands: '<red>Et voi käyttää party-komentoja juuri nyt.'
+
+  # Duels - Requests
+  request-sent: '<white>Lähetit <yellow><kit></yellow> <white>taistelupyynnön pelaajalle <yellow><target></yellow> <gray>areenalla <arena>'
+  wants-duel: '<yellow><player></yellow> <white>haluaa haastaa sinut kitillä <yellow><kit></yellow>. <click:run_command:/duel accept <player>><hover:show_text:''<green>Klikkaa hyväksyäksesi''><gold>[Hyväksy]</hover></click>'
+  wants-duel-with-custom-kit: '<yellow><player></yellow> <white>haluaa haastaa sinut <hover:show_text:"Klikkaa esikatsellaksesi"><click:run_command:"/previewkit <inventoryid>">kustomoidulla kitillä</click></hover> <gray>(<kit>). <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Klikkaa hyväksyäksesi"><gold>[Hyväksy]</hover></click>'
+  bestof-duel-request: '<white>Paras <yellow><rounds></yellow> erästä!'
+  has-not-dueled: '<red>Tuo pelaaja ei ole haastanut sinua tai aika umpeutui.'
+  can-not-duel-that-player: '<red>Et voi haastaa tuota pelaajaa juuri nyt.'
+  can-not-duel-that-party: '<red>Et voi haastaa tuota partya juuri nyt.'
+  you-can-not-duel-now: '<red>Et voi haastaa ketään juuri nyt.'
+  duel-request-denied:
+    sender: '<red><player> hylkäsi duel-pyyntösi.'
+    receiver: '<white>Hylkäsit <yellow><player></yellow>-pelaajan duel-pyynnön.'
+
+  # Duels - Party Requests
+  party-wants-duel: '<yellow><player></yellow> <white>haluaa party-taistelun kitillä <yellow><kit></yellow>. <click:run_command:"/party match <player>"><hover:show_text:"<green>Klikkaa hyväksyäksesi"><gold>[Hyväksy]</hover></click>'
+  party-wants-duel-with-custom-kit: '<yellow><player></yellow> <white>haluaa party-taistelun <hover:show_text:"Klikkaa esikatsellaksesi"><click:run_command:"/previewkit <inventoryid>">kustomoidulla kitillä</click></hover> <gray>(<kit>). <click:run_command:"/party match <player>"><hover:show_text:"<green>Klikkaa hyväksyäksesi"><gold>[Hyväksy]</hover></click>'
+  party-has-not-dueled: '<red>Tuo party ei ole pyytänyt taistelua tai kutsu vanhentui.'
+
+  # Duels - Settings
+  duel-requests-off: '<white>Taistelupyynnöt poistettu käytöstä.'
+  duel-requests-on: '<white>Taistelupyynnöt käytössä.'
+  has-requests-disabled: '<yellow><player></yellow> <red>on poistanut taistelupyynnöt käytöstä.'
+
+  # Queue
+  waiting-for-duel: '<white>Etsitään vastustajaa... <gray><kit>'
+  left-queue: '<red>Poistuit jonosta.'
+  queue-ping-limit: '<red>Pingisi on liian korkea ranked-peleihin. <gray>(<ping>ms)'
+
+  # Ranked
+  ranked-range: '<white>Etsitään ELO-alueella <yellow><range1>-<range2></yellow>...'
+  ranked-anyone: '<white>Etsitään mistä tahansa ELOsta...'
+  ranked-kills-required: '<red>Tarvitset <yellow><required></yellow> tappoa liittyäksesi ranked-jonoon. <gray>Sinulla on <kills>.'
+  no-rankeds-left: '<red>Ei ranked-otteluita jäljellä tälle päivälle.'
+  no-unrankeds-left: '<red>Ei unranked-otteluita jäljellä tälle päivälle.'
+  no-premium-matches-left: '<red>Ei premium-otteluita jäljellä.'
+  elo-fight: '<white>ELO: <yellow><player1></yellow> <gray><old1> → <new1></gray> <gold>(<diff1>)</gold> <dark_gray>|</dark_gray> <yellow><player2></yellow> <gray><old2> → <new2></gray> <gold>(<diff2>)</gold>'
+  rank-message: '<white>Arvosi: <gold><bold><rank></bold></gold>'
+
+  # Match - General
+  can-not-do-while-in-match: '<red>Et voi tehdä tuota ottelun aikana.'
+  can-not-do-while-in-party: '<red>Et voi tehdä tuota partyssa ollessasi.'
+  can-not-do-while-in-party-other-player: '<red>Et voi tehdä tuota, kun he ovat partyssa.'
+  in-fight: '<red>Joku on vielä taistelussa.'
+  not-in-fight: '<red>Tuon pelaajan on oltava taistelussa.'
+  player-left-fight: '<red>Tuo pelaaja ei ole enää taistelussa.'
+  not-pvp-fight: '<red>Et voi lyödä muita tässä taistelussa.'
+
+  # Match - Countdown
+  countdown-message: '<white>Alkaa <yellow><bold><seconds></bold></yellow> kuluttua...'
+  respawn-countdown-message: '<white>Uudelleensyntyminen <yellow><bold><seconds></bold></yellow> kuluttua...'
+  countdown-go: '<green><bold>TAISTELE!</bold>'
+  countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  countdown-subtitle: '<white>Alkaa <yellow><bold><seconds></bold></yellow> kuluttua...</white>'
+  respawn-countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  respawn-countdown-subtitle: '<white>Uudelleensyntyminen <yellow><bold><seconds></bold></yellow> kuluttua...</white>'
+  countdown-go-title: '<green><bold>TAISTELE!</bold>'
+  countdown-go-subtitle: ''
+  respawn-countdown-go: '<green><bold>UUDELLEENSYNNYIT</bold>'
+  respawn-countdown-go-title: '<green><bold>UUDELLEENSYNNYIT</bold>'
+  respawn-countdown-go-subtitle: ''
+
+  # Match - Results
+  you-won: '<green><bold>VOITTO</bold>'
+  you-won-title: '<green><bold>VOITTO</bold>'
+  you-won-subtitle: '<green><own_wins></green> <gray>-</gray> <green><opponent_wins></green>'
+  did-not-win: '<red><bold>HÄVIÖ</bold>'
+  did-not-win-title: '<red><bold>HÄVIÖ</bold>'
+  did-not-win-subtitle: '<red><own_wins></red> <gray>-</gray> <red><opponent_wins></red>'
+  bed-broken-title: '<red><bold>Sänky Tuhottu</bold></red>'
+  bed-broken-subtitle: '<gray><bold>Et enää respawnaa</bold></gray>'
+  your-team-won: '<green><bold>Tiimisi voitti!</bold>'
+  your-team-won-title: '<green><bold>Tiimisi voitti!</bold>'
+  your-team-won-subtitle: ''
+  your-team-did-not-win: '<red><bold>Tiimisi hävisi!</bold>'
+  your-team-did-not-win-title: '<red><bold>Tiimisi hävisi!</bold>'
+  your-team-did-not-win-subtitle: ''
+  your-team-won-disband: '<green>Voitit! <gray>Vastustaja lakkautettiin.'
+
+  # Match - Best of Rounds
+  best-of-round: '<white>Paras <yellow><total_rounds></yellow> erästä <dark_gray>|</dark_gray> Erä <yellow><round></yellow> <dark_gray>|</dark_gray> <yellow><player1></yellow>: <gold><player1_wins></gold> <yellow><player2></yellow>: <gold><player2_wins></gold>'
+  round-won-title: '<green><bold>KIERROS VOITETTU</bold>'
+  round-won-subtitle: '<yellow>Kierros <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <green><own_wins></green> <gray>-</gray> <red><opponent_wins></red>'
+  round-lost-title: '<red><bold>KIERROS HÄVITTY</bold>'
+  round-lost-subtitle: '<yellow>Kierros <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <red><own_wins></red> <gray>-</gray> <green><opponent_wins></green>'
+
+  # Match - Duration
+  fight-duration-limit: '<red>Aikaraja: <yellow><limit></yellow> minuuttia. <yellow><left></yellow> jäljellä.'
+  fight-duration-force-end: '<red><bold>Taistelu päättyi!</bold> <gray>Aikaraja ylittyi.'
+
+  # Match - Deaths
+  your-member-died: '<yellow><player></yellow> <red>kuoli! <white><yellow><alive></yellow> pelaajaa jäljellä.'
+  opponent-member-died: '<yellow><player></yellow> <white>kuoli! <gray>Vihollisella on <alive> jäljellä.'
+  ffa-died: '<yellow><player></yellow> <red>kuoli! <gray><alive> jäljellä.'
+  ffa-winner: '<yellow><player></yellow> <green>voitti FFA:n!'
+
+  # Match - Surrender
+  surrender: '<white>Luovutit.'
+  surrender-announce: '<yellow><player></yellow> <white>luovutti.'
+
+  # Arena & Movement
+  no-arenas-found: '<red>Vapaita areenoita ei löytynyt. Kokeile uudelleen hetken kuluttua!'
+  cannot-leave-arena: '<red>Et voi poistua areenalta.'
+  can-not-teleport: '<red>Et voi teleportata ottelun aikana.'
+  stay-away-from-other-players: '<red>Pysy kaukana pelaajista spectatessa.'
+  teleporting: '<white>Teleportataan <yellow><seconds></yellow> sekunnissa...'
+  teleport-cancelled: '<red>Teleporttaus peruutettiin. <gray>Liikuit tai otit vahinkoa.'
+
+  # Spectating
+  started-spectating: '<yellow><player></yellow> <white>spectattaa otteluasi.'
+  stopped-spectating: '<yellow><player></yellow> <white>lopetti spectaamisen.'
+  leave-spectator-mode: '<red>Et voi tehdä tuota juuri nyt. <gray>/leave poistuaksesi spectator-tilasta.'
+
+  # Kit Editor
+  invalid-kit: '<red>Virheellinen kitti.'
+  kit-saved: '<green><bold>Kitti tallennettu!</bold>'
+  kit-reset: '<green><bold>Kitti resetoitu!</bold>'
+  leave-kit-editor-first: '<red>Poistu kit-editorista ensin. <gray>/kiteditor leave'
+
+  # Inventory & Items
+  invalid-inventory: '<red>Inventaariota ei löytynyt.'
+  inventory-message: '<white>Inventaariot <gray>(klikkaa): '
+  bow-health-message: '<yellow><player></yellow> <white>on <gold><hearts></gold> HP.'
+  block-limit-reached: '<red><bold>BLOCK LIMIT REACHED</bold> <gray>Enempää blokkeja ei voi asettaa.'
+  player-result-format: '<yellow><hover:show_text:"<yellow>Klikkaa nähdäksesi inventaarion"><click:run_command:"clickablefightinventory <inventoryid>"><player> <gray>- <remaining></gray></click></hover></yellow>'
+  player-result-separator: '<gray>, </gray>'
+  inventory-remaining-format:
+    potions: "<green><amount> taikajuomaa</green>"
+    soups: "<yellow><amount> keittoa</yellow>"
+    health: "<red><amount>❤</red>"
+  duel-result:
+    - " "
+    - "<yellow><bold>Ottelun tulokset</bold></yellow> <gray>(Klikkaa nähdäksesi)</gray>"
+    - "<green>⬤ Voittaja:</green> <winner>"
+    - "<red>⬤ Häviäjä:</red> <loser>"
+    - " "
+  fight-result:
+    - " "
+    - "<yellow><bold>Ottelun tulokset</bold></yellow> <gray>(Klikkaa nähdäksesi)"
+    - "<green>⬤ Voittaja(t):</green>"
+    - "<winners>"
+    - "<red>⬤ Häviäjä(t):</red>"
+    - "<losers>"
+    - " "
+
+  # Economy
+  no-enough-money: '<red>Tarvitset <yellow>$<needed></yellow>.'
+
+  # Stats
+  stats-message: '<yellow><player></yellow>''n <white>Statistikat'
+  showing-stats: '<white>Näytetään pelaajan <yellow><player></yellow> statistiikat.'
+  stats:
+    kills: '<white>Tapot: <gold><value></gold>'
+    deaths: '<white>Kuolemat: <gold><value></gold>'
+    elo: '<white><kit> ELO: <gold><value></gold>'
+    party-wins: '<white>Party-voitot: <gold><value></gold>'
+    brackets: '<white>Brackets-voitot: <gold><value></gold>'
+    lms: '<white>LMS-voitot: <gold><value></gold>'
+    global-elo: '<white>Globaali ELO: <gold><value></gold>'
+
+  # Playback
+  playback-not-found: '<red>Replayta ei löytynyt.'
+  playback-can-not-start: '<red>Replayta ei voida aloittaa. <gray>Areena on käytössä.'
+  kill-cam: '<click:run_command:/replay><hover:show_text:''<white>Katso viimeiset sekunnit''><gold>[Replay]</hover></click>'
+
+  # Commands
+  can-not-do-command: '<red>Et voi käyttää tuota komentoa juuri nyt.'
+  blocked-command: '<red>Et voi käyttää tuota komentoa. <gray>Poistu jonosta, eventistä tai ottelusta ensin.'
+  type-name: '<gray>Kirjoita heidän nimensä tähän.'
+  scoreboard-enabled: '<green>Scoreboard käytössä!'
+  scoreboard-disabled: '<red>Scoreboard pois käytöstä!'
+
+  # Events - General
+  event-stopped: '<red><bold>Event päättyi!</bold>'
+
+  # Events - LMS
+  lms-joined: '<yellow><player></yellow> <white>liittyi LMS-tapahtumaan!'
+  lms-left: '<yellow><player></yellow> <white>poistui LMS-tapahtumasta.'
+  lms-death-message: '<yellow><player></yellow> <red>kuoli! <gray><alive> jäljellä.'
+  lms-already-started: '<red>LMS on jo alkanut.'
+  lms-has-not-started: '<red>LMS ei ole vielä avoinna.'
+  lms-winner: '<yellow><bold><player></bold></yellow> <green><bold>voitti LMS-tapahtuman!</bold>'
+  lms-starting: '<white>Aloitetaan LMS-tapahtuma...'
+
+  # Events - KOTH
+  koth-joined: '<yellow><player></yellow> <white>liittyi KOTH-tapahtumaan!'
+  koth-left: '<yellow><player></yellow> <white>poistui KOTH-tapahtumasta.'
+  koth-already-started: '<red>KOTH on jo alkanut.'
+  koth-has-not-started: '<red>KOTH ei ole vielä avoinna.'
+  koth-winner: '<yellow><bold><team></bold></yellow> <green><bold>voitti KOTH-tapahtuman!</bold>'
+  koth-join-back: '<white>Liity takaisin komennolla <gray>/koth join'
+  koth-starting: '<white>Aloitetaan KOTH-tapahtuma...'
+
+  # Events - Brackets
+  brackets-joined: '<yellow><player></yellow> <white>liittyi bracketseihin!'
+  brackets-left: '<yellow><player></yellow> <white>poistui bracketseista.'
+  brackets-already-started: '<red>Brackets on jo alkanut.'
+  brackets-not-started: '<red>Brackets ei ole vielä avoinna.'
+  brackets-next-fight: '<white>Seuraava: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  brackets-slays: '<yellow><player1></yellow> <white>kukisti pelaajan <yellow><player2></yellow>!'
+  brackets-winner: '<yellow><bold><player></bold></yellow> <green><bold>voitti brackets-tapahtuman!</bold>'
+  brackets-starting: '<white>Aloitetaan brackets-tapahtuma...'
+
+  # Events - Sumo
+  sumo-joined: '<yellow><player></yellow> <white>liittyi sumoon!'
+  sumo-left: '<yellow><player></yellow> <white>poistui sumosta.'
+  sumo-already-started: '<red>Sumo on jo alkanut.'
+  sumo-not-started: '<red>Sumo ei ole vielä avoinna.'
+  sumo-next-fight: '<white>Seuraava: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  sumo-slays: '<yellow><player1></yellow> <white>kukisti pelaajan <yellow><player2></yellow>!'
+  sumo-winner: '<yellow><bold><player></bold></yellow> <green><bold>voitti sumo-tapahtuman!</bold>'
+  sumo-starting: '<white>Aloitetaan sumo-tapahtuma...'
+
+  # Events - Juggernaut
+  juggernaut-not-open: '<red>Juggernaut ei ole auki juuri nyt.'
+  juggernaut-not-started: '<white>Sinut on lisätty jonoon. <gray>Event ei ole vielä alkanut.'
+  juggernaut-eliminated: '<red><bold>Juggernautin eliminoi <yellow><player></yellow>!</bold>'
+  juggernaut-eliminated-logging-out: '<red><bold>Juggernaut eliminoitiin!</bold> <gray>Hän kirjautui ulos.'
+  juggernaut-join-back: '<white>Liity takaisin komennolla <gray>/juggernaut join'
+  juggernaut-chance: '<white>Sinulla on mahdollisuus tulla juggernautiksi!'
+  player-is-juggernaut: '<red><bold><yellow><player></yellow> on juggernaut!</bold>'
+  juggernaut-starting: '<white>Aloitetaan juggernaut-tapahtuma...'
+
+  # Events - FFA
+  ffa-arena-reset: '<red><bold>FFA-areenat resetoituvat <yellow><time></yellow> kuluttua!</bold>'
+
+  # Language
+  language-set: '<white>Kieleksi asetettu <gold><language></gold>.'
+
+  # Help
+  party-help:
+    - '<gray><strikethrough>            </strikethrough> <gold><bold>Party-komennot</bold></gold> <strikethrough>            </strikethrough>'
+    - '<gold>/party create</gold> <gray>Luo party'
+    - '<gold>/party invite <player></gold> <gray>Kutsu pelaaja'
+    - '<gold>/party join <player></gold> <gray>Liity partyyn'
+    - '<gold>/party kick <player></gold> <gray>Potki jäsen'
+    - '<gold>/party leave</gold> <gray>Poistu partystasi'
+    - '<gold>/party disband</gold> <gray>Lakkauta partysi'
+    - '<gold>/party info</gold> <gray>Näytä partyn tiedot'
+    - '<gold>/party chat</gold> <gray>Vaihda party-chatia'
+    - '<gold>/party promote <player></gold> <gray>Ylennä jäsen'
+    - '<gold>/party settings</gold> <gray>Avaa asetukset'
+    - '<gold>/party fight</gold> <gray>Aloita taistelu'
+    - '<gold>/party list</gold> <gray>Listaa julkiset partyt'
+    - '<gray><strikethrough>                                        </strikethrough>'
+
+  # Fight Start Messages
+  fight-start-message:
+    build: '<white>Rakentaminen on käytössä!'
+    elo: '<yellow><you></yellow> <gray>(<your_elo>)</gray> <red>vs</red> <yellow><opponent></yellow> <gray>(<opponent_elo>)</gray>'
+    only-bow: '<white>Vain jousi!'
+    horse: 'false'
+    combo: '<white>Nopeat kombot käytössä!'
+    duel: '<white>1v1 vs <yellow><opponent></yellow>'
+    party-ffa: '<white>Party FFA!'
+    party-vs-party: '<white>Party vs Party vs <yellow><opponent></yellow>!'
+    party-split: '<white>Partysi jaettiin kahteen tiimiin!'
+    party-bots: '<white>Party vs Botit!'
+chinese:
+  # General
+  yes-or-true: '<green>是'
+  no-or-false: '<red>否'
+  no-permission: '<red>你沒有權限執行此操作。'
+  not-online: '<red>該玩家不在線。'
+  has-not-played: '<red>該玩家從未加入過伺服器。'
+  data-not-loaded: '<red><bold>您的數據仍在加載中！</bold> <gray>請稍等片刻。'
+
+  # Cooldowns & Spam
+  cooldown-message: '<red>請等待 <yellow><time></yellow> 秒後再使用。'
+  do-not-spam-things: '<red>請慢一點！'
+  queue-cooldown: '<red>請等待 <yellow><time></yellow> 秒後再重新加入隊列。'
+  elo-queue-cooldown: '<red>請等待 <yellow><time></yellow> 秒後再重新加入積分隊列。'
+
+  # Party - General
+  party-created: '<green>派對已創建！'
+  in-party: '<red>您已經在一個派對中了。'
+  not-own-party: '<red>您不是派對隊長。'
+  must-own-party: '<red>您必須是派對隊長才能執行此操作。'
+  party-size: '<red>派對必須擁有 <yellow><number></yellow> 名玩家。'
+  not-in-your-party: '<red>該玩家不在您的派對中。'
+  does-not-have-party: '<red>該玩家不再擁有派對。'
+  party-full: '<red>該派對已滿。'
+  party-was-deleted: '<red>派對已解散。'
+  not-enough-players: '<red>您的派對至少需要 <yellow>2</yellow> 名玩家。'
+
+  # Party - Invites & Join
+  want-to-invite: '<yellow><player></yellow> <white>邀請您加入派對。 <gray>/party join <player>'
+  sent-invite: '<green>邀請已發送！'
+  alread-invited: '<red>該玩家已被邀請。'
+  has-not-invited: '<red>沒有人邀請您。'
+  party-joined: '<yellow><player></yellow> <white>加入了派對！'
+  left-party: '<yellow><player></yellow> <white>離開了派對。'
+  was-kicked: '<yellow><player></yellow> <red>被踢出了派對。'
+
+  # Party - Public
+  public-party-no-permission: '<red>您無法主持公開派對。'
+  public-party-on: '<green>您的派對現在已公開！'
+  public-party-off: '<white>您的派對不再公開。'
+  public-party-broadcast: '<yellow><player></yellow> <white>正在主持公開派對！ <click:run_command:/party join <player>><hover:show_text:''<green>點擊加入''><gold>[加入]</hover></click>'
+
+  # Party - Management
+  party-promoted: '<yellow><player></yellow> <white>已被提升！'
+  disband-to-leave: '<red>您是隊長。請先解散派對或提升其他人。'
+  no-party-limit-bypass: '<red>您無法更改派對玩家限制。'
+
+  # Party - Chat
+  party-chat-join: '<green>現在正在派對頻道聊天。'
+  party-chat-leave: '<white>現在正在公共頻道聊天。'
+  can-not-do-party-commands: '<red>您現在無法使用派對指令。'
+
+  # Duels - Requests
+  request-sent: '<white>已向 <yellow><target></yellow> 發送 <yellow><kit></yellow> 決鬥請求 <gray>在 <arena>'
+  wants-duel: '<yellow><player></yellow> <white>想用 <yellow><kit></yellow> 與你決鬥。 <click:run_command:"/duel accept <player>"><hover:show_text:"<green>點擊接受"><gold>[接受]</hover></click>'
+  wants-duel-with-custom-kit: '<yellow><player></yellow> <white>想用<hover:show_text:"點擊預覽"><click:run_command:"/previewkit <inventoryid>">自定義套裝</click></hover> <gray>(<kit>) 與你決鬥。 <click:run_command:"/duel accept <player>"><hover:show_text:"<green>點擊接受"><gold>[接受]</hover></click>'
+  bestof-duel-request: '<white>三局兩勝 <yellow><rounds></yellow> 回合！'
+  has-not-dueled: '<red>該玩家沒有向您發送決鬥請求或請求已過期。'
+  can-not-duel-that-player: '<red>您現在無法與該玩家決鬥。'
+  can-not-duel-that-party: '<red>您現在無法與該派對決鬥。'
+  you-can-not-duel-now: '<red>您現在無法與任何人決鬥。'
+  duel-request-denied:
+    sender: '<red><player> 拒絕了您的決鬥請求。'
+    receiver: '<white>您已拒絕 <yellow><player></yellow> 的決鬥請求。'
+
+  # Duels - Party Requests
+  party-wants-duel: '<yellow><player></yellow> <white>想進行 <yellow><kit></yellow> 派對決鬥。 <click:run_command:"/party match <player>"><hover:show_text:"<green>點擊接受"><gold>[接受]</hover></click>'
+  party-wants-duel-with-custom-kit: '<yellow><player></yellow> <white>想使用<hover:show_text:"點擊預覽"><click:run_command:"/previewkit <inventoryid>">自定義套裝</click></hover> <gray>(<kit>) 進行派對決鬥。 <click:run_command:"/party match <player>"><hover:show_text:"<green>點擊接受"><gold>[接受]</hover></click>'
+  party-has-not-dueled: '<red>該派對尚未發送請求或已過期。'
+
+  # Duels - Settings
+  duel-requests-off: '<white>決鬥請求已禁用。'
+  duel-requests-on: '<white>決鬥請求已啟用。'
+  has-requests-disabled: '<yellow><player></yellow> <red>已禁用決鬥請求。'
+
+  # Queue
+  waiting-for-duel: '<white>正在搜索對手... <gray><kit>'
+  left-queue: '<red>已離開隊列。'
+  queue-ping-limit: '<red>您的延遲對於積分賽來說太高了。 <gray>(<ping>ms)'
+
+  # Ranked
+  ranked-range: '<white>正在搜索積分範圍 <yellow><range1>-<range2></yellow>...'
+  ranked-anyone: '<white>正在搜索所有積分範圍...'
+  ranked-kills-required: '<red>您需要 <yellow><required></yellow> 次擊殺才能加入積分賽。 <gray>您目前有 <kills>。'
+  no-rankeds-left: '<red>今天沒有剩餘的積分賽場次了。'
+  no-unrankeds-left: '<red>今天沒有剩餘的非積分賽場次了。'
+  no-premium-matches-left: '<red>沒有剩餘的高級賽場次了。'
+  elo-fight: '<white>積分：<yellow><player1></yellow> <gray><old1> → <new1></gray> <gold>(<diff1>)</gold> <dark_gray>|</dark_gray> <yellow><player2></yellow> <gray><old2> → <new2></gray> <gold>(<diff2>)</gold>'
+  rank-message: '<white>您的排名：<gold><bold><rank></bold></gold>'
+
+  # Match - General
+  can-not-do-while-in-match: '<red>比賽期間無法執行此操作。'
+  can-not-do-while-in-party: '<red>派對中無法執行此操作。'
+  can-not-do-while-in-party-other-player: '<red>對方在派對中時無法執行此操作。'
+  in-fight: '<red>有人仍在戰鬥中。'
+  not-in-fight: '<red>該玩家必須在戰鬥中。'
+  player-left-fight: '<red>該玩家不再在戰鬥中。'
+  not-pvp-fight: '<red>您在此戰鬥中無法攻擊他人。'
+
+  # Match - Countdown
+  countdown-message: '<white>將在 <yellow><bold><seconds></bold></yellow> 秒內開始...'
+  respawn-countdown-message: '<white>將在 <yellow><bold><seconds></bold></yellow> 秒內重生...'
+  countdown-go: '<green><bold>戰鬥開始！</bold>'
+  countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  countdown-subtitle: '<white>將在 <yellow><bold><seconds></bold></yellow> 秒內開始...</white>'
+  respawn-countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  respawn-countdown-subtitle: '<white>將在 <yellow><bold><seconds></bold></yellow> 秒內重生...</white>'
+  countdown-go-title: '<green><bold>戰鬥開始！</bold>'
+  countdown-go-subtitle: ''
+  respawn-countdown-go: '<green><bold>已重生！</bold>'
+  respawn-countdown-go-title: '<green><bold>已重生！</bold>'
+  respawn-countdown-go-subtitle: ''
+
+  # Match - Results
+  you-won: '<green><bold>勝利</bold>'
+  you-won-title: '<green><bold>勝利</bold>'
+  you-won-subtitle: '<green><own_wins></green> <gray>-</gray> <green><opponent_wins></green>'
+  did-not-win: '<red><bold>失敗</bold>'
+  did-not-win-title: '<red><bold>失敗</bold>'
+  did-not-win-subtitle: '<red><own_wins></red> <gray>-</gray> <red><opponent_wins></red>'
+  bed-broken-title: '<red><bold>床已被摧毀</bold></red>'
+  bed-broken-subtitle: '<gray><bold>你將無法再重生</bold></gray>'
+  your-team-won: '<green><bold>您的隊伍獲勝了！</bold>'
+  your-team-won-title: '<green><bold>您的隊伍獲勝了！</bold>'
+  your-team-won-subtitle: ''
+  your-team-did-not-win: '<red><bold>您的隊伍失敗了！</bold>'
+  your-team-did-not-win-title: '<red><bold>您的隊伍失敗了！</bold>'
+  your-team-did-not-win-subtitle: ''
+  your-team-won-disband: '<green>您贏了！ <gray>對手已解散。'
+
+  # Match - Best of Rounds
+  best-of-round: '<white>三局兩勝 <yellow><total_rounds></yellow> <dark_gray>|</dark_gray> 第 <yellow><round></yellow> 回合 <dark_gray>|</dark_gray> <yellow><player1></yellow>: <gold><player1_wins></gold> <yellow><player2></yellow>: <gold><player2_wins></gold>'
+  round-won-title: '<green><bold>回合胜利</bold>'
+  round-won-subtitle: '<yellow>回合 <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <green><own_wins></green> <gray>-</gray> <red><opponent_wins></red>'
+  round-lost-title: '<red><bold>回合失败</bold>'
+  round-lost-subtitle: '<yellow>回合 <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <red><own_wins></red> <gray>-</gray> <green><opponent_wins></green>'
+
+  # Match - Duration
+  fight-duration-limit: '<red>時間限制：<yellow><limit></yellow> 分鐘。剩餘 <yellow><left></yellow> 分鐘。'
+  fight-duration-force-end: '<red><bold>戰鬥結束！</bold> <gray>已超過時間限制。'
+
+  # Match - Deaths
+  your-member-died: '<yellow><player></yellow> <red>陣亡了！ <white>剩餘 <yellow><alive></yellow> 名玩家。'
+  opponent-member-died: '<yellow><player></yellow> <white>陣亡了！ <gray>敵人剩餘 <alive> 名玩家。'
+  ffa-died: '<yellow><player></yellow> <red>陣亡了！ <gray>剩餘 <alive> 名玩家。'
+  ffa-winner: '<yellow><player></yellow> <green>贏得了 FFA！'
+
+  # Match - Surrender
+  surrender: '<white>您投降了。'
+  surrender-announce: '<yellow><player></yellow> <white>投降了。'
+
+  # Arena & Movement
+  no-arenas-found: '<red>目前沒有可用的區域。請稍後再試！'
+  cannot-leave-arena: '<red>您無法離開區域。'
+  can-not-teleport: '<red>比賽期間無法傳送。'
+  stay-away-from-other-players: '<red>觀戰時請遠離玩家。'
+  teleporting: '<white>將在 <yellow><seconds></yellow> 秒內傳送...'
+  teleport-cancelled: '<red>傳送已取消。 <gray>您移動了或受到了傷害。'
+
+  # Spectating
+  started-spectating: '<yellow><player></yellow> <white>正在觀看您的比賽。'
+  stopped-spectating: '<yellow><player></yellow> <white>已停止觀看。'
+  leave-spectator-mode: '<red>您現在無法執行此操作。 <gray>使用 /leave 退出觀戰模式。'
+
+  # Kit Editor
+  invalid-kit: '<red>無效的套裝。'
+  kit-saved: '<green><bold>套裝已保存！</bold>'
+  kit-reset: '<green><bold>套裝已重置！</bold>'
+  leave-kit-editor-first: '<red>請先離開套裝編輯器。 <gray>/kiteditor leave'
+
+  # Inventory & Items
+  invalid-inventory: '<red>找不到物品欄。'
+  inventory-message: '<white>物品欄 <gray>(點擊查看): '
+  bow-health-message: '<yellow><player></yellow> <white>當前為 <gold><hearts></gold> HP。'
+  block-limit-reached: '<red><bold>已達到方塊限制</bold> <gray>無法放置更多方塊。'
+  player-result-format: '<yellow><hover:show_text:"<yellow>點擊查看物品欄"><click:run_command:"clickablefightinventory <inventoryid>"><player> <gray>- <remaining></gray></click></hover></yellow>'
+  player-result-separator: '<gray>, </gray>'
+  inventory-remaining-format:
+    potions: "<green><amount> 瓶藥水</green>"
+    soups: "<yellow><amount> 碗湯</yellow>"
+    health: "<red><amount>❤</red>"
+  duel-result:
+    - " "
+    - "<yellow><bold>比賽結果</bold></yellow> <gray>(點擊查看)</gray>"
+    - "<green>⬤ 勝者:</green> <winner>"
+    - "<red>⬤ 敗者:</red> <loser>"
+    - " "
+  fight-result:
+    - " "
+    - "<yellow><bold>比賽結果</bold></yellow> <gray>(點擊查看)</gray>"
+    - "<green>⬤ 勝者:</green>"
+    - "<winners>"
+    - "<red>⬤ 敗者:</red>"
+    - "<losers>"
+    - " "
+
+  # Economy
+  no-enough-money: '<red>您需要 <yellow>$<needed></yellow>。'
+
+  # Stats
+  stats-message: '<yellow><player></yellow> 的 <white>統計數據'
+  showing-stats: '<white>正在顯示 <yellow><player></yellow> 的統計數據。'
+  stats:
+    kills: '<white>擊殺數: <gold><value></gold>'
+    deaths: '<white>死亡數: <gold><value></gold>'
+    elo: '<white><kit> 積分: <gold><value></gold>'
+    party-wins: '<white>派對勝場: <gold><value></gold>'
+    brackets: '<white>淘汰賽勝場: <gold><value></gold>'
+    lms: '<white>LMS 勝場: <gold><value></gold>'
+    global-elo: '<white>全局積分: <gold><value></gold>'
+
+  # Playback
+  playback-not-found: '<red>找不到回放。'
+  playback-can-not-start: '<red>無法開始回放。 <gray>區域正在使用中。'
+  kill-cam: '<click:run_command:/replay><hover:show_text:''<white>觀看最後幾秒''><gold>[回放]</hover></click>'
+
+  # Commands
+  can-not-do-command: '<red>您現在無法使用該指令。'
+  blocked-command: '<red>您無法使用該指令。 <gray>請先離開隊列、活動或比賽。'
+  type-name: '<gray>在此輸入他們的名字。'
+  scoreboard-enabled: '<green>計分板已啟用！'
+  scoreboard-disabled: '<red>計分板已停用！'
+
+  # Events - General
+  event-stopped: '<red><bold>活動結束！'
+
+  # Events - LMS
+  lms-joined: '<yellow><player></yellow> <white>加入了 LMS！'
+  lms-left: '<yellow><player></yellow> <white>離開了 LMS。'
+  lms-death-message: '<yellow><player></yellow> <red>陣亡了！ <gray>剩餘 <alive> 名玩家。'
+  lms-already-started: '<red>LMS 已經開始。'
+  lms-has-not-started: '<red>LMS 尚未開放。'
+  lms-winner: '<yellow><bold><player></bold></yellow> <green><bold>贏得了 LMS！</bold>'
+  lms-starting: '<white>正在啟動 LMS 活動...'
+
+  # Events - KOTH
+  koth-joined: '<yellow><player></yellow> <white>加入了 KOTH！'
+  koth-left: '<yellow><player></yellow> <white>離開了 KOTH。'
+  koth-already-started: '<red>KOTH 已經開始。'
+  koth-has-not-started: '<red>KOTH 尚未開放。'
+  koth-winner: '<yellow><bold><team></bold></yellow> <green><bold>贏得了 KOTH！</bold>'
+  koth-join-back: '<white>使用 <gray>/koth join <white>重新加入'
+  koth-starting: '<white>正在啟動 KOTH 活動...'
+
+  # Events - Brackets
+  brackets-joined: '<yellow><player></yellow> <white>加入了淘汰賽！'
+  brackets-left: '<yellow><player></yellow> <white>離開了淘汰賽。'
+  brackets-already-started: '<red>淘汰賽已經開始。'
+  brackets-not-started: '<red>淘汰賽尚未開放。'
+  brackets-next-fight: '<white>下一場：<yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  brackets-slays: '<yellow><player1></yellow> <white>擊敗了 <yellow><player2></yellow>！'
+  brackets-winner: '<yellow><bold><player></bold></yellow> <green><bold>贏得了淘汰賽！</bold>'
+  brackets-starting: '<white>正在啟動淘汰賽活動...'
+
+  # Events - Sumo
+  sumo-joined: '<yellow><player></yellow> <white>加入了 Sumo！'
+  sumo-left: '<yellow><player></yellow> <white>離開了 Sumo。'
+  sumo-already-started: '<red>Sumo 已經開始。'
+  sumo-not-started: '<red>Sumo 尚未開放。'
+  sumo-next-fight: '<white>下一場：<yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  sumo-slays: '<yellow><player1></yellow> <white>擊敗了 <yellow><player2></yellow>！'
+  sumo-winner: '<yellow><bold><player></bold></yellow> <green><bold>贏得了 Sumo！</bold>'
+  sumo-starting: '<white>正在啟動 Sumo 活動...'
+
+  # Events - Juggernaut
+  juggernaut-not-open: '<red>劍聖活動現在尚未開放！'
+  juggernaut-not-started: '<white>您已被添加到隊列。 <gray>活動尚未開始。'
+  juggernaut-eliminated: '<red><bold>劍聖被 <yellow><player></yellow> 淘汰了！</bold>'
+  juggernaut-eliminated-logging-out: '<red><bold>劍聖被淘汰了！</bold> <gray>他們退出了遊戲。'
+  juggernaut-join-back: '<white>使用 <gray>/juggernaut join <white>重新加入'
+  juggernaut-chance: '<white>您有機會成為劍聖！'
+  player-is-juggernaut: '<red><bold><yellow><player></yellow> 是劍聖！</bold>'
+  juggernaut-starting: '<white>正在啟動劍聖活動...'
+
+  # Events - FFA
+  ffa-arena-reset: '<red><bold>FFA 區域將在 <yellow><time></yellow> 內重置！</bold>'
+
+  # Language
+  language-set: '<white>語言已設置為 <gold><language></gold>。'
+
+  # Help
+  party-help:
+    - '<gray><strikethrough>            </strikethrough> <gold><bold>派對指令</bold></gold> <strikethrough>            </strikethrough>'
+    - '<gold>/party create</gold> <gray>創建派對'
+    - '<gold>/party invite <player></gold> <gray>邀請玩家'
+    - '<gold>/party join <player></gold> <gray>加入派對'
+    - '<gold>/party kick <player></gold> <gray>踢出成員'
+    - '<gold>/party leave</gold> <gray>離開派對'
+    - '<gold>/party disband</gold> <gray>解散派對'
+    - '<gold>/party info</gold> <gray>查看派對信息'
+    - '<gold>/party chat</gold> <gray>切換派對聊天'
+    - '<gold>/party promote <player></gold> <gray>提升成員'
+    - '<gold>/party settings</gold> <gray>打開設置'
+    - '<gold>/party fight</gold> <gray>開始戰鬥'
+    - '<gold>/party list</gold> <gray>列出公開派對'
+    - '<gray><strikethrough>                                        </strikethrough>'
+
+  # Fight Start Messages
+  fight-start-message:
+    build: '<white>已啟用建築！'
+    elo: '<yellow><you></yellow> <gray>(<your_elo>)</gray> <red>vs</red> <yellow><opponent></yellow> <gray>(<opponent_elo>)</gray>'
+    only-bow: '<white>僅限弓箭！'
+    horse: 'false'
+    combo: '<white>已啟用快速連擊！'
+    duel: '<white>1v1 對抗 <yellow><opponent></yellow>'
+    party-ffa: '<white>派對 FFA！'
+    party-vs-party: '<white>派對對抗派對 對抗 <yellow><opponent></yellow>！'
+    party-split: '<white>您的派對被分成了兩支隊伍！'
+    party-bots: '<white>派對對抗機器人！'
+italiano:
+  # Generale
+  yes-or-true: '<green>Sì'
+  no-or-false: '<red>No'
+  no-permission: '<red>Non hai il permesso.'
+  not-online: '<red>Quel giocatore non è online.'
+  has-not-played: '<red>Quel giocatore non ha mai giocato.'
+  data-not-loaded: '<red><bold>I tuoi dati stanno caricando!</bold> <gray>Aspetta un momento.'
+
+  # Cooldown & Spam
+  cooldown-message: '<red>Aspetta <yellow><time></yellow> secondi prima di usarlo.'
+  do-not-spam-things: '<red>Piano!'
+  queue-cooldown: '<red>Aspetta <yellow><time></yellow> secondi prima di entrare in coda.'
+  elo-queue-cooldown: '<red>Aspetta <yellow><time></yellow> secondi prima di entrare in ranked.'
+
+  # Party - Generale
+  party-created: '<green>Party creato!'
+  in-party: '<red>Sei già in un party.'
+  not-own-party: '<red>Non hai un party.'
+  must-own-party: '<red>Devi essere il leader del party.'
+  party-size: '<red>Il party deve avere <yellow><number></yellow> giocatori.'
+  not-in-your-party: '<red>Quel giocatore non è nel tuo party.'
+  does-not-have-party: '<red>Quel giocatore non ha più un party.'
+  party-full: '<red>Quel party è pieno.'
+  party-was-deleted: '<red>Party eliminato.'
+  not-enough-players: '<red>Servono almeno <yellow>2</yellow> giocatori.'
+
+  # Party - Inviti
+  want-to-invite: '<yellow><player></yellow> <white>ti ha invitato nel suo party. <gray>/party join <player>'
+  sent-invite: '<green>Invito inviato!'
+  alread-invited: '<red>Quel giocatore è già invitato.'
+  has-not-invited: '<red>Nessuno ti ha invitato.'
+  party-joined: '<yellow><player></yellow> <white>è entrato nel party!'
+  left-party: '<yellow><player></yellow> <white>ha lasciato il party.'
+  was-kicked: '<yellow><player></yellow> <red>è stato espulso dal party.'
+
+  # Party - Pubblico
+  public-party-no-permission: '<red>Non puoi hostare party pubblici.'
+  public-party-on: '<green>Il tuo party ora è pubblico!'
+  public-party-off: '<white>Il tuo party non è più pubblico.'
+  public-party-broadcast: '<yellow><player></yellow> <white>sta hostando un party pubblico! <click:run_command:/party join <player>><hover:show_text:''<green>Clicca per unirti''><gold>[Unisciti]</hover></click>'
+
+  # Party - Gestione
+  party-promoted: '<yellow><player></yellow> <white>è stato promosso!'
+  disband-to-leave: '<red>Sei il leader. Elimina il party o promuovi qualcuno prima.'
+  no-party-limit-bypass: '<red>Non puoi cambiare il limite di giocatori.'
+
+  # Party - Chat
+  party-chat-join: '<green>Ora parli nella chat del party.'
+  party-chat-leave: '<white>Ora parli nella chat pubblica.'
+  can-not-do-party-commands: '<red>Non puoi usare comandi party ora.'
+
+  # Duelli - Richieste
+  request-sent: '<white>Richiesta di duello <yellow><kit></yellow> <white>inviata a <yellow><target></yellow> <gray>su <arena>'
+  wants-duel: '<yellow><player></yellow> <white>vuole duellare con <yellow><kit></yellow>. <click:run_command:/duel accept <player>><hover:show_text:''<green>Clicca per accettare''><gold>[Accetta]</hover></click>'
+  wants-duel-with-custom-kit: '<yellow><player></yellow> <white>vuole duellare con un <hover:show_text:"Clicca per vedere"><click:run_command:"/previewkit <inventoryid>">kit custom</click></hover> <gray>(<kit>). <click:run_command:"/duel accept <player>"><hover:show_text:"<green>Clicca per accettare"><gold>[Accetta]</hover></click>'
+  bestof-duel-request: '<white>Meglio di <yellow><rounds></yellow> round!'
+  has-not-dueled: '<red>Quel giocatore non ti ha sfidato o la richiesta è scaduta.'
+  can-not-duel-that-player: '<red>Non puoi duellare quel giocatore ora.'
+  can-not-duel-that-party: '<red>Non puoi duellare quel party ora.'
+  you-can-not-duel-now: '<red>Non puoi duellare nessuno ora.'
+  duel-request-denied:
+    sender: '<red><player> ha rifiutato la tua richiesta di duello.'
+    receiver: '<white>Hai rifiutato la richiesta di duello di <yellow><player></yellow>.'
+
+  # Duelli - Richieste party
+  party-wants-duel: '<yellow><player></yellow> <white>vuole un duello party con <yellow><kit></yellow>. <click:run_command:"/party match <player>"><hover:show_text:"<green>Clicca per accettare"><gold>[Accetta]</hover></click>'
+  party-wants-duel-with-custom-kit: '<yellow><player></yellow> <white>vuole un duello party con un <hover:show_text:"Clicca per vedere"><click:run_command:"/previewkit <inventoryid>">kit custom</click></hover> <gray>(<kit>). <click:run_command:"/party match <player>"><hover:show_text:"<green>Clicca per accettare"><gold>[Accetta]</hover></click>'
+  party-has-not-dueled: '<red>Quel party non ha inviato richieste o è scaduta.'
+
+  # Duelli - Impostazioni
+  duel-requests-off: '<white>Richieste di duello disattivate.'
+  duel-requests-on: '<white>Richieste di duello attivate.'
+  has-requests-disabled: '<yellow><player></yellow> <red>ha le richieste disattivate.'
+
+  # Coda
+  waiting-for-duel: '<white>Ricerca avversario... <gray><kit>'
+  left-queue: '<red>Hai lasciato la coda.'
+  queue-ping-limit: '<red>Il tuo ping è troppo alto per ranked. <gray>(<ping>ms)'
+
+  # Ranked
+  ranked-range: '<white>Ricerca in range ELO <yellow><range1>-<range2></yellow>...'
+  ranked-anyone: '<white>Ricerca in qualsiasi ELO...'
+  ranked-kills-required: '<red>Servono <yellow><required></yellow> uccisioni per ranked. <gray>Ne hai <kills>.'
+  no-rankeds-left: '<red>Non hai più partite ranked oggi.'
+  no-unrankeds-left: '<red>Non hai più partite unranked oggi.'
+  no-premium-matches-left: '<red>Non hai più partite premium.'
+  elo-fight: '<white>ELO: <yellow><player1></yellow> <gray><old1> → <new1></gray> <gold>(<diff1>)</gold> <dark_gray>|</dark_gray> <yellow><player2></yellow> <gray><old2> → <new2></gray> <gold>(<diff2>)</gold>'
+  rank-message: '<white>Il tuo rank: <gold><bold><rank></bold></gold>'
+
+  # Partita - Generale
+  can-not-do-while-in-match: '<red>Non puoi farlo durante una partita.'
+  can-not-do-while-in-party: '<red>Non puoi farlo in un party.'
+  can-not-do-while-in-party-other-player: '<red>Non puoi farlo mentre è in un party.'
+  in-fight: '<red>Qualcuno è ancora in combattimento.'
+  not-in-fight: '<red>Quel giocatore deve essere in combattimento.'
+  player-left-fight: '<red>Quel giocatore non è più in combattimento.'
+  not-pvp-fight: '<red>Non puoi colpire gli altri in questo fight.'
+
+  # Partita - Conto alla rovescia
+  countdown-message: '<white>Inizio tra <yellow><bold><seconds></bold></yellow>...'
+  respawn-countdown-message: '<white>Respawn tra <yellow><bold><seconds></bold></yellow>...'
+  countdown-go: '<green><bold>COMBATTI!</bold>'
+  countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  countdown-subtitle: '<white>Inizio tra <yellow><bold><seconds></bold></yellow>...</white>'
+  respawn-countdown-title: '<yellow><bold><seconds></bold></yellow>'
+  respawn-countdown-subtitle: '<white>Respawn tra <yellow><bold><seconds></bold></yellow>...</white>'
+  countdown-go-title: '<green><bold>COMBATTI!</bold>'
+  countdown-go-subtitle: ''
+  respawn-countdown-go: '<green><bold>RINATO!</bold>'
+  respawn-countdown-go-title: '<green><bold>RINATO!</bold>'
+  respawn-countdown-go-subtitle: ''
+
+  # Partita - Risultati
+  you-won: '<green><bold>VITTORIA</bold>'
+  you-won-title: '<green><bold>VITTORIA</bold>'
+  you-won-subtitle: '<green><own_wins></green> <gray>-</gray> <green><opponent_wins></green>'
+  did-not-win: '<red><bold>SCONFITTA</bold>'
+  did-not-win-title: '<red><bold>SCONFITTA</bold>'
+  did-not-win-subtitle: '<red><own_wins></red> <gray>-</gray> <red><opponent_wins></red>'
+  bed-broken-title: '<red><bold>Letto Distrutto</bold></red>'
+  bed-broken-subtitle: '<gray><bold>Non respawnerai più</bold></gray>'
+  your-team-won: '<green><bold>La tua squadra ha vinto!</bold>'
+  your-team-won-title: '<green><bold>La tua squadra ha vinto!</bold>'
+  your-team-won-subtitle: ''
+  your-team-did-not-win: '<red><bold>La tua squadra ha perso!</bold>'
+  your-team-did-not-win-title: '<red><bold>La tua squadra ha perso!</bold>'
+  your-team-did-not-win-subtitle: ''
+  your-team-won-disband: '<green>Hai vinto! <gray>L''avversario si è disconnesso.'
+
+  # Partita - Meglio di
+  best-of-round: '<white>Meglio di <yellow><total_rounds></yellow> <dark_gray>|</dark_gray> Round <yellow><round></yellow> <dark_gray>|</dark_gray> <yellow><player1></yellow>: <gold><player1_wins></gold> <yellow><player2></yellow>: <gold><player2_wins></gold>'
+  round-won-title: '<green><bold>ROUND VINTO</bold>'
+  round-won-subtitle: '<yellow>Round <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <green><own_wins></green> <gray>-</gray> <red><opponent_wins></red>'
+  round-lost-title: '<red><bold>ROUND PERSO</bold>'
+  round-lost-subtitle: '<yellow>Round <round>/<total_rounds></yellow> <dark_gray>|</dark_gray> <red><own_wins></red> <gray>-</gray> <green><opponent_wins></green>'
+
+  # Partita - Durata
+  fight-duration-limit: '<red>Limite di tempo: <yellow><limit></yellow> minuti. <yellow><left></yellow> rimanenti.'
+  fight-duration-force-end: '<red><bold>Combattimento terminato!</bold> <gray>Tempo scaduto.'
+
+  # Partita - Morti
+  your-member-died: '<yellow><player></yellow> <red>è morto! <white><yellow><alive></yellow> giocatori rimasti.'
+  opponent-member-died: '<yellow><player></yellow> <white>è morto! <gray>Il nemico ha <alive> rimasti.'
+  ffa-died: '<yellow><player></yellow> <red>è morto! <gray><alive> rimasti.'
+  ffa-winner: '<yellow><player></yellow> <green>ha vinto l''FFA!'
+
+  # Partita - Resa
+  surrender: '<white>Ti sei arreso.'
+  surrender-announce: '<yellow><player></yellow> <white>si è arreso.'
+
+  # Arena & Movimento
+  no-arenas-found: '<red>Nessuna arena disponibile. Riprova più tardi!'
+  cannot-leave-arena: '<red>Non puoi lasciare l''arena.'
+  can-not-teleport: '<red>Non puoi teletrasportarti durante una partita.'
+  stay-away-from-other-players: '<red>Stai lontano dai giocatori mentre osservi.'
+  teleporting: '<white>Teletrasporto tra <yellow><seconds></yellow>...'
+  teleport-cancelled: '<red>Teletrasporto annullato. <gray>Ti sei mosso o hai preso danno.'
+
+  # Spettatore
+  started-spectating: '<yellow><player></yellow> <white>sta guardando la tua partita.'
+  stopped-spectating: '<yellow><player></yellow> <white>ha smesso di guardare.'
+  leave-spectator-mode: '<red>Non puoi farlo ora. <gray>/leave per uscire dalla modalità spettatore.'
+
+  # Editor Kit
+  invalid-kit: '<red>Kit non valido.'
+  kit-saved: '<green><bold>Kit salvato!</bold>'
+  kit-reset: '<green><bold>Kit resettato!</bold>'
+  leave-kit-editor-first: '<red>Esci dall''editor prima. <gray>/kiteditor leave'
+
+  # Inventario & Oggetti
+  invalid-inventory: '<red>Inventario non trovato.'
+  inventory-message: '<white>Inventari <gray>(clicca): '
+  bow-health-message: '<yellow><player></yellow> <white>ha <gold><hearts></gold> HP.'
+  block-limit-reached: '<red><bold>LIMITE BLOCCHI RAGGIUNTO</bold> <gray>Non puoi piazzare altri blocchi.'
+  player-result-format: '<yellow><hover:show_text:"<yellow>Clicca per vedere l''inventario"><click:run_command:"clickablefightinventory <inventoryid>"><player> <gray>- <remaining></gray></click></hover></yellow>'
+  player-result-separator: '<gray>, </gray>'
+  inventory-remaining-format:
+    potions: "<green><amount> pozione/i</green>"
+    soups: "<yellow><amount> zuppa/e</yellow>"
+    health: "<red><amount>❤</red>"
+  duel-result:
+    - " "
+    - "<yellow><bold>Risultati del match</bold></yellow> <gray>(Clicca per vedere)</gray>"
+    - "<green>⬤ Vincitore:</green> <winner>"
+    - "<red>⬤ Sconfitto:</red> <loser>"
+    - " "
+  fight-result:
+    - " "
+    - "<yellow><bold>Risultati del match</bold></yellow> <gray>(Clicca per vedere)"
+    - "<green>⬤ Vincitore/i:</green>"
+    - "<winners>"
+    - "<red>⬤ Sconfitto/i:</red>"
+    - "<losers>"
+    - " "
+
+  # Economia
+  no-enough-money: '<red>Servono <yellow>$<needed></yellow>.'
+
+  # Statistiche
+  stats-message: '<yellow><player></yellow> <white>Stats'
+  showing-stats: '<white>Mostrando stats di <yellow><player></yellow>.'
+  stats:
+    kills: '<white>Uccisioni: <gold><value></gold>'
+    deaths: '<white>Morti: <gold><value></gold>'
+    elo: '<white>ELO <kit>: <gold><value></gold>'
+    party-wins: '<white>Vittorie Party: <gold><value></gold>'
+    brackets: '<white>Vittorie Brackets: <gold><value></gold>'
+    lms: '<white>Vittorie LMS: <gold><value></gold>'
+    global-elo: '<white>ELO Globale: <gold><value></gold>'
+
+  # Replay
+  playback-not-found: '<red>Replay non trovato.'
+  playback-can-not-start: '<red>Impossibile avviare il replay. <gray>Arena in uso.'
+  kill-cam: '<click:run_command:/replay><hover:show_text:''<white>Guarda gli ultimi secondi''><gold>[Replay]</hover></click>'
+
+  # Comandi
+  can-not-do-command: '<red>Non puoi usare quel comando ora.'
+  blocked-command: '<red>Non puoi usare quel comando. <gray>Esci dalla coda, evento o partita prima.'
+  type-name: '<gray>Scrivi il suo nome qui.'
+  scoreboard-enabled: '<green>Scoreboard attivato!'
+  scoreboard-disabled: '<red>Scoreboard disattivato!'
+
+  # Eventi - Generale
+  event-stopped: '<red><bold>Evento terminato!</bold>'
+
+  # Eventi - LMS
+  lms-joined: '<yellow><player></yellow> <white>è entrato in LMS!'
+  lms-left: '<yellow><player></yellow> <white>ha lasciato LMS.'
+  lms-death-message: '<yellow><player></yellow> <red>è morto! <gray><alive> rimasti.'
+  lms-already-started: '<red>LMS è già iniziato.'
+  lms-has-not-started: '<red>LMS non è ancora aperto.'
+  lms-winner: '<yellow><bold><player></bold></yellow> <green><bold>ha vinto LMS!</bold>'
+  lms-starting: '<white>Avvio LMS...'
+
+  # Eventi - KOTH
+  koth-joined: '<yellow><player></yellow> <white>è entrato in KOTH!'
+  koth-left: '<yellow><player></yellow> <white>ha lasciato KOTH.'
+  koth-already-started: '<red>KOTH è già iniziato.'
+  koth-has-not-started: '<red>KOTH non è ancora aperto.'
+  koth-winner: '<yellow><bold><team></bold></yellow> <green><bold>ha vinto KOTH!</bold>'
+  koth-join-back: '<white>Rientra con <gray>/koth join'
+  koth-starting: '<white>Avvio KOTH...'
+
+  # Eventi - Brackets
+  brackets-joined: '<yellow><player></yellow> <white>è entrato nel torneo!'
+  brackets-left: '<yellow><player></yellow> <white>ha lasciato il torneo.'
+  brackets-already-started: '<red>Il torneo è già iniziato.'
+  brackets-not-started: '<red>Il torneo non è ancora aperto.'
+  brackets-next-fight: '<white>Prossimo: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  brackets-slays: '<yellow><player1></yellow> <white>ha sconfitto <yellow><player2></yellow>!'
+  brackets-winner: '<yellow><bold><player></bold></yellow> <green><bold>ha vinto il torneo!</bold>'
+  brackets-starting: '<white>Avvio torneo...'
+
+  # Eventi - Sumo
+  sumo-joined: '<yellow><player></yellow> <white>è entrato in sumo!'
+  sumo-left: '<yellow><player></yellow> <white>ha lasciato sumo.'
+  sumo-already-started: '<red>Sumo è già iniziato.'
+  sumo-not-started: '<red>Sumo non è ancora aperto.'
+  sumo-next-fight: '<white>Prossimo: <yellow><player1></yellow> <red>vs</red> <yellow><player2></yellow>'
+  sumo-slays: '<yellow><player1></yellow> <white>ha sconfitto <yellow><player2></yellow>!'
+  sumo-winner: '<yellow><bold><player></bold></yellow> <green><bold>ha vinto sumo!</bold>'
+  sumo-starting: '<white>Avvio sumo...'
+
+  # Eventi - Juggernaut
+  juggernaut-not-open: '<red>Juggernaut non è aperto.'
+  juggernaut-not-started: '<white>Sei stato aggiunto alla coda. <gray>L''evento non è ancora iniziato.'
+  juggernaut-eliminated: '<red><bold>Il juggernaut è stato eliminato da <yellow><player></yellow>!</bold>'
+  juggernaut-eliminated-logging-out: '<red><bold>Il juggernaut è stato eliminato!</bold> <gray>Si è disconnesso.'
+  juggernaut-join-back: '<white>Rientra con <gray>/juggernaut join'
+  juggernaut-chance: '<white>Hai una possibilità di diventare il juggernaut!'
+  player-is-juggernaut: '<red><bold><yellow><player></yellow> è il juggernaut!</bold>'
+  juggernaut-starting: '<white>Avvio juggernaut...'
+
+  # Eventi - FFA
+  ffa-arena-reset: '<red><bold>Le arene FFA si resetteranno tra <yellow><time></yellow>!</bold>'
+
+  # Lingua
+  language-set: '<white>Lingua impostata su <gold><language></gold>.'
+
+  # Aiuto
+  party-help:
+    - '<gray><strikethrough>            </strikethrough> <gold><bold>Comandi Party</bold></gold> <strikethrough>            </strikethrough>'
+    - '<gold>/party create</gold> <gray>Crea un party'
+    - '<gold>/party invite <giocatore></gold> <gray>Invita un giocatore'
+    - '<gold>/party join <giocatore></gold> <gray>Unisciti a un party'
+    - '<gold>/party kick <giocatore></gold> <gray>Espelli un membro'
+    - '<gold>/party leave</gold> <gray>Lascia il party'
+    - '<gold>/party disband</gold> <gray>Elimina il party'
+    - '<gold>/party info</gold> <gray>Vedi info party'
+    - '<gold>/party chat</gold> <gray>Attiva chat party'
+    - '<gold>/party promote <giocatore></gold> <gray>Promuovi un membro'
+    - '<gold>/party settings</gold> <gray>Apri impostazioni'
+    - '<gold>/party fight</gold> <gray>Inizia un combattimento'
+    - '<gold>/party list</gold> <gray>Elenca party pubblici'
+    - '<gray><strikethrough>                                        </strikethrough>'
+
+  # Messaggi Inizio Combattimento
+  fight-start-message:
+    build: '<white>Costruzione attivata!'
+    elo: '<yellow><you></yellow> <gray>(<your_elo>)</gray> <red>vs</red> <yellow><opponent></yellow> <gray>(<opponent_elo>)</gray>'
+    only-bow: '<white>Solo arco!'
+    horse: 'false'
+    combo: '<white>Combo veloci attivate!'
+    duel: '<white>1v1 vs <yellow><opponent></yellow>'
+    party-ffa: '<white>Party FFA!'
+    party-vs-party: '<white>Party vs Party vs <yellow><opponent></yellow>!'
+    party-split: '<white>Il tuo party è stato diviso in due squadre!'
+    party-bots: '<white>Party vs Bot!'

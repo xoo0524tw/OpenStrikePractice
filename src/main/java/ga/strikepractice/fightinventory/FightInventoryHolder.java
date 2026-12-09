@@ -1,0 +1,21 @@
+package ga.strikepractice.fightinventory;
+
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+
+class FightInventoryHolder implements InventoryHolder {
+
+    private final FightInventory fightInventory;
+
+    public FightInventoryHolder(FightInventory var1) {
+        this.fightInventory = var1;
+    }
+
+    public FightInventory getFightInventory() {
+        return this.fightInventory;
+    }
+
+    public Inventory getInventory() {
+        return null;
+    }
+}

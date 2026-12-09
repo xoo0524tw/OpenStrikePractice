@@ -1,0 +1,43 @@
+general:
+  title: '&6&lChoose a difficulty'
+  rows: TRIPLE # Sizes are: SINGLE, DOUBLE, TRIPLE, QUADRUPLE, QUINTUPLE and SEXTUPLE
+  base-buttons:
+    fill-button:
+      enabled: true
+      slots: [ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26 ]
+      item:
+        ==: org.bukkit.inventory.ItemStack
+        type: STAINED_GLASS_PANE
+        damage: 7
+        meta:
+          ==: ItemMeta
+          meta-type: UNSPECIFIC
+          display-name: " "
+      actions: {}
+difficulties:
+  lore:
+    - ' '
+    - '&6&lSettings'
+    - '  &7» &fCPS: &6<cps>'
+    - '  &7» &fReach: &6<reach>'
+    - '  &7» &fW-Tap: &6<wtap>'
+    - '  &7» &fStrafe: &6<strafe>'
+    - '  &7» &fMiss Chance: &6<miss-chance>'
+    - ' '
+    - '&6Click &fto fight'
+  actions:
+    select-action: # name it anything
+      # Types are COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+      type: 'SELECT'
+      value: '<difficulty>'
+      # types are: RIGHT, LEFT, SHIFT_RIGHT, SHIFT_LEFT, MIDDLE
+      # NUMBER_KEY, DROP, CONTROL_DROP and anything in the Bukkit ClickType class
+      # P.S. keep empty for all
+      click-types: [ ]
+    close-action: # name it anything
+      # Types are COMMAND, CHAT, MESSAGE, LANGUAGE, CONSOLE, CLOSE, PAGE and BACK
+      type: 'CLOSE'
+      # types are: RIGHT, LEFT, SHIFT_RIGHT, SHIFT_LEFT, MIDDLE
+      # NUMBER_KEY, DROP, CONTROL_DROP and anything in the Bukkit ClickType class
+      # P.S. keep empty for all
+      click-types: [ ]
