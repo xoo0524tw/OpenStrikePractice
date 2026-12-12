@@ -140,8 +140,7 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
             }
         }
         BattleKit kit = null;
-        SPDebugger.Companion companion = SPDebugger.Companion;
-        SPDebugger.debug("Custom rounds in /botduel command: " + normalizedArgument);
+        SPDebugger.Companion.debug("Custom rounds in /botduel command: " + normalizedArgument);
         if (args.length > 1) {
             kit = StrikePractice.getAPI().getKit(args[1]);
             SPDebugger.debug("Kit in /botduel command: " + (kit != null ? kit.getName() : null));

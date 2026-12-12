@@ -77,11 +77,17 @@ public final class SPDebugger {
         }
 
         public final void trace(String message) {
-            SPDebugger.trace(message);
+            kotlin.jvm.internal.Intrinsics.checkNotNullParameter(message, "message");
+            if (this.getTRACE()) {
+                Bukkit.getLogger().info("[SP TRACE] " + message);
+            }
         }
 
         public final void debug(String message) {
-            SPDebugger.debug(message);
+            kotlin.jvm.internal.Intrinsics.checkNotNullParameter(message, "message");
+            if (this.getDEBUG()) {
+                Bukkit.getLogger().info("[SP DEBUG] " + message);
+            }
         }
 
         public final void stacktrace() {

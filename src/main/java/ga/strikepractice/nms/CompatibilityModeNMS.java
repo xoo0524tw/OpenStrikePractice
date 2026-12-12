@@ -131,7 +131,7 @@ public final class CompatibilityModeNMS implements NMSAccess {
     public void moveEntity(Entity entity, float yaw, float pitch) {}
 
     private static final void sendTellrawCommand(Player player, String json) {
-        SPDebugger.debug("Sending via tellraw console command (" + player.getName() + 41);
-        Bukkit.dispatchCommand((CommandSender) Bukkit.getConsoleSender(), "tellraw " + player.getName() + 32 + json);
+        SPDebugger.debug("Sending via tellraw console command (" + player.getName() + ')');
+        Bukkit.dispatchCommand((CommandSender) Bukkit.getConsoleSender(), "tellraw " + player.getName() + ' ' + json);
     }
 }

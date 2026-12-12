@@ -114,7 +114,7 @@ public final class RollbackListener implements Listener {
         SPDebugger.Companion debugger = SPDebugger.Companion;
         boolean isNewSoilChange = false;
         SPDebugger.trace(event.getBucket() + " empty event: " + event.getPlayer().getName()
-                + 32 + blockClicked.getType() + 32 + blockClicked.getLocation()
+                + ' ' + blockClicked.getType() + ' ' + blockClicked.getLocation()
                 + ", water loc=" + block.getLocation() + ", waterloggable=" + waterloggable);
         debugger = SPDebugger.Companion;
         isNewSoilChange = false;
@@ -177,7 +177,7 @@ public final class RollbackListener implements Listener {
                 String blockTypeName = ItemStackUtil.getBlockTypeName(clickedBlock);
                 if (itemType.endsWith("_AXE")) {
                     if (blockTypeName.contains("LOG") || blockTypeName.contains("WOOD")) {
-                        SPDebugger.debug("cancelling log strip " + event.getPlayer().getName() + 32 + blockTypeName);
+                        SPDebugger.debug("cancelling log strip " + event.getPlayer().getName() + ' ' + blockTypeName);
                         event.setCancelled(true);
                         return;
                     }
@@ -186,20 +186,20 @@ public final class RollbackListener implements Listener {
                             || blockTypeName.startsWith("EXPOSED_"))
                             && blockTypeName.contains("COPPER")) {
                         SPDebugger.debug("cancelling copper scrape " + event.getPlayer().getName()
-                                + 32 + blockTypeName);
+                                + ' ' + blockTypeName);
                         event.setCancelled(true);
                         return;
                     }
                     if (blockTypeName.startsWith("WAXED_")
                             && blockTypeName.contains("COPPER")) {
-                        SPDebugger.debug("cancelling copper unwax " + event.getPlayer().getName() + 32 + blockTypeName);
+                        SPDebugger.debug("cancelling copper unwax " + event.getPlayer().getName() + ' ' + blockTypeName);
                         event.setCancelled(true);
                         return;
                     }
                 }
                 if (Objects.equals(itemType, "HONEYCOMB") && blockTypeName.contains("COPPER")
                         && !blockTypeName.startsWith("WAXED_")) {
-                    SPDebugger.debug("cancelling copper waxing " + event.getPlayer().getName() + 32 + blockTypeName);
+                    SPDebugger.debug("cancelling copper waxing " + event.getPlayer().getName() + ' ' + blockTypeName);
                     event.setCancelled(true);
                 } else {
                     if (!itemType.endsWith("_SHOVEL")) {
@@ -240,7 +240,7 @@ public final class RollbackListener implements Listener {
                         default:
                             return;
                     }
-                    SPDebugger.debug("cancelling shovel flatten " + event.getPlayer().getName() + 32 + blockTypeName);
+                    SPDebugger.debug("cancelling shovel flatten " + event.getPlayer().getName() + ' ' + blockTypeName);
                     event.setCancelled(true);
                 }
             } else if (!fight.hasEnded() && (!(fight instanceof BestOfFight)
@@ -311,8 +311,7 @@ public final class RollbackListener implements Listener {
                 event.setCancelled(true);
             }
         }
-        SPDebugger.Companion companion = SPDebugger.Companion;
-        SPDebugger.debug("Explosion at " + new SerializableLocation(location).toReadableString());
+        SPDebugger.Companion.debug("Explosion at " + new SerializableLocation(location).toReadableString());
         SPDebugger.debug("Explosion status: cancelled=" + event.isCancelled());
     }
 
@@ -335,8 +334,7 @@ public final class RollbackListener implements Listener {
             List<Block> affectedBlocks = event.blockList();
             this.handleExplosionBlocks(arena, affectedBlocks);
         } else {
-            SPDebugger.Companion companion = SPDebugger.Companion;
-            SPDebugger.debug("BlockExplodeEvent - did not find any arena for the location");
+            SPDebugger.Companion.debug("BlockExplodeEvent - did not find any arena for the location");
             Boolean cancelExplosions = this.plugin.getConfiguration().getBoolean("cancel-explosions");
             if (cancelExplosions) {
                 SPDebugger.debug("cancelled BlockExplodeEvent");
@@ -375,19 +373,15 @@ public final class RollbackListener implements Listener {
             StringBuilder logBuilder = new StringBuilder()
                     .append("Saving explosion blocks for a later reset (total of ")
                     .append(blocks.size()).append(" blocks):");
-            Iterable<Block> explosionBlocks = blocks;
             ArrayList<String> blockNames = new ArrayList<>(blocks.size());
-            for (Object blockEntry : explosionBlocks) {
-                Block block = (Block) blockEntry;
+            for (Block block : blocks) {
                 blockNames.add(block.getType() + " / "
                         + new SerializableLocation(block.getLocation()).toReadableString());
             }
             String debugMessage = logBuilder.append(blockNames).toString();
             logger.info(builder.append(debugMessage).toString());
         }
-        Iterable<Block> blocksToRecord = blocks;
-        for (Object blockEntry : blocksToRecord) {
-            Block block = (Block) blockEntry;
+        for (Block block : blocks) {
             if (!arena.getCurrentFight().addBlockChange(new DefaultCachedBlockChange(block.getLocation(), block))) {
                 return true;
             }
@@ -406,7 +400,7 @@ public final class RollbackListener implements Listener {
         BlockState blockState = event.getBlockReplacedState();
         if (ItemStackUtil.isBed(blockPlaced)) {
             SPDebugger.Companion.debug("Bed break event for rollback: " + event.getPlayer().getName()
-                    + 32 + blockPlaced.getType() + 32 + blockPlaced.getLocation());
+                    + ' ' + blockPlaced.getType() + ' ' + blockPlaced.getLocation());
             ItemStackUtil.WrappedBed wrappedBed = new ItemStackUtil.WrappedBed(blockPlaced);
             if (wrappedBed.isValid() && (!fight.addBlockChange(new DefaultCachedBlockChange(
                     wrappedBed.getFootPart().getLocation(), blockState.getType(), blockState.getRawData()))
@@ -440,7 +434,7 @@ public final class RollbackListener implements Listener {
         Block block = event.getBlock();
         if (ItemStackUtil.isBed(block)) {
             SPDebugger.Companion.debug("Bed break event for rollback: " + player.getName()
-                    + 32 + block.getType() + 32 + block.getLocation());
+                    + ' ' + block.getType() + ' ' + block.getLocation());
             ItemStackUtil.WrappedBed wrappedBed = new ItemStackUtil.WrappedBed(block);
             if (wrappedBed.isValid() && (!fight.addBlockChange(new DefaultCachedBlockChange(
                     wrappedBed.getFootPart().getLocation(), wrappedBed.getFootPart()))

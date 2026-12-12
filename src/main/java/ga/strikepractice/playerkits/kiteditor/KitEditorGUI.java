@@ -289,7 +289,7 @@ public class KitEditorGUI implements Listener {
 
         @Override
         public String toString() {
-            return "SelectedKitEntry{fight=" + this.fightRef + ", kitSelected='" + this.kitName + 39 + 125;
+            return "SelectedKitEntry{fight=" + this.fightRef + ", kitSelected='" + this.kitName + '\'' + '}';
         }
     }
 }

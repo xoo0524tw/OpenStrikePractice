@@ -69,9 +69,8 @@ public final class BlockDataUtil {
                         blockData = waterloggedClass.getMethod("isWaterlogged").invoke(waterloggedType);
                         Objects.requireNonNull(blockData, "null cannot be cast to non-null type kotlin.Boolean");
                         boolean result = (Boolean) blockData;
-                        SPDebugger.Companion companion = SPDebugger.Companion;
                         boolean waterloggable = false;
-                        SPDebugger.trace("currently waterlogged: " + result);
+                        SPDebugger.Companion.trace("currently waterlogged: " + result);
                         if (result) {
                             return false;
                         }
@@ -97,14 +96,13 @@ public final class BlockDataUtil {
             if (!this.isSupported()) {
                 return null;
             }
-            SPDebugger.Companion companion = SPDebugger.Companion;
-            boolean supported = false;
-            SPDebugger.trace("#getBlockData called and supported");
+            SPDebugger.Companion.trace("#getBlockData called and supported");
             try {
-                Object blockDataMethod = this.getBlockDataMethod().invoke(block);
-                supported = (boolean) blockDataMethod;
-                SPDebugger.trace("got block data: " + supported);
-                return blockDataMethod;
+                Object blockData = this.getBlockDataMethod().invoke(block);
+                if (SPDebugger.getTRACE()) {
+                    SPDebugger.trace("got block data: " + blockData);
+                }
+                return blockData;
             } catch (Exception failure) {
                 if (SPDebugger.Companion.getDEBUG()) {
                     failure.printStackTrace();
@@ -118,8 +116,7 @@ public final class BlockDataUtil {
                 return;
             }
 
-            SPDebugger.Companion companion = SPDebugger.Companion;
-            SPDebugger.trace("#setBlockData called and supported");
+            SPDebugger.Companion.trace("#setBlockData called and supported");
             try {
                 Method method = this.setBlockDataMethod();
                 Object[] arguments = new Object[] {blockData};

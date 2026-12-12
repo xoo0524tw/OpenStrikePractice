@@ -498,7 +498,7 @@ public class SpectatorHandler {
             }
         }
         matches.sort(Comparator.comparingLong(Fight::getDuration));
-        for (Fight fight : (Iterable<Fight>) (matches)) {
+        for (Fight fight : matches) {
             Player player = null;
             if (fight != null) {
                 for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {

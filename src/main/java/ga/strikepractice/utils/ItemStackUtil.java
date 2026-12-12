@@ -215,8 +215,8 @@ public final class ItemStackUtil {
             separator = ";";
         }
         return !Objects.equals(builder.toString(), "") ? "" + otherItem.getType()
-                + 47 + otherItem.getDurability() + 47 + otherItem.getAmount() + 47 + builder
-                : "" + otherItem.getType() + 47 + otherItem.getDurability() + 47 + otherItem.getAmount();
+                + '/' + otherItem.getDurability() + '/' + otherItem.getAmount() + '/' + builder
+                : "" + otherItem.getType() + '/' + otherItem.getDurability() + '/' + otherItem.getAmount();
     }
 
     public static final ItemStack fromString(String serialized) {

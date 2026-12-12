@@ -18,16 +18,27 @@ mvn package
 mvn -o '-Dstrikepractice.buildDirectory=target/isolated-build' package
 ```
 
+## 回歸測試
+
+使用 JDK 21 與 Maven 3 執行 `mvn test`。首次執行需取得 JUnit 4、Mockito 與 Surefire 的依賴，之後可用 `mvn -o test`。執行 `mvn package` 時也會跑測試。測試工具只在測試階段使用，插件的目標仍為 Java 8。
+
+- `GameplayTest` 檢查 Elo 分數門檻、回合勝負、套裝類型、座標及清單行為。
+- `PluginContractsTest` 檢查權限、競技場篩選、排隊資格、套裝佔位符、物品分隔符和 SQL 連線的例外處理。
+- `ReplayAndLoggingTest` 檢查回放資料、指令及日誌開關。
+- `VersionCompatibilityTest` 使用隔離的類別載入器及最小測試 API 模擬 1.12.2、1.20.4 的版本判定與方塊資料讀取。
+
+Surefire 排除只供編譯的 `provided-api-stubs.jar`。測試採用 Spigot API、模擬物件與自建測試資料，沒有連線至真實資料庫，也未啟動 Minecraft 伺服器。
+
 ## Java 格式
 
-全部應用程式及建置支援 Java 檔採 google-java-format 1.28.0 的 AOSP 格式，使用四空格縮排，統一長運算式、參數列、方法鏈換行及 import 排序。`.editorconfig` 設定 UTF-8、LF 與檔尾換行。
+使用四個空格縮排，依語意安排換行。預設腳本只處理 UTF-8、LF、行尾空白及檔尾換行，保留人工縮排與斷行。檢查模式不會寫入檔案。
 
 ```powershell
-./build-support/Format-Java.ps1
 ./build-support/Format-Java.ps1 -Check
+./build-support/Format-Java.ps1
 ```
 
-腳本會校驗排版器 SHA-256。工具不在本機時才從官方 GitHub release 下載；已有快取時可離線使用。長字串不重寫。
+如需評估整份程式碼重新排版的差異，使用 `-Check -Reflow`。單獨指定 `-Reflow` 會用 google-java-format 1.28.0 AOSP 模式改寫 Java 檔案，可能改動手工換行。只有這兩種模式需要排版器，腳本會校驗 SHA-256。
 
 ## 依賴與 API 橋接
 

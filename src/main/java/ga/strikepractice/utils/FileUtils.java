@@ -10,7 +10,7 @@ public class FileUtils {
         if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
             DirectoryStream<Path> directoryStream = Files.newDirectoryStream(path);
             try {
-                for (Path currentPath : (Iterable<Path>) (directoryStream)) {
+                for (Path currentPath : directoryStream) {
                     deleteRecursively(currentPath);
                 }
             } catch (Throwable failure) {

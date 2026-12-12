@@ -84,7 +84,7 @@ public final class ChangeLogFetcher {
                             .removeIf(messageType -> messageType == JoinMessages.MessageType.CHANGELOG);
                     Map<String, JoinMessages.MessageType> messages = JoinMessages.Companion.getMessages();
                     messages.put(plugin.getPrefix() + "You're on " + pluginVersion + " and the latest version is "
-                            + releaseVersion + 46, JoinMessages.MessageType.CHANGELOG);
+                            + releaseVersion + '.', JoinMessages.MessageType.CHANGELOG);
                     Map<String, Object> changes = new LinkedHashMap<>();
                     for (Entry<?, ?> entry : releaseData.entrySet()) {
                         if (((String) entry.getKey()).startsWith("message-v")

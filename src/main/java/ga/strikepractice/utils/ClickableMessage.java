@@ -33,7 +33,7 @@ public class ClickableMessage {
             return legacy ? " [\"\"," + json + "]" : "," + json;
         }
         StringBuilder builder = new StringBuilder(legacy ? " [\"\"" : "");
-        for (String segment : (Iterable<String>) (messageSegments)) {
+        for (String segment : messageSegments) {
             builder.append(segment);
         }
         if (legacy) {

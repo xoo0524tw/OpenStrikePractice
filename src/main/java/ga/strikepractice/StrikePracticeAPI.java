@@ -49,7 +49,7 @@ public class StrikePracticeAPI {
     public static boolean startPlayback(Player player, UUID replayId) {
         for (List<RecordedMatch> playerMatches
                 : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
-            for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (playerMatches)) {
+            for (RecordedMatch recordedMatch : playerMatches) {
                 if (recordedMatch.getUUID().equals(replayId)) {
                     ReplayFight replayFight = recordedMatch.startPlayback(0);
                     if (replayFight != null) {

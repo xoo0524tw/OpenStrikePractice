@@ -41,7 +41,7 @@ public class PartyActionsManager {
         ffaIcon.setItemMeta(ffaMeta);
         final int partyFfaItemSlot = plugin.getConfiguration().getInt("party.ffa-item-slot");
         this.partyActions.add(new PartyAction("partyffa") {
-                    @Override
+            @Override
             public boolean execute(Party party) {
                 Player player = Bukkit.getPlayer(party.getOwner());
                 if (player != null) {
@@ -55,12 +55,12 @@ public class PartyActionsManager {
                 return true;
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return partyFfaItemSlot;
             }
 
-                    @Override
+            @Override
             public ItemStack getIcon() {
                 return plugin.getConfiguration().getBoolean("party.party-ffa-enabled")
                         ? ffaIcon : new ItemStack(Material.AIR);
@@ -79,7 +79,7 @@ public class PartyActionsManager {
         splitIcon.setItemMeta(splitMeta);
         final int partySplitItemSlot = plugin.getConfiguration().getInt("party.split-item-slot");
         this.partyActions.add(new PartyAction("partysplit") {
-                    @Override
+            @Override
             public boolean execute(Party party) {
                 Player player = Bukkit.getPlayer(party.getOwner());
                 if (player != null) {
@@ -93,12 +93,12 @@ public class PartyActionsManager {
                 return true;
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return partySplitItemSlot;
             }
 
-                    @Override
+            @Override
             public ItemStack getIcon() {
                 return plugin.getConfiguration().getBoolean("party.party-split-enabled")
                         ? splitIcon : new ItemStack(Material.AIR);
@@ -123,7 +123,7 @@ public class PartyActionsManager {
         playbackIcon.setItemMeta(playbackMeta);
         final int partyPartyPlaybackItemSlot = plugin.getConfiguration().getInt("party.party-playback-item-slot");
         this.partyActions.add(new PartyAction("partyplayback") {
-                    @Override
+            @Override
             public boolean execute(Party party) {
                 Player player = Bukkit.getPlayer(party.getOwner());
                 if (player != null) {
@@ -136,12 +136,12 @@ public class PartyActionsManager {
                 return true;
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return partyPartyPlaybackItemSlot;
             }
 
-                    @Override
+            @Override
             public ItemStack getIcon() {
                 return plugin.getConfiguration().getBoolean("party.party-playback-enabled")
                         ? playbackIcon : new ItemStack(Material.AIR);
@@ -161,7 +161,7 @@ public class PartyActionsManager {
         botsIcon.setItemMeta(botsMeta);
         final int partyPartyVsBotsItemSlot = plugin.getConfiguration().getInt("party.party-vs-bots-item-slot");
         this.partyActions.add(new PartyAction("partybots") {
-                    @Override
+            @Override
             public boolean execute(Party party) {
                 Player player = Bukkit.getPlayer(party.getOwner());
                 if (player != null) {
@@ -178,12 +178,12 @@ public class PartyActionsManager {
                 return true;
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return partyPartyVsBotsItemSlot;
             }
 
-                    @Override
+            @Override
             public ItemStack getIcon() {
                 return plugin.getConfiguration().getBoolean("party.party-vs-bots-enabled")
                         ? botsIcon : new ItemStack(Material.AIR);

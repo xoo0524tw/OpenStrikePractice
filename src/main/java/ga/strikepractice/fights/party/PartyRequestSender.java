@@ -220,7 +220,7 @@ public class PartyRequestSender implements Listener {
                 ArrayList<String> lore = new ArrayList<>(membersNames.size());
                 if (title != null) {
                     int slot = 0;
-                    for (String playerName : (Iterable<String>) (membersNames)) {
+                    for (String playerName : membersNames) {
                         Player targetPlayer = Bukkit.getPlayer(playerName);
                         if (targetPlayer != null) {
                             slot++;

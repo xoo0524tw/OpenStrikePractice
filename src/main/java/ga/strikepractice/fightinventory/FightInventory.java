@@ -363,7 +363,7 @@ public class FightInventory implements Serializable {
                 && PermissionsManager.hasPermission(player, Permission.PLAYBACK)) {
             for (List<RecordedMatch> playerMatches : StrikePractice.getInstance().getRecordedMatchesManager()
                     .getRecordedDuels().values()) {
-                for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (playerMatches)) {
+                for (RecordedMatch recordedMatch : playerMatches) {
                     if (recordedMatch != null && this.playbackUUID == recordedMatch.getUUID()) {
                         inventory.setItem(this.getSlot("playback"),
                                 ReplayInventoryManager.createMatchItem(recordedMatch));

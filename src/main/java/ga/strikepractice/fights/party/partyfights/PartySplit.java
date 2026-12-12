@@ -201,14 +201,14 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
         this.plugin.getSpectatorHandler().addSpectator(player, this);
         losers.remove(player.getName());
         int size = losers.size();
-        for (String playerName : (Iterable<String>) (loserNames)) {
+        for (String playerName : loserNames) {
             Player targetPlayer = PlayerUtil.getPlayer(playerName);
             if (targetPlayer != null) {
                 this.plugin.sendMessage(targetPlayer, "your-member-died",
                         MapUtil.mapOf("<player>", player.getName(), "<alive>", size));
             }
         }
-        for (String playerName : (Iterable<String>) (winnerNames)) {
+        for (String playerName : winnerNames) {
             Player targetPlayer = PlayerUtil.getPlayer(playerName);
             if (targetPlayer != null) {
                 this.plugin.sendMessage(targetPlayer, "opponent-member-died",
@@ -229,7 +229,7 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
         Bukkit.getPluginManager().callEvent(new PartySplitEndEvent(this, party, winners, losers));
         this.ended = true;
         super.ended = System.currentTimeMillis();
-        for (String playerName : (Iterable<String>) (winners)) {
+        for (String playerName : winners) {
             Player targetPlayer = PlayerUtil.getPlayer(playerName);
             if (targetPlayer != null) {
                 new FightInventory(targetPlayer, this.plugin);
@@ -253,7 +253,7 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
                     }
                 }
             }
-            for (String playerName : (Iterable<String>) (winners)) {
+            for (String playerName : winners) {
                 Player targetPlayer = PlayerUtil.getPlayer(playerName);
                 if (targetPlayer != null) {
                     this.plugin.clear(targetPlayer, true, true);
@@ -268,7 +268,7 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
             }
         },
         20L * this.plugin.getConfiguration().getInt("wait-before-teleport").intValue());
-        for (String playerName : (Iterable<String>) (loserNames)) {
+        for (String playerName : loserNames) {
             Player targetPlayer = Bukkit.getPlayer(playerName);
             if (targetPlayer != null) {
                 this.plugin.sendMessage(targetPlayer, "your-team-did-not-win");
@@ -277,7 +277,7 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
                 SoundManager.playSound(targetPlayer, "fight-loss");
             }
         }
-        for (String playerName : (Iterable<String>) (winnerNames)) {
+        for (String playerName : winnerNames) {
             Player targetPlayer = Bukkit.getPlayer(playerName);
             if (targetPlayer != null) {
                 this.plugin.sendMessage(targetPlayer, "your-team-won");
@@ -385,7 +385,7 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
         Collections.shuffle(members);
         HashSet<String> team = new HashSet<>();
         HashSet<String> secondTeam = new HashSet<>();
-        for (String playerName : (Iterable<String>) (members)) {
+        for (String playerName : members) {
             if (secondTeam.size() > team.size()) {
                 team.add(playerName);
             } else {

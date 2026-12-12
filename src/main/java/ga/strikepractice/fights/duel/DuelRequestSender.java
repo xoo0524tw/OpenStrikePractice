@@ -113,7 +113,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                             return;
                         }
                         Collection<DuelRequest> duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(whoClicked);
-                        for (DuelRequest duelRequest : (Iterable<DuelRequest>) (duelRequestsForPlayer)) {
+                        for (DuelRequest duelRequest : duelRequestsForPlayer) {
                             if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(whoClicked.getName())) {
                                 Duel duel = (Duel) duelRequest.getFight();
                                 if (duel.getP1().equals(player.getName())
@@ -153,7 +153,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                         .getConfiguration().getString("duel-inventory-pending")));
                 Collection<DuelRequest> requests = FightRequest.getDuelRequestsForPlayer(whoClicked);
                 ArrayList<String> seenSlots = new ArrayList<>();
-                for (DuelRequest duelRequest : (Iterable<DuelRequest>) (requests)) {
+                for (DuelRequest duelRequest : requests) {
                     if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(whoClicked.getName())
                             && !seenSlots.contains(duelRequest.getDueler())
                             && this.isAvailableForDuel(duelRequest.getPlayerDueled())) {
@@ -304,7 +304,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                         return true;
                     }
                     Collection<DuelRequest> duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(player);
-                    for (DuelRequest duelRequest : (Iterable<DuelRequest>) (duelRequestsForPlayer)) {
+                    for (DuelRequest duelRequest : duelRequestsForPlayer) {
                         if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(player.getName())
                                 && duelRequest.getDueler().equals(targetPlayer.getName())) {
                             duelRequestsForPlayer.remove(duelRequest);
@@ -386,7 +386,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                     return true;
                 }
                 Collection<DuelRequest> duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(player);
-                for (DuelRequest duelRequest : (Iterable<DuelRequest>) (duelRequestsForPlayer)) {
+                for (DuelRequest duelRequest : duelRequestsForPlayer) {
                     if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(player.getName())
                             && duelRequest.getDueler().equals(targetPlayer.getName())) {
                         Duel duel = (Duel) duelRequest.getFight();

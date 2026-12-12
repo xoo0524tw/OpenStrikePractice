@@ -110,7 +110,7 @@ public class ReplayInventoryManager {
         boolean all = query.contains("all") || query.contains("*");
         for (List<RecordedMatch> playerMatches
                 : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
-            for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (playerMatches)) {
+            for (RecordedMatch recordedMatch : playerMatches) {
                 searchableText = (recordedMatch.getArenaName() + recordedMatch.getKit().getName()
                         + recordedMatch.getKit().getFancyName() + recordedMatch.getKit().getMergedEditor()
                         + recordedMatch.getPlayers().values() + recordedMatch.getDateFormat()

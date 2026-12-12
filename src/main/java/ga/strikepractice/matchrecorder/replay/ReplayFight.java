@@ -145,7 +145,7 @@ public class ReplayFight extends AbstractFight {
 
     public static void removeSpectator(Player player) {
         for (HashSet<ReplayFight> members : RecordedMatch.fights.values()) {
-            for (ReplayFight replayFight : (Iterable<ReplayFight>) (members)) {
+            for (ReplayFight replayFight : members) {
                 replayFight.removeSpectator(player, true);
             }
         }

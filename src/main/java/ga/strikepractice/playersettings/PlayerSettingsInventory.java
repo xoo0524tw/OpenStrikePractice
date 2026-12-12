@@ -39,45 +39,45 @@ public class PlayerSettingsInventory {
     public PlayerSettingsInventory(final StrikePractice plugin) {
         this.title = CommonUtil.translateColors(plugin.getConfiguration().getString("player-settings.title"));
         settingItems.add(new PlayerSettingItem() {
-                    @Override
+            @Override
             public void onClick(Player player) {
                 PlayerSettings.getPlayerSettings(player)
                         .setAdminScoreboard(!PlayerSettings.getPlayerSettings(player).isAdminScoreboard());
                 ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return StrikePractice.getInstance().getConfiguration().getInt("player-settings.inventory-size") - 1;
             }
 
-                    @Override
+            @Override
             public ItemStack getItem(Player player) {
                 return ItemStackUtil.createItem(Material.PAPER, ChatColor.RED + "Admin Scoreboard", (byte) 0,
                         player == null ? Collections.singletonList("") : PlayerSettingsInventory.this.getLore(
                         PlayerSettings.getPlayerSettings(player).isAdminScoreboard()));
             }
 
-                    @Override
+            @Override
             public boolean isAdminOnly() {
                 return true;
             }
         });
         if (plugin.getPlayerHider() != null) {
             settingItems.add(new PlayerSettingItem() {
-                        @Override
+                @Override
                 public void onClick(Player player) {
                     PlayerSettings.getPlayerSettings(player)
                             .setHideOtherPlayers(!PlayerSettings.getPlayerSettings(player).isHideOtherPlayers());
                     plugin.getPlayerHider().updateVisibility(player);
                 }
 
-                        @Override
+                @Override
                 public int getSlot() {
                     return plugin.getConfiguration().getInt("player-settings.hide-players-slot");
                 }
 
-                        @Override
+                @Override
                 public ItemStack getItem(Player player) {
                     return ItemStackUtil.createItem(Material.getMaterial(plugin.getConfiguration()
                             .getString("player-settings.hide-players-item")), CommonUtil.translateColors(
@@ -86,7 +86,7 @@ public class PlayerSettingsInventory {
                             PlayerSettings.getPlayerSettings(player).isHideOtherPlayers()));
                 }
 
-                        @Override
+                @Override
                 public boolean isAdminOnly() {
                     return false;
                 }
@@ -97,22 +97,22 @@ public class PlayerSettingsInventory {
                     .getString("player-settings.language-item")), CommonUtil.translateColors(
                     plugin.getConfiguration().getString("player-settings.language-name")));
 
-                    @Override
+            @Override
             public void onClick(Player player) {
                 LanguageManager.open(player, plugin);
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return plugin.getConfiguration().getInt("player-settings.language-slot");
             }
 
-                    @Override
+            @Override
             public ItemStack getItem(Player player) {
                 return this.languageItem;
             }
 
-                    @Override
+            @Override
             public boolean isAdminOnly() {
                 return false;
             }
@@ -123,40 +123,40 @@ public class PlayerSettingsInventory {
                     CommonUtil.translateColors(plugin.getConfiguration()
                     .getString("player-settings.duel-requests-name")));
 
-                    @Override
+            @Override
             public void onClick(Player player) {
                 DuelRequestSender.openDuelInventory(player, plugin);
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return plugin.getConfiguration().getInt("player-settings.duel-requests-slot");
             }
 
-                    @Override
+            @Override
             public ItemStack getItem(Player player) {
                 return this.duelRequestsItem;
             }
 
-                    @Override
+            @Override
             public boolean isAdminOnly() {
                 return false;
             }
         });
         settingItems.add(new PlayerSettingItem() {
-                    @Override
+            @Override
             public void onClick(Player player) {
                 PlayerSettings settings = PlayerSettings.getPlayerSettings(player);
                 settings.setScoreboardDisabled(!settings.isScoreboardDisabled());
                 ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
             }
 
-                    @Override
+            @Override
             public int getSlot() {
                 return plugin.getConfiguration().getInt("player-settings.scoreboard-slot");
             }
 
-                    @Override
+            @Override
             public ItemStack getItem(Player player) {
                 return ItemStackUtil.createItem(Material.getMaterial(plugin.getConfiguration()
                         .getString("player-settings.scoreboard-item")), CommonUtil.translateColors(
@@ -165,7 +165,7 @@ public class PlayerSettingsInventory {
                         !PlayerSettings.getPlayerSettings(player).isScoreboardDisabled()));
             }
 
-                    @Override
+            @Override
             public boolean isAdminOnly() {
                 return false;
             }

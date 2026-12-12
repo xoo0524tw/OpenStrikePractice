@@ -233,8 +233,7 @@ public final class FileManager {
             return;
         }
 
-        Iterable<?> spawnItemEntries = configuredSpawnItems;
-        for (Object spawnItemData : spawnItemEntries) {
+        for (Object spawnItemData : configuredSpawnItems) {
             if (spawnItemData instanceof SpawnItem && !this.plugin.spawnItems.contains(spawnItemData)) {
                 this.plugin.spawnItems.add((SpawnItem) spawnItemData);
             }
@@ -279,8 +278,7 @@ public final class FileManager {
             return;
         }
 
-        Iterable<?> languageItemEntries = configuredLanguageItems;
-        for (Object languageItemData : languageItemEntries) {
+        for (Object languageItemData : configuredLanguageItems) {
             if (languageItemData instanceof LanguageItem) {
                 boolean found = false;
                 for (LanguageItem languageItem : this.plugin.languageItems) {

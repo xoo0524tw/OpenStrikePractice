@@ -306,7 +306,7 @@ public class BattleKitCommand implements CommandExecutor, TabCompleter {
 
             final List<String> failedDeletions = new ArrayList<>();
 
-                    @Override
+            @Override
             public void run() {
                 try {
                     for (OfflinePlayer offlinePlayer : Bukkit.getOfflinePlayers()) {

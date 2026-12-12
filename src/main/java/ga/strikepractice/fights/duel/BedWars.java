@@ -65,8 +65,7 @@ public final class BedWars implements Listener {
 
     private final void checkReloadArrows(Player player) {
         StrikePractice plugin = StrikePractice.getInstance();
-        SPDebugger.Companion companion = SPDebugger.Companion;
-        SPDebugger.debug("Checking if " + player.getName() + " needs arrows in /battlekit bedwars");
+        SPDebugger.Companion.debug("Checking if " + player.getName() + " needs arrows in /battlekit bedwars");
         Boolean bedwarsReloadArrows = plugin.getConfiguration().getBoolean("bedwars-reload-arrows");
         if (!bedwarsReloadArrows) {
             return;
@@ -79,7 +78,7 @@ public final class BedWars implements Listener {
 
         boolean hasBow = containsMaterial(player.getInventory().getContents(), Material.BOW);
         boolean hasArrows = containsMaterial(player.getInventory().getContents(), Material.ARROW);
-        SPDebugger.debug(player.getName() + " hasBow=" + hasBow + ", hasArrow=" + hasArrows + 32);
+        SPDebugger.debug(player.getName() + " hasBow=" + hasBow + ", hasArrow=" + hasArrows + ' ');
         if (!(hasBow && !hasArrows)) {
             return;
         }
@@ -105,9 +104,8 @@ public final class BedWars implements Listener {
 
     @EventHandler
     public final void onBlockBreak(BlockBreakEvent event) {
-        SPDebugger.Companion companion = SPDebugger.Companion;
-        SPDebugger.trace(event.getPlayer().getName() + " broke " + event.getBlock().getType().name()
-                + 47 + ItemStackUtil.getBlockTypeName(event.getBlock()));
+        SPDebugger.Companion.trace(event.getPlayer().getName() + " broke " + event.getBlock().getType().name()
+                + '/' + ItemStackUtil.getBlockTypeName(event.getBlock()));
         if (!ItemStackUtil.getBlockTypeName(event.getBlock()).contains("BED")) {
             Block block = event.getBlock();
             if ((block != null ? block.getType() : null) != Material.DRAGON_EGG) {
@@ -172,9 +170,7 @@ public final class BedWars implements Listener {
                     List<String> bedwarsBedBreakCommands =
                             plugin.getConfiguration().getStringList("bedwars-bed-break-commands");
                     List<String> opponents = abstractFight.getOpponents(player);
-                    Iterable<String> opponentNames = opponents;
-                    for (Object opponentName : opponentNames) {
-                        String playerName = (String) opponentName;
+                    for (String playerName : opponents) {
                         Player targetPlayer = Bukkit.getPlayer(playerName);
                         if (targetPlayer != null) {
                             SoundManager.playSound(targetPlayer, "bedwars-bed-break");
@@ -182,9 +178,7 @@ public final class BedWars implements Listener {
                                     "bed-broken-title", "bed-broken-subtitle");
                         }
                         if (bedwarsBedBreakCommands != null && !bedwarsBedBreakCommands.isEmpty()) {
-                            Iterable<String> commands = bedwarsBedBreakCommands;
-                            for (Object currentRawString : commands) {
-                                String message = (String) currentRawString;
+                            for (String message : bedwarsBedBreakCommands) {
                                 CommandSender sender = (CommandSender) Bukkit.getConsoleSender();
                                 String formattedMessage = message.replace("<target>", playerName);
                                 String name = player.getName();
@@ -404,7 +398,7 @@ public final class BedWars implements Listener {
                 if (itemInOffHand != null
                         && Arrays.asList(BedWars.COLORABLE_MATERIALS).contains(itemInOffHand.getType())) {
                     SPDebugger.debug("colorable item detected in offhand: " + itemInOffHand.getType().name()
-                            + " (" + itemInOffHand.getDurability() + 41);
+                            + " (" + itemInOffHand.getDurability() + ')');
                     plugin.getNMSProvider().getAccess().setItemInOffHand(player, applyTeamColor(color, itemInOffHand));
                 }
             }
@@ -437,8 +431,7 @@ public final class BedWars implements Listener {
             }
 
             StrikePractice plugin = StrikePractice.getInstance();
-            SPDebugger.Companion companion = SPDebugger.Companion;
-            SPDebugger.debug("#respawn " + player.getName() + " called (bedwars or similar)");
+            SPDebugger.Companion.debug("#respawn " + player.getName() + " called (bedwars or similar)");
             if (plugin.getSpectatorHandler().isSpectator(player)) {
                 SPDebugger.debug("Almost respawned spectator in bedwars (or similar)? Fight="
                         + fight + ", name=" + player.getName());

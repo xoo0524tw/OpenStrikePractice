@@ -107,41 +107,41 @@ public class KOTH implements PvPEvent {
 
         this.hasStarted = true;
         this.fight = new AbstractFight() {
-                    @Override
+            @Override
             public void start() {}
 
-                    @Override
+            @Override
             public boolean hasEnded() {
                 return !KOTH.this.hasStarted();
             }
 
-                    @Override
+            @Override
             public void handleDeath(Player player) {}
 
-                    @Override
+            @Override
             public void forceEnd(String reason) {}
 
-                    @Override
+            @Override
             public Arena getArena() {
                 return KOTH.this.arena;
             }
 
-                    @Override
+            @Override
             public boolean canStart() {
                 return false;
             }
 
-                    @Override
+            @Override
             public boolean allowSpectating() {
                 return false;
             }
 
-                    @Override
+            @Override
             public BattleKit getKit() {
                 return KOTH.this.kit;
             }
 
-                    @Override
+            @Override
             public List<String> getOpponents(Player player) {
                 KOTH.Team team = KOTH.this.getTeam(player);
                 if (team == null) {
@@ -153,21 +153,21 @@ public class KOTH implements PvPEvent {
                         .collect(Collectors.toList());
             }
 
-                    @Override
+            @Override
             public List<String> getTeammates(Player player) {
                 KOTH.Team team = KOTH.this.getTeam(player);
                 return team == null ? Collections.emptyList() : team.getMembers().stream()
                         .map(playerId -> Bukkit.getPlayer(playerId).getName()).collect(Collectors.toList());
             }
 
-                    @Override
+            @Override
             public boolean playersAreOpponents(Player firstPlayer, Player secondPlayer) {
                 KOTH.Team team = KOTH.this.getTeam(firstPlayer);
                 KOTH.Team opposingTeam = KOTH.this.getTeam(secondPlayer);
                 return team != null && opposingTeam != null && team != opposingTeam;
             }
 
-                    @Override
+            @Override
             public boolean playersAreTeammates(Player firstPlayer, Player secondPlayer) {
                 KOTH.Team team = KOTH.this.getTeam(firstPlayer);
                 return team != null && team.members.contains(secondPlayer.getUniqueId());
@@ -248,7 +248,7 @@ public class KOTH implements PvPEvent {
         if (candidates.size() > 1) {
             selectedIndex = StrikePractice.random.nextInt(candidates.size());
         }
-        for (Player player : (Iterable<Player>) (candidates)) {
+        for (Player player : candidates) {
             if (selectedIndex == 0) {
                 this.capper = player.getUniqueId();
                 if (this.team1.getMembers().contains(player.getUniqueId())) {

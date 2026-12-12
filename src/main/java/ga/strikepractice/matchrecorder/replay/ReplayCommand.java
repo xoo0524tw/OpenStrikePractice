@@ -38,7 +38,7 @@ public class ReplayCommand implements CommandExecutor {
             } else if (args.length > 1 && args[1].equalsIgnoreCase("killcam")) {
                 for (List<RecordedMatch> playerMatches : StrikePractice.getInstance().getRecordedMatchesManager()
                         .getRecordedDuels().values()) {
-                    for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (playerMatches)) {
+                    for (RecordedMatch recordedMatch : playerMatches) {
                         if (recordedMatch.getUUID().toString().equals(args[0]) || recordedMatch.getUUID()
                                 .toString().substring(recordedMatch.getUUID().toString().length() - 4)
                                 .equalsIgnoreCase(args[0])) {

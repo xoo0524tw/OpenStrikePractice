@@ -218,7 +218,7 @@ public class Brackets implements PvPEvent {
                             }
                         }
                         Brackets.this.players.clear();
-                        for (String name : (Iterable<String>) (members)) {
+                        for (String name : members) {
                             Brackets.this.players.put(name, false);
                         }
                     }

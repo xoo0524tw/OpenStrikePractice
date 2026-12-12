@@ -31,6 +31,6 @@ public final class ReplayDataMigration_v3_6_4 {
                 throw new RuntimeException(sqlException);
             }
         }
-        Bukkit.getLogger().info("Finished SQL migration " + migrationKey + 46);
+        Bukkit.getLogger().info("Finished SQL migration " + migrationKey + '.');
     }
 }

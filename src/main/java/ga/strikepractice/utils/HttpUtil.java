@@ -19,9 +19,8 @@ public final class HttpUtil {
 
     public static final String postJson(String url, String json) {
         try {
-            SPDebugger.Companion companion = SPDebugger.Companion;
             int responseCode = 0;
-            SPDebugger.debug("sending http post to " + url + " with json string " + json);
+            SPDebugger.Companion.debug("sending http post to " + url + " with json string " + json);
             URLConnection urlConnection = new URL(url).openConnection();
             Objects.requireNonNull(urlConnection,
                     "null cannot be cast to non-null type java.net.HttpURLConnection");
@@ -63,7 +62,7 @@ public final class HttpUtil {
                     String response = builder.toString();
                     responseText = response;
                     SPDebugger.debug("go response " + responseText + " from "
-                            + url + " (status=" + responseCode + 41);
+                            + url + " (status=" + responseCode + ')');
                     return new IntRange(200, 299).contains(responseCode) ? responseText : null;
                 }
                 builder.append(line);

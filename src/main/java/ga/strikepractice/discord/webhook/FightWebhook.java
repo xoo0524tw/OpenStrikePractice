@@ -51,7 +51,7 @@ public final class FightWebhook implements Listener {
             if (practicePlugin != null ? practicePlugin.isEnabled() : false) {
                 try {
                     pluginManager.registerEvents(new Listener() {
-                                @EventHandler
+                        @EventHandler
                         public final void onBotDuelEnd(BotDuelEndEvent event) {
                             if (!(event.getWinner() != null && event.getPlayer() != null)) {
                                 return;

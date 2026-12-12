@@ -148,7 +148,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
         } else {
             List<BattleKit> kits = BattleKit.getKits(clickedItem);
             BattleKit kit = null;
-            for (BattleKit currentKit : (Iterable<BattleKit>) (kits)) {
+            for (BattleKit currentKit : kits) {
                 if (rankedMenu && currentKit.isElo() || !rankedMenu && !currentKit.isElo()) {
                     kit = currentKit;
                     break;

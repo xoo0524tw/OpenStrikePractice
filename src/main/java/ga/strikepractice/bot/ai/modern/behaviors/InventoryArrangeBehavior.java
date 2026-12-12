@@ -210,7 +210,7 @@ public class InventoryArrangeBehavior implements Behavior {
 
         Collection<PotionEffect> effects = PotionEffectUtil.getPotionEffects(item);
         if (effects != null && !effects.isEmpty()) {
-            for (PotionEffect potionEffect : (Iterable<PotionEffect>) (effects)) {
+            for (PotionEffect potionEffect : effects) {
                 PotionEffectType potionEffectType = potionEffect.getType();
                 if (potionEffectType == PotionEffectType.HEAL) {
                     return ArrangeState.HEAL_POTION;
@@ -304,7 +304,7 @@ public class InventoryArrangeBehavior implements Behavior {
     private boolean categorizeItems(ItemStack item) {
         Collection<PotionEffect> potionEffects = PotionEffectUtil.getPotionEffects(item);
         if (potionEffects != null) {
-            for (PotionEffect potionEffect : (Iterable<PotionEffect>) (potionEffects)) {
+            for (PotionEffect potionEffect : potionEffects) {
                 if (potionEffect.getType() == PotionEffectType.HEAL) {
                     return true;
                 }

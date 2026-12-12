@@ -1,7 +1,32 @@
-param([switch]$Check, [string]$JavaHome = $env:JAVA_HOME)
+param([switch]$Check, [switch]$Reflow, [string]$JavaHome = $env:JAVA_HOME)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
+$sourceRoots = @((Join-Path $projectRoot 'src'), $PSScriptRoot)
+$files = @(Get-ChildItem -LiteralPath $sourceRoots -Recurse -Filter '*.java' -File | Sort-Object FullName)
+
+# Preserve manual wrapping and continuation indentation unless reflow is explicitly requested.
+if (-not $Reflow) {
+    $utf8 = [Text.UTF8Encoding]::new($false, $true)
+    $changes = 0
+    foreach ($file in $files) {
+        $source = $utf8.GetString([IO.File]::ReadAllBytes($file.FullName))
+        $formatted = $source.TrimStart([char]0xfeff) -replace '\r\n?', "`n"
+        $formatted = $formatted -replace '(?m)[ \t]+$', ''
+        $formatted = $formatted.TrimEnd([char]10) + "`n"
+        if (-not [string]::Equals($source, $formatted, [StringComparison]::Ordinal)) {
+            $changes++
+            if ($Check) {
+                Write-Output $file.FullName
+            } else {
+                [IO.File]::WriteAllText($file.FullName, $formatted, $utf8)
+            }
+        }
+    }
+    if ($Check -and $changes) { throw "$changes Java files need whitespace cleanup." }
+    Write-Output "Java whitespace checked: $($files.Count) files, $changes changed."
+    return
+}
 if (-not $JavaHome) {
     $javaExe = (Get-Command java.exe -ErrorAction Stop).Source
 } else {
@@ -29,8 +54,6 @@ if ($Check) {
 } else {
     $options += '--replace'
 }
-$sourceRoots = @((Join-Path $projectRoot 'src/main/java'), $PSScriptRoot)
-$files = @(Get-ChildItem -LiteralPath $sourceRoots -Recurse -Filter '*.java' -File | Sort-Object FullName)
 # Bound command length and memory use without changing formatting between batches.
 for ($offset = 0; $offset -lt $files.Count; $offset += 40) {
     $last = [Math]::Min($offset + 39, $files.Count - 1)

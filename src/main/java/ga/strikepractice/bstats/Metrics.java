@@ -105,7 +105,7 @@ public class Metrics {
     private void startSubmitting() {
         final Timer timer = new Timer(true);
         timer.scheduleAtFixedRate(new TimerTask() {
-                    @Override
+            @Override
             public void run() {
                 if (!Metrics.this.plugin.isEnabled()) {
                     timer.cancel();

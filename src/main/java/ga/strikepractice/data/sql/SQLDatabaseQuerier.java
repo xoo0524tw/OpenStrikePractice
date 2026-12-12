@@ -118,7 +118,6 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         } finally {
                             AutoCloseableKt.closeFinally(resultSet, resultFailure);
                         }
-                        Unit instance = Unit.INSTANCE;
                     } catch (Throwable failure) {
                         primaryFailure = failure;
                         throw failure;
@@ -179,7 +178,6 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         } finally {
                             AutoCloseableKt.closeFinally(resultSet, resultFailure);
                         }
-                        Unit instance = Unit.INSTANCE;
                     } catch (Throwable failure) {
                         primaryFailure = failure;
                         throw failure;
@@ -278,7 +276,6 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         } finally {
                             AutoCloseableKt.closeFinally(resultSet, resultFailure);
                         }
-                        Unit instance = Unit.INSTANCE;
                     } catch (Throwable failure) {
                         primaryFailure = failure;
                         throw failure;
@@ -438,7 +435,6 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                             } finally {
                                 AutoCloseableKt.closeFinally(resultSet, resultFailure);
                             }
-                            Unit instance = Unit.INSTANCE;
                         } catch (Throwable failure) {
                             primaryFailure = failure;
                             throw failure;
@@ -453,8 +449,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             };
             SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) operation);
         } finally {
-            SPDebugger.Companion companion = SPDebugger.Companion;
-            SPDebugger.debug("countWinStreak took " + (System.currentTimeMillis() - now) + "ms");
+            SPDebugger.Companion.debug("countWinStreak took " + (System.currentTimeMillis() - now) + "ms");
             if (System.currentTimeMillis() - now > 2000L) {
                 Bukkit.getLogger().warning("[StrikePractice] Counting win streak took "
                         + (System.currentTimeMillis() - now) + " ms. Your database may be slow.");
@@ -538,8 +533,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             return SQLDatabaseQuerierKt.<Number>withConnection(
                     mySQL, (Function1<? super Connection, ? extends Number>) operation).intValue();
         } finally {
-            SPDebugger.Companion companion = SPDebugger.Companion;
-            SPDebugger.debug("counting fights took " + (System.currentTimeMillis() - now) + "ms");
+            SPDebugger.Companion.debug("counting fights took " + (System.currentTimeMillis() - now) + "ms");
             if (System.currentTimeMillis() - now > 2000L) {
                 Bukkit.getLogger().warning("[StrikePractice] Counting some stats based on fights took "
                         + (System.currentTimeMillis() - now) + " ms. Your database may be slow.");

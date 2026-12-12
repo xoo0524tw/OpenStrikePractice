@@ -116,7 +116,7 @@ public final class FightsMigration_v3_3_0 {
                     List<String[]> queries = this.getQueries();
                     Bukkit.getLogger().info("Found " + queries.size() + " matches in fights_old. Converting...");
                     int count = 0;
-                    for (String[] parts : (Iterable<String[]>) (queries)) {
+                    for (String[] parts : queries) {
                         try {
                             LegacySavedFight legacySavedFight =
                                     LegacySavedFight.fromArray(parts, UUID.fromString(parts[16]));

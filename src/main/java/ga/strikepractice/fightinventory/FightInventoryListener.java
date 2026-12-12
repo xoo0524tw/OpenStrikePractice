@@ -62,7 +62,7 @@ public class FightInventoryListener implements Listener {
         }
         for (List<RecordedMatch> recordedMatches
                 : this.plugin.getRecordedMatchesManager().getRecordedDuels().values()) {
-            for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (recordedMatches)) {
+            for (RecordedMatch recordedMatch : recordedMatches) {
                 if (ReplayInventoryManager.createMatchItem(recordedMatch).equals(clickedItem)) {
                     startReplay(whoClicked, recordedMatch);
                     return;

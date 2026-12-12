@@ -110,6 +110,6 @@ public class BestOf {
 
     @Override
     public String toString() {
-        return "BestOf{currentRound=" + this.currentRound + ", rounds=" + this.rounds + ", wins=" + this.wins + 125;
+        return "BestOf{currentRound=" + this.currentRound + ", rounds=" + this.rounds + ", wins=" + this.wins + '}';
     }
 }

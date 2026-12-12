@@ -161,7 +161,7 @@ public class ModernHealBehavior implements Behavior {
                     if (ItemStackUtil.getItemTypeName(otherItem).equals("SPLASH_POTION")) {
                         Collection<PotionEffect> effects = PotionEffectUtil.getPotionEffects(otherItem);
                         if (effects != null) {
-                            for (PotionEffect potionEffect : (Iterable<PotionEffect>) (effects)) {
+                            for (PotionEffect potionEffect : effects) {
                                 if (potionEffect.getType() == PotionEffectType.HEAL) {
                                     return otherItem;
                                 }
@@ -178,7 +178,7 @@ public class ModernHealBehavior implements Behavior {
                 if (ItemStackUtil.getItemTypeName(otherItem).equals("SPLASH_POTION")) {
                     Collection<PotionEffect> potionEffects = PotionEffectUtil.getPotionEffects(otherItem);
                     if (potionEffects != null) {
-                        for (PotionEffect potionEffect : (Iterable<PotionEffect>) (potionEffects)) {
+                        for (PotionEffect potionEffect : potionEffects) {
                             if (potionEffect.getType() == PotionEffectType.HEAL) {
                                 return otherItem;
                             }

@@ -36,7 +36,7 @@ public final class PlaceholderCommand {
             } catch (Exception ignored) {
                 resolved = "[not available now]";
             }
-            playerEntries.add(new PlaceholderEntry(60 + key + 62,
+            playerEntries.add(new PlaceholderEntry('<' + key + '>',
                     resolved == null ? null : resolved.toString(), "per-player"));
         }
         Map<String, String> commonMappings = plugin.placeholders.commonPlaceholders;
@@ -49,8 +49,7 @@ public final class PlaceholderCommand {
 
         List<PlaceholderEntry> entries = new ArrayList<>(playerEntries);
         entries.addAll(commonEntries);
-        SPDebugger.Companion companion = SPDebugger.Companion;
-        SPDebugger.debug(entries.size() + " placeholders done");
+        SPDebugger.Companion.debug(entries.size() + " placeholders done");
         String token = UUID.randomUUID().toString();
         String json = new Gson().toJson(new PlaceholderCommand.PlaceholderCategory(entries, token));
         Scheduler.runAsync(() -> PlaceholderCommand.sendPlaceholdersList(json, sender, token));

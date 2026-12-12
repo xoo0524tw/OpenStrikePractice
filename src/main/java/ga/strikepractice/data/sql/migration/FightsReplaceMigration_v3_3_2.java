@@ -77,7 +77,7 @@ public final class FightsReplaceMigration_v3_3_2 {
                 }
                 for (int queryIndex = 0; queryIndex < queries.size(); queryIndex++) {
                     String sql = queries.get(queryIndex);
-                    Bukkit.getLogger().info("Migration progress " + (queryIndex + 1) + 47 + queries.size());
+                    Bukkit.getLogger().info("Migration progress " + (queryIndex + 1) + '/' + queries.size());
                     try {
                         Objects.requireNonNull(connection);
                         java.sql.PreparedStatement statement = connection.prepareStatement(sql);

@@ -42,7 +42,7 @@ public class ArenaSelector implements InventoryHolder {
                 int inventorySize = plugin.practiceUtils.roundInventorySize(availableArenas.size() + 18);
                 Inventory inventory = Bukkit.createInventory(this, inventorySize, inventoryTitle);
                 HashSet<ItemStack> usedSlots = new HashSet<>(availableArenas.size() / 3 + 5);
-                for (Arena arena : (Iterable<Arena>) (availableArenas)) {
+                for (Arena arena : availableArenas) {
                     ItemStack icon = arena.getIcon();
                     if (icon == null) {
                         Bukkit.getLogger().warning("Invalid arena icon " + arena.getName());
@@ -50,7 +50,7 @@ public class ArenaSelector implements InventoryHolder {
                         usedSlots.add(icon);
                     }
                 }
-                for (ItemStack item : (Iterable<ItemStack>) (usedSlots)) {
+                for (ItemStack item : usedSlots) {
                     inventory.addItem(new ItemStack[] {item});
                 }
                 inventory.setItem(inventory.getSize() - 5, randomArenaIcon);

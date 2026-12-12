@@ -157,7 +157,7 @@ public class WorldManager {
                 }
             }
         }
-        for (Arena arena : (Iterable<Arena>) (copies)) {
+        for (Arena arena : copies) {
             arena.saveForStrikePractice();
         }
         return copies;

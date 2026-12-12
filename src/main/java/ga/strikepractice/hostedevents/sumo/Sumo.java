@@ -103,7 +103,7 @@ public class Sumo extends Brackets {
                             }
                         }
                         Sumo.this.players.clear();
-                        for (String currentPlayerName : (Iterable<String>) (members)) {
+                        for (String currentPlayerName : members) {
                             Sumo.this.players.put(currentPlayerName, false);
                         }
                     }

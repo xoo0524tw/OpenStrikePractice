@@ -569,7 +569,7 @@ public class FightsListener implements Listener {
         @Override
         public String toString() {
             return "BlockVec{x=" + this.x + ", y=" + this.y + ", z=" + this.z
-                    + ", world=" + (this.world != null ? this.world.getName() : "null") + 125;
+                    + ", world=" + (this.world != null ? this.world.getName() : "null") + '}';
         }
 
         @Override

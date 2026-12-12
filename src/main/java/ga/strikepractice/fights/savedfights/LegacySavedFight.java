@@ -379,14 +379,14 @@ public class LegacySavedFight {
 
     @Override
     public String toString() {
-        return "LegacySavedFight{playbackUUID=" + this.playbackUUID + ", arena='" + this.arena + 39 + ", kit='"
-                + this.kit + 39 + ", winnersOldElo=" + this.winnersOldElo + ", winnersNewElo=" + this.winnersNewElo
+        return "LegacySavedFight{playbackUUID=" + this.playbackUUID + ", arena='" + this.arena + '\'' + ", kit='"
+                + this.kit + '\'' + ", winnersOldElo=" + this.winnersOldElo + ", winnersNewElo=" + this.winnersNewElo
                 + ", losersOldElo=" + this.losersOldElo + ", losersNewElo=" + this.losersNewElo + ", hits="
                 + this.hits + ", longestCombo=" + this.longestCombo + ", potionsThrown=" + this.potionsThrown
                 + ", potionsMissed=" + this.potionsMissed + ", potionAccuracy=" + this.potionAccuracy + ", winners="
                 + this.winners + ", losers=" + this.losers + ", winnersInventories=" + this.winnersInventories
                 + ", losersInventories=" + this.losersInventories + ", elo=" + this.elo + ", horse=" + this.horse
                 + ", onlyBow=" + this.onlyBow + ", combo=" + this.combo + ", build=" + this.build + ", ended="
-                + this.ended + ", started=" + this.started + ", fightStatistics=" + this.fightStatistics + 125;
+                + this.ended + ", started=" + this.started + ", fightStatistics=" + this.fightStatistics + '}';
     }
 }

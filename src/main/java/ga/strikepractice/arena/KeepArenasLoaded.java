@@ -32,9 +32,7 @@ public final class KeepArenasLoaded {
         }
         Method resolvedMethod = method;
         if (resolvedMethod != null) {
-            Iterable<Arena> arenasToLoad = arenas;
-            for (Object arenaEntry : arenasToLoad) {
-                Arena arena = (Arena) arenaEntry;
+            for (Arena arena : arenas) {
                 try {
                     SPDebugger.debug("Keeping " + arena.getName() + " loaded");
                     Chunk chunk = arena.getCenter().getChunk();

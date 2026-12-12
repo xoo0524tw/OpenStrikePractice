@@ -62,7 +62,7 @@ public class ArenaChunkTicketManager implements Listener {
 
         Set<ChunkKey> members = this.pendingArenaChunks.remove(arenaName);
         if (members != null) {
-            for (ChunkKey chunkKey : (Iterable<ChunkKey>) (members)) {
+            for (ChunkKey chunkKey : members) {
                 Set<String> pendingArenas = this.pendingChunkArenas.get(chunkKey);
                 if (pendingArenas != null) {
                     pendingArenas.remove(arenaName);
@@ -97,7 +97,7 @@ public class ArenaChunkTicketManager implements Listener {
             return;
         }
 
-        for (String arenaName : (Iterable<String>) (members)) {
+        for (String arenaName : members) {
             Set<ChunkKey> pendingChunks = this.pendingArenaChunks.get(arenaName);
             if (pendingChunks != null) {
                 pendingChunks.remove(chunkKey);

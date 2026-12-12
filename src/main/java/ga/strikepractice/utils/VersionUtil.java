@@ -17,8 +17,8 @@ public final class VersionUtil {
     public static final int MAJOR;
     public static final int MINOR;
     public static final int PATCH;
-    public static final String NMS = Companion.findVersion();
-    public static final boolean IS_13_PLUS = Companion.isOrOver(1, 13, 0);
+    public static final String NMS;
+    public static final boolean IS_13_PLUS;
 
     public static final boolean is(int major, int minor, int patch) {
         return Companion.is(major, minor, patch);
@@ -60,6 +60,8 @@ public final class VersionUtil {
         MAJOR = Integer.parseInt(parts[0]);
         MINOR = Integer.parseInt(parts[1]);
         PATCH = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+        NMS = Companion.findVersion();
+        IS_13_PLUS = Companion.isOrOver(1, 13, 0);
     }
 
     public static final class Companion {

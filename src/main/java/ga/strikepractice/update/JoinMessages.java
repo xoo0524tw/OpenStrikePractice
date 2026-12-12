@@ -35,9 +35,7 @@ public final class JoinMessages {
 
         public final void broadcastToOnlineAdmins() {
             Collection<? extends Player> onlinePlayers = Bukkit.getOnlinePlayers();
-            Iterable<? extends Player> recipients = onlinePlayers;
-            for (Object recipient : recipients) {
-                Player player = (Player) recipient;
+            for (Player player : onlinePlayers) {
                 JoinMessages.Companion companion = JoinMessages.Companion;
                 companion.sendToPlayer(player);
             }

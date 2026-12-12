@@ -48,7 +48,7 @@ public class EloReward implements Listener {
                     }
                 }
                 if (!commands.isEmpty()) {
-                    for (String command : (Iterable<String>) (commands)) {
+                    for (String command : commands) {
                         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
                     }
                 }

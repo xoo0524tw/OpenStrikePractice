@@ -309,7 +309,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
                 targets.add(player.getUniqueId());
             }
         }
-        for (UUID playerId : (Iterable<UUID>) (targets)) {
+        for (UUID playerId : targets) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {
                 if (this.plugin.getSpectatorHandler().isSpectator(player)) {

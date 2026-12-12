@@ -24,20 +24,20 @@ public final class ClientManager {
 
     public final void registerClients() {
         this.registerClient(new ClientManager.Client() {
-                    @Override
+            @Override
             public boolean isEnabled() {
                 if (!this.isConfigEnabled()) {
                     return false;
-                } else if (Bukkit.getPluginManager().getPlugin("BadlionClientTimerAPI") == null) {
+                }
+                if (Bukkit.getPluginManager().getPlugin("BadlionClientTimerAPI") == null) {
                     Bukkit.getLogger().warning(
                             "Download BadlionClientTimerAPI to support cooldowns for BAC. https://github.com/BadlionNetwork/BadlionClientTimerAPI/releases");
                     return false;
-                } else {
-                    return true;
                 }
+                return true;
             }
 
-                    @Override
+            @Override
             public void sendCooldown(Player player, String cooldownName, Material material, long duration) {
                 TimerApi timerApi = TimerApi.getInstance();
                 Timer timer = timerApi.createTimeTimer(new ItemStack(material),
@@ -45,17 +45,17 @@ public final class ClientManager {
                 timer.addReceiver(player);
             }
 
-                    @Override
+            @Override
             public String getName() {
                 return "badlion";
             }
 
-                    @Override
+            @Override
             public void enable(StrikePractice plugin) {
                 ClientManager.Client.DefaultImpls.enable(this, plugin);
             }
 
-                    @Override
+            @Override
             public boolean isConfigEnabled() {
                 return ClientManager.Client.DefaultImpls.isConfigEnabled(this);
             }
@@ -63,7 +63,7 @@ public final class ClientManager {
         this.registerClient(new ClientManager.Client() {
             private final String lunarChannel = "Lunar-Client";
 
-                    @Override
+            @Override
             public void enable(StrikePractice plugin) {
                 Messenger messenger = plugin.getServer().getMessenger();
                 messenger.registerOutgoingPluginChannel((Plugin) plugin, this.lunarChannel);
@@ -71,7 +71,7 @@ public final class ClientManager {
                         ClientManager.PluginMessageHandler.INSTANCE);
             }
 
-                    @Override
+            @Override
             public void sendCooldown(Player player, String cooldownName, Material material, long duration) {
                 ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
                 try {
@@ -87,17 +87,17 @@ public final class ClientManager {
                         this.lunarChannel, byteArrayOutputStream.toByteArray());
             }
 
-                    @Override
+            @Override
             public String getName() {
                 return "lunar";
             }
 
-                    @Override
+            @Override
             public boolean isEnabled() {
                 return ClientManager.Client.DefaultImpls.isEnabled(this);
             }
 
-                    @Override
+            @Override
             public boolean isConfigEnabled() {
                 return ClientManager.Client.DefaultImpls.isConfigEnabled(this);
             }
@@ -123,9 +123,7 @@ public final class ClientManager {
     }
 
     public final void sendCooldown(Player player, String cooldownName, Material material, long duration) {
-        Iterable<ClientManager.Client> clients = this.clients;
-        for (Object clientEntry : clients) {
-            ClientManager.Client client = (ClientManager.Client) clientEntry;
+        for (ClientManager.Client client : this.clients) {
             try {
                 client.sendCooldown(player, cooldownName, material, duration);
             } catch (Exception failure) {

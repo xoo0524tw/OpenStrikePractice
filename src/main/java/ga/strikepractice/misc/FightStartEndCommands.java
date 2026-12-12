@@ -40,51 +40,31 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onDuelStart(DuelStartEvent event) {
-        FightStartEndCommands.CommandContext commandContext = Companion;
-        Player player1 = event.getPlayer1();
-        commandContext.executeStartCommands(player1);
-        commandContext = Companion;
-        player1 = event.getPlayer2();
-        commandContext.executeStartCommands(player1);
+        Companion.executeStartCommands(event.getPlayer1());
+        Companion.executeStartCommands(event.getPlayer2());
     }
 
     @EventHandler
     public final void onPartyFFAStart(PartyFFAStartEvent event) {
-        List<Player> partyPlayers = event.getParty().getPlayers();
-        Iterable<Player> commandTargets = partyPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeStartCommands(player);
+        for (Player player : event.getParty().getPlayers()) {
+            Companion.executeStartCommands(player);
         }
     }
 
     @EventHandler
     public final void onPartySplitStart(PartySplitStartEvent event) {
-        List<Player> partyPlayers = event.getParty().getPlayers();
-        Iterable<Player> commandTargets = partyPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeStartCommands(player);
+        for (Player player : event.getParty().getPlayers()) {
+            Companion.executeStartCommands(player);
         }
     }
 
     @EventHandler
     public final void onPartyVsPartyStart(PartyVsPartyStartEvent event) {
-        List<Player> challengerPlayers = event.getChallangerParty().getPlayers();
-        Iterable<Player> commandTargets = challengerPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeStartCommands(player);
+        for (Player player : event.getChallangerParty().getPlayers()) {
+            Companion.executeStartCommands(player);
         }
-        challengerPlayers = event.getEnemyParty().getPlayers();
-        commandTargets = challengerPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeStartCommands(player);
+        for (Player player : event.getEnemyParty().getPlayers()) {
+            Companion.executeStartCommands(player);
         }
     }
 
@@ -92,53 +72,35 @@ public final class FightStartEndCommands implements Listener {
     public final void onDuelEnd(DuelEndEvent event) {
         Player player = PlayerUtil.getPlayer(event.getFight().getP1());
         if (player != null) {
-            Player targetPlayer = player;
-            Companion.executeEndCommands(targetPlayer);
+            Companion.executeEndCommands(player);
         }
         player = PlayerUtil.getPlayer(event.getFight().getP2());
         if (player != null) {
-            Player targetPlayer = player;
-            Companion.executeEndCommands(targetPlayer);
+            Companion.executeEndCommands(player);
         }
     }
 
     @EventHandler
     public final void onPartyFFAEnd(PartyFFAEndEvent event) {
-        List<Player> partyPlayers = event.getParty().getPlayers();
-        Iterable<Player> commandTargets = partyPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeEndCommands(player);
+        for (Player player : event.getParty().getPlayers()) {
+            Companion.executeEndCommands(player);
         }
     }
 
     @EventHandler
     public final void onPartySplitEnd(PartySplitEndEvent event) {
-        List<Player> partyPlayers = event.getParty().getPlayers();
-        Iterable<Player> commandTargets = partyPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeEndCommands(player);
+        for (Player player : event.getParty().getPlayers()) {
+            Companion.executeEndCommands(player);
         }
     }
 
     @EventHandler
     public final void onPartyVsPartyEnd(PartyVsPartyEndEvent event) {
-        List<Player> firstPartyPlayers = event.getFight().p1.getPlayers();
-        Iterable<Player> commandTargets = firstPartyPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeEndCommands(player);
+        for (Player player : event.getFight().p1.getPlayers()) {
+            Companion.executeEndCommands(player);
         }
-        firstPartyPlayers = event.getFight().p2.getPlayers();
-        commandTargets = firstPartyPlayers;
-        for (Object participant : commandTargets) {
-            Player player = (Player) participant;
-            FightStartEndCommands.CommandContext commandContext = Companion;
-            commandContext.executeEndCommands(player);
+        for (Player player : event.getFight().p2.getPlayers()) {
+            Companion.executeEndCommands(player);
         }
     }
 
@@ -153,12 +115,8 @@ public final class FightStartEndCommands implements Listener {
     public static final class BotFightListener implements Listener {
         @EventHandler
         public final void onPartyVsBotsEnd(PartyVsBotsEndEvent event) {
-            List<Player> partyPlayers = event.getParty().getPlayers();
-            Iterable<Player> commandTargets = partyPlayers;
-            for (Object participant : commandTargets) {
-                Player player = (Player) participant;
-                FightStartEndCommands.CommandContext companion = FightStartEndCommands.Companion;
-                companion.executeEndCommands(player);
+            for (Player player : event.getParty().getPlayers()) {
+                FightStartEndCommands.Companion.executeEndCommands(player);
             }
         }
 
@@ -171,12 +129,8 @@ public final class FightStartEndCommands implements Listener {
 
         @EventHandler
         public final void onPartyVsBotsStart(PartyVsBotsStartEvent event) {
-            List<Player> partyPlayers = event.getParty().getPlayers();
-            Iterable<Player> commandTargets = partyPlayers;
-            for (Object participant : commandTargets) {
-                Player player = (Player) participant;
-                FightStartEndCommands.CommandContext companion = FightStartEndCommands.Companion;
-                companion.executeStartCommands(player);
+            for (Player player : event.getParty().getPlayers()) {
+                FightStartEndCommands.Companion.executeStartCommands(player);
             }
         }
 
@@ -200,7 +154,7 @@ public final class FightStartEndCommands implements Listener {
                     }
                     List<String> startCommands = FightStartEndCommands.startCommands;
                     Objects.requireNonNull(startCommands);
-                    for (String command : (Iterable<String>) (startCommands)) {
+                    for (String command : startCommands) {
                         FightStartEndCommands.Companion.executeCommand(command, player);
                     }
                 }
@@ -214,7 +168,7 @@ public final class FightStartEndCommands implements Listener {
             }
             List<String> endCommands = FightStartEndCommands.endCommands;
             Objects.requireNonNull(endCommands);
-            for (String command : (Iterable<String>) (endCommands)) {
+            for (String command : endCommands) {
                 this.executeCommand(command, player);
             }
         }
@@ -232,22 +186,19 @@ public final class FightStartEndCommands implements Listener {
             registeredCommand = placeholders.trim();
             if (prefixed) {
                 if (registeredCommand.startsWith("/")) {
-                    String commandBody = registeredCommand.substring(1);
-                    registeredCommand = commandBody;
+                    registeredCommand = registeredCommand.substring(1);
                 }
                 Bukkit.dispatchCommand((CommandSender) Bukkit.getConsoleSender(), registeredCommand);
             } else {
                 if (!registeredCommand.startsWith("/")) {
-                    registeredCommand = 47 + registeredCommand;
+                    registeredCommand = '/' + registeredCommand;
                 }
                 player.chat(registeredCommand);
             }
         }
 
         private final boolean containsAnyPrefix(String text, String[] prefixes) {
-            int index = 0;
-            for (int i = prefixes.length; index < i; index++) {
-                String prefix = prefixes[index];
+            for (String prefix : prefixes) {
                 if (text.contains(prefix)) {
                     return true;
                 }
@@ -257,9 +208,7 @@ public final class FightStartEndCommands implements Listener {
 
         private final String stripPrefixes(String text, String[] prefixes) {
             String result = text;
-            int index = 0;
-            for (int i = prefixes.length; index < i; index++) {
-                String prefix = prefixes[index];
+            for (String prefix : prefixes) {
                 StringBuilder builder = new StringBuilder().append("(?i)");
                 String pattern = Pattern.quote(prefix);
                 result = result.replace(builder.append(new Regex(pattern)).toString(), "");

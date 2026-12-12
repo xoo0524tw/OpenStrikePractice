@@ -132,20 +132,16 @@ public final class SavedFight implements Serializable {
     }
 
     public final List<FightInventory> getLosersInventories() {
-        Iterable<SavedPlayer> losers = this.losers;
         ArrayList<FightInventory> loserInventories = new ArrayList<>(this.losers.size());
-        for (Object loserEntry : losers) {
-            SavedPlayer savedPlayer = (SavedPlayer) loserEntry;
+        for (SavedPlayer savedPlayer : this.losers) {
             loserInventories.add(savedPlayer.getFightInventory());
         }
         return loserInventories;
     }
 
     public final List<FightInventory> getWinnersInventories() {
-        Iterable<SavedPlayer> winners = this.winners;
         ArrayList<FightInventory> winnerInventories = new ArrayList<>(this.winners.size());
-        for (Object winnerEntry : winners) {
-            SavedPlayer savedPlayer = (SavedPlayer) winnerEntry;
+        for (SavedPlayer savedPlayer : this.winners) {
             winnerInventories.add(savedPlayer.getFightInventory());
         }
         return winnerInventories;

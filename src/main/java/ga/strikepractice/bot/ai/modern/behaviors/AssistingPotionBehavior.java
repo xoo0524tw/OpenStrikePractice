@@ -148,7 +148,7 @@ public class AssistingPotionBehavior implements Behavior {
             if (item != null) {
                 Collection<PotionEffect> potionEffects = PotionEffectUtil.getPotionEffects(item);
                 if (potionEffects != null && !potionEffects.isEmpty()) {
-                    for (PotionEffect potionEffect : (Iterable<PotionEffect>) (potionEffects)) {
+                    for (PotionEffect potionEffect : potionEffects) {
                         PotionEffectType potionEffectType = potionEffect.getType();
                         if (BUFF_EFFECTS.contains(potionEffectType)) {
                             cachedPotions.add(item);

@@ -100,9 +100,7 @@ public final class EventGUI implements CommandExecutor, Listener {
         }
 
         event.setCancelled(true);
-        Iterable<EventGUIItem> items = this.items;
-        for (Object menuEntry : items) {
-            EventGUIItem eventGUIItem = (EventGUIItem) menuEntry;
+        for (EventGUIItem eventGUIItem : this.items) {
             ItemStack item = eventGUIItem.getItem();
             ItemMeta meta = item == null ? null : item.getItemMeta();
             displayName = meta == null ? null : meta.getDisplayName();

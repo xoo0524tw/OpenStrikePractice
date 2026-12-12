@@ -1197,7 +1197,7 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
             try {
                 if (currentFile.getName().endsWith(".yml")) {
                     UUID playerId = UUID.fromString(currentFile.getName().replace(".yml", ""));
-                    for (String statName : (Iterable<String>) (statColumns)) {
+                    for (String statName : statColumns) {
                         int stat = flatFileDatabaseQuerier.getStat(playerId, statName);
                         this.plugin.getDatabaseManager().saveStat(playerId, statName, stat);
                     }
@@ -1240,7 +1240,7 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
             try {
                 if (currentFile.getName().endsWith(".yml")) {
                     UUID playerId = UUID.fromString(currentFile.getName().replace(".yml", ""));
-                    for (String statName : (Iterable<String>) (statColumns)) {
+                    for (String statName : statColumns) {
                         int stat = this.plugin.getDatabaseManager().getStat(playerId, statName);
                         flatFileDatabaseQuerier.saveStat(playerId, statName, stat);
                     }

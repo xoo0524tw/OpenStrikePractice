@@ -189,6 +189,6 @@ public class SerializableProjectile implements ConfigurationSerializable {
     @Override
     public String toString() {
         return "SerializableProjectile{velocity=" + this.velocity + ", type=" + this.type
-                + ", effects=" + this.effects + ", item=" + this.item + ", tick=" + this.tick + 125;
+                + ", effects=" + this.effects + ", item=" + this.item + ", tick=" + this.tick + '}';
     }
 }

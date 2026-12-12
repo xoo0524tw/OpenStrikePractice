@@ -52,8 +52,7 @@ public final class GoldenHeads implements Listener {
             return;
         }
 
-        SPDebugger.Companion companion = SPDebugger.Companion;
-        SPDebugger.debug("apple eat detected: " + player.getName());
+        SPDebugger.Companion.debug("apple eat detected: " + player.getName());
         Boolean bridgesInstantGoldenApples =
                 this.plugin.getConfiguration().getBoolean("bridges-instant-golden-apples");
         if (bridgesInstantGoldenApples) {

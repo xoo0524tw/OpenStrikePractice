@@ -75,36 +75,37 @@ public class HealthBar {
     private static void startUpdateTask() {
         StrikePractice plugin = StrikePractice.getInstance();
         plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
-            if (!updateQueue.isEmpty()) {
-                UUID playerId;
-                while ((playerId = updateQueue.poll()) != null) {
-                    Player player = Bukkit.getPlayer(playerId);
-                    if (player != null && player.isOnline()) {
-                        int health = (int) Math.ceil(player.getHealth());
-                        if (!lastHealthValues.containsKey(playerId) || lastHealthValues.get(playerId) != health) {
-                            lastHealthValues.put(playerId, health);
-                            Fight fight = AbstractFight.getCurrentFight(player);
-                            if (fight != null) {
-                                for (Player currentPlayer : fight.getPlayersInFight()) {
-                                    if (currentPlayer != null && currentPlayer.isOnline()) {
-                                        setHealthScore(currentPlayer, player, health);
-                                    }
-                                }
-                            } else {
-                                SPDebugger.debug("Player " + player.getName()
-                                        + "'s fight was not found, updating health for all online players.");
-                                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
-                                    if (onlinePlayer != null && onlinePlayer.isOnline()) {
-                                        setHealthScore(onlinePlayer, player, health);
-                                    }
-                                }
-                            }
-                        }
+            if (updateQueue.isEmpty()) {
+                return;
+            }
+            UUID playerId;
+            while ((playerId = updateQueue.poll()) != null) {
+                Player player = Bukkit.getPlayer(playerId);
+                if (player == null || !player.isOnline()) {
+                    continue;
+                }
+                int health = (int) Math.ceil(player.getHealth());
+                if (lastHealthValues.containsKey(playerId) && lastHealthValues.get(playerId) == health) {
+                    continue;
+                }
+
+                lastHealthValues.put(playerId, health);
+                Fight fight = AbstractFight.getCurrentFight(player);
+                Iterable<? extends Player> viewers;
+                if (fight != null) {
+                    viewers = fight.getPlayersInFight();
+                } else {
+                    SPDebugger.debug("Player " + player.getName()
+                            + "'s fight was not found, updating health for all online players.");
+                    viewers = Bukkit.getOnlinePlayers();
+                }
+                for (Player viewer : viewers) {
+                    if (viewer != null && viewer.isOnline()) {
+                        setHealthScore(viewer, player, health);
                     }
                 }
             }
-        },
-        20L, 10L);
+        }, 20L, 10L);
     }
 
     private static void updatePlayerHealthFor(Player viewer, Player target) {

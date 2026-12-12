@@ -79,6 +79,95 @@ public class Placeholders {
         String unlimited =
                 CommonUtil.translateColors(StrikePractice.getInstance().getConfiguration().getString("unlimited"));
         StrikePractice plugin = StrikePractice.getInstance();
+
+        registerStats(plugin, unlimited);
+        registerPlayerStatus(plugin);
+
+        Function<PlaceholderContext, Object> eventKit = context -> {
+            if (context.getEvent() != null && context.getEvent().getKit() != null) {
+                return context.getEvent().getKit();
+            }
+            if (context.getFight() != null && context.getFight().getKit() != null) {
+                return context.getFight().getKit();
+            }
+            Player player = context.getPlayer();
+            QueueRunnable queueRunnable = null;
+            if (context.getParty() != null) {
+                if (player.hasMetadata("StrikePracticeWaiting2v2Queue")) {
+                    queueRunnable = PartyQueueRunnable.getRanked(player);
+                    if (queueRunnable == null) {
+                        for (Entry<BattleKit, Party> entry : PartyQueueManager.unrankedQueue.entrySet()) {
+                            if (entry.getValue() != null && entry.getValue() == context.getParty()) {
+                                return entry.getKey();
+                            }
+                        }
+                    }
+                }
+            } else if (context.getPlayer().hasMetadata("StrikePracticeWaitingQueue")) {
+                queueRunnable = DuelQueueRunnable.getRanked(player);
+                if (queueRunnable == null) {
+                    for (Entry<BattleKit, String> entry : QueueManager.eloQueue.entrySet()) {
+                        if (entry.getValue() != null && entry.getValue().equals(player.getName())) {
+                            return entry.getKey();
+                        }
+                    }
+                }
+            }
+            return queueRunnable != null ? queueRunnable.getKit() : null;
+        };
+        registerQueue(plugin, eventKit);
+        registerParticipants(plugin);
+        registerEvents();
+        registerArenaAndKit(eventKit);
+
+        Function<PlaceholderContext, Object> resolveOpponent = context -> {
+            Fight fight = context.getFight();
+            if (fight instanceof Duel) {
+                Duel duel = (Duel) fight;
+                String opponentName = duel.getP1();
+                if (opponentName.equals(context.getPlayer().getName())) {
+                    opponentName = duel.getP2();
+                }
+                return opponentName;
+            }
+            if (fight instanceof BotDuel) {
+                return ((BotDuel) fight).getBotName();
+            }
+            if (!(fight instanceof PartyVsParty)) {
+                return null;
+            }
+
+            Party party = Party.getParty(context.getPlayer());
+            if (party == null) {
+                return null;
+            }
+            PartyVsParty partyVsParty = (PartyVsParty) fight;
+            return partyVsParty.p1 == party ? partyVsParty.p2.getOwner() : partyVsParty.p1.getOwner();
+        };
+        Function<PlaceholderContext, Object> resolveOpponentPlayer = context -> {
+            if (context.getFight() instanceof Duel) {
+                Duel duel = (Duel) context.getFight();
+                String opponentName = duel.getP1();
+                if (opponentName.equals(context.getPlayer().getName())) {
+                    opponentName = duel.getP2();
+                }
+                return PlayerUtil.getPlayer(opponentName);
+            }
+            if (!(context.getFight() instanceof BotDuel)) {
+                return null;
+            }
+
+            PracticeBot practiceBot = ((BotDuel) context.getFight()).getP2();
+            return practiceBot == null ? null : practiceBot.getBukkitEntity();
+        };
+        registerOpponents(plugin, resolveOpponent);
+        registerCombat(resolveOpponentPlayer);
+        registerRounds(resolveOpponent);
+        registerTeams(plugin);
+        registerSurvivalAndCooldowns(plugin);
+    }
+
+    private void registerStats(StrikePractice plugin, String unlimited) {
         this.playerPlaceholders.put("ping", context -> this.getPingString(context.getPlayer(), plugin));
         this.playerPlaceholders.put("kills", context -> context.getStats().getKills());
         this.playerPlaceholders.put("deaths", context -> context.getStats().getDeaths());
@@ -141,6 +230,9 @@ public class Placeholders {
             this.playerPlaceholders.put("win_streak_" + kit.getName(), context ->
                     !this.mysqlEnabled ? null : context.getStats().getWinStreak(kit).getAndRequestUpdate());
         }
+    }
+
+    private void registerPlayerStatus(StrikePractice plugin) {
         this.playerPlaceholders.put("is_party", context -> context.getParty() != null);
         this.playerPlaceholders.put("is_spectator",
                 context -> plugin.getSpectatorHandler().isSpectator(context.getPlayer()));
@@ -175,38 +267,9 @@ public class Placeholders {
             }
             return "-";
         });
-        Function<PlaceholderContext, Object> eventKit = context -> {
-            if (context.getEvent() != null && context.getEvent().getKit() != null) {
-                return context.getEvent().getKit();
-            }
-            if (context.getFight() != null && context.getFight().getKit() != null) {
-                return context.getFight().getKit();
-            }
-            Player player = context.getPlayer();
-            QueueRunnable queueRunnable = null;
-            if (context.getParty() != null) {
-                if (player.hasMetadata("StrikePracticeWaiting2v2Queue")) {
-                    queueRunnable = PartyQueueRunnable.getRanked(player);
-                    if (queueRunnable == null) {
-                        for (Entry<BattleKit, Party> entry : PartyQueueManager.unrankedQueue.entrySet()) {
-                            if (entry.getValue() != null && entry.getValue() == context.getParty()) {
-                                return entry.getKey();
-                            }
-                        }
-                    }
-                }
-            } else if (context.getPlayer().hasMetadata("StrikePracticeWaitingQueue")) {
-                queueRunnable = DuelQueueRunnable.getRanked(player);
-                if (queueRunnable == null) {
-                    for (Entry<BattleKit, String> entry : QueueManager.eloQueue.entrySet()) {
-                        if (entry.getValue() != null && entry.getValue().equals(player.getName())) {
-                            return entry.getKey();
-                        }
-                    }
-                }
-            }
-            return queueRunnable != null ? queueRunnable.getKit() : null;
-        };
+    }
+
+    private void registerQueue(StrikePractice plugin, Function<PlaceholderContext, Object> eventKit) {
         this.playerPlaceholders.put("kit", context -> {
             BattleKit kit = (BattleKit) eventKit.apply(context);
             return kit != null ? kit.getFancyName() : "none";
@@ -268,6 +331,9 @@ public class Placeholders {
             PearlListener pearlListener = plugin.getPearlListener();
             return pearlListener != null && pearlListener.hasCooldown(context.getPlayer());
         });
+    }
+
+    private void registerParticipants(StrikePractice plugin) {
         Function<PlaceholderContext, Object> firstParticipantName = context -> {
             if (context.getEvent() instanceof Sumo) {
                 return ((Sumo) context.getEvent()).getP1();
@@ -316,6 +382,9 @@ public class Placeholders {
             boolean endingSoon = fight.getDurationLimit() != null && fight.getDurationLimit().isEndingSoon();
             return (endingSoon ? ChatColor.RED : "") + formatDuration(fight.getDuration() + StrikePractice.dateFix);
         });
+    }
+
+    private void registerEvents() {
         this.playerPlaceholders.put("brackets_started",
                 context -> context.getEvent() != null && context.getEvent().hasStarted());
         this.playerPlaceholders.put("sumo_started",
@@ -390,6 +459,9 @@ public class Placeholders {
                 "ended", context -> context.getFight() != null && context.getFight().hasEnded());
         this.playerPlaceholders.put("started", context ->
                 context.getFight() != null && context.getFight().getStarted() > System.currentTimeMillis());
+    }
+
+    private void registerArenaAndKit(Function<PlaceholderContext, Object> eventKit) {
         this.playerPlaceholders.put("raw_arena", context -> context.getFight().getArena().getName());
         this.playerPlaceholders.put("arena", context -> {
             Fight fight = context.getFight();
@@ -415,46 +487,9 @@ public class Placeholders {
             Object kit = this.playerPlaceholders.get("kit").apply(context);
             return kit != null ? ChatColor.stripColor(String.valueOf(kit)) : null;
         });
-        Function<PlaceholderContext, Object> resolveOpponent = context -> {
-            Fight fight = context.getFight();
-            if (fight instanceof Duel) {
-                Duel duel = (Duel) fight;
-                String opponentName = duel.getP1();
-                if (opponentName.equals(context.getPlayer().getName())) {
-                    opponentName = duel.getP2();
-                }
-                return opponentName;
-            }
-            if (fight instanceof BotDuel) {
-                return ((BotDuel) fight).getBotName();
-            }
-            if (!(fight instanceof PartyVsParty)) {
-                return null;
-            }
+    }
 
-            Party party = Party.getParty(context.getPlayer());
-            if (party == null) {
-                return null;
-            }
-            PartyVsParty partyVsParty = (PartyVsParty) fight;
-            return partyVsParty.p1 == party ? partyVsParty.p2.getOwner() : partyVsParty.p1.getOwner();
-        };
-        Function<PlaceholderContext, Object> resolveOpponentName = context -> {
-            if (context.getFight() instanceof Duel) {
-                Duel duel = (Duel) context.getFight();
-                String opponentName = duel.getP1();
-                if (opponentName.equals(context.getPlayer().getName())) {
-                    opponentName = duel.getP2();
-                }
-                return PlayerUtil.getPlayer(opponentName);
-            }
-            if (!(context.getFight() instanceof BotDuel)) {
-                return null;
-            }
-
-            PracticeBot practiceBot = ((BotDuel) context.getFight()).getP2();
-            return practiceBot == null ? null : practiceBot.getBukkitEntity();
-        };
+    private void registerOpponents(StrikePractice plugin, Function<PlaceholderContext, Object> resolveOpponent) {
         this.playerPlaceholders.put("opponent", context -> {
             String formatted = (String) resolveOpponent.apply(context);
             return formatted != null ? formatted : "--";
@@ -541,12 +576,15 @@ public class Placeholders {
             }
             return "[display=false]";
         });
+    }
+
+    private void registerCombat(Function<PlaceholderContext, Object> resolveOpponentPlayer) {
         this.playerPlaceholders.put("hits", context -> {
             Fight fight = context.getFight();
             return fight == null ? null : fight.getStatistics(context.getPlayer()).getHits();
         });
         this.playerPlaceholders.put("hits_opponent", context -> {
-            Player player = (Player) resolveOpponentName.apply(context);
+            Player player = (Player) resolveOpponentPlayer.apply(context);
             Fight fight = context.getFight();
             if (fight == null) {
                 return null;
@@ -604,6 +642,9 @@ public class Placeholders {
             }
             return (Boolean) isEnemyBedBroken ? ChatColor.RED + "❌" : ChatColor.GREEN + "✔️";
         });
+    }
+
+    private void registerRounds(Function<PlaceholderContext, Object> resolveOpponent) {
         this.playerPlaceholders.put("is_bestof", context ->
                 context.getFight() instanceof BestOfFight && ((BestOfFight) context.getFight()).getBestOf() != null
                 ? ((BestOfFight) context.getFight()).getBestOf().getRounds() > 1 : false);
@@ -714,6 +755,9 @@ public class Placeholders {
             PartySplit partySplit = (PartySplit) bestOfFight;
             return bestOfFight.getBestOf().getWins(partySplit.getTeam2BestOfId());
         });
+    }
+
+    private void registerTeams(StrikePractice plugin) {
         this.playerPlaceholders.put("difficulty", context -> {
             if (!(context.getFight() instanceof BotFight)) {
                 return null;
@@ -812,6 +856,9 @@ public class Placeholders {
             }
             return fight instanceof PartyFFA ? ((PartyFFA) fight).getAlive().size() - 1 : null;
         });
+    }
+
+    private void registerSurvivalAndCooldowns(StrikePractice plugin) {
         this.playerPlaceholders.put("team1_alive", context -> {
             Fight fight = context.getFight();
             if (fight instanceof PartyVsBots) {
@@ -1090,7 +1137,7 @@ public class Placeholders {
         Map<String, Double> topStats = TopStatsCache.getTopStats().get("global_elo");
         if (topStats != null && plugin.getRankManager() != null) {
             int rank = 1;
-            for (Double ratio : (Iterable<Double>) (topStats.values())) {
+            for (Double ratio : topStats.values()) {
                 Rank playerRank = plugin.getRankManager().getRank(ratio.intValue());
                 if (playerRank != null) {
                     replacements.put("<" + prefix + "top_elo_rank" + rank + ">", playerRank.getName());

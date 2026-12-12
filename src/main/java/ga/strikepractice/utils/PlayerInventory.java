@@ -141,7 +141,7 @@ public final class PlayerInventory {
                     items.add(droppedItem);
                 }
             }
-            Scheduler.runLater(() -> PlayerInventory.Companion.runIfModEnabled(items), pickupDelay);
+            Scheduler.runLater(() -> PlayerInventory.Companion.removeDroppedItems(items), pickupDelay);
         }
 
         private final void setItemSafe(Inventory inventory, int slot, ItemStack item) {
@@ -176,15 +176,8 @@ public final class PlayerInventory {
             this.clearInventory(player, false);
         }
 
-        private static final void removeDroppedItems(ArrayList droppedItems) {
-            for (Item item : (Iterable<Item>) (droppedItems)) {
-                item.remove();
-            }
-            droppedItems.clear();
-        }
-
-        private static final void runIfModEnabled(ArrayList droppedItems) {
-            for (Item item : (Iterable<Item>) (droppedItems)) {
+        private static final void removeDroppedItems(ArrayList<Item> droppedItems) {
+            for (Item item : droppedItems) {
                 item.remove();
             }
             droppedItems.clear();

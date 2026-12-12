@@ -51,9 +51,7 @@ public final class StrikeButton {
     }
 
     public final void execute(ClickType clickType) {
-        Iterable<StrikeAction> actions = this.actions;
-        for (Object actionEntry : actions) {
-            StrikeAction strikeAction = (StrikeAction) actionEntry;
+        for (StrikeAction strikeAction : this.actions) {
             strikeAction.execute(clickType);
         }
     }
@@ -76,7 +74,7 @@ public final class StrikeButton {
 
     @Override
     public String toString() {
-        return "StrikeButton(item=" + this.item + ", actions=" + this.actions + ", enabled=" + this.enabled + 41;
+        return "StrikeButton(item=" + this.item + ", actions=" + this.actions + ", enabled=" + this.enabled + ')';
     }
 
     @Override

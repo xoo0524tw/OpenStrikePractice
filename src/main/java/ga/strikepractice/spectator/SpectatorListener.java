@@ -334,7 +334,7 @@ public class SpectatorListener implements Listener {
             String spectatorTeleportTitle = CommonUtil.translateColors(
                     this.plugin.getConfiguration().getString("spectator-teleport-title"));
             Inventory inventory = Bukkit.createInventory(null, size, spectatorTeleportTitle);
-            for (Player currentPlayer : (Iterable<Player>) (spectatablePlayers)) {
+            for (Player currentPlayer : spectatablePlayers) {
                 ItemStack otherItem = ItemStackUtil.createPlayerSkull(currentPlayer.getName());
                 SkullMeta skullMeta = (SkullMeta) otherItem.getItemMeta();
                 skullMeta.setDisplayName(ChatColor.AQUA + currentPlayer.getName());

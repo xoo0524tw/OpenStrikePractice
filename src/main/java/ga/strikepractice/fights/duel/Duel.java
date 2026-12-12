@@ -758,11 +758,11 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
     @Deprecated
     @Override
     public String toString() {
-        return "Duel{p1='" + this.firstPlayer.getName() + 39 + ", p2='" + this.secondPlayer.getName()
-                + 39 + ", breaktime=" + this.breaktime + ", cancelled=" + this.cancelled
+        return "Duel{p1='" + this.firstPlayer.getName() + '\'' + ", p2='" + this.secondPlayer.getName()
+                + '\'' + ", breaktime=" + this.breaktime + ", cancelled=" + this.cancelled
                 + ", doNotTeleport=" + this.doNotTeleport + ", queue=" + this.queue
                 + ", ended=" + this.ended + ", premiumQueue=" + this.premiumQueue
                 + ", winnerEloChange=" + this.winnerEloChange + ", loserEloChange=" + this.loserEloChange
-                + ", winnerOldElo=" + this.winnerOldElo + ", loserOldElo=" + this.loserOldElo + 125;
+                + ", winnerOldElo=" + this.winnerOldElo + ", loserOldElo=" + this.loserOldElo + '}';
     }
 }

@@ -170,7 +170,7 @@ public class PartyVsParty extends AbstractFight implements PartyFight {
         this.ended = true;
         super.ended = System.currentTimeMillis();
         Bukkit.getPluginManager().callEvent(new PartyVsPartyEndEvent(this, otherParty, party));
-        for (String playerName : (Iterable<String>) (opposingTeam)) {
+        for (String playerName : opposingTeam) {
             Player targetPlayer = PlayerUtil.getPlayer(playerName);
             if (targetPlayer != null) {
                 new FightInventory(targetPlayer, this.plugin);
@@ -199,7 +199,7 @@ public class PartyVsParty extends AbstractFight implements PartyFight {
                     AbstractFight.setCurrentFight(targetPlayer, null);
                 }
             }
-            for (String playerName : (Iterable<String>) (opposingTeam)) {
+            for (String playerName : opposingTeam) {
                 Player targetPlayer = PlayerUtil.getPlayer(playerName);
                 if (targetPlayer != null) {
                     this.plugin.clear(targetPlayer, true, true);

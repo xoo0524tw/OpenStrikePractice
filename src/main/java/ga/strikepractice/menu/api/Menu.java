@@ -23,7 +23,6 @@ import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -111,8 +110,8 @@ public abstract class Menu implements InventoryHolder {
         StrikeButton strikeButton = new StrikeButton(itemStack, this.deserializeActions(actions), enabled);
         int[] indices = new int[configuredSlots.size()];
         int index = 0;
-        for (Object slot : configuredSlots) {
-            indices[index++] = ((Number) slot).intValue();
+        for (Number slot : configuredSlots) {
+            indices[index++] = slot.intValue();
         }
         this.addButton(strikeButton, indices);
     }
@@ -149,11 +148,11 @@ public abstract class Menu implements InventoryHolder {
                 .replaceObject("<kit_is_nodamage>", kit.isNoDamage())
                 .replaceObject("<kit_is_falldamage>", !kit.isNoFallDamage())
                 .replaceObject("<kit_is_nofalldamage>", kit.isNoFallDamage())
-                .replace("<kit_in_queue>", "<in_queue_count_" + kit.getName() + 62)
-                .replace("<kit_in_fight>", "<in_fight_count_" + kit.getName() + 62);
+                .replace("<kit_in_queue>", "<in_queue_count_" + kit.getName() + '>')
+                .replace("<kit_in_fight>", "<in_fight_count_" + kit.getName() + '>');
         for (int index = 1; index < 11; index++) {
-            textResolver.replace("<kit_top" + index + "_elo>", "<top_elo_" + kit.getName() + index + 62);
-            textResolver.replace("<kit_top" + index + "_wins>", "<top_wins_" + kit.getName() + index + 62);
+            textResolver.replace("<kit_top" + index + "_elo>", "<top_elo_" + kit.getName() + index + '>');
+            textResolver.replace("<kit_top" + index + "_wins>", "<top_wins_" + kit.getName() + index + '>');
             textResolver.replace("<kit_top" + index + "_elo_value>",
                     "<top_elo_" + kit.getName() + index + "_value>");
             textResolver.replace("<kit_top" + index + "_wins_value>",
@@ -180,11 +179,8 @@ public abstract class Menu implements InventoryHolder {
         String value = section.getString("value", "");
         String resolvedText = this.resolveText(value, Arrays.copyOf(resolvers, resolvers.length));
         List<String> clickTypes = section.getStringList("click-types");
-        Collection<String> configuredClickTypes = clickTypes;
         ArrayList<ClickType> parsedClickTypes = new ArrayList<>();
-        Iterable<String> clickTypeNames = configuredClickTypes;
-        for (Object clickTypeEntry : clickTypeNames) {
-            String actionText = (String) clickTypeEntry;
+        for (String actionText : clickTypes) {
             ClickType clickType;
             try {
                 clickType = ClickType.valueOf(actionText);
@@ -262,10 +258,8 @@ public abstract class Menu implements InventoryHolder {
         for (String line : text) {
             resolvedLines.add(this.resolveText(line, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        Iterable<String> linesToFormat = resolvedLines;
         ArrayList<String> formattedLines = new ArrayList<>();
-        for (Object lineEntry : linesToFormat) {
-            String resolvedLine = (String) lineEntry;
+        for (String resolvedLine : resolvedLines) {
             String formattedLine = CommonUtil.Companion.stringDisplayFunc(resolvedLine);
             if (formattedLine != null) {
                 formattedLines.add(formattedLine);

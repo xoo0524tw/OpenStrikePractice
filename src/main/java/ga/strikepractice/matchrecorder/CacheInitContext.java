@@ -95,7 +95,7 @@ public final class CacheInitContext {
     public String toString() {
         return "CacheInitContext(plugin=" + this.plugin + ", daysToRemove=" + this.daysToRemove
                 + ", recordedDuels=" + this.recordedDuels + ", loadedMatches=" + this.loadedMatches
-                + ", removedMatches=" + this.removedMatches + ", stopTask=" + this.stopTask + 41;
+                + ", removedMatches=" + this.removedMatches + ", stopTask=" + this.stopTask + ')';
     }
 
     @Override

@@ -98,7 +98,7 @@ public class ScoreboardManager {
         for (PlaceholderMode placeholderMode : PlaceholderMode.values()) {
             List<String> scoreboard = config.getStringList("scoreboard." + placeholderMode.toString());
             int count = 0;
-            for (String line : (Iterable<String>) (scoreboard)) {
+            for (String line : scoreboard) {
                 String formattedLine = line;
                 int maxLength = 46;
                 for (String segment : formattedLine.split("<")) {

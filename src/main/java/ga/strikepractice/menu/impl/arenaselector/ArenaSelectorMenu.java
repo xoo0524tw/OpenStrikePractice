@@ -39,7 +39,7 @@ public class ArenaSelectorMenu extends PaginatedMenu {
             }
             Set<Arena> members = this.getPlugin().getArenasManager().getArenasForKit(player, kit);
             HashSet<ItemStack> usedSlots = new HashSet<>(members.size() / 3 + 5);
-            for (Arena arena : (Iterable<Arena>) (members)) {
+            for (Arena arena : members) {
                 ItemStack icon = arena.getIcon();
                 if (!usedSlots.contains(icon)) {
                     usedSlots.add(icon);

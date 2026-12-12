@@ -80,7 +80,7 @@ public final class CustomCharts {
                 range = "5-10";
             } else {
                 int lowerBound = size / 10 * 10;
-                range = "" + lowerBound + 45 + (lowerBound + 10);
+                range = "" + lowerBound + '-' + (lowerBound + 10);
             }
             return range;
         }
