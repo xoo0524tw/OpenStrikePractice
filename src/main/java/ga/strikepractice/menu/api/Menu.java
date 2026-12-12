@@ -106,12 +106,12 @@ public abstract class Menu implements InventoryHolder {
         }
 
         ItemStack itemStack = section.getItemStack("item");
-        List<Integer> integerList = section.getIntegerList("slots");
+        List<Integer> configuredSlots = section.getIntegerList("slots");
         ConfigurationSection actions = section.getConfigurationSection("actions");
         StrikeButton strikeButton = new StrikeButton(itemStack, this.deserializeActions(actions), enabled);
-        int[] indices = new int[integerList.size()];
+        int[] indices = new int[configuredSlots.size()];
         int index = 0;
-        for (Object slot : integerList) {
+        for (Object slot : configuredSlots) {
             indices[index++] = ((Number) slot).intValue();
         }
         this.addButton(strikeButton, indices);
@@ -180,11 +180,11 @@ public abstract class Menu implements InventoryHolder {
         String value = section.getString("value", "");
         String resolvedText = this.resolveText(value, Arrays.copyOf(resolvers, resolvers.length));
         List<String> clickTypes = section.getStringList("click-types");
-        Collection<String> elements = clickTypes;
-        ArrayList<ClickType> arguments = new ArrayList<>();
-        Iterable<String> source = elements;
-        for (Object element : source) {
-            String actionText = (String) element;
+        Collection<String> configuredClickTypes = clickTypes;
+        ArrayList<ClickType> parsedClickTypes = new ArrayList<>();
+        Iterable<String> clickTypeNames = configuredClickTypes;
+        for (Object clickTypeEntry : clickTypeNames) {
+            String actionText = (String) clickTypeEntry;
             ClickType clickType;
             try {
                 clickType = ClickType.valueOf(actionText);
@@ -193,10 +193,10 @@ public abstract class Menu implements InventoryHolder {
             }
             if (clickType != null) {
                 ClickType resolvedClick = clickType;
-                arguments.add(resolvedClick);
+                parsedClickTypes.add(resolvedClick);
             }
         }
-        ClickType[] resolvedClicks = arguments.toArray(new ClickType[0]);
+        ClickType[] resolvedClicks = parsedClickTypes.toArray(new ClickType[0]);
         return this.deserializeAction(type, resolvedText, Arrays.copyOf(resolvedClicks, resolvedClicks.length));
     }
 
@@ -262,11 +262,11 @@ public abstract class Menu implements InventoryHolder {
         for (String line : text) {
             resolvedLines.add(this.resolveText(line, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        Iterable<String> source = resolvedLines;
+        Iterable<String> linesToFormat = resolvedLines;
         ArrayList<String> formattedLines = new ArrayList<>();
-        for (Object element : source) {
-            String rawLine = (String) element;
-            String formattedLine = CommonUtil.Companion.stringDisplayFunc(rawLine);
+        for (Object lineEntry : linesToFormat) {
+            String resolvedLine = (String) lineEntry;
+            String formattedLine = CommonUtil.Companion.stringDisplayFunc(resolvedLine);
             if (formattedLine != null) {
                 formattedLines.add(formattedLine);
             }

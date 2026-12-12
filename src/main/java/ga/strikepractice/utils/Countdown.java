@@ -216,13 +216,13 @@ public class Countdown extends BukkitRunnable {
         if (fight == null) {
             return false;
         }
-        Collection<Countdown> elements = activeCountdowns.get(fight);
-        if (!(elements != null && !elements.isEmpty())) {
+        Collection<Countdown> fightCountdowns = activeCountdowns.get(fight);
+        if (!(fightCountdowns != null && !fightCountdowns.isEmpty())) {
             return false;
         }
 
         boolean skipped = false;
-        for (Countdown countdown : elements.toArray(new Countdown[0])) {
+        for (Countdown countdown : fightCountdowns.toArray(new Countdown[0])) {
             if (countdown != null && !countdown.respawn) {
                 countdown.finishOnMainThread();
                 skipped = true;

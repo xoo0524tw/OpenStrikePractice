@@ -68,11 +68,11 @@ public interface PlayerStats {
     Map<String, Integer> getPlayerElos();
 
     @Deprecated
-    default void setElos(HashMap<String, Integer> hashMap) {
-        this.setPlayerElos(hashMap);
+    default void setElos(HashMap<String, Integer> eloByKit) {
+        this.setPlayerElos(eloByKit);
     }
 
-    void setPlayerElos(Map<String, Integer> map);
+    void setPlayerElos(Map<String, Integer> eloByKit);
 
     int getSumoWins();
 
@@ -186,10 +186,10 @@ public interface PlayerStats {
             } else {
                 this.lastUpdateStarted = System.currentTimeMillis();
                 executor.submit(() -> {
-                    Object rawT = this.fetcher.get();
-                    this.setCached((T) rawT);
+                    Object fetchedValue = this.fetcher.get();
+                    this.setCached((T) fetchedValue);
                     if (consumer != null) {
-                        consumer.accept((T) rawT);
+                        consumer.accept((T) fetchedValue);
                     }
                 });
             }

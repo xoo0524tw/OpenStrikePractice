@@ -42,7 +42,7 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
     }
 
     @Override
-    public void resetArena(Arena arena, Iterator<? extends CachedBlockChange> iterator,
+    public void resetArena(Arena arena, Iterator<? extends CachedBlockChange> changeIterator,
             int blocksPerTick, Runnable runnable) {
         SPDebugger.debug("FAWE reset for arena " + arena.getName());
         Location corner1 = arena.getCorner1();
@@ -54,7 +54,7 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
                 Bukkit.getLogger().warning("FAWE arena reset failed: no cached copy found for arena "
                         + arena.getName());
                 ErrorLogger.log("FAWE arena reset failed: no cached copy found for arena " + arena.getName());
-                this.fallbackStrategy.resetArena(arena, iterator, blocksPerTick, runnable);
+                this.fallbackStrategy.resetArena(arena, changeIterator, blocksPerTick, runnable);
             } else if (plugin.getConfiguration().getBoolean("experimental-fawe-reset")) {
                 Fight fight = arena.getCurrentFight();
                 int resetTicks = fight instanceof BestOfFight && ((BestOfFight) fight).isBreakTime()
@@ -74,7 +74,7 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
                 boolean isBestOfFight = fight instanceof BestOfFight && ((BestOfFight) fight).isBreakTime();
                 if (!isBestOfFight && !plugin.getConfiguration().getBoolean("fawe-reset-no-queue")) {
                     this.rollbackQueue.enqueue(arena, runnable, () ->
-                            this.fallbackStrategy.resetArena(arena, iterator, blocksPerTick, runnable));
+                            this.fallbackStrategy.resetArena(arena, changeIterator, blocksPerTick, runnable));
                 } else {
                     Scheduler.runAsync(() -> {
                         try {
@@ -99,7 +99,7 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
                             failure.printStackTrace();
                             ErrorLogger.log("Failed to reset arena " + arena.getName() + " with FAWE", failure);
                             Scheduler.runSync(() -> this.fallbackStrategy.resetArena(arena,
-                                    iterator, blocksPerTick, runnable));
+                                    changeIterator, blocksPerTick, runnable));
                             return;
                         }
                         SPDebugger.debug("FAWE reset done for arena " + arena.getName());
@@ -110,7 +110,7 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
         } else {
             Bukkit.getLogger().warning("FAWE arena reset failed: corners not set for arena " + arena.getName());
             ErrorLogger.log("FAWE arena reset failed: corners not set for arena " + arena.getName());
-            this.fallbackStrategy.resetArena(arena, iterator, blocksPerTick, runnable);
+            this.fallbackStrategy.resetArena(arena, changeIterator, blocksPerTick, runnable);
         }
     }
 

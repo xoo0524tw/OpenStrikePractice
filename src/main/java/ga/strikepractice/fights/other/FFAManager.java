@@ -132,17 +132,17 @@ public class FFAManager implements CommandExecutor, Listener {
                 if (lowerCase.startsWith(arenaCommand)) {
                     if (!PvPEvent.isInEvent(player) && !AbstractFight.isInFight(player)
                             && Party.getParty(player) == null && !KitEditorManager.isEditing(player)) {
-                        Arena key = entry.getKey();
+                        Arena ffaArena = entry.getKey();
                         String[] parts = lowerCase.split("\\s+");
                         if (parts.length >= 2) {
                             BattleKit kit = BattleKit.getKit(parts[1]);
-                            if (kit != null && key.getKits().contains(kit.getName())) {
+                            if (kit != null && ffaArena.getKits().contains(kit.getName())) {
                                 entry.getValue().joinPlayer(player, kit);
                             } else {
                                 this.plugin.sendMessage(player, "invalid-kit");
                             }
-                        } else if (key.getKits().size() > 1) {
-                            this.sendJoinMessage(player, key.getKits(), entry.getValue());
+                        } else if (ffaArena.getKits().size() > 1) {
+                            this.sendJoinMessage(player, ffaArena.getKits(), entry.getValue());
                         } else {
                             (entry.getValue())
                                     .joinPlayer(player, entry.getValue().getKit());
@@ -171,16 +171,16 @@ public class FFAManager implements CommandExecutor, Listener {
             if (args.length == 0 || args[0].equalsIgnoreCase((entry.getKey()).getOriginalName())) {
                 if (!PvPEvent.isInEvent(player) && !AbstractFight.isInFight(player)
                         && Party.getParty(player) == null && !KitEditorManager.isEditing(player)) {
-                    Arena key = entry.getKey();
+                    Arena ffaArena = entry.getKey();
                     if (args.length >= 2) {
                         BattleKit kit = BattleKit.getKit(args[1]);
-                        if (kit != null && key.getKits().contains(kit.getName())) {
+                        if (kit != null && ffaArena.getKits().contains(kit.getName())) {
                             entry.getValue().joinPlayer(player, kit);
                         } else {
                             this.plugin.sendMessage(player, "invalid-kit");
                         }
-                    } else if (key.getKits().size() > 1) {
-                        this.sendJoinMessage(player, key.getKits(), entry.getValue());
+                    } else if (ffaArena.getKits().size() > 1) {
+                        this.sendJoinMessage(player, ffaArena.getKits(), entry.getValue());
                     } else {
                         entry.getValue().joinPlayer(player, entry.getValue().getKit());
                     }
@@ -233,10 +233,10 @@ public class FFAManager implements CommandExecutor, Listener {
 
     public void onDisable() {
         for (Entry<Arena, FFAFight> entry : this.ffaFights.entrySet()) {
-            Arena key = entry.getKey();
-            if (key.isBuild()) {
+            Arena ffaArena = entry.getKey();
+            if (ffaArena.isBuild()) {
                 entry.getValue().setEnded(true);
-                key.quickRollback();
+                ffaArena.quickRollback();
             }
         }
     }
@@ -271,9 +271,9 @@ public class FFAManager implements CommandExecutor, Listener {
                     } else if (this.counter == 0) {
                         FFAManager.this.noFallDamage = true;
                         for (Entry<Arena, FFAFight> entry : FFAManager.this.ffaFights.entrySet()) {
-                            Arena key = entry.getKey();
-                            if (key.isBuild()) {
-                                resetArena(key, entry.getValue());
+                            Arena ffaArena = entry.getKey();
+                            if (ffaArena.isBuild()) {
+                                resetArena(ffaArena, entry.getValue());
                             }
                         }
                     }
@@ -287,21 +287,21 @@ public class FFAManager implements CommandExecutor, Listener {
         }
     }
 
-    private void resetArena(Arena key, FFAFight entryValue) {
+    private void resetArena(Arena ffaArena, FFAFight ffaFight) {
         HashMap<UUID, Location> positions = new HashMap<>();
-        for (UUID playerId : entryValue.getPlayers()) {
+        for (UUID playerId : ffaFight.getPlayers()) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && player.isOnline()) {
                 positions.put(playerId, player.getLocation().clone());
             }
         }
-        key.rollbackArena(entryValue);
+        ffaArena.rollbackArena(ffaFight);
         this.lastResetTime = System.currentTimeMillis();
-        Scheduler.runLater(() -> movePlayersAfterReset(key, entryValue, positions), 40L);
+        Scheduler.runLater(() -> movePlayersAfterReset(ffaArena, ffaFight, positions), 40L);
     }
 
-    private void movePlayersAfterReset(Arena key, FFAFight entryValue, Map<UUID, Location> positions) {
-        for (UUID playerId : entryValue.getPlayers()) {
+    private void movePlayersAfterReset(Arena ffaArena, FFAFight ffaFight, Map<UUID, Location> positions) {
+        for (UUID playerId : ffaFight.getPlayers()) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && player.isOnline()) {
                 Location location = positions.get(playerId);
@@ -310,7 +310,7 @@ public class FFAManager implements CommandExecutor, Listener {
                         || player.getLocation().getBlock().getType() != Material.AIR)) {
                     Location otherLocation = targetLocation.clone().add(0.0, 2.0, 0.0);
                     if (otherLocation.getBlock().getType() != Material.AIR) {
-                        otherLocation = key.getCenter().clone().add(0.0, 2.0, 0.0);
+                        otherLocation = ffaArena.getCenter().clone().add(0.0, 2.0, 0.0);
                     }
                     player.teleport(otherLocation);
                 }

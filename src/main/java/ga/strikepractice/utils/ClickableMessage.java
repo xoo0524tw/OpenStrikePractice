@@ -27,13 +27,13 @@ public class ClickableMessage {
     }
 
     private static String buildJson(String text, String command, boolean legacy) {
-        List<String> entries = splitHexSegments(text, command);
-        if (entries.size() == 1 && (entries.get(0)).isEmpty()) {
+        List<String> messageSegments = splitHexSegments(text, command);
+        if (messageSegments.size() == 1 && (messageSegments.get(0)).isEmpty()) {
             String json = "{\"text\":\"" + text + (legacy ? " " : "") + "\"," + buildClickEventJson(command) + "}";
             return legacy ? " [\"\"," + json + "]" : "," + json;
         }
         StringBuilder builder = new StringBuilder(legacy ? " [\"\"" : "");
-        for (String segment : (Iterable<String>) (entries)) {
+        for (String segment : (Iterable<String>) (messageSegments)) {
             builder.append(segment);
         }
         if (legacy) {

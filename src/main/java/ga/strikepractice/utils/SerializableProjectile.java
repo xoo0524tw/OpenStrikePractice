@@ -53,32 +53,32 @@ public class SerializableProjectile implements ConfigurationSerializable {
         }
     }
 
-    public SerializableProjectile(Map<String, Object> map) {
-        if ((map != null) && (!map.isEmpty())) {
-            if (map.containsKey("velocity") && map.get("velocity") instanceof String) {
-                String velocity = (String) map.get("velocity");
+    public SerializableProjectile(Map<String, Object> projectileData) {
+        if ((projectileData != null) && (!projectileData.isEmpty())) {
+            if (projectileData.containsKey("velocity") && projectileData.get("velocity") instanceof String) {
+                String velocity = (String) projectileData.get("velocity");
                 SerializableLocation serializableLocation = SerializableLocation.fromString(velocity);
                 this.velocity = new Vector(serializableLocation.getX(), serializableLocation.getY(),
                         serializableLocation.getZ());
             }
-            if (map.containsKey("effects") && map.get("effects") instanceof List) {
-                for (Object rawPotionEffect : (List) map.get("effects")) {
-                    if (rawPotionEffect instanceof PotionEffect) {
-                        this.effects.add((PotionEffect) rawPotionEffect);
+            if (projectileData.containsKey("effects") && projectileData.get("effects") instanceof List) {
+                for (Object effectData : (List) projectileData.get("effects")) {
+                    if (effectData instanceof PotionEffect) {
+                        this.effects.add((PotionEffect) effectData);
                     }
                 }
             }
-            if (map.containsKey("item") && map.get("item") instanceof ItemStack) {
-                this.item = (ItemStack) map.get("item");
+            if (projectileData.containsKey("item") && projectileData.get("item") instanceof ItemStack) {
+                this.item = (ItemStack) projectileData.get("item");
             }
-            if (map.containsKey("type") && map.get("type") instanceof String) {
-                this.type = EntityType.valueOf((String) map.get("type"));
+            if (projectileData.containsKey("type") && projectileData.get("type") instanceof String) {
+                this.type = EntityType.valueOf((String) projectileData.get("type"));
             }
-            if (map.containsKey("tick")) {
-                this.tick = (Integer) map.get("tick");
+            if (projectileData.containsKey("tick")) {
+                this.tick = (Integer) projectileData.get("tick");
             }
-            if (map.containsKey("ticksLived")) {
-                this.ticksLived = (Integer) map.get("ticksLived");
+            if (projectileData.containsKey("ticksLived")) {
+                this.ticksLived = (Integer) projectileData.get("ticksLived");
                 this.ticksLived = Math.max(7, this.ticksLived);
             }
         }

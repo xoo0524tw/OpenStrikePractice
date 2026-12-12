@@ -37,16 +37,16 @@ public final class ItemStackUtil {
     private static final Lazy getItemTypeMethodDelegate = LazyKt.lazy(() -> {
         try {
             return ItemStack.class.getMethod("getType");
-        } catch (NoSuchMethodException e) {
-            throw new RuntimeException(e);
+        } catch (NoSuchMethodException reflectionFailure) {
+            throw new RuntimeException(reflectionFailure);
         }
     });
 
     private static final Lazy getBlockTypeMethodDelegate = LazyKt.lazy(() -> {
         try {
             return Block.class.getMethod("getType");
-        } catch (NoSuchMethodException e) {
-            throw new RuntimeException(e);
+        } catch (NoSuchMethodException reflectionFailure) {
+            throw new RuntimeException(reflectionFailure);
         }
     });
 
@@ -208,10 +208,10 @@ public final class ItemStackUtil {
         Map<Enchantment, Integer> enchantments = otherItem.getEnchantments();
         for (Entry<Enchantment, Integer> entry : enchantments.entrySet()) {
             Enchantment key = entry.getKey();
-            Integer entryValue = entry.getValue();
+            Integer enchantmentLevel = entry.getValue();
             builder.append(separator);
             StringBuilder enchantmentBuilder = builder.append(key.getName()).append("-");
-            enchantmentBuilder.append(entryValue.intValue());
+            enchantmentBuilder.append(enchantmentLevel.intValue());
             separator = ";";
         }
         return !Objects.equals(builder.toString(), "") ? "" + otherItem.getType()
@@ -245,14 +245,14 @@ public final class ItemStackUtil {
         }
     }
 
-    public static final ItemStack[] getContents(Player p) {
+    public static final ItemStack[] getContents(Player player) {
         int index = 0;
-        for (int i = p.getInventory().getSize(); index < i; index++) {
-            if (p.getInventory().getItem(index) == null) {
-                p.getInventory().setItem(index, new ItemStack(Material.AIR));
+        for (int i = player.getInventory().getSize(); index < i; index++) {
+            if (player.getInventory().getItem(index) == null) {
+                player.getInventory().setItem(index, new ItemStack(Material.AIR));
             }
         }
-        ItemStack[] items = p.getInventory().getContents();
+        ItemStack[] items = player.getInventory().getContents();
         return items;
     }
 
@@ -269,9 +269,9 @@ public final class ItemStackUtil {
         try {
             Class<Material> type = Material.class;
             Field field = type.getField(itemName);
-            Object rawMaterial = field.get(null);
-            Objects.requireNonNull(rawMaterial, "null cannot be cast to non-null type org.bukkit.Material");
-            Material material = (Material) rawMaterial;
+            Object materialValue = field.get(null);
+            Objects.requireNonNull(materialValue, "null cannot be cast to non-null type org.bukkit.Material");
+            Material material = (Material) materialValue;
             item = new ItemStack(material);
         } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {

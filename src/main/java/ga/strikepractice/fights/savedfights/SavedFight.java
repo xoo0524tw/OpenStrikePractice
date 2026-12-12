@@ -133,22 +133,22 @@ public final class SavedFight implements Serializable {
 
     public final List<FightInventory> getLosersInventories() {
         Iterable<SavedPlayer> losers = this.losers;
-        ArrayList<FightInventory> results = new ArrayList<>(this.losers.size());
-        for (Object rawSavedPlayer : losers) {
-            SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-            results.add(savedPlayer.getFightInventory());
+        ArrayList<FightInventory> loserInventories = new ArrayList<>(this.losers.size());
+        for (Object loserEntry : losers) {
+            SavedPlayer savedPlayer = (SavedPlayer) loserEntry;
+            loserInventories.add(savedPlayer.getFightInventory());
         }
-        return results;
+        return loserInventories;
     }
 
     public final List<FightInventory> getWinnersInventories() {
         Iterable<SavedPlayer> winners = this.winners;
-        ArrayList<FightInventory> results = new ArrayList<>(this.winners.size());
-        for (Object rawSavedPlayer : winners) {
-            SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-            results.add(savedPlayer.getFightInventory());
+        ArrayList<FightInventory> winnerInventories = new ArrayList<>(this.winners.size());
+        for (Object winnerEntry : winners) {
+            SavedPlayer savedPlayer = (SavedPlayer) winnerEntry;
+            winnerInventories.add(savedPlayer.getFightInventory());
         }
-        return results;
+        return winnerInventories;
     }
 
     public final void saveToDatabase() {
@@ -158,12 +158,12 @@ public final class SavedFight implements Serializable {
     private static final void insertPlayer(
             StrikePractice plugin, long fightId, SavedPlayer savedPlayer, boolean winner) {
         DatabaseManager databaseManager = plugin.getDatabaseManager();
-        Object[] arguments = new Object[] {
+        Object[] playerParameters = new Object[] {
             savedPlayer.getUuid(), savedPlayer.getName(), fightId, winner, savedPlayer.toJson()
         };
         databaseManager.executeQuery(
                 "INSERT INTO fight_players(uuid, username, fight, is_winner, player_data)VALUES(?, ?, ?, ?, ?)",
-                arguments);
+                playerParameters);
         Unit instance = Unit.INSTANCE;
         SPDebugger.debug("Saving player " + savedPlayer.getName());
     }
@@ -193,13 +193,13 @@ public final class SavedFight implements Serializable {
         StrikePractice plugin = StrikePractice.getInstance();
         long startedAt = savedFight.started;
         DatabaseManager databaseManager = plugin.getDatabaseManager();
-        Object[] arguments = new Object[] {
+        Object[] fightParameters = new Object[] {
             savedFight.replayUUID, savedFight.kit.getName(), savedFight.arena != null ? savedFight.arena.getName() : null,
                     savedFight.started, savedFight.ended, SavedFight.FightOutcome.Companion.resolve(savedFight), savedFight.toJson()
         };
         databaseManager.executeQuery(
                 "INSERT INTO fights(replay_id, kit, arena, started, ended, mode, fight_data)VALUES(?, ?, ?, ?, ?, ?, ?)",
-                arguments);
+                fightParameters);
         for (SavedPlayer savedPlayer : savedFight.winners) {
             insertPlayer(plugin, startedAt, savedPlayer, true);
         }

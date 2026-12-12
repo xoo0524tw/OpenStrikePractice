@@ -84,14 +84,14 @@ public class ScoreboardUpdater extends BukkitRunnable {
     }
 
     private void tickQueue() {
-        Iterator<Entry<UUID, Integer>> iterator = updateQueue.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Entry<UUID, Integer> entry = iterator.next();
+        Iterator<Entry<UUID, Integer>> queuedUpdateIterator = updateQueue.entrySet().iterator();
+        while (queuedUpdateIterator.hasNext()) {
+            Entry<UUID, Integer> entry = queuedUpdateIterator.next();
             int entryValue = entry.getValue();
             if (--entryValue <= 0) {
                 Player player = Bukkit.getPlayer(entry.getKey());
                 if (player == null) {
-                    iterator.remove();
+                    queuedUpdateIterator.remove();
                     continue;
                 }
                 if (ScoreboardManager.getScoreboardManager().updateScoreboard(player) == PlaceholderMode.DEFAULT

@@ -59,10 +59,10 @@ public class TagManager {
             return;
         }
 
-        List<UUID> entries = playerNames.stream().<Player>map(Bukkit::getPlayerExact)
+        List<UUID> playerIds = playerNames.stream().<Player>map(Bukkit::getPlayerExact)
                 .filter(Objects::nonNull).map(OfflinePlayer::getUniqueId).collect(Collectors.toList());
-        if (!entries.isEmpty()) {
-            this.setTagForUUIDs(player, teamName, entries);
+        if (!playerIds.isEmpty()) {
+            this.setTagForUUIDs(player, teamName, playerIds);
         }
     }
 

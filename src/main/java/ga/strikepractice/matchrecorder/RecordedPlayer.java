@@ -53,81 +53,81 @@ public class RecordedPlayer implements ConfigurationSerializable {
         }
     }
 
-    public RecordedPlayer(Map<String, Object> map) {
-        if ((map != null) && (!map.isEmpty())) {
-            if (map.containsKey("name") && map.get("name") instanceof String) {
-                this.name = (String) map.get("name");
+    public RecordedPlayer(Map<String, Object> playerData) {
+        if ((playerData != null) && (!playerData.isEmpty())) {
+            if (playerData.containsKey("name") && playerData.get("name") instanceof String) {
+                this.name = (String) playerData.get("name");
             }
-            if (map.containsKey("uuid") && map.get("uuid") instanceof String) {
-                this.uuid = UUID.fromString((String) map.get("uuid"));
+            if (playerData.containsKey("uuid") && playerData.get("uuid") instanceof String) {
+                this.uuid = UUID.fromString((String) playerData.get("uuid"));
             }
             World world = Bukkit.getWorlds().get(0);
-            if (map.containsKey("locations") && map.get("locations") instanceof List) {
-                for (Object rawString : (List) map.get("locations")) {
-                    if (rawString instanceof String) {
+            if (playerData.containsKey("locations") && playerData.get("locations") instanceof List) {
+                for (Object locationRecord : (List) playerData.get("locations")) {
+                    if (locationRecord instanceof String) {
                         SerializableLocation serializableLocation =
-                                SerializableLocation.fromString((String) rawString);
+                                SerializableLocation.fromString((String) locationRecord);
                         serializableLocation.setWorld(world.getName());
                         this.locations.add(serializableLocation.toLocation());
                     }
                 }
             }
-            if (map.containsKey("velocities") && map.get("velocities") instanceof List) {
-                for (Object rawString : (List) map.get("velocities")) {
-                    if (rawString instanceof String) {
+            if (playerData.containsKey("velocities") && playerData.get("velocities") instanceof List) {
+                for (Object velocityRecord : (List) playerData.get("velocities")) {
+                    if (velocityRecord instanceof String) {
                         SerializableLocation serializableLocation =
-                                SerializableLocation.fromString((String) rawString);
+                                SerializableLocation.fromString((String) velocityRecord);
                         this.velocities.add(new Vector(serializableLocation.getX(),
                                 serializableLocation.getY(), serializableLocation.getZ()));
                     }
                 }
             }
-            if (map.containsKey("swung") && map.get("swung") instanceof List) {
-                for (Object rawInteger : (List) map.get("swung")) {
-                    if (rawInteger instanceof Integer) {
-                        this.swung.add((Integer) rawInteger);
+            if (playerData.containsKey("swung") && playerData.get("swung") instanceof List) {
+                for (Object swingTick : (List) playerData.get("swung")) {
+                    if (swingTick instanceof Integer) {
+                        this.swung.add((Integer) swingTick);
                     }
                 }
             }
-            if (map.containsKey("took-damage") && map.get("took-damage") instanceof List) {
-                for (Object rawString : (List) map.get("took-damage")) {
-                    if (rawString instanceof String) {
-                        String[] parts = ((String) rawString).split("-");
+            if (playerData.containsKey("took-damage") && playerData.get("took-damage") instanceof List) {
+                for (Object damageRecord : (List) playerData.get("took-damage")) {
+                    if (damageRecord instanceof String) {
+                        String[] parts = ((String) damageRecord).split("-");
                         if (parts.length == 2) {
                             this.tookDamage.put(Integer.parseInt(parts[0]), Damage.fromString(parts[1]));
                         } else {
-                            this.tookDamage.put(Integer.parseInt((String) rawString),
+                            this.tookDamage.put(Integer.parseInt((String) damageRecord),
                                     new Damage(false, false, false));
                         }
                     }
                 }
             }
-            if (map.containsKey("blocks-placed") && map.get("blocks-placed") instanceof List) {
-                for (Object rawString : (List) map.get("blocks-placed")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("blocks-placed") && playerData.get("blocks-placed") instanceof List) {
+                for (Object placementRecord : (List) playerData.get("blocks-placed")) {
+                    if (placementRecord instanceof String) {
+                        String entry = (String) placementRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         Material material = Material.getMaterial(parts[1]);
                         short durability = Short.parseShort(parts[2]);
                         if (!this.blocksPlaced.containsKey(tick)) {
-                            HashMap<Location, SimpleItem> mapping = new HashMap<>(1);
-                            mapping.put(SerializableLocation.fromString(parts[3]).toLocation(),
+                            HashMap<Location, SimpleItem> placementsAtTick = new HashMap<>(1);
+                            placementsAtTick.put(SerializableLocation.fromString(parts[3]).toLocation(),
                                     new SimpleItem(material, durability));
-                            this.blocksPlaced.put(tick, mapping);
+                            this.blocksPlaced.put(tick, placementsAtTick);
                         } else {
-                            Map<Location, SimpleItem> mapping = this.blocksPlaced.get(tick);
-                            mapping.put(SerializableLocation.fromString(parts[3]).toLocation(),
+                            Map<Location, SimpleItem> placementsAtTick = this.blocksPlaced.get(tick);
+                            placementsAtTick.put(SerializableLocation.fromString(parts[3]).toLocation(),
                                     new SimpleItem(material, durability));
-                            this.blocksPlaced.put(tick, mapping);
+                            this.blocksPlaced.put(tick, placementsAtTick);
                         }
                     }
                 }
             }
-            if (map.containsKey("blocks-broken") && map.get("blocks-broken") instanceof List) {
-                for (Object rawString : (List) map.get("blocks-broken")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("blocks-broken") && playerData.get("blocks-broken") instanceof List) {
+                for (Object breakRecord : (List) playerData.get("blocks-broken")) {
+                    if (breakRecord instanceof String) {
+                        String entry = (String) breakRecord;
                         String[] parts = entry.split(":");
                         this.blocksBroken.put(Integer.parseInt(parts[0]),
                                 new SimpleEntry<>(SerializableLocation.fromString(parts[1]).toLocation(),
@@ -135,10 +135,10 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("hands") && map.get("hands") instanceof List) {
-                for (Object rawString : (List) map.get("hands")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("hands") && playerData.get("hands") instanceof List) {
+                for (Object heldItemRecord : (List) playerData.get("hands")) {
+                    if (heldItemRecord instanceof String) {
+                        String entry = (String) heldItemRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         Material material = Material.getMaterial(parts[1]);
@@ -147,10 +147,10 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("helmets") && map.get("helmets") instanceof List) {
-                for (Object rawString : (List) map.get("helmets")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("helmets") && playerData.get("helmets") instanceof List) {
+                for (Object helmetRecord : (List) playerData.get("helmets")) {
+                    if (helmetRecord instanceof String) {
+                        String entry = (String) helmetRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         Material material = Material.getMaterial(parts[1]);
@@ -159,10 +159,10 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("chestplates") && map.get("chestplates") instanceof List) {
-                for (Object rawString : (List) map.get("chestplates")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("chestplates") && playerData.get("chestplates") instanceof List) {
+                for (Object chestplateRecord : (List) playerData.get("chestplates")) {
+                    if (chestplateRecord instanceof String) {
+                        String entry = (String) chestplateRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         Material material = Material.getMaterial(parts[1]);
@@ -171,10 +171,10 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("leggings") && map.get("leggings") instanceof List) {
-                for (Object rawString : (List) map.get("leggings")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("leggings") && playerData.get("leggings") instanceof List) {
+                for (Object leggingsRecord : (List) playerData.get("leggings")) {
+                    if (leggingsRecord instanceof String) {
+                        String entry = (String) leggingsRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         Material material = Material.getMaterial(parts[1]);
@@ -183,10 +183,10 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("boots") && map.get("boots") instanceof List) {
-                for (Object rawString : (List) map.get("boots")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("boots") && playerData.get("boots") instanceof List) {
+                for (Object bootsRecord : (List) playerData.get("boots")) {
+                    if (bootsRecord instanceof String) {
+                        String entry = (String) bootsRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         Material material = Material.getMaterial(parts[1]);
@@ -195,10 +195,10 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("sneaks") && map.get("sneaks") instanceof List) {
-                for (Object rawString : (List) map.get("sneaks")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("sneaks") && playerData.get("sneaks") instanceof List) {
+                for (Object sneakRecord : (List) playerData.get("sneaks")) {
+                    if (sneakRecord instanceof String) {
+                        String entry = (String) sneakRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         boolean enabled = Boolean.parseBoolean(parts[1]);
@@ -206,10 +206,10 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("sprints") && map.get("sprints") instanceof List) {
-                for (Object rawString : (List) map.get("sprints")) {
-                    if (rawString instanceof String) {
-                        String entry = (String) rawString;
+            if (playerData.containsKey("sprints") && playerData.get("sprints") instanceof List) {
+                for (Object sprintRecord : (List) playerData.get("sprints")) {
+                    if (sprintRecord instanceof String) {
+                        String entry = (String) sprintRecord;
                         String[] parts = entry.split(":");
                         int tick = Integer.parseInt(parts[0]);
                         boolean enabled = Boolean.parseBoolean(parts[1]);
@@ -217,17 +217,17 @@ public class RecordedPlayer implements ConfigurationSerializable {
                     }
                 }
             }
-            if (map.containsKey("projectiles") && map.get("projectiles") instanceof List) {
-                for (Object rawSerializableProjectile : (List) map.get("projectiles")) {
-                    if (rawSerializableProjectile instanceof SerializableProjectile) {
+            if (playerData.containsKey("projectiles") && playerData.get("projectiles") instanceof List) {
+                for (Object projectileData : (List) playerData.get("projectiles")) {
+                    if (projectileData instanceof SerializableProjectile) {
                         SerializableProjectile serializableProjectile =
-                                (SerializableProjectile) rawSerializableProjectile;
+                                (SerializableProjectile) projectileData;
                         this.projectiles.put(serializableProjectile.getTick(), serializableProjectile);
                     }
                 }
             }
-            if (map.containsKey("death") && map.get("death") instanceof Integer) {
-                this.death = (Integer) map.get("death");
+            if (playerData.containsKey("death") && playerData.get("death") instanceof Integer) {
+                this.death = (Integer) playerData.get("death");
             }
         }
     }
@@ -459,12 +459,12 @@ public class RecordedPlayer implements ConfigurationSerializable {
         this.boots = boots;
     }
 
-    public static RecordedPlayer deserialize(Map<String, Object> map) {
-        return new RecordedPlayer(map);
+    public static RecordedPlayer deserialize(Map<String, Object> playerData) {
+        return new RecordedPlayer(playerData);
     }
 
-    public static RecordedPlayer valueOf(Map<String, Object> map) {
-        return new RecordedPlayer(map);
+    public static RecordedPlayer valueOf(Map<String, Object> playerData) {
+        return new RecordedPlayer(playerData);
     }
 
     public enum RecordState {

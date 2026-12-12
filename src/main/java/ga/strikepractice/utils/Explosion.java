@@ -17,9 +17,9 @@ public final class Explosion implements ConfigurationSerializable {
         this.fire = fire;
     }
 
-    public static Explosion deserialize(Map<String, Object> map) {
-        float radius = ((Number) map.get("radius")).floatValue();
-        boolean fire = (Boolean) map.get("fire");
+    public static Explosion deserialize(Map<String, Object> explosionData) {
+        float radius = ((Number) explosionData.get("radius")).floatValue();
+        boolean fire = (Boolean) explosionData.get("fire");
         return new Explosion(radius, fire);
     }
 

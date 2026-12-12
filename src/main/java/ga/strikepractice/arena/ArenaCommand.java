@@ -282,11 +282,11 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
 
     private int removeStackedCopies(Arena arena) {
         int count = 0;
-        Iterator<Arena> iterator = this.plugin.getArenasManager().getArenas().iterator();
-        while (iterator.hasNext()) {
-            Arena otherArena = iterator.next();
+        Iterator<Arena> arenaIterator = this.plugin.getArenasManager().getArenas().iterator();
+        while (arenaIterator.hasNext()) {
+            Arena otherArena = arenaIterator.next();
             if (this.isCopyOf(otherArena, arena)) {
-                iterator.remove();
+                arenaIterator.remove();
                 count++;
             }
         }

@@ -163,24 +163,24 @@ public class TopStatsCache {
     }
 
     private static void updateStatEntry(String statName, double score, String playerName) {
-        LinkedHashMap<String, Double> linkedHashMap = topStats.getOrDefault(statName, new LinkedHashMap<>(0));
+        LinkedHashMap<String, Double> scoresByPlayer = topStats.getOrDefault(statName, new LinkedHashMap<>(0));
         LinkedHashMap<String, Double> sortedEntries;
-        synchronized (linkedHashMap) {
-            sortedEntries = new LinkedHashMap<>(linkedHashMap);
+        synchronized (scoresByPlayer) {
+            sortedEntries = new LinkedHashMap<>(scoresByPlayer);
         }
         sortedEntries.put(playerName, score);
         trimAndSortTop(sortedEntries, 10);
         topStats.put(statName, sortedEntries);
     }
 
-    private static void trimAndSortTop(LinkedHashMap<String, Double> linkedHashMap, int limit) {
-        ArrayList<Entry<String, Double>> entries = new ArrayList<>(linkedHashMap.entrySet());
+    private static void trimAndSortTop(LinkedHashMap<String, Double> scoresByPlayer, int limit) {
+        ArrayList<Entry<String, Double>> rankedScores = new ArrayList<>(scoresByPlayer.entrySet());
         Comparator<Entry<String, Double>> comparator = Comparator.comparingDouble(Entry::getValue);
-        entries.sort(comparator.reversed());
-        linkedHashMap.clear();
+        rankedScores.sort(comparator.reversed());
+        scoresByPlayer.clear();
         int count = 0;
-        for (Entry<String, Double> entry : entries) {
-            linkedHashMap.put(entry.getKey(), entry.getValue());
+        for (Entry<String, Double> entry : rankedScores) {
+            scoresByPlayer.put(entry.getKey(), entry.getValue());
             if (++count > limit) {
                 break;
             }

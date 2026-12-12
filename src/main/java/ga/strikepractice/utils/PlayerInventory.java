@@ -66,24 +66,24 @@ public final class PlayerInventory {
 
         private final boolean getDisableInventoryMod() {
             Lazy<?> disableInventoryModLazy = PlayerInventory.disableInventoryModLazy;
-            Object entryValue = disableInventoryModLazy.getValue();
-            return (Boolean) entryValue;
+            Object cachedSetting = disableInventoryModLazy.getValue();
+            return (Boolean) cachedSetting;
         }
 
         public final boolean isInventoryModDisabled() {
             return this.getDisableInventoryMod();
         }
 
-        public final void clearInventory(Player p, boolean clearArmor) {
+        public final void clearInventory(Player player, boolean clearArmor) {
             if (this.isInventoryModDisabled()) {
                 return;
             }
 
-            p.getInventory().clear();
+            player.getInventory().clear();
             if (clearArmor) {
-                p.getInventory().setArmorContents(new ItemStack[4]);
+                player.getInventory().setArmorContents(new ItemStack[4]);
             }
-            InventoryView inventoryView = p.getOpenInventory();
+            InventoryView inventoryView = player.getOpenInventory();
             if (inventoryView != null) {
                 Inventory topInventory = inventoryView.getTopInventory();
                 if (topInventory != null) {
@@ -96,14 +96,14 @@ public final class PlayerInventory {
                     }
                 }
             }
-            org.bukkit.inventory.PlayerInventory inventory = p.getInventory();
+            org.bukkit.inventory.PlayerInventory inventory = player.getInventory();
             this.setItemSafe((Inventory) inventory, 40, null);
-            p.setItemOnCursor(null);
+            player.setItemOnCursor(null);
         }
 
-        public final void setContents(Player p, ItemStack[] contents) {
+        public final void setContents(Player player, ItemStack[] contents) {
             if (!this.isInventoryModDisabled()) {
-                p.getInventory().setContents(contents);
+                player.getInventory().setContents(contents);
             }
         }
 
@@ -113,32 +113,32 @@ public final class PlayerInventory {
             }
         }
 
-        public final void closeInventorySafe(Player p) {
-            this.closeInventorySafe((HumanEntity) p);
+        public final void closeInventorySafe(Player player) {
+            this.closeInventorySafe((HumanEntity) player);
         }
 
-        public final void dropItems(Entity p, List<ItemStack> items, int pickupDelay) {
+        public final void dropItems(Entity entity, List<ItemStack> items, int pickupDelay) {
             ArrayList<Item> droppedItems = new ArrayList<>();
             for (ItemStack item : items) {
                 if (ItemStackUtil.isValid(item)) {
-                    Item otherItem = p.getWorld().dropItemNaturally(p.getLocation(), item);
-                    otherItem.setMetadata("StrikePracticeItemDrop",
+                    Item droppedItem = entity.getWorld().dropItemNaturally(entity.getLocation(), item);
+                    droppedItem.setMetadata("StrikePracticeItemDrop",
                             (MetadataValue) (new FixedMetadataValue((Plugin) StrikePractice.getInstance(), true)));
-                    droppedItems.add(otherItem);
+                    droppedItems.add(droppedItem);
                 }
             }
             items.clear();
             Scheduler.runLater(() -> PlayerInventory.Companion.removeDroppedItems(droppedItems), pickupDelay);
         }
 
-        public final void dropInventory(Player p, int pickupDelay) {
+        public final void dropInventory(Player player, int pickupDelay) {
             ArrayList<Item> items = new ArrayList<>();
-            for (ItemStack item : p.getInventory()) {
+            for (ItemStack item : player.getInventory()) {
                 if (ItemStackUtil.isValid(item)) {
-                    Item otherItem = p.getWorld().dropItemNaturally(p.getLocation(), item);
-                    otherItem.setMetadata("StrikePracticeItemDrop",
+                    Item droppedItem = player.getWorld().dropItemNaturally(player.getLocation(), item);
+                    droppedItem.setMetadata("StrikePracticeItemDrop",
                             (MetadataValue) (new FixedMetadataValue((Plugin) StrikePractice.getInstance(), true)));
-                    items.add(otherItem);
+                    items.add(droppedItem);
                 }
             }
             Scheduler.runLater(() -> PlayerInventory.Companion.runIfModEnabled(items), pickupDelay);
@@ -159,12 +159,12 @@ public final class PlayerInventory {
             Scheduler.runSync(() -> PlayerInventory.Companion.closeInventory(humanEntity));
         }
 
-        public final boolean hasTotem(Player p) {
+        public final boolean hasTotem(Player player) {
             if (!StrikePractice.getInstance().getNMSProvider().isOver188) {
                 return false;
             }
-            return this.isTotem(p.getItemInHand()) ? true : this.isTotem(StrikePractice.getInstance()
-                    .getNMSProvider().getAccess().getItemInOffHand(p));
+            return this.isTotem(player.getItemInHand()) ? true : this.isTotem(StrikePractice.getInstance()
+                    .getNMSProvider().getAccess().getItemInOffHand(player));
         }
 
         private final boolean isTotem(ItemStack item) {
@@ -172,8 +172,8 @@ public final class PlayerInventory {
                     && item.getType().toString().contains("TOTEM");
         }
 
-        public final void clearInventoryOnly(Player p) {
-            this.clearInventory(p, false);
+        public final void clearInventoryOnly(Player player) {
+            this.clearInventory(player, false);
         }
 
         private static final void removeDroppedItems(ArrayList droppedItems) {

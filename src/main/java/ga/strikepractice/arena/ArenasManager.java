@@ -132,9 +132,9 @@ public class ArenasManager {
             this.arenas.clear();
             List<?> configuredArenas = this.arenaFile.getConfig().getList("arenas");
             if (configuredArenas != null) {
-                for (Object rawDefaultArena : configuredArenas) {
-                    if (rawDefaultArena instanceof Arena) {
-                        DefaultArena defaultArena = (DefaultArena) rawDefaultArena;
+                for (Object configuredArena : configuredArenas) {
+                    if (configuredArena instanceof Arena) {
+                        DefaultArena defaultArena = (DefaultArena) configuredArena;
                         if (!defaultArena.getName().contains(":")) {
                             this.arenas.add(defaultArena);
                         }

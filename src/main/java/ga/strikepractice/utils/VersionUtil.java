@@ -55,8 +55,8 @@ public final class VersionUtil {
         CharSequence versionString = VERSION_EXACT;
         Regex regex = new Regex("\\.");
         int splitLimit = 0;
-        Collection<String> elements = regex.split(versionString, splitLimit);
-        parts = elements.toArray(new String[0]);
+        Collection<String> versionParts = regex.split(versionString, splitLimit);
+        parts = versionParts.toArray(new String[0]);
         MAJOR = Integer.parseInt(parts[0]);
         MINOR = Integer.parseInt(parts[1]);
         PATCH = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;

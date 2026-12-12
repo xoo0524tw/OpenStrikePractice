@@ -209,9 +209,9 @@ public class PlayerKitsManager {
             playerKits.setCustomKit(this.getDefaultKit());
         }
         if (config.get("kits") != null) {
-            for (Object rawBattleKit : config.getList("kits")) {
-                if (rawBattleKit instanceof BattleKit) {
-                    playerKits.getEditedKits().add((BattleKit) rawBattleKit);
+            for (Object configuredKit : config.getList("kits")) {
+                if (configuredKit instanceof BattleKit) {
+                    playerKits.getEditedKits().add((BattleKit) configuredKit);
                 }
             }
         }

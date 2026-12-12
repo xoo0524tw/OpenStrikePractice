@@ -10,9 +10,9 @@ import java.util.stream.Collectors;
 
 public class RandomKitHelper {
     public static BattleKit selectRandomKit(BattleKit kit, boolean ranked, BattleKitType... kitTypes) {
-        List<BattleKitType> entries = Arrays.asList(kitTypes);
+        List<BattleKitType> requestedTypes = Arrays.asList(kitTypes);
         return selectRandomKit(kit, candidateKit -> candidateKit.isElo() == ranked
-                && candidateKit.getKitTypes().stream().anyMatch(entries::contains));
+                && candidateKit.getKitTypes().stream().anyMatch(requestedTypes::contains));
     }
 
     public static BattleKit selectRandomKit(BattleKit kit, Predicate<BattleKit> predicate) {

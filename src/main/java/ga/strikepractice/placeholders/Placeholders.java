@@ -419,11 +419,11 @@ public class Placeholders {
             Fight fight = context.getFight();
             if (fight instanceof Duel) {
                 Duel duel = (Duel) fight;
-                String p1 = duel.getP1();
-                if (p1.equals(context.getPlayer().getName())) {
-                    p1 = duel.getP2();
+                String opponentName = duel.getP1();
+                if (opponentName.equals(context.getPlayer().getName())) {
+                    opponentName = duel.getP2();
                 }
-                return p1;
+                return opponentName;
             }
             if (fight instanceof BotDuel) {
                 return ((BotDuel) fight).getBotName();
@@ -442,11 +442,11 @@ public class Placeholders {
         Function<PlaceholderContext, Object> resolveOpponentName = context -> {
             if (context.getFight() instanceof Duel) {
                 Duel duel = (Duel) context.getFight();
-                String p1 = duel.getP1();
-                if (p1.equals(context.getPlayer().getName())) {
-                    p1 = duel.getP2();
+                String opponentName = duel.getP1();
+                if (opponentName.equals(context.getPlayer().getName())) {
+                    opponentName = duel.getP2();
                 }
-                return PlayerUtil.getPlayer(p1);
+                return PlayerUtil.getPlayer(opponentName);
             }
             if (!(context.getFight() instanceof BotDuel)) {
                 return null;
@@ -618,22 +618,22 @@ public class Placeholders {
                 .getBestOf().getWins(context.getPlayer()) : null);
         this.playerPlaceholders.put("opponent_wins_circles", context -> {
             Function<PlaceholderContext, Object> opponentWins = this.playerPlaceholders.get("opponent_wins");
-            Object rawInteger = opponentWins == null ? null : opponentWins.apply(context);
-            int firstWins = rawInteger == null ? 0 : (Integer) rawInteger;
+            Object opponentWinsValue = opponentWins == null ? null : opponentWins.apply(context);
+            int winCount = opponentWinsValue == null ? 0 : (Integer) opponentWinsValue;
             Function<PlaceholderContext, Object> totalRounds = this.playerPlaceholders.get("total_rounds");
-            Object rawTotalRounds = totalRounds == null ? null : totalRounds.apply(context);
-            int secondWins = rawTotalRounds == null ? 0 : (Integer) rawTotalRounds;
-            return this.formatRoundsBar(firstWins, secondWins,
+            Object totalRoundsValue = totalRounds == null ? null : totalRounds.apply(context);
+            int roundCount = totalRoundsValue == null ? 0 : (Integer) totalRoundsValue;
+            return this.formatRoundsBar(winCount, roundCount,
                     BedWars.getOpponentColor(context.getPlayer()).toString());
         });
         this.playerPlaceholders.put("own_wins_circles", context -> {
             Function<PlaceholderContext, Object> ownWins = this.playerPlaceholders.get("own_wins");
-            Object rawInteger = ownWins == null ? null : ownWins.apply(context);
-            int firstWins = rawInteger == null ? 0 : (Integer) rawInteger;
+            Object ownWinsValue = ownWins == null ? null : ownWins.apply(context);
+            int winCount = ownWinsValue == null ? 0 : (Integer) ownWinsValue;
             Function<PlaceholderContext, Object> totalRounds = this.playerPlaceholders.get("total_rounds");
-            Object rawTotalRounds = totalRounds == null ? null : totalRounds.apply(context);
-            int secondWins = rawTotalRounds == null ? 0 : (Integer) rawTotalRounds;
-            return this.formatRoundsBar(firstWins, secondWins,
+            Object totalRoundsValue = totalRounds == null ? null : totalRounds.apply(context);
+            int roundCount = totalRoundsValue == null ? 0 : (Integer) totalRoundsValue;
+            return this.formatRoundsBar(winCount, roundCount,
                     BedWars.getTeamColor(context.getPlayer()).toString());
         });
         this.playerPlaceholders.put("opponent_wins", context -> {

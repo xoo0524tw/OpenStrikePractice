@@ -118,23 +118,23 @@ public class SerializableLocation implements Serializable, ConfigurationSerializ
         return serialized;
     }
 
-    public SerializableLocation(Map<String, Object> map) {
-        this.x = this.toDouble(map.get("x"));
-        this.y = this.toDouble(map.get("y"));
-        this.z = this.toDouble(map.get("z"));
-        this.yaw = this.toFloat(map.get("yaw"));
-        this.pitch = this.toFloat(map.get("pitch"));
-        if (map.containsKey("world")) {
-            this.worldName = (String) map.get("world");
+    public SerializableLocation(Map<String, Object> locationData) {
+        this.x = this.toDouble(locationData.get("x"));
+        this.y = this.toDouble(locationData.get("y"));
+        this.z = this.toDouble(locationData.get("z"));
+        this.yaw = this.toFloat(locationData.get("yaw"));
+        this.pitch = this.toFloat(locationData.get("pitch"));
+        if (locationData.containsKey("world")) {
+            this.worldName = (String) locationData.get("world");
         }
     }
 
-    public SerializableLocation deserialize(Map<String, Object> map) {
-        return new SerializableLocation(map);
+    public SerializableLocation deserialize(Map<String, Object> locationData) {
+        return new SerializableLocation(locationData);
     }
 
-    public SerializableLocation valueOf(Map<String, Object> map) {
-        return new SerializableLocation(map);
+    public SerializableLocation valueOf(Map<String, Object> locationData) {
+        return new SerializableLocation(locationData);
     }
 
     private static double round(double number, int precision) {

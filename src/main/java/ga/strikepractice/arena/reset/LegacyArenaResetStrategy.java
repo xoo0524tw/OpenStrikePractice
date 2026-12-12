@@ -24,26 +24,26 @@ public class LegacyArenaResetStrategy implements ArenaResetStrategy {
     }
 
     @Override
-    public void resetArena(Arena arena, Iterator<? extends CachedBlockChange> iterator,
+    public void resetArena(Arena arena, Iterator<? extends CachedBlockChange> changeIterator,
             int blocksPerTick, Runnable runnable) {
         boolean isBestOfFight = arena.getName().equals("brackets")
                 || arena.isFFA() || arena.getCurrentFight() instanceof BestOfFight
                 && ((BestOfFight) arena.getCurrentFight()).isBreakTime();
         BukkitTask[] bukkitTasks = new BukkitTask[1];
         bukkitTasks[0] = Bukkit.getScheduler().runTaskTimer(this.plugin, () -> this.resetChunked(arena,
-                iterator, blocksPerTick, isBestOfFight, runnable, bukkitTasks[0]), 1L,
+                changeIterator, blocksPerTick, isBestOfFight, runnable, bukkitTasks[0]), 1L,
         1L);
     }
 
-    private void resetChunked(Arena arena, Iterator<? extends CachedBlockChange> iterator,
+    private void resetChunked(Arena arena, Iterator<? extends CachedBlockChange> changeIterator,
             int blocksPerTick, boolean useBukkit, Runnable runnable, BukkitTask bukkitTask) {
         try {
             int count = 0;
-            while (iterator.hasNext()) {
+            while (changeIterator.hasNext()) {
                 if (count >= blocksPerTick) {
                     return;
                 }
-                CachedBlockChange cachedBlockChange = (CachedBlockChange) iterator.next();
+                CachedBlockChange cachedBlockChange = (CachedBlockChange) changeIterator.next();
                 if (cachedBlockChange != null) {
                     count++;
                     cachedBlockChange.reset(useBukkit);

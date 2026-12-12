@@ -223,33 +223,33 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
         });
     }
 
-    public RecordedMatch(Map<String, Object> map) {
-        this.load(map);
+    public RecordedMatch(Map<String, Object> matchData) {
+        this.load(matchData);
     }
 
-    private void load(Map<String, Object> map) {
-        if (map == null) {
+    private void load(Map<String, Object> matchData) {
+        if (matchData == null) {
             return;
         }
 
-        if (map.isEmpty()) {
+        if (matchData.isEmpty()) {
             return;
         }
 
-        if (map.containsKey("started") && map.get("started") instanceof Long) {
-            this.started = (Long) map.get("started");
+        if (matchData.containsKey("started") && matchData.get("started") instanceof Long) {
+            this.started = (Long) matchData.get("started");
         }
-        if (map.containsKey("ended") && map.get("ended") instanceof Long) {
-            this.ended = (Long) map.get("ended");
+        if (matchData.containsKey("ended") && matchData.get("ended") instanceof Long) {
+            this.ended = (Long) matchData.get("ended");
         }
-        if (map.containsKey("arena") && map.get("arena") instanceof String) {
-            this.setArena((String) map.get("arena"));
+        if (matchData.containsKey("arena") && matchData.get("arena") instanceof String) {
+            this.setArena((String) matchData.get("arena"));
         }
-        if (map.containsKey("match-uuid") && map.get("match-uuid") instanceof String) {
-            this.uuid = UUID.fromString((String) map.get("match-uuid"));
+        if (matchData.containsKey("match-uuid") && matchData.get("match-uuid") instanceof String) {
+            this.uuid = UUID.fromString((String) matchData.get("match-uuid"));
         }
-        if (map.containsKey("kit") && map.get("kit") instanceof String) {
-            String kit = (String) map.get("kit");
+        if (matchData.containsKey("kit") && matchData.get("kit") instanceof String) {
+            String kit = (String) matchData.get("kit");
             for (BattleKit currentKit : StrikePractice.getInstance().kits) {
                 if (currentKit.getName().equals(kit)) {
                     this.kit = currentKit;
@@ -259,10 +259,11 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
                 this.kit = new DefaultBattleKit("Unknown Kit");
             }
         }
-        if (FULL_LOAD && map.containsKey("fight-inventories") && map.get("fight-inventories") instanceof List) {
-            for (Object rawString : (List) map.get("fight-inventories")) {
-                if (rawString instanceof String) {
-                    this.fightInventories.add(FightInventory.fromLegacyString((String) rawString));
+        if (FULL_LOAD && matchData.containsKey("fight-inventories")
+                && matchData.get("fight-inventories") instanceof List) {
+            for (Object inventoryData : (List) matchData.get("fight-inventories")) {
+                if (inventoryData instanceof String) {
+                    this.fightInventories.add(FightInventory.fromLegacyString((String) inventoryData));
                 }
             }
         } else if (StrikePractice.getInstance().getConfiguration().getBoolean("save-elo-fights") && this.kit.isElo()
@@ -270,12 +271,12 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
             this.mySQLInventories = true;
         }
         this.players = new HashMap<>();
-        if (map.containsKey("activity")) {
-            Object activity = map.get("activity");
+        if (matchData.containsKey("activity")) {
+            Object activity = matchData.get("activity");
             if (activity instanceof List) {
-                for (Object rawRecordedPlayer : (List) activity) {
-                    if (rawRecordedPlayer instanceof RecordedPlayer) {
-                        RecordedPlayer recordedPlayer = (RecordedPlayer) rawRecordedPlayer;
+                for (Object recordedPlayerData : (List) activity) {
+                    if (recordedPlayerData instanceof RecordedPlayer) {
+                        RecordedPlayer recordedPlayer = (RecordedPlayer) recordedPlayerData;
                         this.recordedPlayers.add(recordedPlayer);
                         this.players.put(recordedPlayer.getUuid(), recordedPlayer.getName());
                     }
@@ -315,8 +316,8 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
         return serialized;
     }
 
-    public static RecordedMatch deserialize(Map<String, Object> map) {
-        return new RecordedMatch(map);
+    public static RecordedMatch deserialize(Map<String, Object> matchData) {
+        return new RecordedMatch(matchData);
     }
 
     public void saveToStorage(boolean async) {
@@ -329,17 +330,18 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
             storedReplay.getConfig().set("match", this);
             storedReplay.save();
             for (UUID playerId : this.players.keySet()) {
-                List<RecordedMatch> entries;
+                List<RecordedMatch> playerMatches;
                 if (StrikePractice.getInstance().getRecordedMatchesManager()
                         .getRecordedDuels().containsKey(playerId)) {
-                    entries = StrikePractice.getInstance().getRecordedMatchesManager()
+                    playerMatches = StrikePractice.getInstance().getRecordedMatchesManager()
                             .getRecordedDuels().get(playerId);
                 } else {
-                    entries = new ArrayList<>();
+                    playerMatches = new ArrayList<>();
                 }
-                entries.add(this);
-                entries.sort(new RecordedMatchComparatorByDate());
-                StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().put(playerId, entries);
+                playerMatches.add(this);
+                playerMatches.sort(new RecordedMatchComparatorByDate());
+                StrikePractice.getInstance().getRecordedMatchesManager()
+                        .getRecordedDuels().put(playerId, playerMatches);
             }
             this.freeMemory();
         }

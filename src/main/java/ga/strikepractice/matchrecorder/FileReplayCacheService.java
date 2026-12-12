@@ -12,37 +12,37 @@ public final class FileReplayCacheService implements ReplayCacheService {
     @Override
     public void loadCache(final CacheInitContext context) {
         final long now = System.currentTimeMillis();
-        final File file = new File(StrikePractice.getInstance().getDataFolder(), "matches");
-        file.mkdirs();
-        Arrays.stream(file.listFiles()).parallel().forEach(f -> {
+        final File matchesDirectory = new File(StrikePractice.getInstance().getDataFolder(), "matches");
+        matchesDirectory.mkdirs();
+        Arrays.stream(matchesDirectory.listFiles()).parallel().forEach(replayFile -> {
             if (!context.isStopTask()) {
                 try {
-                    FileStoredReplay fileStoredReplay = new FileStoredReplay(StrikePractice.getInstance(), f);
+                    FileStoredReplay fileStoredReplay = new FileStoredReplay(StrikePractice.getInstance(), replayFile);
                     Object match = fileStoredReplay.getConfig().get("match");
                     if (match != null && match instanceof RecordedMatch) {
                         if (now - ((RecordedMatch) match).getStarted() > context.getDaysToRemove()) {
-                            f.delete();
+                            replayFile.delete();
                             context.setRemovedMatches(context.getRemovedMatches() + 1);
                         } else {
                             context.setLoadedMatches(context.getLoadedMatches() + 1);
                             for (java.util.UUID playerId : ((RecordedMatch) match).getPlayers().keySet()) {
-                                java.util.Map< java.util.UUID,
-                                        java.util.List<RecordedMatch>> m = context.getRecordedDuels();
+                                java.util.Map<java.util.UUID, java.util.List<RecordedMatch>> matchesByPlayer =
+                                        context.getRecordedDuels();
                                 java.util.List<RecordedMatch> recordedMatches =
-                                        m.getOrDefault(playerId, new java.util.ArrayList<>());
+                                        matchesByPlayer.getOrDefault(playerId, new java.util.ArrayList<>());
                                 recordedMatches.add((RecordedMatch) match);
-                                m.put(playerId, recordedMatches);
+                                matchesByPlayer.put(playerId, recordedMatches);
                             }
                         }
                     } else {
-                        f.delete();
+                        replayFile.delete();
                         org.bukkit.Bukkit.getLogger().info("Deleted an invalid replay file in matches folder: "
-                                + f.getName());
+                                + replayFile.getName());
                     }
                 } catch (Exception ignored) {
-                    f.delete();
+                    replayFile.delete();
                     org.bukkit.Bukkit.getLogger().warning("The file was deleted because recorded match ("
-                            + file.getName() + ") could not be loaded.");
+                            + matchesDirectory.getName() + ") could not be loaded.");
                 }
             }
         });

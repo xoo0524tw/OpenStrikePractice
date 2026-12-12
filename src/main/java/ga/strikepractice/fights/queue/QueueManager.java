@@ -120,14 +120,14 @@ public final class QueueManager implements CommandExecutor, Listener {
                     if (kitTypes instanceof Collection && ((Collection) kitTypes).isEmpty()) {
                         valid = false;
                     } else {
-                        Iterator<BattleKitType> iterator = kitTypes.iterator();
+                        Iterator<BattleKitType> kitTypeIterator = kitTypes.iterator();
                         while (true) {
-                            if (!iterator.hasNext()) {
+                            if (!kitTypeIterator.hasNext()) {
                                 valid = false;
                                 break;
                             }
-                            Object rawBattleKitType = iterator.next();
-                            BattleKitType battleKitType = (BattleKitType) rawBattleKitType;
+                            Object kitTypeEntry = kitTypeIterator.next();
+                            BattleKitType battleKitType = (BattleKitType) kitTypeEntry;
                             if (members.contains(battleKitType)) {
                                 valid = true;
                                 break;
@@ -154,64 +154,65 @@ public final class QueueManager implements CommandExecutor, Listener {
     }
 
     @EventHandler
-    public final void onQuit(PlayerQuitEvent e) {
+    public final void onQuit(PlayerQuitEvent event) {
         QueueManager.Companion companion = Companion;
-        Player player = e.getPlayer();
+        Player player = event.getPlayer();
         companion.leaveQueue(player, true);
-        if (openInventories.remove(e.getPlayer().getUniqueId()) != null) {
-            SPDebugger.debug(e.getPlayer().getName() + " removed from queue view (quit)");
+        if (openInventories.remove(event.getPlayer().getUniqueId()) != null) {
+            SPDebugger.debug(event.getPlayer().getName() + " removed from queue view (quit)");
         }
     }
 
     @EventHandler
-    public final void onInventoryClose(InventoryCloseEvent e) {
-        UUID playerId = e.getPlayer().getUniqueId();
+    public final void onInventoryClose(InventoryCloseEvent event) {
+        UUID playerId = event.getPlayer().getUniqueId();
         if (openInventories.remove(playerId) != null) {
-            SPDebugger.debug(e.getPlayer().getName() + " removed from queue view (close)");
+            SPDebugger.debug(event.getPlayer().getName() + " removed from queue view (close)");
         }
     }
 
     @EventHandler
-    public final void onDeath(PlayerDeathEvent e) {
+    public final void onDeath(PlayerDeathEvent event) {
         QueueManager.Companion companion = Companion;
-        Player entity = e.getEntity();
+        Player entity = event.getEntity();
         companion.leaveQueue(entity, true);
     }
 
     @EventHandler
-    public final void onInventoryClick(InventoryClickEvent e) {
-        ItemStack clickedItem = e.getCurrentItem();
-        if (!(clickedItem != null && e.getInventory() != null && e.getView().getTitle() != null)) {
+    public final void onInventoryClick(InventoryClickEvent event) {
+        ItemStack clickedItem = event.getCurrentItem();
+        if (!(clickedItem != null && event.getInventory() != null && event.getView().getTitle() != null)) {
             return;
         }
 
-        boolean premium = Objects.equals(e.getInventory().getHolder(), PREMIUM_HOLDER);
-        boolean unrankedOrPremium = premium || Objects.equals(e.getInventory().getHolder(), UNRANKED_HOLDER);
-        if (!(unrankedOrPremium || Objects.equals(e.getInventory().getHolder(), RANKED_HOLDER))) {
+        boolean premium = Objects.equals(event.getInventory().getHolder(), PREMIUM_HOLDER);
+        boolean unrankedOrPremium = premium || Objects.equals(event.getInventory().getHolder(), UNRANKED_HOLDER);
+        if (!(unrankedOrPremium || Objects.equals(event.getInventory().getHolder(), RANKED_HOLDER))) {
             return;
         }
 
-        e.setCancelled(true);
-        if (!(e.getWhoClicked() instanceof Player && ItemStackUtil.isValid(e.getCurrentItem()))) {
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player && ItemStackUtil.isValid(event.getCurrentItem()))) {
             return;
         }
 
-        HumanEntity humanEntity = e.getWhoClicked();
+        HumanEntity humanEntity = event.getWhoClicked();
         Objects.requireNonNull(humanEntity, "null cannot be cast to non-null type org.bukkit.entity.Player");
         Player player = (Player) humanEntity;
-        if (Objects.equals(e.getClickedInventory(), player.getInventory())) {
+        if (Objects.equals(event.getClickedInventory(), player.getInventory())) {
             return;
         }
 
         Boolean leaveQueueItem = this.plugin.getConfiguration().getBoolean("leave-queue-item");
         if (leaveQueueItem && clickedItem.getType() == Material.WOOL
-                && clickedItem.getItemMeta().hasDisplayName() && e.getSlot() == e.getInventory().getSize() - 1) {
+                && clickedItem.getItemMeta().hasDisplayName()
+                && event.getSlot() == event.getInventory().getSize() - 1) {
             this.plugin.sendMessage((CommandSender) player, "left-queue");
             Companion.leaveQueue(player, false);
             StrikePractice.getInstance().practiceUtils.giveSpawnItems(player);
         } else {
             if (clickedItem.getItemMeta().hasDisplayName()
-                    && e.getSlot() == e.getInventory().getSize() - (leaveQueueItem ? 2 : 1)) {
+                    && event.getSlot() == event.getInventory().getSize() - (leaveQueueItem ? 2 : 1)) {
                 Boolean kitEditorInKitSelector =
                         this.plugin.getConfiguration().getBoolean("kit-editor-in-kit-selector");
                 if (kitEditorInKitSelector) {
@@ -220,26 +221,26 @@ public final class QueueManager implements CommandExecutor, Listener {
                 }
             }
             List<BattleKit> kits = BattleKit.getKits(clickedItem);
-            Iterator<BattleKit> iterator = kits.iterator();
-            Object rawBattleKit;
+            Iterator<BattleKit> kitIterator = kits.iterator();
+            Object matchedKit;
             while (true) {
-                if (iterator.hasNext()) {
-                    Object rawCandidate = iterator.next();
-                    BattleKit kit = (BattleKit) rawCandidate;
+                if (kitIterator.hasNext()) {
+                    Object kitCandidate = kitIterator.next();
+                    BattleKit kit = (BattleKit) kitCandidate;
                     if (unrankedOrPremium != kit.isElo()) {
                         continue;
                     }
-                    rawBattleKit = rawCandidate;
+                    matchedKit = kitCandidate;
                     break;
                 }
-                rawBattleKit = null;
+                matchedKit = null;
                 break;
             }
-            BattleKit kit = (BattleKit) rawBattleKit;
+            BattleKit kit = (BattleKit) matchedKit;
             if (kit == null) {
                 player.sendMessage(CommonUtilKt.translateColors("&cInvalid kit!"));
             } else {
-                if (e.getClick() == ClickType.SHIFT_LEFT || e.getClick() == ClickType.SHIFT_RIGHT) {
+                if (event.getClick() == ClickType.SHIFT_LEFT || event.getClick() == ClickType.SHIFT_RIGHT) {
                     Boolean previewShiftClickPreview =
                             this.plugin.getConfiguration().getBoolean("preview.shift-click-preview");
                     if (previewShiftClickPreview) {
@@ -254,87 +255,87 @@ public final class QueueManager implements CommandExecutor, Listener {
         }
     }
 
-    public final void tryJoinQueue(Player p, BattleKit kit, boolean premium) {
-        int ping = this.plugin.getNMSProvider().getAccess().getPing(p);
+    public final void tryJoinQueue(Player player, BattleKit kit, boolean premium) {
+        int ping = this.plugin.getNMSProvider().getAccess().getPing(player);
         if (kit == null) {
-            p.sendMessage(ChatColor.RED.toString() + "Error: invalid kit... try another kit and contact admins!");
-        } else if (!DefaultPlayerStats.getStats().containsKey(p.getUniqueId())) {
-            p.sendMessage(ChatColor.RED.toString() + "Please try again!");
+            player.sendMessage(ChatColor.RED.toString() + "Error: invalid kit... try another kit and contact admins!");
+        } else if (!DefaultPlayerStats.getStats().containsKey(player.getUniqueId())) {
+            player.sendMessage(ChatColor.RED.toString() + "Please try again!");
         } else {
-            DefaultPlayerStats stats = DefaultPlayerStats.getStats(p.getUniqueId());
+            DefaultPlayerStats stats = DefaultPlayerStats.getStats(player.getUniqueId());
             PlayerStats playerStats = stats;
             if (kit.isElo() && !premium) {
                 Boolean limitRankeds = this.plugin.getConfiguration().getBoolean("limit-rankeds");
                 if (limitRankeds && playerStats.getRankedsLeft() <= 0) {
-                    this.plugin.sendMessage((CommandSender) p, "no-rankeds-left");
+                    this.plugin.sendMessage((CommandSender) player, "no-rankeds-left");
                     return;
                 }
             }
             if (!kit.isElo() && !premium) {
                 Boolean limitUnrankeds = this.plugin.getConfiguration().getBoolean("limit-unrankeds");
                 if (limitUnrankeds && playerStats.getUnrankedsLeft() <= 0) {
-                    this.plugin.sendMessage((CommandSender) p, "no-unrankeds-left");
+                    this.plugin.sendMessage((CommandSender) player, "no-unrankeds-left");
                     return;
                 }
             }
             if (premium && playerStats.getPremiumMatches() <= 0) {
-                this.plugin.sendMessage((CommandSender) p, "no-premium-matches-left");
+                this.plugin.sendMessage((CommandSender) player, "no-premium-matches-left");
             } else {
                 if (kit.isElo()) {
                     Integer maxRankedQueuePing = this.plugin.getConfiguration().getInt("max-ranked-queue-ping");
                     if (ping > maxRankedQueuePing.intValue()) {
-                        this.plugin.sendMessage((CommandSender) p, "queue-ping-limit",
+                        this.plugin.sendMessage((CommandSender) player, "queue-ping-limit",
                                 Collections.singletonMap("<ping>", ping));
                         return;
                     }
                 }
-                if (p.hasMetadata("StrikePracticeQueueFightsCooldown")
-                        && !PermissionsManager.hasPermission((CommandSender) p, Permission.COOLDOWN_BYPASS)) {
+                if (player.hasMetadata("StrikePracticeQueueFightsCooldown")
+                        && !PermissionsManager.hasPermission((CommandSender) player, Permission.COOLDOWN_BYPASS)) {
                     Boolean queueCooldown = this.plugin.getConfiguration().getBoolean("queue-cooldown");
                     if (queueCooldown) {
                         MetadataValue metadataValue =
-                                this.plugin.getMetadata((Metadatable) p, "StrikePracticeQueueFightsCooldown");
+                                this.plugin.getMetadata((Metadatable) player, "StrikePracticeQueueFightsCooldown");
                         if ((metadataValue != null ? metadataValue.value() : null) != null) {
                             int queueCooldownTime = this.plugin.getConfiguration().getInt("queue-cooldown-time")
                                     * 1000;
                             if (metadataValue.asLong() + queueCooldownTime > System.currentTimeMillis()) {
-                                this.plugin.sendMessage((CommandSender) p, "queue-cooldown",
+                                this.plugin.sendMessage((CommandSender) player, "queue-cooldown",
                                         Collections.singletonMap("<time>", (metadataValue.asLong()
                                         + queueCooldownTime - System.currentTimeMillis()) / 1000));
-                                PlayerInventory.Companion.closeInventorySafe((HumanEntity) p);
+                                PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
                                 return;
                             }
                         }
                     }
                 }
-                if (kit.isElo() && p.hasMetadata("StrikePracticeQueueFightsCooldown")
-                        && !PermissionsManager.hasPermission((CommandSender) p, Permission.COOLDOWN_BYPASS)) {
+                if (kit.isElo() && player.hasMetadata("StrikePracticeQueueFightsCooldown")
+                        && !PermissionsManager.hasPermission((CommandSender) player, Permission.COOLDOWN_BYPASS)) {
                     Boolean eloQueueCooldown = this.plugin.getConfiguration().getBoolean("elo-queue-cooldown");
                     if (eloQueueCooldown) {
                         MetadataValue metadataValue =
-                                this.plugin.getMetadata((Metadatable) p, "StrikePracticeQueueFightsCooldown");
+                                this.plugin.getMetadata((Metadatable) player, "StrikePracticeQueueFightsCooldown");
                         if ((metadataValue != null ? metadataValue.value() : null) != null) {
                             int eloQueueCooldownTime =
                                     this.plugin.getConfiguration().getInt("elo-queue-cooldown-time") * 1000;
                             if (metadataValue.asLong() + eloQueueCooldownTime > System.currentTimeMillis()) {
-                                this.plugin.sendMessage((CommandSender) p, "elo-queue-cooldown",
+                                this.plugin.sendMessage((CommandSender) player, "elo-queue-cooldown",
                                         Collections.singletonMap("<time>", (metadataValue.asLong()
                                         + eloQueueCooldownTime - System.currentTimeMillis()) / 1000));
-                                PlayerInventory.Companion.closeInventorySafe((HumanEntity) p);
+                                PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
                                 return;
                             }
                         }
                     }
                 }
-                Companion.leaveQueue(p, false);
+                Companion.leaveQueue(player, false);
                 if (kit.isElo()) {
-                    int kills = DefaultPlayerStats.getStats(p.getUniqueId()).getKills();
+                    int kills = DefaultPlayerStats.getStats(player.getUniqueId()).getKills();
                     Integer rankedKillsRequired = this.plugin.getConfiguration().getInt("ranked.kills-required");
                     boolean hasPermission =
-                            PermissionsManager.hasPermission((CommandSender) p, Permission.QUEUE_BYPASS);
+                            PermissionsManager.hasPermission((CommandSender) player, Permission.QUEUE_BYPASS);
                     if (kills < rankedKillsRequired && !hasPermission) {
                         StrikePractice plugin = this.plugin;
-                        CommandSender sender = (CommandSender) p;
+                        CommandSender sender = (CommandSender) player;
                         Map<String, Object> tokens = new LinkedHashMap<>();
                         tokens.put("<kills>", kills);
                         tokens.put("<needed>", rankedKillsRequired - kills);
@@ -342,12 +343,12 @@ public final class QueueManager implements CommandExecutor, Listener {
                         plugin.sendMessage(sender, "ranked-kills-required", tokens);
                         return;
                     }
-                    if (PermissionsManager.hasPermission((CommandSender) p, Permission.ADMIN)
+                    if (PermissionsManager.hasPermission((CommandSender) player, Permission.ADMIN)
                             && kills < rankedKillsRequired) {
-                        p.sendMessage("§7[SP] Bypassing 'ranked.kills-required' with " + Permission.QUEUE_BYPASS);
+                        player.sendMessage("§7[SP] Bypassing 'ranked.kills-required' with " + Permission.QUEUE_BYPASS);
                     }
                 }
-                this.joinQueue(p, kit, premium);
+                this.joinQueue(player, kit, premium);
             }
         }
     }
@@ -369,9 +370,9 @@ public final class QueueManager implements CommandExecutor, Listener {
                 Collections.singletonMap("<kit>", kit.getFancyName()));
         if (kit.isElo()) {
             DuelQueueRunnable duelQueueRunnable = new DuelQueueRunnable(this.plugin, player, kit, premium);
-            Collection<DuelQueueRunnable> elements = unrankedQueue.computeIfAbsent(kit,
-                    k -> java.util.Collections.newSetFromMap(new ConcurrentHashMap<>(4)));
-            elements.add(duelQueueRunnable);
+            Collection<DuelQueueRunnable> queuedDuels = unrankedQueue.computeIfAbsent(kit,
+                    ignoredKit -> java.util.Collections.newSetFromMap(new ConcurrentHashMap<>(4)));
+            queuedDuels.add(duelQueueRunnable);
             PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
             player.setMetadata("StrikePracticeWaitingQueue",
                     (MetadataValue) (new FixedMetadataValue((Plugin) this.plugin, System.currentTimeMillis())));
@@ -399,9 +400,9 @@ public final class QueueManager implements CommandExecutor, Listener {
                 }
             } else {
                 PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
-                Map<BattleKit, String> mapping = eloQueue;
+                Map<BattleKit, String> waitingPlayers = eloQueue;
                 String name = player.getName();
-                mapping.put(kit, name);
+                waitingPlayers.put(kit, name);
                 Companion.updateInventories();
                 player.setMetadata("StrikePracticeWaitingQueue",
                         (MetadataValue) (new FixedMetadataValue((Plugin) this.plugin, System.currentTimeMillis())));
@@ -456,9 +457,9 @@ public final class QueueManager implements CommandExecutor, Listener {
             return;
         }
 
-        Map<UUID, Inventory> mapping = openInventories;
+        Map<UUID, Inventory> queueInventories = openInventories;
         UUID playerId = player.getUniqueId();
-        mapping.put(playerId, inventory);
+        queueInventories.put(playerId, inventory);
         player.openInventory(inventory);
         Companion.updateInventories();
     }
@@ -533,10 +534,10 @@ public final class QueueManager implements CommandExecutor, Listener {
     public static final class Companion {
         private Companion() {}
 
-        public final void leaveQueue(final Player p, boolean closeInventory) {
+        public final void leaveQueue(final Player player, boolean closeInventory) {
             boolean removed = QueueManager.eloQueue.entrySet()
-                    .removeIf(e -> Objects.equals(e.getValue(), p.getName()));
-            DuelQueueRunnable duelQueueRunnable = DuelQueueRunnable.getRanked(p);
+                    .removeIf(queueEntry -> Objects.equals(queueEntry.getValue(), player.getName()));
+            DuelQueueRunnable duelQueueRunnable = DuelQueueRunnable.getRanked(player);
             if (duelQueueRunnable != null) {
                 removed = true;
                 Collection<DuelQueueRunnable> queuedPlayers = QueueManager.unrankedQueue.get(duelQueueRunnable.getKit());
@@ -545,15 +546,15 @@ public final class QueueManager implements CommandExecutor, Listener {
                 }
             }
             if (closeInventory) {
-                PlayerInventory.Companion.closeInventorySafe((HumanEntity) p);
+                PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
             }
             if (!removed) {
                 return;
             }
 
-            p.removeMetadata("StrikePracticeWaitingQueue", (Plugin) StrikePractice.getInstance());
-            p.removeMetadata("StrikePracticeRankedQueue", (Plugin) StrikePractice.getInstance());
-            ScoreboardUpdater.addUpdateNextTick(p.getUniqueId());
+            player.removeMetadata("StrikePracticeWaitingQueue", (Plugin) StrikePractice.getInstance());
+            player.removeMetadata("StrikePracticeRankedQueue", (Plugin) StrikePractice.getInstance());
+            ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
             this.updateInventories();
         }
 
@@ -567,9 +568,9 @@ public final class QueueManager implements CommandExecutor, Listener {
             }
         }
 
-        public final boolean isQueueKit(BattleKit k) {
-            return (k.getKitTypes().contains(BattleKitType.ANY) || k.getKitTypes().contains(BattleKitType.QUEUE)
-                    || k.getKitTypes().contains(BattleKitType.PREMIUM_QUEUE)) && k.getIcon() != null;
+        public final boolean isQueueKit(BattleKit kit) {
+            return (kit.getKitTypes().contains(BattleKitType.ANY) || kit.getKitTypes().contains(BattleKitType.QUEUE)
+                    || kit.getKitTypes().contains(BattleKitType.PREMIUM_QUEUE)) && kit.getIcon() != null;
         }
 
         private final void updateInventoriesNow() {
@@ -738,15 +739,15 @@ public final class QueueManager implements CommandExecutor, Listener {
         }
 
         private final int getQueuedCount(BattleKit kit, boolean premium) {
-            Collection<DuelQueueRunnable> elements = QueueManager.unrankedQueue.get(kit);
+            Collection<DuelQueueRunnable> queuedDuels = QueueManager.unrankedQueue.get(kit);
             int count;
-            if (elements != null) {
-                if (elements instanceof Collection && elements.isEmpty()) {
+            if (queuedDuels != null) {
+                if (queuedDuels instanceof Collection && queuedDuels.isEmpty()) {
                     count = 0;
                 } else {
                     int matchingCount = 0;
-                    for (Object rawDuelQueueRunnable : elements) {
-                        DuelQueueRunnable duelQueueRunnable = (DuelQueueRunnable) rawDuelQueueRunnable;
+                    for (Object queueEntry : queuedDuels) {
+                        DuelQueueRunnable duelQueueRunnable = (DuelQueueRunnable) queueEntry;
                         if ((duelQueueRunnable.isPremium() == premium) && (++matchingCount < 0)) {
                             throw new ArithmeticException("Count overflow has happened.");
                         }

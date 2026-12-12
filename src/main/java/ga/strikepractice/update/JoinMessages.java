@@ -35,16 +35,16 @@ public final class JoinMessages {
 
         public final void broadcastToOnlineAdmins() {
             Collection<? extends Player> onlinePlayers = Bukkit.getOnlinePlayers();
-            Iterable<? extends Player> source = onlinePlayers;
-            for (Object rawPlayer : source) {
-                Player player = (Player) rawPlayer;
+            Iterable<? extends Player> recipients = onlinePlayers;
+            for (Object recipient : recipients) {
+                Player player = (Player) recipient;
                 JoinMessages.Companion companion = JoinMessages.Companion;
                 companion.sendToPlayer(player);
             }
         }
 
-        public final void sendToPlayer(Player p) {
-            if (!(p.isOp() || PermissionsManager.hasPermission((CommandSender) p, Permission.UPDATE))) {
+        public final void sendToPlayer(Player player) {
+            if (!(player.isOp() || PermissionsManager.hasPermission((CommandSender) player, Permission.UPDATE))) {
                 return;
             }
 
@@ -60,7 +60,7 @@ public final class JoinMessages {
                         continue;
                     }
                 }
-                p.sendMessage(entry.getKey());
+                player.sendMessage(entry.getKey());
                 if (entry.getValue() == JoinMessages.MessageType.ONE_TIME) {
                     JoinMessages.Companion.getMessages().remove(entry.getKey());
                 }

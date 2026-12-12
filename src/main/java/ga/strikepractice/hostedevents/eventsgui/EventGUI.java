@@ -31,9 +31,9 @@ public final class EventGUI implements CommandExecutor, Listener {
         this.plugin = plugin;
         List<?> configuredItems = this.plugin.getConfiguration().getList("events-gui.items");
         List<EventGUIItem> items = new ArrayList<>();
-        for (Object element : configuredItems) {
-            if (element instanceof EventGUIItem) {
-                EventGUIItem item = (EventGUIItem) element;
+        for (Object configuredItem : configuredItems) {
+            if (configuredItem instanceof EventGUIItem) {
+                EventGUIItem item = (EventGUIItem) configuredItem;
                 ItemFlagUtil.hideAllFlags(item.getItem());
                 items.add(item);
             }
@@ -86,29 +86,29 @@ public final class EventGUI implements CommandExecutor, Listener {
     }
 
     @EventHandler
-    public final void onClick(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player)) {
+    public final void onClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
             return;
         }
 
-        ItemStack clicked = e.getCurrentItem();
+        ItemStack clicked = event.getCurrentItem();
         ItemMeta clickedMeta = clicked == null ? null : clicked.getItemMeta();
         String displayName = clickedMeta == null ? null : clickedMeta.getDisplayName();
-        if (!(displayName != null && e.getInventory() != null
-                && Objects.equals(e.getView().getTitle(), this.title))) {
+        if (!(displayName != null && event.getInventory() != null
+                && Objects.equals(event.getView().getTitle(), this.title))) {
             return;
         }
 
-        e.setCancelled(true);
+        event.setCancelled(true);
         Iterable<EventGUIItem> items = this.items;
-        for (Object rawEventGUIItem : items) {
-            EventGUIItem eventGUIItem = (EventGUIItem) rawEventGUIItem;
+        for (Object menuEntry : items) {
+            EventGUIItem eventGUIItem = (EventGUIItem) menuEntry;
             ItemStack item = eventGUIItem.getItem();
             ItemMeta meta = item == null ? null : item.getItemMeta();
             displayName = meta == null ? null : meta.getDisplayName();
-            if (Objects.equals(displayName, e.getCurrentItem().getItemMeta().getDisplayName())) {
-                e.getWhoClicked().closeInventory();
-                HumanEntity humanEntity = e.getWhoClicked();
+            if (Objects.equals(displayName, event.getCurrentItem().getItemMeta().getDisplayName())) {
+                event.getWhoClicked().closeInventory();
+                HumanEntity humanEntity = event.getWhoClicked();
                 Objects.requireNonNull(humanEntity,
                         "null cannot be cast to non-null type org.bukkit.entity.Player");
                 eventGUIItem.execute((Player) humanEntity);

@@ -842,7 +842,7 @@ public class BattleKitCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(ChatColor.RED + "Kit not found.");
             return true;
         }
-        Object rawBattleKitType = null;
+        Object resolvedKitType = null;
         String kitOption = null;
         if (args.length <= 2) {
             player.sendMessage(ChatColor.GRAY + "/battlekit types <kit name> <" + KIT_TYPES_JOINED + ">");
@@ -855,20 +855,20 @@ public class BattleKitCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(ChatColor.RED + "Kit types cleared!");
             return true;
         }
-        rawBattleKitType = BattleKitType.byName(kitOption.replace("!", ""));
-        if (rawBattleKitType == null) {
+        resolvedKitType = BattleKitType.byName(kitOption.replace("!", ""));
+        if (resolvedKitType == null) {
             player.sendMessage(ChatColor.RED + "Invalid type!");
             player.sendMessage(ChatColor.GRAY + "/battlekit types <kit name> <" + KIT_TYPES_JOINED + ">");
             player.sendMessage(ChatColor.GRAY + "/battlekit types <kit name> clear");
         } else {
             kit.getKitTypes().remove(BattleKitType.ANY);
             if (!kitOption.startsWith("!")) {
-                kit.getKitTypes().add((BattleKitType) rawBattleKitType);
+                kit.getKitTypes().add((BattleKitType) resolvedKitType);
                 player.sendMessage(ChatColor.BLUE + "Kit type added! All types: "
                         + kit.getKitTypes().toString().replace("[", "").replace("]", ""));
             } else {
                 for (BattleKitType battleKitType : BattleKitType.values()) {
-                    if (!battleKitType.equals(rawBattleKitType) && !battleKitType.equals(BattleKitType.ANY)
+                    if (!battleKitType.equals(resolvedKitType) && !battleKitType.equals(BattleKitType.ANY)
                             && !battleKitType.equals(BattleKitType.PREMIUM_QUEUE)
                             && !battleKitType.equals(BattleKitType.NONE)) {
                         kit.getKitTypes().add(battleKitType);
@@ -877,7 +877,7 @@ public class BattleKitCommand implements CommandExecutor, TabCompleter {
                 player.sendMessage(ChatColor.BLUE + "Kit types added! All types: "
                         + kit.getKitTypes().toString().replace("[", "").replace("]", ""));
             }
-            if (rawBattleKitType == BattleKitType.PREMIUM_QUEUE && !kit.isElo()) {
+            if (resolvedKitType == BattleKitType.PREMIUM_QUEUE && !kit.isElo()) {
                 kit.setElo(true);
                 player.sendMessage(ChatColor.RED + "The kit is now an elo kit. Premium matches are always ranked!");
             }

@@ -59,19 +59,19 @@ public final class RollbackListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onBlockFromTo(BlockFromToEvent e) {
-        Fight fight = Companion.getFightFromBlock(e.getBlock());
+    public final void onBlockFromTo(BlockFromToEvent event) {
+        Fight fight = Companion.getFightFromBlock(event.getBlock());
         if (fight != null) {
             if (fight.hasEnded()) {
-                e.setCancelled(true);
-            } else if (!e.getToBlock().getType().isSolid()) {
-                this.handleLiquidFlow(e, fight);
+                event.setCancelled(true);
+            } else if (!event.getToBlock().getType().isSolid()) {
+                this.handleLiquidFlow(event, fight);
             }
         } else {
-            fight = Companion.getFightFromBlock(e.getBlock());
+            fight = Companion.getFightFromBlock(event.getBlock());
             if (fight != null) {
                 Fight activeFight = fight;
-                this.handleLiquidFlow(e, activeFight);
+                this.handleLiquidFlow(event, activeFight);
             }
         }
     }
@@ -99,32 +99,32 @@ public final class RollbackListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onBucketEmpty(PlayerBucketEmptyEvent e) {
-        Fight fight = AbstractFight.getCurrentFight(e.getPlayer());
+    public final void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
         if (fight == null) {
             return;
         }
 
-        Block blockClicked = e.getBlockClicked();
-        BlockFace blockFace = e.getBlockFace();
+        Block blockClicked = event.getBlockClicked();
+        BlockFace blockFace = event.getBlockFace();
         BlockDataUtil.Companion companion = BlockDataUtil.Companion;
-        boolean waterloggable = companion.canBeWaterlogged(blockClicked) && e.getBucket() == Material.WATER_BUCKET;
+        boolean waterloggable = companion.canBeWaterlogged(blockClicked) && event.getBucket() == Material.WATER_BUCKET;
         Block relative = blockClicked.getRelative(blockFace);
         Block block = !waterloggable ? relative : blockClicked;
         SPDebugger.Companion debugger = SPDebugger.Companion;
-        boolean flowFlag = false;
-        SPDebugger.trace(e.getBucket() + " empty event: " + e.getPlayer().getName()
+        boolean isNewSoilChange = false;
+        SPDebugger.trace(event.getBucket() + " empty event: " + event.getPlayer().getName()
                 + 32 + blockClicked.getType() + 32 + blockClicked.getLocation()
                 + ", water loc=" + block.getLocation() + ", waterloggable=" + waterloggable);
         debugger = SPDebugger.Companion;
-        flowFlag = false;
+        isNewSoilChange = false;
         SPDebugger.trace("clicked == liquidBlock: "
                 + Objects.equals(blockClicked.getLocation(), block.getLocation()));
         debugger = SPDebugger.Companion;
-        flowFlag = false;
+        isNewSoilChange = false;
         if (debugger.getDEBUG()) {
             Logger logger = Bukkit.getLogger();
-            String playerName = e.getPlayer().getName();
+            String playerName = event.getPlayer().getName();
             Location location = block.getLocation();
             Block affectedBlock = location == null ? null : location.getBlock();
             Material material = affectedBlock == null ? null : affectedBlock.getType();
@@ -132,21 +132,21 @@ public final class RollbackListener implements Listener {
         }
         if (!fight.addBlockChange(new DefaultCachedBlockChange(block.getLocation(), block))) {
             debugger = SPDebugger.Companion;
-            flowFlag = false;
+            isNewSoilChange = false;
             SPDebugger.debug("cancelled bucket empty event: cannot add block change (liquidBlock)");
-            e.setCancelled(true);
+            event.setCancelled(true);
             return;
         }
         Block blockBelow = block.getLocation().subtract(0.0, 1.0, 0.0).getBlock();
         RollbackListener.Companion rollbackCompanion = Companion;
         if (rollbackCompanion.isSoilBlock(blockBelow)) {
-            flowFlag = fight.getBlockChangesMap().get(blockBelow.getLocation()) == null;
+            isNewSoilChange = fight.getBlockChangesMap().get(blockBelow.getLocation()) == null;
             if (!fight.addBlockChange(new DefaultCachedBlockChange(blockBelow.getLocation(), blockBelow))) {
                 SPDebugger.debug("cancelled bucket empty event: cannot add block change (block below)");
-                e.setCancelled(true);
+                event.setCancelled(true);
                 return;
             }
-            if (flowFlag) {
+            if (isNewSoilChange) {
                 blockBelow.setMetadata("StrikePracticePlacedInFightNonBreakableBlock",
                         (MetadataValue) (new FixedMetadataValue((Plugin) this.plugin, true)));
             }
@@ -156,51 +156,51 @@ public final class RollbackListener implements Listener {
     }
 
     @EventHandler(ignoreCancelled = true)
-    public final void onInteract(PlayerInteractEvent e) {
-        if (e.getAction() != Action.RIGHT_CLICK_BLOCK) {
+    public final void onInteract(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
 
-        Block clickedBlock = e.getClickedBlock();
+        Block clickedBlock = event.getClickedBlock();
         if (clickedBlock == null) {
             return;
         }
 
-        Fight fight = AbstractFight.getCurrentFight(e.getPlayer());
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
         if (fight == null) {
             return;
         }
 
         if (clickedBlock.getType() != Material.CHEST && clickedBlock.getType() != Material.TRAPPED_CHEST) {
             if (!ItemStackUtil.getAllowBedExplosion() || !ItemStackUtil.isBed(clickedBlock)) {
-                String itemType = ItemStackUtil.getItemTypeName(e.getPlayer().getItemInHand());
+                String itemType = ItemStackUtil.getItemTypeName(event.getPlayer().getItemInHand());
                 String blockTypeName = ItemStackUtil.getBlockTypeName(clickedBlock);
                 if (itemType.endsWith("_AXE")) {
                     if (blockTypeName.contains("LOG") || blockTypeName.contains("WOOD")) {
-                        SPDebugger.debug("cancelling log strip " + e.getPlayer().getName() + 32 + blockTypeName);
-                        e.setCancelled(true);
+                        SPDebugger.debug("cancelling log strip " + event.getPlayer().getName() + 32 + blockTypeName);
+                        event.setCancelled(true);
                         return;
                     }
                     if ((blockTypeName.startsWith("OXIDIZED_")
                             || blockTypeName.startsWith("WEATHERED_")
                             || blockTypeName.startsWith("EXPOSED_"))
                             && blockTypeName.contains("COPPER")) {
-                        SPDebugger.debug("cancelling copper scrape " + e.getPlayer().getName()
+                        SPDebugger.debug("cancelling copper scrape " + event.getPlayer().getName()
                                 + 32 + blockTypeName);
-                        e.setCancelled(true);
+                        event.setCancelled(true);
                         return;
                     }
                     if (blockTypeName.startsWith("WAXED_")
                             && blockTypeName.contains("COPPER")) {
-                        SPDebugger.debug("cancelling copper unwax " + e.getPlayer().getName() + 32 + blockTypeName);
-                        e.setCancelled(true);
+                        SPDebugger.debug("cancelling copper unwax " + event.getPlayer().getName() + 32 + blockTypeName);
+                        event.setCancelled(true);
                         return;
                     }
                 }
                 if (Objects.equals(itemType, "HONEYCOMB") && blockTypeName.contains("COPPER")
                         && !blockTypeName.startsWith("WAXED_")) {
-                    SPDebugger.debug("cancelling copper waxing " + e.getPlayer().getName() + 32 + blockTypeName);
-                    e.setCancelled(true);
+                    SPDebugger.debug("cancelling copper waxing " + event.getPlayer().getName() + 32 + blockTypeName);
+                    event.setCancelled(true);
                 } else {
                     if (!itemType.endsWith("_SHOVEL")) {
                         return;
@@ -240,8 +240,8 @@ public final class RollbackListener implements Listener {
                         default:
                             return;
                     }
-                    SPDebugger.debug("cancelling shovel flatten " + e.getPlayer().getName() + 32 + blockTypeName);
-                    e.setCancelled(true);
+                    SPDebugger.debug("cancelling shovel flatten " + event.getPlayer().getName() + 32 + blockTypeName);
+                    event.setCancelled(true);
                 }
             } else if (!fight.hasEnded() && (!(fight instanceof BestOfFight)
                     || !((BestOfFight) fight).isBreakTime())) {
@@ -256,23 +256,23 @@ public final class RollbackListener implements Listener {
                     Objects.requireNonNull(explosion);
                     explosion.explode(clickedBlock.getLocation());
                 } else {
-                    e.setCancelled(true);
+                    event.setCancelled(true);
                     SPDebugger.debug("Could not explode a bed of the fight");
                 }
             } else {
-                e.setCancelled(true);
+                event.setCancelled(true);
             }
         } else {
             if (!fight.addBlockChange(new DefaultCachedBlockChange(clickedBlock.getLocation(), clickedBlock))) {
-                e.setCancelled(true);
+                event.setCancelled(true);
             }
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onExplosion(EntityExplodeEvent e) {
-        Location location = e.getLocation();
-        Entity entity = e.getEntity();
+    public final void onExplosion(EntityExplodeEvent event) {
+        Location location = event.getLocation();
+        Entity entity = event.getEntity();
         Fight fight;
         if (entity instanceof Projectile && ((Projectile) entity).getShooter() instanceof Player) {
             ProjectileSource projectileSource = ((Projectile) entity).getShooter();
@@ -280,7 +280,7 @@ public final class RollbackListener implements Listener {
                     "null cannot be cast to non-null type org.bukkit.entity.Player");
             fight = AbstractFight.getCurrentFight((Player) projectileSource);
         } else {
-            fight = Companion.getFightFromBlock(e.getLocation().getBlock());
+            fight = Companion.getFightFromBlock(event.getLocation().getBlock());
         }
         Fight activeFight = fight;
         if (activeFight != null) {
@@ -288,59 +288,59 @@ public final class RollbackListener implements Listener {
             boolean cancel = activeFight.hasEnded();
             if (!cancel && !windCharge && activeFight.getArena() != null) {
                 Arena arena = activeFight.getArena();
-                List<Block> entries = e.blockList();
-                cancel = this.handleExplosionBlocks(arena, entries);
+                List<Block> affectedBlocks = event.blockList();
+                cancel = this.handleExplosionBlocks(arena, affectedBlocks);
             }
             if (cancel) {
                 SPDebugger.debug("cancelled EntityExplodeEvent: in arena but cannot reset or fight finished");
-                e.setCancelled(true);
+                event.setCancelled(true);
             }
         } else {
             Arena arena = this.findArenaAt(location);
             if (arena != null && arena.isBuild() && arena.getCurrentFight() != null) {
-                List<Block> entries = e.blockList();
-                if (this.handleExplosionBlocks(arena, entries)) {
+                List<Block> affectedBlocks = event.blockList();
+                if (this.handleExplosionBlocks(arena, affectedBlocks)) {
                     SPDebugger.debug("cancelled EntityExplodeEvent: in arena but cannot reset");
-                    e.setCancelled(true);
+                    event.setCancelled(true);
                 }
                 return;
             }
             Boolean cancelExplosions = this.plugin.getConfiguration().getBoolean("cancel-explosions");
             if (cancelExplosions) {
                 SPDebugger.debug("cancelled EntityExplodeEvent: outside arenas or arena is missing corners");
-                e.setCancelled(true);
+                event.setCancelled(true);
             }
         }
         SPDebugger.Companion companion = SPDebugger.Companion;
         SPDebugger.debug("Explosion at " + new SerializableLocation(location).toReadableString());
-        SPDebugger.debug("Explosion status: cancelled=" + e.isCancelled());
+        SPDebugger.debug("Explosion status: cancelled=" + event.isCancelled());
     }
 
     @EventHandler
-    public final void onBlockExplode(BlockExplodeEvent e) {
+    public final void onBlockExplode(BlockExplodeEvent event) {
         SPDebugger.debug("BlockExplodeEvent detected");
         Arena arena = null;
-        Fight fight = Companion.getFightFromBlock(e.getBlock());
+        Fight fight = Companion.getFightFromBlock(event.getBlock());
         arena = fight != null ? fight.getArena() : null;
         if ((arena != null ? arena.getCurrentFight() : null) == null) {
-            Location location = e.getBlock().getLocation();
+            Location location = event.getBlock().getLocation();
             arena = this.findArenaAt(location);
         }
         Fight currentFight = arena == null ? null : arena.getCurrentFight();
         if (currentFight != null && currentFight.hasEnded()) {
             SPDebugger.debug("cancelled BlockExplodeEvent in " + arena.getName() + ": fight had already ended");
-            e.setCancelled(true);
+            event.setCancelled(true);
         }
         if (arena != null) {
-            List<Block> entries = e.blockList();
-            this.handleExplosionBlocks(arena, entries);
+            List<Block> affectedBlocks = event.blockList();
+            this.handleExplosionBlocks(arena, affectedBlocks);
         } else {
             SPDebugger.Companion companion = SPDebugger.Companion;
             SPDebugger.debug("BlockExplodeEvent - did not find any arena for the location");
             Boolean cancelExplosions = this.plugin.getConfiguration().getBoolean("cancel-explosions");
             if (cancelExplosions) {
                 SPDebugger.debug("cancelled BlockExplodeEvent");
-                e.setCancelled(true);
+                event.setCancelled(true);
             }
         }
     }
@@ -377,17 +377,17 @@ public final class RollbackListener implements Listener {
                     .append(blocks.size()).append(" blocks):");
             Iterable<Block> explosionBlocks = blocks;
             ArrayList<String> blockNames = new ArrayList<>(blocks.size());
-            for (Object rawBlock : explosionBlocks) {
-                Block block = (Block) rawBlock;
+            for (Object blockEntry : explosionBlocks) {
+                Block block = (Block) blockEntry;
                 blockNames.add(block.getType() + " / "
                         + new SerializableLocation(block.getLocation()).toReadableString());
             }
             String debugMessage = logBuilder.append(blockNames).toString();
             logger.info(builder.append(debugMessage).toString());
         }
-        Iterable<Block> source = blocks;
-        for (Object rawBlock : source) {
-            Block block = (Block) rawBlock;
+        Iterable<Block> blocksToRecord = blocks;
+        for (Object blockEntry : blocksToRecord) {
+            Block block = (Block) blockEntry;
             if (!arena.getCurrentFight().addBlockChange(new DefaultCachedBlockChange(block.getLocation(), block))) {
                 return true;
             }
@@ -396,48 +396,48 @@ public final class RollbackListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onPlace(BlockPlaceEvent e) {
-        Fight fight = AbstractFight.getCurrentFight(e.getPlayer());
+    public final void onPlace(BlockPlaceEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
         if (fight == null) {
             return;
         }
 
-        Block blockPlaced = e.getBlockPlaced();
-        BlockState blockState = e.getBlockReplacedState();
+        Block blockPlaced = event.getBlockPlaced();
+        BlockState blockState = event.getBlockReplacedState();
         if (ItemStackUtil.isBed(blockPlaced)) {
-            SPDebugger.Companion.debug("Bed break event for rollback: " + e.getPlayer().getName()
+            SPDebugger.Companion.debug("Bed break event for rollback: " + event.getPlayer().getName()
                     + 32 + blockPlaced.getType() + 32 + blockPlaced.getLocation());
             ItemStackUtil.WrappedBed wrappedBed = new ItemStackUtil.WrappedBed(blockPlaced);
             if (wrappedBed.isValid() && (!fight.addBlockChange(new DefaultCachedBlockChange(
                     wrappedBed.getFootPart().getLocation(), blockState.getType(), blockState.getRawData()))
                     || !fight.addBlockChange(new DefaultCachedBlockChange(wrappedBed.getHeadPart().getLocation(),
                     blockState.getType(), blockState.getRawData())))) {
-                e.setCancelled(true);
+                event.setCancelled(true);
             }
             return;
         }
         if (!fight.addBlockChange(new DefaultCachedBlockChange(blockPlaced.getLocation(),
                 blockState.getType(), blockState.getRawData()))) {
-            e.setCancelled(true);
+            event.setCancelled(true);
             return;
         }
         Block block = blockPlaced.getLocation().subtract(0.0, 1.0, 0.0).getBlock();
         RollbackListener.Companion companion = Companion;
         if (companion.isSoilBlock(block)
                 && !fight.addBlockChange(new DefaultCachedBlockChange(block.getLocation(), block))) {
-            e.setCancelled(true);
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onBreak(BlockBreakEvent e) {
-        Player player = e.getPlayer();
+    public final void onBreak(BlockBreakEvent event) {
+        Player player = event.getPlayer();
         Fight fight = AbstractFight.getCurrentFight(player);
         if (fight == null) {
             return;
         }
 
-        Block block = e.getBlock();
+        Block block = event.getBlock();
         if (ItemStackUtil.isBed(block)) {
             SPDebugger.Companion.debug("Bed break event for rollback: " + player.getName()
                     + 32 + block.getType() + 32 + block.getLocation());
@@ -446,24 +446,24 @@ public final class RollbackListener implements Listener {
                     wrappedBed.getFootPart().getLocation(), wrappedBed.getFootPart()))
                     || !fight.addBlockChange(new DefaultCachedBlockChange(wrappedBed.getHeadPart().getLocation(),
                     wrappedBed.getHeadPart())))) {
-                e.setCancelled(true);
+                event.setCancelled(true);
             }
             return;
         }
         if (!fight.addBlockChange(new DefaultCachedBlockChange(block.getLocation(), block))) {
-            e.setCancelled(true);
+            event.setCancelled(true);
             return;
         }
         Block blockBelow = block.getLocation().subtract(0.0, 1.0, 0.0).getBlock();
         if (blockBelow.getType() == Material.DIRT
                 && !fight.addBlockChange(new DefaultCachedBlockChange(blockBelow.getLocation(), blockBelow))) {
-            e.setCancelled(true);
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onBlockSpread(BlockSpreadEvent e) {
-        Block block = e.getBlock();
+    public final void onBlockSpread(BlockSpreadEvent event) {
+        Block block = event.getBlock();
         String blockTypeName = ItemStackUtil.getBlockTypeName(block);
         if (!blockTypeName.contains("COPPER")) {
             return;
@@ -471,7 +471,7 @@ public final class RollbackListener implements Listener {
 
         Location location = block.getLocation();
         if (this.findArenaAt(location) != null) {
-            e.setCancelled(true);
+            event.setCancelled(true);
         }
     }
 
@@ -493,15 +493,15 @@ public final class RollbackListener implements Listener {
                 return null;
             }
 
-            Object rawFight = metadataValue.value();
-            Objects.requireNonNull(rawFight,
+            Object fightMetadata = metadataValue.value();
+            Objects.requireNonNull(fightMetadata,
                     "null cannot be cast to non-null type ga.strikepractice.fights.Fight");
-            return (Fight) rawFight;
+            return (Fight) fightMetadata;
         }
 
-        public final boolean isSoilBlock(Block b) {
-            Material type = b.getType();
-            return type == Material.GRASS || type == Material.MYCEL || type == Material.DIRT && b.getData() == 2;
+        public final boolean isSoilBlock(Block block) {
+            Material type = block.getType();
+            return type == Material.GRASS || type == Material.MYCEL || type == Material.DIRT && block.getData() == 2;
         }
     }
 }

@@ -119,14 +119,14 @@ public final class FightWebhook implements Listener {
     }
 
     @EventHandler
-    public final void onDuelEnd(DuelEndEvent e) {
-        if (!(e.getWinner() != null && e.getLoser() != null)) {
+    public final void onDuelEnd(DuelEndEvent event) {
+        if (!(event.getWinner() != null && event.getLoser() != null)) {
             return;
         }
 
-        String messageType = e.getFight().getKit().isElo() ? "ranked"
-                : (e.getFight().isQueue() ? "unranked" : "duel");
-        Scheduler.runLater(() -> FightWebhook.sendDuelWebhook(this, e, messageType), 10L);
+        String messageType = event.getFight().getKit().isElo() ? "ranked"
+                : (event.getFight().isQueue() ? "unranked" : "duel");
+        Scheduler.runLater(() -> FightWebhook.sendDuelWebhook(this, event, messageType), 10L);
     }
 
     public final void sendWebhook(Player placeholderPlayer, String messageType,
@@ -173,9 +173,9 @@ public final class FightWebhook implements Listener {
     }
 
     private static final void postWebhook(String webhookUrl, ObjectRef<String> messageRef) {
-        Object rawString = messageRef.element;
+        Object webhookBody = messageRef.element;
         Objects.requireNonNull(messageRef.element);
-        HttpUtil.postJson(webhookUrl, (String) rawString);
+        HttpUtil.postJson(webhookUrl, (String) webhookBody);
     }
 
     private static final void resolveAndPostWebhook(ObjectRef<String> messageRef, FightWebhook webhook, String winner,
@@ -202,9 +202,9 @@ public final class FightWebhook implements Listener {
 
     private static final void loadAndSendWebhook(FightWebhook webhook, String messageType, String winner,
             String loser, Integer eloChange, Fight fight, Player placeholderPlayer, String webhookUrl) {
-        ObjectRef<String> objectRef = new ObjectRef<>();
-        objectRef.element = webhook.loadWebhookTemplate(messageType);
-        Scheduler.runSync(() -> FightWebhook.resolveAndPostWebhook(objectRef,
+        ObjectRef<String> messageRef = new ObjectRef<>();
+        messageRef.element = webhook.loadWebhookTemplate(messageType);
+        Scheduler.runSync(() -> FightWebhook.resolveAndPostWebhook(messageRef,
                 webhook, winner, loser, eloChange, fight, placeholderPlayer, webhookUrl));
     }
 }

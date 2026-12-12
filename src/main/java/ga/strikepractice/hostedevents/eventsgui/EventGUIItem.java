@@ -20,16 +20,16 @@ public class EventGUIItem implements ConfigurationSerializable {
         this.slot = slot;
     }
 
-    public EventGUIItem(Map<String, Object> map) {
-        if ((map != null) && (!map.isEmpty())) {
-            if (map.containsKey("slot") && map.get("slot") instanceof Integer) {
-                this.slot = (Integer) map.get("slot");
+    public EventGUIItem(Map<String, Object> itemData) {
+        if ((itemData != null) && (!itemData.isEmpty())) {
+            if (itemData.containsKey("slot") && itemData.get("slot") instanceof Integer) {
+                this.slot = (Integer) itemData.get("slot");
             }
-            if (map.containsKey("item") && map.get("item") instanceof ItemStack) {
-                this.item = (ItemStack) map.get("item");
+            if (itemData.containsKey("item") && itemData.get("item") instanceof ItemStack) {
+                this.item = (ItemStack) itemData.get("item");
             }
-            if (map.containsKey("command") && map.get("command") instanceof String) {
-                this.command = (String) map.get("command");
+            if (itemData.containsKey("command") && itemData.get("command") instanceof String) {
+                this.command = (String) itemData.get("command");
             }
         }
     }

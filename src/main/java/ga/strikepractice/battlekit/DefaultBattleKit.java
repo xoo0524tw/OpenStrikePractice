@@ -102,9 +102,9 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
         this.fillEmptySlotsWithAir();
     }
 
-    public DefaultBattleKit(Map<String, Object> map) {
-        if ((map != null) && (!map.isEmpty())) {
-            Object inventory = map.get("inventory");
+    public DefaultBattleKit(Map<String, Object> kitData) {
+        if ((kitData != null) && (!kitData.isEmpty())) {
+            Object inventory = kitData.get("inventory");
             if (inventory instanceof List) {
                 this.inventory = (List<ItemStack>) inventory;
                 for (ItemStack item : this.inventory) {
@@ -117,42 +117,42 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
                 }
                 this.breakableMaterials = this.collectBreakableMaterials();
             }
-            Object helmet = map.get("helmet");
+            Object helmet = kitData.get("helmet");
             if (helmet instanceof ItemStack) {
                 if (((ItemStack) helmet).getAmount() <= 0) {
                     ((ItemStack) helmet).setAmount(1);
                 }
                 this.helmet = (ItemStack) helmet;
             }
-            Object chestplate = map.get("chestplate");
+            Object chestplate = kitData.get("chestplate");
             if (chestplate instanceof ItemStack) {
                 if (((ItemStack) chestplate).getAmount() <= 0) {
                     ((ItemStack) chestplate).setAmount(1);
                 }
                 this.chestplate = (ItemStack) chestplate;
             }
-            Object legs = map.get("legs");
+            Object legs = kitData.get("legs");
             if (legs instanceof ItemStack) {
                 if (((ItemStack) legs).getAmount() <= 0) {
                     ((ItemStack) legs).setAmount(1);
                 }
                 this.leggings = (ItemStack) legs;
             }
-            Object leggings = map.get("leggings");
+            Object leggings = kitData.get("leggings");
             if (leggings instanceof ItemStack) {
                 if (((ItemStack) leggings).getAmount() <= 0) {
                     ((ItemStack) leggings).setAmount(1);
                 }
                 this.leggings = (ItemStack) leggings;
             }
-            Object boots = map.get("boots");
+            Object boots = kitData.get("boots");
             if (boots instanceof ItemStack) {
                 if (((ItemStack) boots).getAmount() <= 0) {
                     ((ItemStack) boots).setAmount(1);
                 }
                 this.boots = (ItemStack) boots;
             }
-            Object types = map.get("types");
+            Object types = kitData.get("types");
             if (types instanceof String) {
                 for (String materialName : ((String) types).split(", ")) {
                     try {
@@ -161,148 +161,148 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
                     }
                 }
             }
-            Object editable = map.get("editable");
+            Object editable = kitData.get("editable");
             if (editable instanceof Boolean) {
                 this.editable = (Boolean) editable;
             }
-            Object bestOf = map.get("best-of");
+            Object bestOf = kitData.get("best-of");
             if (bestOf instanceof Integer) {
                 this.bestOf = (Integer) bestOf;
             }
-            Object blockDisappear = map.get("block-disappear");
+            Object blockDisappear = kitData.get("block-disappear");
             if (blockDisappear instanceof Integer) {
                 this.blockDisappear = (Integer) blockDisappear;
             }
-            Object pearlCooldown = map.get("pearl-cooldown");
+            Object pearlCooldown = kitData.get("pearl-cooldown");
             if (pearlCooldown instanceof Integer) {
                 this.pearlCooldown = (Integer) pearlCooldown;
             }
-            Object build = map.get("build");
+            Object build = kitData.get("build");
             if (build instanceof Boolean) {
                 this.build = (Boolean) build;
             }
-            Object elo = map.get("elo");
+            Object elo = kitData.get("elo");
             if (elo instanceof Boolean) {
                 this.elo = (Boolean) elo;
             }
-            Object horse = map.get("horse");
+            Object horse = kitData.get("horse");
             if (horse instanceof Boolean) {
                 this.horse = (Boolean) horse;
             }
-            Object combo = map.get("combo");
+            Object combo = kitData.get("combo");
             if (combo instanceof Boolean) {
                 this.combo = (Boolean) combo;
             }
-            Object stickSpawn = map.get("stick-spawn");
+            Object stickSpawn = kitData.get("stick-spawn");
             if (stickSpawn instanceof Boolean) {
                 this.stickSpawn = (Boolean) stickSpawn;
             }
-            Object bedwars = map.get("bedwars");
+            Object bedwars = kitData.get("bedwars");
             if (bedwars instanceof Boolean) {
                 this.bedwars = (Boolean) bedwars;
             }
-            Object parkour = map.get("parkour");
+            Object parkour = kitData.get("parkour");
             if (parkour instanceof Boolean) {
                 this.parkour = (Boolean) parkour;
             }
-            Object healthBar = map.get("health-bar");
+            Object healthBar = kitData.get("health-bar");
             if (healthBar instanceof Boolean) {
                 this.healthbar = (Boolean) healthBar;
             }
-            Object onlyBow = map.get("only-bow");
+            Object onlyBow = kitData.get("only-bow");
             if (onlyBow instanceof Boolean) {
                 this.onlyBow = (Boolean) onlyBow;
             }
-            Object noHunger = map.get("no-hunger");
+            Object noHunger = kitData.get("no-hunger");
             if (noHunger instanceof Boolean) {
                 this.noHunger = (Boolean) noHunger;
             }
-            Object chestAccess = map.get("chest-access");
+            Object chestAccess = kitData.get("chest-access");
             if (chestAccess instanceof Boolean) {
                 this.chestAccess = (Boolean) chestAccess;
             }
-            Object anticheatProtected = map.get("anticheat-protected");
+            Object anticheatProtected = kitData.get("anticheat-protected");
             if (anticheatProtected instanceof Boolean) {
                 this.anticheatProtected = (Boolean) anticheatProtected;
             }
-            if (map.get("no-damage") instanceof Boolean) {
-                this.noDamage = (Boolean) map.get("no-damage");
+            if (kitData.get("no-damage") instanceof Boolean) {
+                this.noDamage = (Boolean) kitData.get("no-damage");
             }
-            if (map.get("no-fall-damage") instanceof Boolean) {
-                this.noFallDamage = (Boolean) map.get("no-fall-damage");
+            if (kitData.get("no-fall-damage") instanceof Boolean) {
+                this.noFallDamage = (Boolean) kitData.get("no-fall-damage");
             }
-            if (map.get("kill-regen") instanceof Boolean) {
-                this.killRegen = (Boolean) map.get("kill-regen");
+            if (kitData.get("kill-regen") instanceof Boolean) {
+                this.killRegen = (Boolean) kitData.get("kill-regen");
             }
-            if (map.get("auto-tnt") instanceof Boolean) {
-                this.autoTNT = (Boolean) map.get("auto-tnt");
+            if (kitData.get("auto-tnt") instanceof Boolean) {
+                this.autoTNT = (Boolean) kitData.get("auto-tnt");
             }
-            if (map.get("shoot-fireballs") instanceof Boolean) {
-                this.shootFireballs = (Boolean) map.get("shoot-fireballs");
+            if (kitData.get("shoot-fireballs") instanceof Boolean) {
+                this.shootFireballs = (Boolean) kitData.get("shoot-fireballs");
             }
-            if (map.get("tnt-jumps") instanceof Boolean) {
-                this.tntJumps = (Boolean) map.get("tnt-jumps");
+            if (kitData.get("tnt-jumps") instanceof Boolean) {
+                this.tntJumps = (Boolean) kitData.get("tnt-jumps");
             }
-            if (map.get("fireball-jumps") instanceof Boolean) {
-                this.fireballJumps = (Boolean) map.get("fireball-jumps");
+            if (kitData.get("fireball-jumps") instanceof Boolean) {
+                this.fireballJumps = (Boolean) kitData.get("fireball-jumps");
             }
-            if (map.get("crafting") instanceof Boolean) {
-                this.craftingEnabled = (Boolean) map.get("crafting");
+            if (kitData.get("crafting") instanceof Boolean) {
+                this.craftingEnabled = (Boolean) kitData.get("crafting");
             }
-            if (map.get("bed-explosion") instanceof Explosion) {
-                this.bedExplosion = (Explosion) map.get("bed-explosion");
+            if (kitData.get("bed-explosion") instanceof Explosion) {
+                this.bedExplosion = (Explosion) kitData.get("bed-explosion");
             }
-            Object saturation = map.get("saturation");
+            Object saturation = kitData.get("saturation");
             if (saturation instanceof Number) {
                 this.saturation = ((Number) saturation).floatValue();
             }
-            Object name = map.get("name");
+            Object name = kitData.get("name");
             if (name instanceof String) {
                 this.name = (String) name;
             }
-            if (!map.containsKey("bridges")) {
+            if (!kitData.containsKey("bridges")) {
                 this.bridges = this.isBedwars() && this.getName().toLowerCase().contains("bridge");
             } else {
-                Object bridges = map.get("bridges");
+                Object bridges = kitData.get("bridges");
                 if (bridges instanceof Boolean) {
                     this.bridges = (Boolean) bridges;
                 }
             }
-            this.boxing = map.containsKey("boxing") && (Boolean) map.get("boxing");
-            Object noDeathCountdown = map.get("no-death-countdown");
+            this.boxing = kitData.containsKey("boxing") && (Boolean) kitData.get("boxing");
+            Object noDeathCountdown = kitData.get("no-death-countdown");
             if (noDeathCountdown instanceof Boolean) {
                 this.noDeathCountdown = (Boolean) noDeathCountdown;
             } else {
                 this.noDeathCountdown = this.name.contains("mlg") || this.name.contains("bridge");
             }
-            Object noBestofRollback = map.get("no-bestof-rollback");
+            Object noBestofRollback = kitData.get("no-bestof-rollback");
             if (noBestofRollback instanceof Boolean) {
                 this.noBestOfRollback = (Boolean) noBestofRollback;
             } else {
                 this.noBestOfRollback = this.name.contains("bridge");
             }
-            Object mergedEditableKit = map.get("merged-editable-kit");
+            Object mergedEditableKit = kitData.get("merged-editable-kit");
             if (mergedEditableKit instanceof String) {
                 this.mergedEditor = (String) mergedEditableKit;
             }
-            Object potions = map.get("potions");
+            Object potions = kitData.get("potions");
             if (potions instanceof Collection) {
                 ArrayList<PotionEffect> potionList = new ArrayList<>();
-                for (Object rawPotionEffect : (Collection) potions) {
-                    if (rawPotionEffect instanceof PotionEffect) {
-                        potionList.add((PotionEffect) rawPotionEffect);
+                for (Object effectData : (Collection) potions) {
+                    if (effectData instanceof PotionEffect) {
+                        potionList.add((PotionEffect) effectData);
                     }
                 }
                 this.potions = potionList;
             }
-            Object icon = map.get("icon");
+            Object icon = kitData.get("icon");
             if (icon instanceof ItemStack) {
                 this.icon = (ItemStack) icon;
                 if (this.icon.getAmount() <= 0) {
                     this.icon.setAmount(1);
                 }
             }
-            Object extraRollbackMaterials = map.get("extra-rollback-materials");
+            Object extraRollbackMaterials = kitData.get("extra-rollback-materials");
             if (extraRollbackMaterials instanceof String) {
                 for (String setting : ((String) extraRollbackMaterials).split(",")) {
                     try {
@@ -318,12 +318,12 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
         }
     }
 
-    public static BattleKit deserialize(Map<String, Object> map) {
-        return new DefaultBattleKit(map);
+    public static BattleKit deserialize(Map<String, Object> kitData) {
+        return new DefaultBattleKit(kitData);
     }
 
-    public static BattleKit fromMap(Map<String, Object> map) {
-        return new DefaultBattleKit(map);
+    public static BattleKit fromMap(Map<String, Object> kitData) {
+        return new DefaultBattleKit(kitData);
     }
 
     public Map<String, Object> serialize() {

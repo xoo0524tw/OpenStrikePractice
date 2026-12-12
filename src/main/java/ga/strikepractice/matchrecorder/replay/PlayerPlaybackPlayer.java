@@ -219,11 +219,11 @@ public class PlayerPlaybackPlayer {
         }
     }
 
-    private ItemStack getLatestItem(Map<Integer, SimpleItem> map, int tick) {
-        if (!map.isEmpty()) {
+    private ItemStack getLatestItem(Map<Integer, SimpleItem> itemsByTick, int tick) {
+        if (!itemsByTick.isEmpty()) {
             for (int index = tick; index > 0; index--) {
-                if (map.containsKey(index)) {
-                    return (map.get(index)).toItemStack();
+                if (itemsByTick.containsKey(index)) {
+                    return (itemsByTick.get(index)).toItemStack();
                 }
             }
         }

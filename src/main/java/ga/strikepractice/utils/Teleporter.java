@@ -26,29 +26,29 @@ public final class Teleporter {
 
     private Teleporter() {}
 
-    public static final boolean teleport(Player p, Location to, boolean direct) {
+    public static final boolean teleport(Player player, Location to, boolean direct) {
         if (direct) {
-            teleportDirect((Entity) p, to);
+            teleportDirect((Entity) player, to);
             return true;
         }
         Location location = to.clone();
         Location targetLocation = location;
-        p.setMetadata("StrikePracticeTeleportingTo",
+        player.setMetadata("StrikePracticeTeleportingTo",
                 (MetadataValue) (new FixedMetadataValue((Plugin) StrikePractice.getInstance(), targetLocation)));
         if (!Bukkit.isPrimaryThread()) {
-            Scheduler.runSync(() -> Teleporter.executeTeleport(p, targetLocation));
+            Scheduler.runSync(() -> Teleporter.executeTeleport(player, targetLocation));
             return true;
         }
 
-        boolean teleported = INSTANCE.execute(p, targetLocation);
+        boolean teleported = INSTANCE.execute(player, targetLocation);
         if (!teleported) {
             Boolean allowUnsafeTeleport = StrikePractice.getInstance().getConfiguration()
                     .getBoolean("allow-unsafe-teleport");
             Boolean asyncTeleport = StrikePractice.getInstance().getConfiguration().getBoolean("async-teleport");
-            SPDebugger.debug("Teleport seems failed for " + p.getName()
+            SPDebugger.debug("Teleport seems failed for " + player.getName()
                     + ". allow-unsafe-teleport: " + allowUnsafeTeleport + ", async-teleport: " + asyncTeleport);
             if (!allowUnsafeTeleport && !asyncTeleport) {
-                Bukkit.getLogger().warning("StrikePractice >> Teleport failed for " + p.getName()
+                Bukkit.getLogger().warning("StrikePractice >> Teleport failed for " + player.getName()
                         + ". If you're using a custom spigot with async teleportation, set 'allow-unsafe-teleport: false' in the StrikePractice config.yml. Otherwise, something is preventing the player from teleporting.");
                 return false;
             }
@@ -65,11 +65,11 @@ public final class Teleporter {
         if (asyncTeleport) {
             SPDebugger.debug("Teleporting " + player.getName()
                     + " to " + CommonUtilKt.toReadableLocation(location) + " async");
-            PaperLib.teleportAsync((Entity) player, location).thenApply(it -> {
+            PaperLib.teleportAsync((Entity) player, location).thenApply(teleported -> {
                 SPDebugger.Companion companion = SPDebugger.Companion;
                 if (companion.getDEBUG()) {
                     Bukkit.getLogger().info("[SP DEBUG] Teleported " + player.getName()
-                            + " to " + CommonUtilKt.toReadableLocation(location) + " async, success: " + it);
+                            + " to " + CommonUtilKt.toReadableLocation(location) + " async, success: " + teleported);
                 }
                 for (Entity entity : location.getChunk().getEntities()) {
                     if (entity instanceof Item && entity.hasMetadata("StrikePracticeItemDrop")) {
@@ -84,12 +84,12 @@ public final class Teleporter {
         SPDebugger.debug("Teleporting " + player.getName() + " to " + CommonUtilKt.toReadableLocation(location)
                 + " sync");
         Entity[] entities = location.getChunk().getEntities();
-        Object[] arguments = entities;
+        Object[] teleportTargets = entities;
         List<Entity> droppedItems = new ArrayList<>();
         int index = 0;
-        for (int i = arguments.length; index < i; index++) {
-            Object rawEntity = arguments[index];
-            Entity entity = (Entity) rawEntity;
+        for (int i = teleportTargets.length; index < i; index++) {
+            Object targetEntity = teleportTargets[index];
+            Entity entity = (Entity) targetEntity;
             if (entity instanceof Item && entity.hasMetadata("StrikePracticeItemDrop")) {
                 droppedItems.add(entity);
             }
@@ -118,8 +118,8 @@ public final class Teleporter {
         return NumberConversions.square(x1 - z1) + NumberConversions.square(x2 - z2);
     }
 
-    public static final Location getLastTeleportingTo(Player p) {
-        List<MetadataValue> metadata = p.getMetadata("StrikePracticeTeleportingTo");
+    public static final Location getLastTeleportingTo(Player player) {
+        List<MetadataValue> metadata = player.getMetadata("StrikePracticeTeleportingTo");
         Location location;
         if (metadata.isEmpty()) {
             location = null;
@@ -130,8 +130,8 @@ public final class Teleporter {
         return location;
     }
 
-    public static final boolean teleport(Player p, Location to) {
-        return teleport(p, to, false);
+    public static final boolean teleport(Player player, Location to) {
+        return teleport(player, to, false);
     }
 
     private static final void executeTeleport(Player player, Location destination) {

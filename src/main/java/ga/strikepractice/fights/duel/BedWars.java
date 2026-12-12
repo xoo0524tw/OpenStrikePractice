@@ -90,12 +90,12 @@ public final class BedWars implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public final void onEntityShootBow(EntityShootBowEvent e) {
-        if (!(e.getProjectile() instanceof Projectile)) {
+    public final void onEntityShootBow(EntityShootBowEvent event) {
+        if (!(event.getProjectile() instanceof Projectile)) {
             return;
         }
 
-        Entity entity = e.getProjectile();
+        Entity entity = event.getProjectile();
         Objects.requireNonNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Projectile");
         ProjectileSource projectileSource = ((Projectile) entity).getShooter();
         if (projectileSource instanceof Player) {
@@ -104,18 +104,18 @@ public final class BedWars implements Listener {
     }
 
     @EventHandler
-    public final void onBlockBreak(BlockBreakEvent e) {
+    public final void onBlockBreak(BlockBreakEvent event) {
         SPDebugger.Companion companion = SPDebugger.Companion;
-        SPDebugger.trace(e.getPlayer().getName() + " broke " + e.getBlock().getType().name()
-                + 47 + ItemStackUtil.getBlockTypeName(e.getBlock()));
-        if (!ItemStackUtil.getBlockTypeName(e.getBlock()).contains("BED")) {
-            Block block = e.getBlock();
+        SPDebugger.trace(event.getPlayer().getName() + " broke " + event.getBlock().getType().name()
+                + 47 + ItemStackUtil.getBlockTypeName(event.getBlock()));
+        if (!ItemStackUtil.getBlockTypeName(event.getBlock()).contains("BED")) {
+            Block block = event.getBlock();
             if ((block != null ? block.getType() : null) != Material.DRAGON_EGG) {
                 return;
             }
         }
-        SPDebugger.debug(e.getPlayer().getName() + " broke bed/dragon egg");
-        Player player = e.getPlayer();
+        SPDebugger.debug(event.getPlayer().getName() + " broke bed/dragon egg");
+        Player player = event.getPlayer();
         if (StrikePractice.getInstance().getSpectatorHandler().isSpectator(player)) {
             return;
         }
@@ -133,24 +133,24 @@ public final class BedWars implements Listener {
             }
             if (!abstractFight.hasStarted()) {
                 SPDebugger.debug(player.getName() + " broke bed but fight has not started yet, cancelling");
-                e.setCancelled(true);
+                event.setCancelled(true);
             } else {
                 if (abstractFight.getKit().isBridges()) {
-                    e.setCancelled(true);
+                    event.setCancelled(true);
                     BedWars.Companion bedWarsCompanion = Companion;
-                    Location location = e.getBlock().getLocation();
+                    Location location = event.getBlock().getLocation();
                     bedWarsCompanion.tryScoreAtOpponentBase(location, player);
                 } else {
-                    SPDebugger.debug(e.getPlayer().getName() + " broke bed in *real* bedwars");
+                    SPDebugger.debug(event.getPlayer().getName() + " broke bed in *real* bedwars");
                     BedWars.Companion bedWarsCompanion = Companion;
                     int teamNumber = bedWarsCompanion.getTeamNumber(player, abstractFight);
                     Pair<Location, Location> pair = Companion.getSpawnPair(player, abstractFight);
                     Location location = pair.component1();
                     Location targetLocation = pair.component2();
-                    Location otherLocation = e.getBlock().getLocation();
+                    Location otherLocation = event.getBlock().getLocation();
                     if (otherLocation.distanceSquared(location) < otherLocation.distanceSquared(targetLocation)) {
-                        SPDebugger.debug(e.getPlayer().getName() + " broke their own bed in bedwars");
-                        e.setCancelled(true);
+                        SPDebugger.debug(event.getPlayer().getName() + " broke their own bed in bedwars");
+                        event.setCancelled(true);
                         return;
                     }
                     if (teamNumber == 1) {
@@ -158,23 +158,23 @@ public final class BedWars implements Listener {
                             return;
                         }
                         abstractFight.setBed2Broken(true);
-                        SPDebugger.debug(e.getPlayer().getName() + " broke bed2");
+                        SPDebugger.debug(event.getPlayer().getName() + " broke bed2");
                     } else {
                         if (abstractFight.isBed1Broken()) {
                             return;
                         }
                         abstractFight.setBed1Broken(true);
-                        SPDebugger.debug(e.getPlayer().getName() + " broke bed1");
+                        SPDebugger.debug(event.getPlayer().getName() + " broke bed1");
                     }
-                    SPDebugger.debug(e.getPlayer().getName() + " broke bed for first time in this fight");
+                    SPDebugger.debug(event.getPlayer().getName() + " broke bed for first time in this fight");
                     SoundManager.playSound(player, "bedwars-bed-break");
                     StrikePractice plugin = StrikePractice.getInstance();
                     List<String> bedwarsBedBreakCommands =
                             plugin.getConfiguration().getStringList("bedwars-bed-break-commands");
                     List<String> opponents = abstractFight.getOpponents(player);
-                    Iterable<String> source = opponents;
-                    for (Object rawString : source) {
-                        String playerName = (String) rawString;
+                    Iterable<String> opponentNames = opponents;
+                    for (Object opponentName : opponentNames) {
+                        String playerName = (String) opponentName;
                         Player targetPlayer = Bukkit.getPlayer(playerName);
                         if (targetPlayer != null) {
                             SoundManager.playSound(targetPlayer, "bedwars-bed-break");
@@ -199,25 +199,25 @@ public final class BedWars implements Listener {
     }
 
     @EventHandler
-    public final void onItemSpawn(ItemSpawnEvent e) {
+    public final void onItemSpawn(ItemSpawnEvent event) {
         if (ga.strikepractice.utils.PlayerInventory.Companion.isInventoryModDisabled()) {
             return;
         }
 
-        if (ItemStackUtil.isBed(e.getEntity().getItemStack())) {
+        if (ItemStackUtil.isBed(event.getEntity().getItemStack())) {
             SPDebugger.debug("Cancelled bed item spawn");
-            e.setCancelled(true);
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public final void onPlayerPortal(PlayerPortalEvent e) {
-        Player player = e.getPlayer();
+    public final void onPlayerPortal(PlayerPortalEvent event) {
+        Player player = event.getPlayer();
         Fight fight = AbstractFight.getCurrentFight(player);
         SPDebugger.Companion companion = SPDebugger.Companion;
         SPDebugger.debug(player.getName() + " entered portal");
         if (fight != null || StrikePractice.getInstance().getSpectatorHandler().isSpectator(player)) {
-            e.setCancelled(true);
+            event.setCancelled(true);
         }
         BattleKit portalKit = fight == null ? null : fight.getKit();
         if (portalKit == null || !portalKit.isBridges()) {
@@ -239,24 +239,24 @@ public final class BedWars implements Listener {
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onEntityExplode(EntityExplodeEvent e) {
-        e.blockList().removeIf(block -> block != null && block.getType() == Material.BED_BLOCK);
+    public final void onEntityExplode(EntityExplodeEvent event) {
+        event.blockList().removeIf(block -> block != null && block.getType() == Material.BED_BLOCK);
     }
 
     @EventHandler(ignoreCancelled = true)
-    public final void onDamage(EntityDamageEvent e) {
-        if (!(e.getEntity() instanceof Damageable)) {
+    public final void onDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Damageable)) {
             return;
         }
 
-        Entity entity = e.getEntity();
+        Entity entity = event.getEntity();
         Objects.requireNonNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Damageable");
         double health = ((Damageable) entity).getHealth();
-        if (!(e.getFinalDamage() >= health && e.getEntity() instanceof Player)) {
+        if (!(event.getFinalDamage() >= health && event.getEntity() instanceof Player)) {
             return;
         }
 
-        entity = e.getEntity();
+        entity = event.getEntity();
         Objects.requireNonNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Player");
         Player player = (Player) entity;
         Fight fight = StrikePractice.getAPI().getFight(player);
@@ -265,18 +265,18 @@ public final class BedWars implements Listener {
             return;
         }
 
-        SPDebugger.debug(player.getName() + " would have died finalDamage=" + e.getFinalDamage()
+        SPDebugger.debug(player.getName() + " would have died finalDamage=" + event.getFinalDamage()
                 + " health=" + health + " but kit has bedwars enabled");
         if (!Companion.handleDeath(player, null)) {
-            e.setCancelled(true);
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public final void onPlayerBedEnter(PlayerBedEnterEvent e) {
-        BattleKit kit = StrikePractice.getAPI().getKit(e.getPlayer());
+    public final void onPlayerBedEnter(PlayerBedEnterEvent event) {
+        BattleKit kit = StrikePractice.getAPI().getKit(event.getPlayer());
         if ((kit != null ? kit.isBedwars() : false) || (kit != null ? kit.isBridges() : false)) {
-            e.setCancelled(true);
+            event.setCancelled(true);
             SPDebugger.debug("StrikePractice cancelled sleeping in bed with the kit.");
         }
     }
@@ -335,33 +335,33 @@ public final class BedWars implements Listener {
     public static final class Companion {
         private Companion() {}
 
-        public final ChatColor getTeamColor(Player p) {
-            boolean firstTeam = this.getTeamNumber(p, AbstractFight.getCurrentFight(p)) == 1;
+        public final ChatColor getTeamColor(Player player) {
+            boolean firstTeam = this.getTeamNumber(player, AbstractFight.getCurrentFight(player)) == 1;
             return firstTeam ? ChatColor.BLUE : ChatColor.RED;
         }
 
-        public final ChatColor getOpponentColor(Player p) {
-            boolean firstTeam = this.getTeamNumber(p, AbstractFight.getCurrentFight(p)) == 1;
+        public final ChatColor getOpponentColor(Player player) {
+            boolean firstTeam = this.getTeamNumber(player, AbstractFight.getCurrentFight(player)) == 1;
             return !firstTeam ? ChatColor.BLUE : ChatColor.RED;
         }
 
-        public final void colorArmorAndItems(Player p) {
-            Fight fight = AbstractFight.getCurrentFight(p);
+        public final void colorArmorAndItems(Player player) {
+            Fight fight = AbstractFight.getCurrentFight(player);
             if (fight == null) {
                 return;
             }
 
-            boolean blueTeam = this.getTeamNumber(p, fight) == 1;
+            boolean blueTeam = this.getTeamNumber(player, fight) == 1;
             Color color = blueTeam ? Color.BLUE : Color.RED;
             int woolData = blueTeam ? 11 : 14;
             StrikePractice plugin = StrikePractice.getInstance();
-            PlayerInventory inventory = p.getInventory();
+            PlayerInventory inventory = player.getInventory();
             ItemStack[] items = inventory.getArmorContents();
-            Object[] arguments = items;
+            Object[] armorItems = items;
             int index = 0;
-            for (int i = arguments.length; index < i; index++) {
-                Object rawItemStack = arguments[index];
-                ItemStack item = (ItemStack) rawItemStack;
+            for (int armorSlotCount = armorItems.length; index < armorSlotCount; index++) {
+                Object armorEntry = armorItems[index];
+                ItemStack item = (ItemStack) armorEntry;
                 if ((item != null ? item.getItemMeta() : null) instanceof LeatherArmorMeta) {
                     ItemMeta meta = item.getItemMeta();
                     Objects.requireNonNull(meta,
@@ -374,12 +374,12 @@ public final class BedWars implements Listener {
             boolean disableColoredItemsHack = VersionUtil.IS_13_PLUS
                     && !plugin.getConfiguration().getBoolean("disable-colored-items-hack");
             ItemStack[] inventoryContents = inventory.getContents();
-            Object[] rawContents = inventoryContents;
+            Object[] inventorySlots = inventoryContents;
             List<ItemStack> materials = new ArrayList<>();
-            int j = 0;
-            for (int k = rawContents.length; j < k; j++) {
-                Object rawItemStack = rawContents[j];
-                ItemStack item = (ItemStack) rawItemStack;
+            int slotIndex = 0;
+            for (int slotCount = inventorySlots.length; slotIndex < slotCount; slotIndex++) {
+                Object slotContents = inventorySlots[slotIndex];
+                ItemStack item = (ItemStack) slotContents;
                 if (Arrays.asList(BedWars.COLORABLE_MATERIALS).contains(item != null ? item.getType() : null)) {
                     materials.add(item);
                 }
@@ -400,22 +400,22 @@ public final class BedWars implements Listener {
                 }
             }
             if (disableColoredItemsHack) {
-                ItemStack itemInOffHand = plugin.getNMSProvider().getAccess().getItemInOffHand(p);
+                ItemStack itemInOffHand = plugin.getNMSProvider().getAccess().getItemInOffHand(player);
                 if (itemInOffHand != null
                         && Arrays.asList(BedWars.COLORABLE_MATERIALS).contains(itemInOffHand.getType())) {
                     SPDebugger.debug("colorable item detected in offhand: " + itemInOffHand.getType().name()
                             + " (" + itemInOffHand.getDurability() + 41);
-                    plugin.getNMSProvider().getAccess().setItemInOffHand(p, applyTeamColor(color, itemInOffHand));
+                    plugin.getNMSProvider().getAccess().setItemInOffHand(player, applyTeamColor(color, itemInOffHand));
                 }
             }
-            p.updateInventory();
+            player.updateInventory();
         }
 
-        public final boolean handleDeath(Player p, Fight fight) {
-            int teamNumber = this.getTeamNumber(p, fight);
+        public final boolean handleDeath(Player player, Fight fight) {
+            int teamNumber = this.getTeamNumber(player, fight);
             if (fight != null && ((AbstractFight) fight).getKit() != null) {
                 if (((AbstractFight) fight).getKit().isBridges()) {
-                    this.respawn(p, fight);
+                    this.respawn(player, fight);
                 } else if (((AbstractFight) fight).getKit().isBedwars()) {
                     if (teamNumber == 1 && ((AbstractFight) fight).isBed1Broken()) {
                         return true;
@@ -423,40 +423,40 @@ public final class BedWars implements Listener {
                     if (teamNumber == 2 && ((AbstractFight) fight).isBed2Broken()) {
                         return true;
                     }
-                    SPDebugger.debug(p.getName() + " died in bedwars but bed is not broken. ownSpawn="
+                    SPDebugger.debug(player.getName() + " died in bedwars but bed is not broken. ownSpawn="
                             + teamNumber + ", fight=" + fight);
-                    this.respawn(p, fight);
+                    this.respawn(player, fight);
                 }
             }
             return false;
         }
 
-        public final void respawn(Player p, Fight fight) {
+        public final void respawn(Player player, Fight fight) {
             if (!(fight != null && fight.getKit() != null)) {
                 return;
             }
 
             StrikePractice plugin = StrikePractice.getInstance();
             SPDebugger.Companion companion = SPDebugger.Companion;
-            SPDebugger.debug("#respawn " + p.getName() + " called (bedwars or similar)");
-            if (plugin.getSpectatorHandler().isSpectator(p)) {
+            SPDebugger.debug("#respawn " + player.getName() + " called (bedwars or similar)");
+            if (plugin.getSpectatorHandler().isSpectator(player)) {
                 SPDebugger.debug("Almost respawned spectator in bedwars (or similar)? Fight="
-                        + fight + ", name=" + p.getName());
+                        + fight + ", name=" + player.getName());
                 return;
             }
-            KitEditorGUI.KitEditorSession kitEditorSession = KitEditorGUI.selectedKits.get(p.getUniqueId());
+            KitEditorGUI.KitEditorSession kitEditorSession = KitEditorGUI.selectedKits.get(player.getUniqueId());
             BattleKit kit = fight.getKit();
             if (kit == null) {
                 return;
             }
 
             if (fight.hasEnded()) {
-                plugin.getSpectatorHandler().removeSpectator(p, false);
-                plugin.clear(p, true, true);
+                plugin.getSpectatorHandler().removeSpectator(player, false);
+                plugin.clear(player, true, true);
                 return;
             }
             Bukkit.getScheduler().runTaskLater((Plugin) plugin,
-                    () -> respawnPlayer(fight, p, kit, plugin, kitEditorSession), 2L);
+                    () -> respawnPlayer(fight, player, kit, plugin, kitEditorSession), 2L);
         }
 
         private final boolean tryScoreAtOpponentBase(Location location, Player player) {
@@ -494,9 +494,9 @@ public final class BedWars implements Listener {
             return new Pair(ownSpawn, loc1);
         }
 
-        public final Location getOwnSpawn(Player p, Fight fight) {
+        public final Location getOwnSpawn(Player player, Fight fight) {
             Location location;
-            switch (this.getTeamNumber(p, fight)) {
+            switch (this.getTeamNumber(player, fight)) {
                 case 1:
                     location = fight.getArena().getLoc1();
                     break;
@@ -504,40 +504,40 @@ public final class BedWars implements Listener {
                     location = fight.getArena().getLoc2();
                     break;
                 default:
-                    throw new IllegalArgumentException(p.getName() + " invalid spawnpoint number " + fight);
+                    throw new IllegalArgumentException(player.getName() + " invalid spawnpoint number " + fight);
             }
             location = location.clone();
             return location;
         }
 
-        public final int getTeamNumber(Player p, Fight fight) {
+        public final int getTeamNumber(Player player, Fight fight) {
             int teamNumber;
             if (fight instanceof Duel) {
-                if (Objects.equals(((Duel) fight).getP1(), p.getName())) {
+                if (Objects.equals(((Duel) fight).getP1(), player.getName())) {
                     teamNumber = 1;
                 } else {
-                    if (!Objects.equals(((Duel) fight).getP2(), p.getName())) {
-                        throw new IllegalArgumentException(p.getName() + " is not in the fight " + fight);
+                    if (!Objects.equals(((Duel) fight).getP2(), player.getName())) {
+                        throw new IllegalArgumentException(player.getName() + " is not in the fight " + fight);
                     }
                     teamNumber = 2;
                 }
             } else {
                 teamNumber = fight instanceof PartySplit
-                        ? (((PartySplit) fight).getAlive1().contains(p.getName()) ? 1 : 2)
+                        ? (((PartySplit) fight).getAlive1().contains(player.getName()) ? 1 : 2)
                         : (fight instanceof PartyVsParty ? (((PartyVsParty) fight).getPartyAlive1()
-                        .contains(p.getName()) ? 1 : 2) : (Bukkit.getPlayer(p.getUniqueId()) == null
+                        .contains(player.getName()) ? 1 : 2) : (Bukkit.getPlayer(player.getUniqueId()) == null
                         ? 2 : (fight instanceof BotDuel ? 1 : (fight instanceof PartyVsBots
                         ? 1 : (StrikePractice.random.nextBoolean() ? 1 : 2)))));
             }
             return teamNumber;
         }
 
-        public final boolean handleDeathDefault(Player p) {
-            return this.handleDeath(p, null);
+        public final boolean handleDeathDefault(Player player) {
+            return this.handleDeath(player, null);
         }
 
-        public final void respawnDefault(Player p) {
-            this.respawn(p, null);
+        public final void respawnDefault(Player player) {
+            this.respawn(player, null);
         }
 
         private static final ItemStack applyTeamColor(Color color, ItemStack item) {

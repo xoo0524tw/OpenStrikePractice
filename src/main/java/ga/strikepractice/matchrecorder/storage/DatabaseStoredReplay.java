@@ -33,8 +33,8 @@ public final class DatabaseStoredReplay implements StoredReplay {
 
     private final void load() {
         try {
-            final ObjectRef<String> objectRef = new ObjectRef<>();
-            objectRef.element = "";
+            final ObjectRef<String> replayDataRef = new ObjectRef<>();
+            replayDataRef.element = "";
             MySQL mySQL = this.plugin.mySQL;
             Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
                 public final Unit invoke(Connection connection) {
@@ -48,7 +48,7 @@ public final class DatabaseStoredReplay implements StoredReplay {
                             ResultSet resultSet = statement.executeQuery();
                             if (resultSet.next()) {
                                 String replayData = resultSet.getString("replay_data");
-                                objectRef.element = replayData;
+                                replayDataRef.element = replayData;
                                 resultSet.close();
                             }
                             Unit instance = Unit.INSTANCE;
@@ -59,7 +59,7 @@ public final class DatabaseStoredReplay implements StoredReplay {
                             AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                         DatabaseStoredReplay.this.config =
-                                YamlConfiguration.loadConfiguration(new StringReader(objectRef.element));
+                                YamlConfiguration.loadConfiguration(new StringReader(replayDataRef.element));
                         return kotlin.Unit.INSTANCE;
                     } catch (java.sql.SQLException _sqlEx) {
                         throw new RuntimeException(_sqlEx);

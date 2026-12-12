@@ -23,22 +23,22 @@ public final class LanguageListener implements Listener {
     }
 
     @EventHandler
-    public final void onClick(InventoryClickEvent e) {
-        if (!(e.getWhoClicked() instanceof Player && ItemStackUtil.isValid(e.getCurrentItem()))) {
+    public final void onClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player && ItemStackUtil.isValid(event.getCurrentItem()))) {
             return;
         }
 
-        HumanEntity humanEntity = e.getWhoClicked();
+        HumanEntity humanEntity = event.getWhoClicked();
         Objects.requireNonNull(humanEntity, "null cannot be cast to non-null type org.bukkit.entity.Player");
         Player player = (Player) humanEntity;
-        ItemStack clickedItem = e.getCurrentItem();
-        String title = e.getView().getTitle();
+        ItemStack clickedItem = event.getCurrentItem();
+        String title = event.getView().getTitle();
         String languageTitle = this.plugin.getConfiguration().getString("language.title");
         if (!Objects.equals(title, CommonUtilKt.translateColors(languageTitle))) {
             return;
         }
 
-        e.setCancelled(true);
+        event.setCancelled(true);
         for (LanguageItem languageItem : this.plugin.languageItems) {
             ItemStack item = languageItem.getItem();
             ItemMeta languageMeta = item == null ? null : item.getItemMeta();

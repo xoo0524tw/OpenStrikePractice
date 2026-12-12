@@ -52,8 +52,8 @@ public final class StrikeButton {
 
     public final void execute(ClickType clickType) {
         Iterable<StrikeAction> actions = this.actions;
-        for (Object rawStrikeAction : actions) {
-            StrikeAction strikeAction = (StrikeAction) rawStrikeAction;
+        for (Object actionEntry : actions) {
+            StrikeAction strikeAction = (StrikeAction) actionEntry;
             strikeAction.execute(clickType);
         }
     }

@@ -49,8 +49,8 @@ public final class BotSettings {
         Set<String> profileNames = section.getConfigurationSection("profiles").getKeys(false);
         Iterable<String> pathfinders = profileNames;
         ArrayList<BotProfile> profiles = new ArrayList<>(profileNames.size());
-        for (Object rawString : pathfinders) {
-            String pathfinderName = (String) rawString;
+        for (Object pathfinderEntry : pathfinders) {
+            String pathfinderName = (String) pathfinderEntry;
             profiles.add(new BotProfile(section.getConfigurationSection("profiles." + pathfinderName)));
         }
         this.profiles = profiles;

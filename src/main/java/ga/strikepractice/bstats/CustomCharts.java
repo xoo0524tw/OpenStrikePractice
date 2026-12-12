@@ -102,7 +102,7 @@ public final class CustomCharts {
         private static Map<String, Integer> popularKits(StrikePractice plugin) {
             CustomCharts.Companion companion = CustomCharts.Companion;
             double totalFights = companion.totalFights(plugin);
-            Map<String, Integer> entries = new LinkedHashMap<>();
+            Map<String, Integer> fightPercentages = new LinkedHashMap<>();
             for (String kitName : CustomCharts.kitIdentifiers) {
                 List<BattleKit> availableKits = plugin.kits;
                 List<BattleKit> matches = new ArrayList<>();
@@ -119,17 +119,17 @@ public final class CustomCharts {
                     total += count;
                 }
                 double percentage = total / totalFights * 100;
-                entries.put(kitName, (int) percentage);
+                fightPercentages.put(kitName, (int) percentage);
             }
-            return entries;
+            return fightPercentages;
         }
 
         private static Map<String, Integer> kitPresence(StrikePractice plugin) {
-            Map<String, Integer> entries = new LinkedHashMap<>();
+            Map<String, Integer> kitAvailability = new LinkedHashMap<>();
             for (String name : CustomCharts.kitIdentifiers) {
                 List<BattleKit> kits = plugin.kits;
                 if (kits != null && kits.isEmpty()) {
-                    entries.put(name, 0);
+                    kitAvailability.put(name, 0);
                     continue;
                 }
 
@@ -140,9 +140,9 @@ public final class CustomCharts {
                         break;
                     }
                 }
-                entries.put(name, enabled ? 1 : 0);
+                kitAvailability.put(name, enabled ? 1 : 0);
             }
-            return entries;
+            return kitAvailability;
         }
 
         private static String usesPlayerItems(StrikePractice plugin) {

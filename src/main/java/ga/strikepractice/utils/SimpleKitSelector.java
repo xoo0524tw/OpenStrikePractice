@@ -60,10 +60,10 @@ public class SimpleKitSelector implements Listener {
             return;
         }
 
-        Optional<BattleKit> optional = StrikePractice.getAPI().getKits(clickedItem).stream()
+        Optional<BattleKit> matchingKit = StrikePractice.getAPI().getKits(clickedItem).stream()
                 .filter(kit -> !kit.isElo()).findFirst();
-        if (optional.isPresent()) {
-            selectorHolder.getCallback().accept(optional.get());
+        if (matchingKit.isPresent()) {
+            selectorHolder.getCallback().accept(matchingKit.get());
         } else {
             whoClicked.sendMessage(ChatColor.RED + "Something went wrong...");
             whoClicked.closeInventory();

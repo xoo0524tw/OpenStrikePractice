@@ -110,9 +110,9 @@ public class PlayerRecorder extends BukkitRunnable {
                 : 0;
     }
 
-    private SimpleItem getLastItem(Map<Integer, SimpleItem> map) {
+    private SimpleItem getLastItem(Map<Integer, SimpleItem> itemsByTick) {
         SimpleItem simpleItem = null;
-        for (Entry<Integer, SimpleItem> entry : map.entrySet()) {
+        for (Entry<Integer, SimpleItem> entry : itemsByTick.entrySet()) {
             simpleItem = entry.getValue();
         }
         return simpleItem;

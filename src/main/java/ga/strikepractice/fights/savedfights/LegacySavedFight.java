@@ -76,14 +76,14 @@ public class LegacySavedFight {
         String potionsThrownColumn = this.potionsThrown.toString().replace("[", "").replace("]", "");
         String potionsMissedColumn = this.potionsMissed.toString().replace("[", "").replace("]", "");
         String accuracyColumn = this.potionAccuracy.toString().replace("[", "").replace("]", "");
-        ArrayList<String> results = new ArrayList<>();
+        ArrayList<String> serializedInventories = new ArrayList<>();
         for (FightInventory fightInventory : this.winnersInventories) {
-            results.add(fightInventory.toString());
+            serializedInventories.add(fightInventory.toString());
         }
         for (FightInventory fightInventory : this.losersInventories) {
-            results.add(fightInventory.toString());
+            serializedInventories.add(fightInventory.toString());
         }
-        String inventoryColumn = results.toString().replace("[", "").replace("]", "").replace(",", ";");
+        String inventoryColumn = serializedInventories.toString().replace("[", "").replace("]", "").replace(",", ";");
         String playbackId = this.playbackUUID == null ? "not recorded" : this.playbackUUID.toString();
         StrikePractice.getInstance().getDatabaseManager().executeQueryAsync(
                 "INSERT INTO fights (playback, winners, losers, kit_info, arena, started, ended, winners_old_elos, losers_old_elos, winners_new_elos, losers_new_elos, inventories, hits, longest_combo, potions_thrown, potions_missed, potion_accuracy) VALUES(?, ?, ?, ?, ?, ?, ?, ?,?, ?, ?, ?, ?,?, ?, ?, ?)",
@@ -190,25 +190,25 @@ public class LegacySavedFight {
 
     public SavedFight toSavedFight() {
         StrikePractice plugin = StrikePractice.getInstance();
-        Optional<Arena> optional = plugin.getArenasManager().getArenas().stream()
+        Optional<Arena> matchingArena = plugin.getArenasManager().getArenas().stream()
                 .filter(arena -> arena.getName().equals(this.arena)).findFirst();
         Optional<BattleKit> matchingKit = plugin.kits.stream().filter(kit -> kit.getName().equals(this.kit)).findFirst();
-        ArrayList<SavedPlayer> results = new ArrayList<>(1);
-        UUID playerId = this.losers.keySet().stream().findAny().get();
-        results.add(new SavedPlayer(this.losers.values().stream().filter(Objects::nonNull)
-                .findAny().orElse("unknown"), playerId, this.losersInventories.get(0),
-                this.fightStatistics.get(playerId), this.losersOldElo.isEmpty() ? 0 : this.losersOldElo.get(0),
+        ArrayList<SavedPlayer> savedLosers = new ArrayList<>(1);
+        UUID loserId = this.losers.keySet().stream().findAny().get();
+        savedLosers.add(new SavedPlayer(this.losers.values().stream().filter(Objects::nonNull)
+                .findAny().orElse("unknown"), loserId, this.losersInventories.get(0),
+                this.fightStatistics.get(loserId), this.losersOldElo.isEmpty() ? 0 : this.losersOldElo.get(0),
                 this.losersNewElo.isEmpty() ? 0 : this.losersNewElo.get(0)));
-        ArrayList<SavedPlayer> loserList = new ArrayList<>(1);
-        UUID targetId = this.winners.keySet().stream().findAny().get();
-        loserList.add(new SavedPlayer(this.winners.values().stream().filter(Objects::nonNull)
-                .findAny().orElse("unknown"), targetId, this.winnersInventories.get(0),
-                this.fightStatistics.get(targetId), this.winnersOldElo.isEmpty() ? 0 : this.winnersOldElo.get(0),
+        ArrayList<SavedPlayer> savedWinners = new ArrayList<>(1);
+        UUID winnerId = this.winners.keySet().stream().findAny().get();
+        savedWinners.add(new SavedPlayer(this.winners.values().stream().filter(Objects::nonNull)
+                .findAny().orElse("unknown"), winnerId, this.winnersInventories.get(0),
+                this.fightStatistics.get(winnerId), this.winnersOldElo.isEmpty() ? 0 : this.winnersOldElo.get(0),
                 this.winnersNewElo.isEmpty() ? 0 : this.winnersNewElo.get(0)));
         SavedFight savedFight = new SavedFight(this.playbackUUID,
-                optional.orElseGet(() -> new DefaultArena(this.arena)),
+                matchingArena.orElseGet(() -> new DefaultArena(this.arena)),
                 matchingKit.orElseGet(() -> new DefaultBattleKit(this.arena)),
-                this.ended, this.started, null, results, loserList);
+                this.ended, this.started, null, savedLosers, savedWinners);
         SPDebugger.debug("Converted to new format: " + savedFight);
         return savedFight;
     }

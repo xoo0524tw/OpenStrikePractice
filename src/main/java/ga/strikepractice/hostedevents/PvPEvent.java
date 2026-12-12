@@ -105,23 +105,23 @@ public interface PvPEvent {
     }
 
     static List<PvPEvent> getCurrentPvPEvents() {
-        ArrayList<PvPEvent> results = new ArrayList<>();
+        ArrayList<PvPEvent> activeEvents = new ArrayList<>();
         if (LMSCommand.lms != null && LMSCommand.lms.hasStarted()) {
-            results.add(LMSCommand.lms);
+            activeEvents.add(LMSCommand.lms);
         }
         if (JuggernautCommand.juggernaut != null && JuggernautCommand.juggernaut.hasStarted()) {
-            results.add(JuggernautCommand.juggernaut);
+            activeEvents.add(JuggernautCommand.juggernaut);
         }
         if (BracketsCommand.brackets != null && BracketsCommand.brackets.hasStarted()) {
-            results.add(BracketsCommand.brackets);
+            activeEvents.add(BracketsCommand.brackets);
         }
         if (KOTHCommand.koth != null && KOTHCommand.koth.hasStarted()) {
-            results.add(KOTHCommand.koth);
+            activeEvents.add(KOTHCommand.koth);
         }
         if (SumoCommand.sumo != null && SumoCommand.sumo.hasStarted()) {
-            results.add(SumoCommand.sumo);
+            activeEvents.add(SumoCommand.sumo);
         }
-        return results;
+        return activeEvents;
     }
 
     long getStartTime();

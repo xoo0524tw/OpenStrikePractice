@@ -6,7 +6,7 @@ import ga.strikepractice.arena.CachedBlockChange;
 import java.util.Iterator;
 
 public interface ArenaResetStrategy {
-    void resetArena(Arena arena, Iterator<? extends CachedBlockChange> iterator,
+    void resetArena(Arena arena, Iterator<? extends CachedBlockChange> changeIterator,
             int blocksPerTick, Runnable runnable);
 
     void onFightStart(Arena arena);

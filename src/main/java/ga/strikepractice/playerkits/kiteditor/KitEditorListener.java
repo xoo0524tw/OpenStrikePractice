@@ -137,9 +137,9 @@ public class KitEditorListener implements Listener {
             return;
         }
 
-        Optional<BattleKit> optional =
+        Optional<BattleKit> matchingKit =
                 BattleKit.getKits(clickedItem).stream().filter(BattleKit::isEditable).findFirst();
-        optional.ifPresent(kit -> {
+        matchingKit.ifPresent(kit -> {
             whoClicked.closeInventory();
             KitEditorManager.startEditing(whoClicked, kit);
         });

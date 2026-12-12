@@ -16,8 +16,8 @@ public final class BlockDataUtil {
     private static final Lazy<Method> getBlockDataMethodLazy = LazyKt.lazy(() -> {
         try {
             return Block.class.getMethod("getBlockData");
-        } catch (NoSuchMethodException e) {
-            throw new RuntimeException(e);
+        } catch (NoSuchMethodException reflectionFailure) {
+            throw new RuntimeException(reflectionFailure);
         }
     });
 
@@ -25,8 +25,8 @@ public final class BlockDataUtil {
         try {
             Class[] classes = new Class[] {Class.forName("org.bukkit.block.data.BlockData")};
             return Block.class.getMethod("setBlockData", classes);
-        } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
+        } catch (ReflectiveOperationException reflectionFailure) {
+            throw new RuntimeException(reflectionFailure);
         }
     });
 

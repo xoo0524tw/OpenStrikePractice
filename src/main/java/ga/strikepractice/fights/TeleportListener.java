@@ -17,12 +17,12 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 
 public final class TeleportListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public final void onPlayerTeleport(PlayerTeleportEvent e) {
-        if (e.getFrom().getWorld() == e.getTo().getWorld()) {
-            Location from = e.getFrom().clone();
+    public final void onPlayerTeleport(PlayerTeleportEvent event) {
+        if (event.getFrom().getWorld() == event.getTo().getWorld()) {
+            Location from = event.getFrom().clone();
             Location location = from;
             location.setY(0.0);
-            Location to = e.getTo().clone();
+            Location to = event.getTo().clone();
             location = to;
             location.setY(0.0);
             if (!(from.distanceSquared(to) > 40000.0)) {
@@ -35,7 +35,7 @@ public final class TeleportListener implements Listener {
                 return;
             }
         }
-        Player player = e.getPlayer();
+        Player player = event.getPlayer();
         Fight fight = AbstractFight.getCurrentFight(player);
         if (fight != null && !fight.hasEnded()) {
             Bukkit.broadcast(ChatColor.RED.toString() + "Something tried to teleport the player "
@@ -44,8 +44,8 @@ public final class TeleportListener implements Listener {
                     Permission.STAFF.toString());
             Bukkit.getLogger().warning("Attempted to teleport player " + player.getName() + " to another world");
             Bukkit.getLogger().info(fight.toString());
-            Bukkit.getLogger().info("From " + new SerializableLocation(e.getFrom()).toReadableString());
-            Bukkit.getLogger().info("To " + new SerializableLocation(e.getTo()).toReadableString());
+            Bukkit.getLogger().info("From " + new SerializableLocation(event.getFrom()).toReadableString());
+            Bukkit.getLogger().info("To " + new SerializableLocation(event.getTo()).toReadableString());
             throw new RuntimeException("This error is just to debug the issue");
         }
     }

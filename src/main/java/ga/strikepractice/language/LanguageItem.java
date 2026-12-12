@@ -19,17 +19,18 @@ public class LanguageItem implements ConfigurationSerializable {
         this.slot = slot;
     }
 
-    public LanguageItem(Map<String, Object> map) {
-        if (map.containsKey("language") && map.containsKey("item") && map.containsKey("slot")) {
-            Object language = map.get("language");
+    public LanguageItem(Map<String, Object> languageItemData) {
+        if (languageItemData.containsKey("language") && languageItemData.containsKey("item")
+                && languageItemData.containsKey("slot")) {
+            Object language = languageItemData.get("language");
             if (language instanceof String) {
                 this.language = (String) language;
             }
-            Object item = map.get("item");
+            Object item = languageItemData.get("item");
             if (item instanceof ItemStack) {
                 this.item = (ItemStack) item;
             }
-            Object slot = map.get("slot");
+            Object slot = languageItemData.get("slot");
             if (slot instanceof Integer) {
                 this.slot = (Integer) slot;
             }
@@ -68,11 +69,11 @@ public class LanguageItem implements ConfigurationSerializable {
         return serialized;
     }
 
-    public static LanguageItem deserialize(Map<String, Object> map) {
-        return new LanguageItem(map);
+    public static LanguageItem deserialize(Map<String, Object> languageItemData) {
+        return new LanguageItem(languageItemData);
     }
 
-    public static LanguageItem valueOf(Map<String, Object> map) {
-        return new LanguageItem(map);
+    public static LanguageItem valueOf(Map<String, Object> languageItemData) {
+        return new LanguageItem(languageItemData);
     }
 }

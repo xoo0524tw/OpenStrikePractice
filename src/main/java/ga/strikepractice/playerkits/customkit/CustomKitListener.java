@@ -363,9 +363,9 @@ public class CustomKitListener implements Listener {
         Inventory inventory = Bukkit.createInventory(null, 54, kitText("custom-kit.item") + (event.getSlot() - 17));
         if (this.plugin.getConfiguration().getBoolean("custom-kit.use-custom-items")
                 && this.plugin.getConfiguration().get("custom-kit.items") != null) {
-            for (Object rawItemStack : this.plugin.getConfiguration().getList("custom-kit.items")) {
-                if (rawItemStack != null && rawItemStack instanceof ItemStack) {
-                    inventory.addItem(new ItemStack[] {(ItemStack) rawItemStack});
+            for (Object configuredItem : this.plugin.getConfiguration().getList("custom-kit.items")) {
+                if (configuredItem != null && configuredItem instanceof ItemStack) {
+                    inventory.addItem(new ItemStack[] {(ItemStack) configuredItem});
                 }
             }
         } else {

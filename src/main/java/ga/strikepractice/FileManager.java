@@ -228,15 +228,15 @@ public final class FileManager {
             return;
         }
 
-        List<?> list = this.spawnItemsConfig.getList("spawn-items");
-        if (list == null) {
+        List<?> configuredSpawnItems = this.spawnItemsConfig.getList("spawn-items");
+        if (configuredSpawnItems == null) {
             return;
         }
 
-        Iterable<?> source = list;
-        for (Object element : source) {
-            if (element instanceof SpawnItem && !this.plugin.spawnItems.contains(element)) {
-                this.plugin.spawnItems.add((SpawnItem) element);
+        Iterable<?> spawnItemEntries = configuredSpawnItems;
+        for (Object spawnItemData : spawnItemEntries) {
+            if (spawnItemData instanceof SpawnItem && !this.plugin.spawnItems.contains(spawnItemData)) {
+                this.plugin.spawnItems.add((SpawnItem) spawnItemData);
             }
         }
     }
@@ -274,28 +274,28 @@ public final class FileManager {
             return;
         }
 
-        List<?> list = this.langItems.getList("language-items");
-        if (list == null) {
+        List<?> configuredLanguageItems = this.langItems.getList("language-items");
+        if (configuredLanguageItems == null) {
             return;
         }
 
-        Iterable<?> source = list;
-        for (Object element : source) {
-            if (element instanceof LanguageItem) {
+        Iterable<?> languageItemEntries = configuredLanguageItems;
+        for (Object languageItemData : languageItemEntries) {
+            if (languageItemData instanceof LanguageItem) {
                 boolean found = false;
                 for (LanguageItem languageItem : this.plugin.languageItems) {
-                    if (languageItem.getItem() != null && ((LanguageItem) element).getItem() != null
+                    if (languageItem.getItem() != null && ((LanguageItem) languageItemData).getItem() != null
                             && Objects.equals(languageItem.getItem(),
-                            ((LanguageItem) element).getItem()) && languageItem.getLanguage() != null
-                            && ((LanguageItem) element).getLanguage() != null && Objects.equals(
-                            ((LanguageItem) element).getLanguage(), languageItem.getLanguage())
-                            && languageItem.getSlot() == ((LanguageItem) element).getSlot()) {
+                            ((LanguageItem) languageItemData).getItem()) && languageItem.getLanguage() != null
+                            && ((LanguageItem) languageItemData).getLanguage() != null && Objects.equals(
+                            ((LanguageItem) languageItemData).getLanguage(), languageItem.getLanguage())
+                            && languageItem.getSlot() == ((LanguageItem) languageItemData).getSlot()) {
                         found = true;
                         break;
                     }
                 }
                 if (!found) {
-                    this.plugin.languageItems.add((LanguageItem) element);
+                    this.plugin.languageItems.add((LanguageItem) languageItemData);
                 }
             }
         }
@@ -342,9 +342,9 @@ public final class FileManager {
 
         kitFile = this.kitFile;
         Objects.requireNonNull(this.kitFile);
-        for (Object rawDefaultBattleKit : kitFile.getConfig().getList("kits")) {
-            if (rawDefaultBattleKit instanceof BattleKit) {
-                this.plugin.kits.add((DefaultBattleKit) rawDefaultBattleKit);
+        for (Object configuredKit : kitFile.getConfig().getList("kits")) {
+            if (configuredKit instanceof BattleKit) {
+                this.plugin.kits.add((DefaultBattleKit) configuredKit);
             }
         }
     }

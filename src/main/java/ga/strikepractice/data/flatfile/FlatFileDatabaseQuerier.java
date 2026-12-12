@@ -29,12 +29,12 @@ public class FlatFileDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public LinkedHashMap<String, Double> getTopStats(String statName, int limit) {
-        LinkedHashMap<String, Double> linkedHashMap = new LinkedHashMap<>();
+        LinkedHashMap<String, Double> scoresByPlayer = new LinkedHashMap<>();
         if (!this.plugin.getConfiguration().getBoolean("top-placeholders-require-mysql")) {
             HashMap<String, Double> scores = new HashMap<>();
             File file = new File(this.plugin.getDataFolder(), "playerdata");
             if (!file.exists()) {
-                return linkedHashMap;
+                return scoresByPlayer;
             }
             for (File currentFile : file.listFiles()) {
                 try {
@@ -54,11 +54,11 @@ public class FlatFileDatabaseQuerier implements DatabaseQuerier {
                 } catch (Exception ignored) {
                 }
             }
-            linkedHashMap = scores.entrySet().stream()
+            scoresByPlayer = scores.entrySet().stream()
                     .sorted(Entry.comparingByValue(Comparator.reverseOrder())).limit(10L).collect(Collectors.toMap(
                     Entry::getKey, Entry::getValue, (firstScore, secondScore) -> firstScore, LinkedHashMap::new));
         }
-        return linkedHashMap;
+        return scoresByPlayer;
     }
 
     @Override

@@ -133,12 +133,12 @@ public class DefaultPlayerStats implements PlayerStats {
             return;
         }
 
-        Optional<BattleKit> optional = plugin.kits.stream().filter(BattleKit::isElo).findFirst();
-        if (!optional.isPresent()) {
+        Optional<BattleKit> matchingKit = plugin.kits.stream().filter(BattleKit::isElo).findFirst();
+        if (!matchingKit.isPresent()) {
             return;
         }
 
-        int elo = this.getElo(optional.get());
+        int elo = this.getElo(matchingKit.get());
         plugin.kits.forEach(kit -> {
             if (kit.isElo()) {
                 this.getPlayerElos().put(Stats.eloColumn(kit), elo);

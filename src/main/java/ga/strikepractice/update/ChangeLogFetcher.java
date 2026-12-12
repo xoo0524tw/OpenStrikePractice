@@ -71,9 +71,9 @@ public final class ChangeLogFetcher {
                     CloseableKt.closeFinally(bufferedReader, primaryFailure);
                 }
                 String json = response;
-                Object rawMap = new Gson().fromJson(json, CommonUtilKt.getMAP_TYPE());
-                Map<?, ?> mapping = (Map<?, ?>) rawMap;
-                String version = (String) mapping.get("version");
+                Object parsedResponse = new Gson().fromJson(json, CommonUtilKt.getMAP_TYPE());
+                Map<?, ?> releaseData = (Map<?, ?>) parsedResponse;
+                String version = (String) releaseData.get("version");
                 if (version == null) {
                     throw new Exception("No 'version' in response: " + json);
                 }
@@ -81,12 +81,12 @@ public final class ChangeLogFetcher {
                 String pluginVersion = plugin.getDescription().getVersion();
                 if (releaseVersion.compareTo(pluginVersion) > 0) {
                     JoinMessages.Companion.getMessages().values()
-                            .removeIf(it -> it == JoinMessages.MessageType.CHANGELOG);
+                            .removeIf(messageType -> messageType == JoinMessages.MessageType.CHANGELOG);
                     Map<String, JoinMessages.MessageType> messages = JoinMessages.Companion.getMessages();
                     messages.put(plugin.getPrefix() + "You're on " + pluginVersion + " and the latest version is "
                             + releaseVersion + 46, JoinMessages.MessageType.CHANGELOG);
                     Map<String, Object> changes = new LinkedHashMap<>();
-                    for (Entry<?, ?> entry : mapping.entrySet()) {
+                    for (Entry<?, ?> entry : releaseData.entrySet()) {
                         if (((String) entry.getKey()).startsWith("message-v")
                                 && ((String) entry.getKey()).compareTo("message-v" + pluginVersion) > 0) {
                             changes.put((String) entry.getKey(), entry.getValue());
@@ -98,8 +98,8 @@ public final class ChangeLogFetcher {
                         String versionText = version.substring("message-".length());
                         StringBuilder builder = new StringBuilder().append(plugin.getPrefix())
                                 .append(versionText).append(": ");
-                        Object entryValue = entry.getValue();
-                        messages.put(builder.append(CommonUtilKt.translateColors((String) entryValue)).toString(),
+                        Object changeText = entry.getValue();
+                        messages.put(builder.append(CommonUtilKt.translateColors((String) changeText)).toString(),
                                 JoinMessages.MessageType.CHANGELOG);
                     }
                     for (Entry<String, JoinMessages.MessageType> entry : messages.entrySet()) {

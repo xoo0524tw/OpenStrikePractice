@@ -100,9 +100,9 @@ public class BestOf {
         }
         for (Entry<UUID, Integer> entry : this.wins.entrySet()) {
             if (!(entry.getKey()).equals(playerId)) {
-                int entryValue = entry.getValue();
+                int roundWins = entry.getValue();
                 int majority = this.rounds / 2;
-                return entryValue + 1 > majority;
+                return roundWins + 1 > majority;
             }
         }
         return false;

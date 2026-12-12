@@ -26,8 +26,8 @@ public final class DatabaseReplayCacheService implements ReplayCacheService {
         ResultSet resultSet = SQLDatabaseQuerierKt.withConnection(mySQL, (Connection conn) -> {
             try {
                 return conn.prepareStatement("SELECT replay_id, name FROM replays").executeQuery();
-            } catch (java.sql.SQLException e) {
-                throw new RuntimeException(e);
+            } catch (java.sql.SQLException queryFailure) {
+                throw new RuntimeException(queryFailure);
             }
         });
         try {

@@ -456,15 +456,15 @@ public class ScoreboardManager {
             }
             boolean placeholdersEnabled = activeBoard.getPlaceholderMode() != placeholderMode;
             activeBoard.setPlaceholderMode(placeholderMode);
-            ListIterator<String> listIterator = lines.listIterator();
+            ListIterator<String> lineIterator = lines.listIterator();
             int modern = ScoreboardEntry.isModernScoreboard() ? 1024 : 48;
-            while (listIterator.hasNext()) {
-                String line = listIterator.next();
+            while (lineIterator.hasNext()) {
+                String line = lineIterator.next();
                 line = this.plugin.getPlaceholders().replacePlaceholders(player, line, "", true);
                 line = CommonUtil.translateColors(line);
                 line = CommonUtil.stringDisplayFunc(line);
                 if (line == null) {
-                    listIterator.remove();
+                    lineIterator.remove();
                 } else {
                     if (line.length() > modern) {
                         line = line.substring(0, modern);
@@ -475,7 +475,7 @@ public class ScoreboardManager {
                     if (line.length() % 2 != 0) {
                         line = line.substring(0, line.length() - 1);
                     }
-                    listIterator.set(line);
+                    lineIterator.set(line);
                 }
             }
             if (activeBoard.lastSize != lines.size()) {

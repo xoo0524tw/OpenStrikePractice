@@ -122,12 +122,12 @@ public final class ClientManager {
         }
     }
 
-    public final void sendCooldown(Player p, String cooldownName, Material material, long duration) {
+    public final void sendCooldown(Player player, String cooldownName, Material material, long duration) {
         Iterable<ClientManager.Client> clients = this.clients;
-        for (Object rawClient : clients) {
-            ClientManager.Client client = (ClientManager.Client) rawClient;
+        for (Object clientEntry : clients) {
+            ClientManager.Client client = (ClientManager.Client) clientEntry;
             try {
-                client.sendCooldown(p, cooldownName, material, duration);
+                client.sendCooldown(player, cooldownName, material, duration);
             } catch (Exception failure) {
                 Bukkit.getLogger().warning("Failed to send cooldown with " + client.getName()
                         + " implementation. Disable it in the config if this continues.");
@@ -165,6 +165,6 @@ public final class ClientManager {
     private static final class PluginMessageHandler implements PluginMessageListener {
         public static final ClientManager.PluginMessageHandler INSTANCE = new ClientManager.PluginMessageHandler();
 
-        public void onPluginMessageReceived(String s, Player player, byte[] bytes) {}
+        public void onPluginMessageReceived(String channel, Player player, byte[] bytes) {}
     }
 }

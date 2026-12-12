@@ -36,18 +36,18 @@ public final class GoldenHeads implements Listener {
             this.plugin.getConfiguration().set("golden-head-effects", this.goldenHeadEffects);
             this.plugin.saveConfig();
         } else {
-            for (Object rawPotionEffect : goldenHeadEffects) {
-                if (rawPotionEffect instanceof PotionEffect) {
-                    this.goldenHeadEffects.add((PotionEffect) rawPotionEffect);
+            for (Object effectEntry : goldenHeadEffects) {
+                if (effectEntry instanceof PotionEffect) {
+                    this.goldenHeadEffects.add((PotionEffect) effectEntry);
                 }
             }
         }
     }
 
     @EventHandler
-    public final void onConsume(PlayerItemConsumeEvent e) {
-        Player player = e.getPlayer();
-        ItemStack item = e.getItem();
+    public final void onConsume(PlayerItemConsumeEvent event) {
+        Player player = event.getPlayer();
+        ItemStack item = event.getItem();
         if ((item != null ? item.getType() : null) != Material.GOLDEN_APPLE) {
             return;
         }
@@ -64,7 +64,7 @@ public final class GoldenHeads implements Listener {
                 return;
             }
         }
-        item = e.getItem();
+        item = event.getItem();
         ItemMeta meta = item == null ? null : item.getItemMeta();
         String displayName = meta == null ? null : meta.getDisplayName();
         if (displayName == null || !displayName.toLowerCase().replace(" ", "").contains("goldenhead")) {

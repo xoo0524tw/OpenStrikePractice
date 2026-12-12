@@ -15,13 +15,13 @@ public class QueueRunner extends BukkitRunnable {
     }
 
     public void run() {
-        for (Collection<DuelQueueRunnable> elements : QueueManager.unrankedQueue.values()) {
-            for (QueueRunnable queueRunnable : elements) {
+        for (Collection<DuelQueueRunnable> queuedDuels : QueueManager.unrankedQueue.values()) {
+            for (QueueRunnable queueRunnable : queuedDuels) {
                 this.tickQueue(queueRunnable);
             }
         }
-        for (Collection<PartyQueueRunnable> elements : PartyQueueManager.rankedQueue.values()) {
-            for (QueueRunnable queueRunnable : elements) {
+        for (Collection<PartyQueueRunnable> queuedParties : PartyQueueManager.rankedQueue.values()) {
+            for (QueueRunnable queueRunnable : queuedParties) {
                 this.tickQueue(queueRunnable);
             }
         }

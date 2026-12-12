@@ -29,7 +29,7 @@ public class MatchLimitCommand implements CommandExecutor {
                 && (args[0].equalsIgnoreCase("set") || args[0].equalsIgnoreCase("add"))) {
             Player player = Bukkit.getPlayer(args[2]);
             boolean ranked = args[1].equalsIgnoreCase("ranked");
-            boolean set = args[0].equalsIgnoreCase("set");
+            boolean setLimit = args[0].equalsIgnoreCase("set");
             int amount = 0;
             try {
                 amount = Integer.parseInt(args[3]);
@@ -45,12 +45,12 @@ public class MatchLimitCommand implements CommandExecutor {
                         : Bukkit.getOfflinePlayer(args[2]).getUniqueId();
                 DefaultPlayerStats stats = DefaultPlayerStats.getStats(playerId, false, false);
                 if (ranked) {
-                    stats.setRankedsLeft(set ? newLimit : stats.getRankedsLeft() + newLimit);
+                    stats.setRankedsLeft(setLimit ? newLimit : stats.getRankedsLeft() + newLimit);
                 } else {
-                    stats.setUnrankedsLeft(set ? newLimit : stats.getUnrankedsLeft() + newLimit);
+                    stats.setUnrankedsLeft(setLimit ? newLimit : stats.getUnrankedsLeft() + newLimit);
                 }
                 stats.save(false);
-                if (set) {
+                if (setLimit) {
                     sender.sendMessage(ChatColor.GOLD + (ranked ? "Rankeds" : "Unrankeds")
                             + " set to " + newLimit + " for " + (player != null ? player.getName() : playerId));
                 } else {

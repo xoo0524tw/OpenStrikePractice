@@ -105,28 +105,25 @@ public class InventoryArrangeBehavior implements Behavior {
                 ? false : this.needsInitialArrange || this.needsRearrange(botPlayer.getInventory());
     }
 
-    private Map< InventoryArrangeBehavior.ArrangeState,
-            List<InventoryArrangeBehavior.InventoryEntry>> categorizeItems(ItemStack[] items) {
-        EnumMap<ArrangeState, List<InventoryEntry>> enumMap = new EnumMap<>(InventoryArrangeBehavior.ArrangeState.class);
-        for (InventoryArrangeBehavior.ArrangeState arrangeState : InventoryArrangeBehavior.ArrangeState.values()) {
-            enumMap.put(arrangeState, new ArrayList());
+    private Map<ArrangeState, List<InventoryEntry>> categorizeItems(ItemStack[] items) {
+        EnumMap<ArrangeState, List<InventoryEntry>> itemsByCategory = new EnumMap<>(ArrangeState.class);
+        for (ArrangeState arrangeState : ArrangeState.values()) {
+            itemsByCategory.put(arrangeState, new ArrayList<>());
         }
         for (int index = 0; index < items.length; index++) {
             ItemStack item = items[index];
             if (item != null) {
-                InventoryArrangeBehavior.ArrangeState arrangeState = this.classifyItem(item);
-                ((List) enumMap.get(arrangeState)).add(new InventoryArrangeBehavior.InventoryEntry(index, item));
+                ArrangeState arrangeState = this.classifyItem(item);
+                itemsByCategory.get(arrangeState).add(new InventoryEntry(index, item));
             }
         }
-        return enumMap;
+        return itemsByCategory;
     }
 
-    private int[] planHotbarSlots(Map< InventoryArrangeBehavior.ArrangeState,
-            List<InventoryArrangeBehavior.InventoryEntry>> map) {
+    private int[] planHotbarSlots(Map<ArrangeState, List<InventoryEntry>> itemsByCategory) {
         int[] indices = new int[9];
         Arrays.fill(indices, -1);
-        List<InventoryArrangeBehavior.InventoryEntry> inventoryEntries =
-                map.get(InventoryArrangeBehavior.ArrangeState.WEAPON);
+        List<InventoryEntry> inventoryEntries = itemsByCategory.get(ArrangeState.WEAPON);
         inventoryEntries.sort((inventoryEntry, candidateInventoryEntry) -> {
             String itemTypeName = ItemStackUtil.getItemTypeName(inventoryEntry.item);
             String otherItemType = ItemStackUtil.getItemTypeName(candidateInventoryEntry.item);
@@ -138,10 +135,10 @@ public class InventoryArrangeBehavior implements Behavior {
             return !axe && isAxe ? 1 : 0;
         });
         this.assignFirstSlot(indices, 0, inventoryEntries);
-        this.assignFirstSlot(indices, 1, map.get(InventoryArrangeBehavior.ArrangeState.GOLDEN_APPLE));
-        this.assignSlots(indices, 2, 4, map.get(InventoryArrangeBehavior.ArrangeState.HEAL_POTION));
-        this.assignSlots(indices, 6, 2, map.get(InventoryArrangeBehavior.ArrangeState.BUFF_POTION));
-        this.assignFirstSlot(indices, 8, map.get(InventoryArrangeBehavior.ArrangeState.OTHER));
+        this.assignFirstSlot(indices, 1, itemsByCategory.get(ArrangeState.GOLDEN_APPLE));
+        this.assignSlots(indices, 2, 4, itemsByCategory.get(ArrangeState.HEAL_POTION));
+        this.assignSlots(indices, 6, 2, itemsByCategory.get(ArrangeState.BUFF_POTION));
+        this.assignFirstSlot(indices, 8, itemsByCategory.get(ArrangeState.OTHER));
         return indices;
     }
 
@@ -178,16 +175,16 @@ public class InventoryArrangeBehavior implements Behavior {
         return -1;
     }
 
-    private void assignFirstSlot(int[] slots, int startSlot, List<InventoryArrangeBehavior.InventoryEntry> items) {
+    private void assignFirstSlot(int[] slots, int startSlot, List<InventoryEntry> items) {
         if (!items.isEmpty()) {
             slots[startSlot] = (items.get(0)).slot;
         }
     }
 
     private void assignSlots(int[] slots, int startSlot, int slotCount,
-            List<InventoryArrangeBehavior.InventoryEntry> items) {
+            List<InventoryEntry> items) {
         int count = 0;
-        for (InventoryArrangeBehavior.InventoryEntry inventoryEntry : items) {
+        for (InventoryEntry inventoryEntry : items) {
             if (count >= slotCount) {
                 break;
             }
@@ -196,19 +193,19 @@ public class InventoryArrangeBehavior implements Behavior {
         }
     }
 
-    private InventoryArrangeBehavior.ArrangeState classifyItem(ItemStack item) {
+    private ArrangeState classifyItem(ItemStack item) {
         String itemTypeName = ItemStackUtil.getItemTypeName(item);
         if (itemTypeName.endsWith("_SWORD") || itemTypeName.endsWith("_AXE")) {
-            return InventoryArrangeBehavior.ArrangeState.WEAPON;
+            return ArrangeState.WEAPON;
         }
         if (item.getType().isBlock() && !item.getType().isEdible()) {
-            return InventoryArrangeBehavior.ArrangeState.BLOCK;
+            return ArrangeState.BLOCK;
         }
         if (itemTypeName.equals("SHIELD")) {
-            return InventoryArrangeBehavior.ArrangeState.SHIELD;
+            return ArrangeState.SHIELD;
         }
         if (!(!itemTypeName.equals("TOTEM_OF_UNDYING") && !itemTypeName.equals("TOTEM"))) {
-            return InventoryArrangeBehavior.ArrangeState.TOTEM;
+            return ArrangeState.TOTEM;
         }
 
         Collection<PotionEffect> effects = PotionEffectUtil.getPotionEffects(item);
@@ -216,17 +213,17 @@ public class InventoryArrangeBehavior implements Behavior {
             for (PotionEffect potionEffect : (Iterable<PotionEffect>) (effects)) {
                 PotionEffectType potionEffectType = potionEffect.getType();
                 if (potionEffectType == PotionEffectType.HEAL) {
-                    return InventoryArrangeBehavior.ArrangeState.HEAL_POTION;
+                    return ArrangeState.HEAL_POTION;
                 }
                 if (potionEffectType == PotionEffectType.INCREASE_DAMAGE
                         || potionEffectType == PotionEffectType.FIRE_RESISTANCE
                         || potionEffectType == PotionEffectType.SPEED) {
-                    return InventoryArrangeBehavior.ArrangeState.BUFF_POTION;
+                    return ArrangeState.BUFF_POTION;
                 }
             }
         }
-        return itemTypeName.equals("GOLDEN_APPLE") ? InventoryArrangeBehavior.ArrangeState.GOLDEN_APPLE
-                : InventoryArrangeBehavior.ArrangeState.OTHER;
+        return itemTypeName.equals("GOLDEN_APPLE") ? ArrangeState.GOLDEN_APPLE
+                : ArrangeState.OTHER;
     }
 
     private void arrangeOffHand(NPC npc, Inventory inventory) {

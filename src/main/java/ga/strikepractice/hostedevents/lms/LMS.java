@@ -70,7 +70,7 @@ public class LMS implements PvPEvent {
 
         this.startTime = System.currentTimeMillis();
         this.setHasStarted(true);
-        ArrayList<String> results = new ArrayList<>();
+        ArrayList<String> playerNames = new ArrayList<>();
         this.fight.setKit(this.kit);
         this.fight.setArena(this.arena);
         this.fight.setStartedAfterCountdown();
@@ -106,12 +106,12 @@ public class LMS implements PvPEvent {
                             LMS.this.plugin.getPlayerHider().updateVisibility(player);
                         }
                     }).runTaskLater(this.plugin, 20L);
-                    results.add(player.getName());
+                    playerNames.add(player.getName());
                 }
             }
         }
-        this.alivePlayers.addAll(results);
-        Countdown.startCountdownByNames(results, 10, false);
+        this.alivePlayers.addAll(playerNames);
+        Countdown.startCountdownByNames(playerNames, 10, false);
     }
 
     @Override

@@ -28,9 +28,9 @@ public class CustomKitCommand implements CommandExecutor {
                 if (PermissionsManager.hasPermission(sender, Permission.ADMIN)) {
                     Inventory inventory = Bukkit.createInventory(null, 54, "Edit Custom Kit Items");
                     if (this.plugin.getConfiguration().get("custom-kit.items") != null) {
-                        for (Object rawItemStack : this.plugin.getConfiguration().getList("custom-kit.items")) {
-                            if (rawItemStack instanceof ItemStack) {
-                                inventory.addItem(new ItemStack[] {(ItemStack) rawItemStack});
+                        for (Object configuredItem : this.plugin.getConfiguration().getList("custom-kit.items")) {
+                            if (configuredItem instanceof ItemStack) {
+                                inventory.addItem(new ItemStack[] {(ItemStack) configuredItem});
                             }
                         }
                     }

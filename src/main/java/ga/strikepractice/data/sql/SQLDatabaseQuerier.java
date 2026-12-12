@@ -92,7 +92,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             String errorMessage = "invalid 'stats':" + stats;
             throw new IllegalArgumentException(errorMessage.toString());
         }
-        final LinkedHashMap<String, Double> linkedHashMap = new LinkedHashMap<>();
+        final LinkedHashMap<String, Double> scoresByPlayer = new LinkedHashMap<>();
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
             public final Unit invoke(Connection connection) {
@@ -107,8 +107,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         try {
                             while (resultSet.next()) {
                                 String username = resultSet.getString("username");
-                                if (!linkedHashMap.containsKey(username)) {
-                                    linkedHashMap.put(username, resultSet.getDouble(stats));
+                                if (!scoresByPlayer.containsKey(username)) {
+                                    scoresByPlayer.put(username, resultSet.getDouble(stats));
                                 }
                             }
                             Unit instance = Unit.INSTANCE;
@@ -132,7 +132,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             }
         };
         SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) operation);
-        return linkedHashMap;
+        return scoresByPlayer;
     }
 
     @Override
@@ -146,7 +146,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
     }
 
     private final LinkedHashMap<String, Double> saveStat(final BattleKit kit, final int limit, final boolean wins) {
-        final LinkedHashMap<String, Double> linkedHashMap = new LinkedHashMap<>();
+        final LinkedHashMap<String, Double> countsByPlayer = new LinkedHashMap<>();
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
             public final Unit invoke(Connection connection) {
@@ -168,8 +168,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         try {
                             while (resultSet.next()) {
                                 String username = resultSet.getString("username");
-                                if (!linkedHashMap.containsKey(username)) {
-                                    linkedHashMap.put(username, resultSet.getDouble("count"));
+                                if (!countsByPlayer.containsKey(username)) {
+                                    countsByPlayer.put(username, resultSet.getDouble("count"));
                                 }
                             }
                             Unit instance = Unit.INSTANCE;
@@ -193,7 +193,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             }
         };
         SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) operation);
-        return linkedHashMap;
+        return countsByPlayer;
     }
 
     @Override
@@ -405,7 +405,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public int countWinStreak(final UUID uuid, final BattleKit kit) {
-        final IntRef intRef = new IntRef();
+        final IntRef winStreak = new IntRef();
         long now = System.currentTimeMillis();
         try {
             SPDebugger.debug("Starting countWinStreak for " + uuid + " with kit="
@@ -429,7 +429,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                             Throwable resultFailure = null;
                             try {
                                 while (resultSet.next() && resultSet.getBoolean("is_winner")) {
-                                    intRef.element++;
+                                    winStreak.element++;
                                 }
                                 Unit instance = Unit.INSTANCE;
                             } catch (Throwable failure) {
@@ -460,7 +460,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         + (System.currentTimeMillis() - now) + " ms. Your database may be slow.");
             }
         }
-        return intRef.element;
+        return winStreak.element;
     }
 
     private final int saveStat(final UUID playerId, final BattleKit kit, final boolean wins) {

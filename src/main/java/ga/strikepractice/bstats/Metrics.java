@@ -306,13 +306,13 @@ public class Metrics {
         protected JSONObject getChartData() throws Exception {
             JSONObject json = new JSONObject();
             JSONObject chartValues = new JSONObject();
-            Map<String, Integer> mapping = this.callable.call();
-            if (!(mapping != null && !mapping.isEmpty())) {
+            Map<String, Integer> chartData = this.callable.call();
+            if (!(chartData != null && !chartData.isEmpty())) {
                 return null;
             }
 
             boolean empty = true;
-            for (Entry<String, Integer> entry : mapping.entrySet()) {
+            for (Entry<String, Integer> entry : chartData.entrySet()) {
                 if (entry.getValue() != 0) {
                     empty = false;
                     chartValues.put(entry.getKey(), entry.getValue());
@@ -380,8 +380,8 @@ public class Metrics {
             for (Entry<String, Map<String, Integer>> entry : chartData.entrySet()) {
                 JSONObject groupValues = new JSONObject();
                 boolean groupEmpty = true;
-                for (Entry<String, Integer> currentEntry : chartData.get(entry.getKey()).entrySet()) {
-                    groupValues.put(currentEntry.getKey(), currentEntry.getValue());
+                for (Entry<String, Integer> categoryEntry : chartData.get(entry.getKey()).entrySet()) {
+                    groupValues.put(categoryEntry.getKey(), categoryEntry.getValue());
                     groupEmpty = false;
                 }
                 if (!groupEmpty) {
@@ -441,12 +441,12 @@ public class Metrics {
         protected JSONObject getChartData() throws Exception {
             JSONObject json = new JSONObject();
             JSONObject chartValues = new JSONObject();
-            Map<String, Integer> mapping = this.callable.call();
-            if (!(mapping != null && !mapping.isEmpty())) {
+            Map<String, Integer> chartData = this.callable.call();
+            if (!(chartData != null && !chartData.isEmpty())) {
                 return null;
             }
 
-            for (Entry<String, Integer> entry : mapping.entrySet()) {
+            for (Entry<String, Integer> entry : chartData.entrySet()) {
                 JSONArray jsonArray = new JSONArray();
                 jsonArray.add(entry.getValue());
                 chartValues.put(entry.getKey(), jsonArray);

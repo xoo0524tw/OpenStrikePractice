@@ -46,7 +46,7 @@ public class AutomaticEventTask extends BukkitRunnable {
     }
 
     public static Map<String, AutomaticEventType> getScheduledEvents() {
-        HashMap<String, AutomaticEventType> mapping = new HashMap<>();
+        HashMap<String, AutomaticEventType> scheduledEvents = new HashMap<>();
         for (String schedule : StrikePractice.getInstance().getConfiguration()
                 .getStringList("automatic-events.times")) {
             String[] parts = schedule.split(":");
@@ -55,7 +55,7 @@ public class AutomaticEventTask extends BukkitRunnable {
                 int minute = Integer.parseInt(parts[1]);
                 AutomaticEventType automaticEventType = AutomaticEventType.fromString(parts[2]);
                 if (automaticEventType != null) {
-                    mapping.put((hour == 0 ? "00" : hour) + ":" + (minute == 0 ? "00" : minute),
+                    scheduledEvents.put((hour == 0 ? "00" : hour) + ":" + (minute == 0 ? "00" : minute),
                             automaticEventType);
                 }
             } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
@@ -63,7 +63,7 @@ public class AutomaticEventTask extends BukkitRunnable {
                         + " is invalid! Format should be: hours:minutes:event(for example: 15:30:lms)");
             }
         }
-        return mapping;
+        return scheduledEvents;
     }
 
     public static void startTask(StrikePractice plugin) {

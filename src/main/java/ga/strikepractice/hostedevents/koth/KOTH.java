@@ -227,28 +227,28 @@ public class KOTH implements PvPEvent {
     }
 
     private void findNewCapper() {
-        ArrayList<Player> results = new ArrayList<>();
+        ArrayList<Player> candidates = new ArrayList<>();
         for (UUID playerId : this.team1.getMembers()) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && this.isInCapZone(player)) {
-                results.add(player);
+                candidates.add(player);
             }
         }
         for (UUID playerId : this.team2.getMembers()) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && this.isInCapZone(player)) {
-                results.add(player);
+                candidates.add(player);
             }
         }
-        if (results.isEmpty()) {
+        if (candidates.isEmpty()) {
             return;
         }
 
         int selectedIndex = 0;
-        if (results.size() > 1) {
-            selectedIndex = StrikePractice.random.nextInt(results.size());
+        if (candidates.size() > 1) {
+            selectedIndex = StrikePractice.random.nextInt(candidates.size());
         }
-        for (Player player : (Iterable<Player>) (results)) {
+        for (Player player : (Iterable<Player>) (candidates)) {
             if (selectedIndex == 0) {
                 this.capper = player.getUniqueId();
                 if (this.team1.getMembers().contains(player.getUniqueId())) {
@@ -391,11 +391,11 @@ public class KOTH implements PvPEvent {
         private final Set<UUID> members = new HashSet<>();
 
         public Collection<UUID> getMembers() {
-            Iterator<UUID> iterator = this.members.iterator();
-            if (iterator.hasNext()) {
-                UUID playerId = iterator.next();
+            Iterator<UUID> memberIterator = this.members.iterator();
+            if (memberIterator.hasNext()) {
+                UUID playerId = memberIterator.next();
                 if (Bukkit.getPlayer(playerId) == null) {
-                    iterator.remove();
+                    memberIterator.remove();
                 }
             }
             return this.members;

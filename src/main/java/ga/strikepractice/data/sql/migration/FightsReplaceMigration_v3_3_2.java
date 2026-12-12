@@ -63,14 +63,14 @@ public final class FightsReplaceMigration_v3_3_2 {
                 columns.put("ba", "icon");
 
                 List<String> queries = new ArrayList<>();
-                for (Entry<String, String> otherEntry : columns.entrySet()) {
+                for (Entry<String, String> replacement : columns.entrySet()) {
                     String[] parts = new String[] {
-                        "UPDATE fights SET fight_data=REPLACE(fight_data, '\"" + otherEntry.getKey()
-                                + "\"', '\"" + otherEntry.getValue() + "\"')",
-                        "UPDATE fights SET mode=REPLACE(mode, '" + otherEntry.getKey()
-                                + "', '" + otherEntry.getValue() + "')",
+                        "UPDATE fights SET fight_data=REPLACE(fight_data, '\"" + replacement.getKey()
+                                + "\"', '\"" + replacement.getValue() + "\"')",
+                        "UPDATE fights SET mode=REPLACE(mode, '" + replacement.getKey()
+                                + "', '" + replacement.getValue() + "')",
                         "UPDATE fight_players SET player_data=REPLACE(player_data, '\""
-                                + otherEntry.getKey() + "\"', '\"" + otherEntry.getValue()
+                                + replacement.getKey() + "\"', '\"" + replacement.getValue()
                                 + "\"')"
                     };
                     Collections.addAll(queries, parts);

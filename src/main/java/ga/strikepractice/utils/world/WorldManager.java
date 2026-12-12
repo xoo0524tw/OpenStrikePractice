@@ -118,8 +118,8 @@ public class WorldManager {
                         + "' yet; creating '" + name + "' fresh.");
             }
             World copiedWorld = this.createCopiedWorld(name, world, plugin);
-            List<Arena> entries = this.copyArenas(world, copiedWorld, plugin);
-            plugin.getLogger().info("Copied " + entries.size() + " arenas to the new world.");
+            List<Arena> copiedArenas = this.copyArenas(world, copiedWorld, plugin);
+            plugin.getLogger().info("Copied " + copiedArenas.size() + " arenas to the new world.");
             plugin.getLogger().info("Copied the worlds and the arenas in " + (System.currentTimeMillis() - now)
                     + " ms.");
         }

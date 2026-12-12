@@ -30,9 +30,9 @@ public class KitEngine {
             try {
                 YamlConfiguration config = YamlConfiguration.loadConfiguration(new InputStreamReader(
                         StrikePractice.getInstance().getResource("kitdatabase.dat"), StandardCharsets.UTF_8));
-                for (Object rawBattleKit : config.getList("kits")) {
-                    if (rawBattleKit instanceof BattleKit) {
-                        this.kits.add((BattleKit) rawBattleKit);
+                for (Object configuredKit : config.getList("kits")) {
+                    if (configuredKit instanceof BattleKit) {
+                        this.kits.add((BattleKit) configuredKit);
                     }
                 }
                 Scheduler.runSync(() -> {
@@ -115,9 +115,9 @@ public class KitEngine {
             if (kit.isEditable()) {
                 kit.setMergedEditor(null);
             }
-            Map<String, Object> mapping = kit.serialize();
-            mapping.put("name", name);
-            return new DefaultBattleKit(mapping);
+            Map<String, Object> serializedKit = kit.serialize();
+            serializedKit.put("name", name);
+            return new DefaultBattleKit(serializedKit);
         } catch (Exception ignored) {
             return kit;
         }

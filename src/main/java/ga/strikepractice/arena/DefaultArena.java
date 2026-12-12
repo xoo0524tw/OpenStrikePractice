@@ -84,50 +84,50 @@ public class DefaultArena implements Arena, ConfigurationSerializable {
         this.name = name;
     }
 
-    public DefaultArena(Map<String, Object> map) {
-        if ((map != null) && (!map.isEmpty())) {
-            if (map.containsKey("name") && map.get("name") instanceof String) {
-                this.name = (String) map.get("name");
+    public DefaultArena(Map<String, Object> arenaData) {
+        if ((arenaData != null) && (!arenaData.isEmpty())) {
+            if (arenaData.containsKey("name") && arenaData.get("name") instanceof String) {
+                this.name = (String) arenaData.get("name");
             }
-            if (map.containsKey("display-name") && map.get("display-name") instanceof String) {
-                this.displayName = CommonUtil.translateColors((String) map.get("display-name"));
+            if (arenaData.containsKey("display-name") && arenaData.get("display-name") instanceof String) {
+                this.displayName = CommonUtil.translateColors((String) arenaData.get("display-name"));
             }
-            if (map.containsKey("loc1") && map.get("loc1") instanceof SerializableLocation) {
-                this.loc1 = ((SerializableLocation) map.get("loc1")).toLocation();
+            if (arenaData.containsKey("loc1") && arenaData.get("loc1") instanceof SerializableLocation) {
+                this.loc1 = ((SerializableLocation) arenaData.get("loc1")).toLocation();
             }
-            if (map.containsKey("loc2") && map.get("loc2") instanceof SerializableLocation) {
-                this.loc2 = ((SerializableLocation) map.get("loc2")).toLocation();
+            if (arenaData.containsKey("loc2") && arenaData.get("loc2") instanceof SerializableLocation) {
+                this.loc2 = ((SerializableLocation) arenaData.get("loc2")).toLocation();
             }
-            if (map.containsKey("corner1") && map.get("corner1") instanceof SerializableLocation) {
-                this.corner1 = ((SerializableLocation) map.get("corner1")).toLocation();
+            if (arenaData.containsKey("corner1") && arenaData.get("corner1") instanceof SerializableLocation) {
+                this.corner1 = ((SerializableLocation) arenaData.get("corner1")).toLocation();
             }
-            if (map.containsKey("corner2") && map.get("corner2") instanceof SerializableLocation) {
-                this.corner2 = ((SerializableLocation) map.get("corner2")).toLocation();
+            if (arenaData.containsKey("corner2") && arenaData.get("corner2") instanceof SerializableLocation) {
+                this.corner2 = ((SerializableLocation) arenaData.get("corner2")).toLocation();
             }
-            if (map.containsKey("center") && map.get("center") instanceof SerializableLocation) {
-                this.center = ((SerializableLocation) map.get("center")).toLocation();
+            if (arenaData.containsKey("center") && arenaData.get("center") instanceof SerializableLocation) {
+                this.center = ((SerializableLocation) arenaData.get("center")).toLocation();
             }
-            if (map.containsKey("build") && map.get("build") instanceof Boolean) {
-                this.build = (Boolean) map.get("build");
+            if (arenaData.containsKey("build") && arenaData.get("build") instanceof Boolean) {
+                this.build = (Boolean) arenaData.get("build");
             }
-            if (map.containsKey("ffa") && map.get("ffa") instanceof Boolean) {
-                this.ffa = (Boolean) map.get("ffa");
+            if (arenaData.containsKey("ffa") && arenaData.get("ffa") instanceof Boolean) {
+                this.ffa = (Boolean) arenaData.get("ffa");
             }
-            if (map.containsKey("enabled") && map.get("enabled") instanceof Boolean) {
-                this.enabled = (Boolean) map.get("enabled");
+            if (arenaData.containsKey("enabled") && arenaData.get("enabled") instanceof Boolean) {
+                this.enabled = (Boolean) arenaData.get("enabled");
             }
-            if (map.containsKey("kits") && map.get("kits") instanceof List) {
-                for (Object rawString : (List) map.get("kits")) {
-                    if (rawString instanceof String) {
-                        String lowerCase = ((String) rawString).toLowerCase();
+            if (arenaData.containsKey("kits") && arenaData.get("kits") instanceof List) {
+                for (Object kitNameValue : (List) arenaData.get("kits")) {
+                    if (kitNameValue instanceof String) {
+                        String lowerCase = ((String) kitNameValue).toLowerCase();
                         if (!this.kits.contains(lowerCase)) {
                             this.kits.add(lowerCase);
                         }
                     }
                 }
             }
-            if (map.get("icon") instanceof ItemStack) {
-                this.icon = (ItemStack) map.get("icon");
+            if (arenaData.get("icon") instanceof ItemStack) {
+                this.icon = (ItemStack) arenaData.get("icon");
                 ItemFlagUtil.hideAllFlags(this.icon);
             }
             if (this.displayName == null) {
@@ -235,12 +235,12 @@ public class DefaultArena implements Arena, ConfigurationSerializable {
         return arenas;
     }
 
-    public static Arena deserialize(Map<String, Object> map) {
-        return new DefaultArena(map);
+    public static Arena deserialize(Map<String, Object> arenaData) {
+        return new DefaultArena(arenaData);
     }
 
-    public static Arena calculateChangesPerTick(Map<String, Object> map) {
-        return new DefaultArena(map);
+    public static Arena calculateChangesPerTick(Map<String, Object> arenaData) {
+        return new DefaultArena(arenaData);
     }
 
     public static void sendNoArenasMessage(Player player) {

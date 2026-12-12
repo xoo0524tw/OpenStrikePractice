@@ -361,9 +361,9 @@ public class FightInventory implements Serializable {
         inventory.setItem(this.getSlot("boots"), this.getBoots());
         if (this.playbackUUID != null && this.plugin.citizens
                 && PermissionsManager.hasPermission(player, Permission.PLAYBACK)) {
-            for (List<RecordedMatch> entries : StrikePractice.getInstance().getRecordedMatchesManager()
+            for (List<RecordedMatch> playerMatches : StrikePractice.getInstance().getRecordedMatchesManager()
                     .getRecordedDuels().values()) {
-                for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
+                for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (playerMatches)) {
                     if (recordedMatch != null && this.playbackUUID == recordedMatch.getUUID()) {
                         inventory.setItem(this.getSlot("playback"),
                                 ReplayInventoryManager.createMatchItem(recordedMatch));

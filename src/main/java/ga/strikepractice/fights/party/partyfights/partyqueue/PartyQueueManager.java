@@ -230,14 +230,14 @@ public class PartyQueueManager implements CommandExecutor, Listener {
         leaveQueue(party.getOwnerPlayer(), false);
         if (kit.isElo()) {
             PartyQueueRunnable partyQueueRunnable = new PartyQueueRunnable(this.plugin, party, kit);
-            Collection<PartyQueueRunnable> elements;
+            Collection<PartyQueueRunnable> queuedParties;
             if (rankedQueue.containsKey(kit)) {
-                elements = rankedQueue.get(kit);
+                queuedParties = rankedQueue.get(kit);
             } else {
-                elements = Collections.newSetFromMap(new ConcurrentHashMap<>());
+                queuedParties = Collections.newSetFromMap(new ConcurrentHashMap<>());
             }
-            elements.add(partyQueueRunnable);
-            rankedQueue.put(kit, elements);
+            queuedParties.add(partyQueueRunnable);
+            rankedQueue.put(kit, queuedParties);
             for (Player player : party.getPlayers()) {
                 this.plugin.sendMessage(player, "waiting-for-duel", MapUtil.mapOf("<kit>", kit.getFancyName()));
                 player.closeInventory();
@@ -314,8 +314,8 @@ public class PartyQueueManager implements CommandExecutor, Listener {
             removed = true;
             for (BattleKit kit : StrikePractice.getInstance().kits) {
                 if (rankedQueue.containsKey(kit)) {
-                    Collection<PartyQueueRunnable> elements = rankedQueue.get(kit);
-                    elements.remove(partyQueueRunnable);
+                    Collection<PartyQueueRunnable> queuedParties = rankedQueue.get(kit);
+                    queuedParties.remove(partyQueueRunnable);
                 }
             }
         }
@@ -456,8 +456,8 @@ public class PartyQueueManager implements CommandExecutor, Listener {
     private static int countRankedParties(BattleKit kit, boolean ranked) {
         int count = 0;
         if (rankedQueue.containsKey(kit)) {
-            Collection<PartyQueueRunnable> elements = rankedQueue.get(kit);
-            count = elements.size();
+            Collection<PartyQueueRunnable> queuedParties = rankedQueue.get(kit);
+            count = queuedParties.size();
         }
         return count;
     }

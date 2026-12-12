@@ -196,13 +196,13 @@ public class MySQL {
                 PreparedStatement statement = connection.prepareStatement(sql);
                 try {
                     for (int index = 0; index < parameters.length; index++) {
-                        Object rawInteger = parameters[index];
-                        if (rawInteger instanceof Integer) {
-                            statement.setInt(index + 1, (Integer) rawInteger);
-                        } else if (rawInteger instanceof Boolean) {
-                            statement.setBoolean(index + 1, (Boolean) rawInteger);
+                        Object parameter = parameters[index];
+                        if (parameter instanceof Integer) {
+                            statement.setInt(index + 1, (Integer) parameter);
+                        } else if (parameter instanceof Boolean) {
+                            statement.setBoolean(index + 1, (Boolean) parameter);
                         } else {
-                            statement.setString(index + 1, rawInteger == null ? null : rawInteger.toString());
+                            statement.setString(index + 1, parameter == null ? null : parameter.toString());
                         }
                     }
                     statement.execute();

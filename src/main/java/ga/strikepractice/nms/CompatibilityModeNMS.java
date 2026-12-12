@@ -61,13 +61,13 @@ public final class CompatibilityModeNMS implements NMSAccess {
     public int getPing(Player player) {
         try {
             Method method = this.getGetPingMethod();
-            Object rawInteger = method == null ? null : method.invoke(player);
-            if (rawInteger == null) {
-                rawInteger = PlaceholderAPIManager.getManager()
+            Object pingValue = method == null ? null : method.invoke(player);
+            if (pingValue == null) {
+                pingValue = PlaceholderAPIManager.getManager()
                         .handlePlaceHolders(player, this.getPingFallbackPlaceholder());
             }
-            Objects.requireNonNull(rawInteger, "null cannot be cast to non-null type kotlin.Int");
-            return (int) (((Integer) rawInteger).intValue() * NMSProvider.pingMultiplier);
+            Objects.requireNonNull(pingValue, "null cannot be cast to non-null type kotlin.Int");
+            return (int) (((Integer) pingValue).intValue() * NMSProvider.pingMultiplier);
         } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
                 failure.printStackTrace();
@@ -82,9 +82,9 @@ public final class CompatibilityModeNMS implements NMSAccess {
     }
 
     @Override
-    public void sendJsonMessage(Player p, String string) {
-        if (Bukkit.getPlayer(p.getUniqueId()) != null) {
-            Scheduler.runSync(() -> CompatibilityModeNMS.sendTellrawCommand(p, string));
+    public void sendJsonMessage(Player player, String jsonMessage) {
+        if (Bukkit.getPlayer(player.getUniqueId()) != null) {
+            Scheduler.runSync(() -> CompatibilityModeNMS.sendTellrawCommand(player, jsonMessage));
         }
     }
 

@@ -25,8 +25,8 @@ public final class BukkitSerializer implements YamlSerializer {
         return instance;
     }
 
-    public Object deserialize(Map<Object, Object> map) {
-        Object serializedType = map.get("==");
+    public Object deserialize(Map<Object, Object> serializedData) {
+        Object serializedType = serializedData.get("==");
         if (serializedType == null) {
             return null;
         }
@@ -34,12 +34,12 @@ public final class BukkitSerializer implements YamlSerializer {
         if (ConfigurationSerialization.getClassByAlias(typeName) == null) {
             return null;
         }
-        LinkedHashMap<String, Object> linkedHashMap = new LinkedHashMap<>(map.size());
-        for (Entry<Object, Object> entry : map.entrySet()) {
-            linkedHashMap.put(String.valueOf(entry.getKey()), entry.getValue());
+        LinkedHashMap<String, Object> serializedValues = new LinkedHashMap<>(serializedData.size());
+        for (Entry<Object, Object> entry : serializedData.entrySet()) {
+            serializedValues.put(String.valueOf(entry.getKey()), entry.getValue());
         }
         try {
-            return ConfigurationSerialization.deserializeObject(linkedHashMap);
+            return ConfigurationSerialization.deserializeObject(serializedValues);
         } catch (Throwable ignored) {
             return null;
         }
@@ -50,13 +50,13 @@ public final class BukkitSerializer implements YamlSerializer {
             return null;
         }
         ConfigurationSerializable configurationSerializable = (ConfigurationSerializable) input;
-        Map<Object, Object> mapping = mapSupplier.supply(4);
+        Map<Object, Object> serializedData = mapSupplier.supply(4);
         Map<String, Object> serializedValues = configurationSerializable.serialize();
         if (serializedValues != null) {
-            mapping.putAll(serializedValues);
+            serializedData.putAll(serializedValues);
         }
-        mapping.putIfAbsent("==", ConfigurationSerialization.getAlias(configurationSerializable.getClass()));
-        return mapping;
+        serializedData.putIfAbsent("==", ConfigurationSerialization.getAlias(configurationSerializable.getClass()));
+        return serializedData;
     }
 
     public Set<Class<?>> getSupportedClasses() {

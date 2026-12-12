@@ -85,23 +85,23 @@ public class Juggernaut implements PvPEvent {
     }
 
     private List<UUID> getParticipantUUIDs() {
-        ArrayList<UUID> results = new ArrayList<>();
+        ArrayList<UUID> participantIds = new ArrayList<>();
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
-                results.add(onlinePlayer.getUniqueId());
+                participantIds.add(onlinePlayer.getUniqueId());
             }
         }
-        return results;
+        return participantIds;
     }
 
     private List<Player> getParticipants() {
-        ArrayList<Player> results = new ArrayList<>();
+        ArrayList<Player> participants = new ArrayList<>();
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
-                results.add(onlinePlayer);
+                participants.add(onlinePlayer);
             }
         }
-        return results;
+        return participants;
     }
 
     @Override

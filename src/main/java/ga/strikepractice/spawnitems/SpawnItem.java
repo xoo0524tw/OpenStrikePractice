@@ -34,19 +34,19 @@ public class SpawnItem implements ConfigurationSerializable {
         }
     }
 
-    public SpawnItem(Map<String, Object> map) {
-        if ((map != null) && (!map.isEmpty())) {
-            if (map.containsKey("name") && map.get("name") instanceof String) {
-                this.name = ((String) map.get("name")).replace(" ", "");
+    public SpawnItem(Map<String, Object> spawnItemData) {
+        if ((spawnItemData != null) && (!spawnItemData.isEmpty())) {
+            if (spawnItemData.containsKey("name") && spawnItemData.get("name") instanceof String) {
+                this.name = ((String) spawnItemData.get("name")).replace(" ", "");
             }
-            if (map.containsKey("permission") && map.get("permission") instanceof String) {
-                this.permission = (String) map.get("permission");
+            if (spawnItemData.containsKey("permission") && spawnItemData.get("permission") instanceof String) {
+                this.permission = (String) spawnItemData.get("permission");
             }
-            if (map.containsKey("slot") && map.get("slot") instanceof Integer) {
-                this.slot = (Integer) map.get("slot");
+            if (spawnItemData.containsKey("slot") && spawnItemData.get("slot") instanceof Integer) {
+                this.slot = (Integer) spawnItemData.get("slot");
             }
-            if (map.containsKey("item") && map.get("item") instanceof ItemStack) {
-                this.item = (ItemStack) map.get("item");
+            if (spawnItemData.containsKey("item") && spawnItemData.get("item") instanceof ItemStack) {
+                this.item = (ItemStack) spawnItemData.get("item");
                 if (this.item.hasItemMeta()) {
                     ItemMeta meta = this.item.getItemMeta();
                     if (meta.hasDisplayName()) {
@@ -59,17 +59,18 @@ public class SpawnItem implements ConfigurationSerializable {
                     this.item.setItemMeta(meta);
                 }
             }
-            if (map.containsKey("command") && map.get("command") instanceof String) {
-                this.command = (String) map.get("command");
+            if (spawnItemData.containsKey("command") && spawnItemData.get("command") instanceof String) {
+                this.command = (String) spawnItemData.get("command");
             }
-            if (map.containsKey("party") && map.get("party") instanceof Boolean) {
-                this.party = (Boolean) map.get("party");
+            if (spawnItemData.containsKey("party") && spawnItemData.get("party") instanceof Boolean) {
+                this.party = (Boolean) spawnItemData.get("party");
             }
-            if (map.containsKey("party-owner-only") && map.get("party-owner-only") instanceof Boolean) {
-                this.partyOwnerOnly = (Boolean) map.get("party-owner-only");
+            if (spawnItemData.containsKey("party-owner-only")
+                    && spawnItemData.get("party-owner-only") instanceof Boolean) {
+                this.partyOwnerOnly = (Boolean) spawnItemData.get("party-owner-only");
             }
-            if (map.containsKey("queue") && map.get("queue") instanceof Boolean) {
-                this.queue = (Boolean) map.get("queue");
+            if (spawnItemData.containsKey("queue") && spawnItemData.get("queue") instanceof Boolean) {
+                this.queue = (Boolean) spawnItemData.get("queue");
             }
             if (this.name == null) {
                 assert this.command != null : "SpawnItem command and name for spawnitem " + this.item + " is null!";
