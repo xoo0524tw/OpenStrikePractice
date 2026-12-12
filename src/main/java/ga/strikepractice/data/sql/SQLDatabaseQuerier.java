@@ -6,6 +6,7 @@ import ga.strikepractice.data.DatabaseManager;
 import ga.strikepractice.data.DatabaseQuerier;
 import ga.strikepractice.stats.PlayerStats;
 import ga.strikepractice.stats.Stats;
+import ga.strikepractice.utils.CheckedFailure;
 import ga.strikepractice.utils.SPDebugger;
 
 import kotlin.Unit;
@@ -125,8 +126,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                     return kotlin.Unit.INSTANCE;
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };
@@ -185,8 +186,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                     return kotlin.Unit.INSTANCE;
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };
@@ -228,8 +229,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                     } finally {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };
@@ -283,8 +284,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                     return kotlin.Unit.INSTANCE;
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };
@@ -311,8 +312,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                     } finally {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };
@@ -353,8 +354,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                     } finally {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };
@@ -382,8 +383,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                     } finally {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };
@@ -442,8 +443,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                             AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                         return kotlin.Unit.INSTANCE;
-                    } catch (java.sql.SQLException _sqlEx) {
-                        throw new RuntimeException(_sqlEx);
+                    } catch (java.sql.SQLException sqlException) {
+                        throw CheckedFailure.propagate(sqlException);
                     }
                 }
             };
@@ -525,8 +526,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                             fightCount = totalCount;
                         }
                         return fightCount;
-                    } catch (java.sql.SQLException _sqlEx) {
-                        throw new RuntimeException(_sqlEx);
+                    } catch (java.sql.SQLException sqlException) {
+                        throw CheckedFailure.propagate(sqlException);
                     }
                 }
             };
@@ -571,14 +572,17 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         } finally {
                             AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
-                    } catch (java.sql.SQLException _sqlEx) {
-                        throw new RuntimeException(_sqlEx);
+                    } catch (java.sql.SQLException sqlException) {
+                        throw CheckedFailure.propagate(sqlException);
                     }
                 }
             };
             hasRow = SQLDatabaseQuerierKt.<Boolean>withConnection(
                     mySQL, (Function1<? super Connection, ? extends Boolean>) operation);
         } catch (Exception failure) {
+            if (!(failure instanceof java.sql.SQLException)) {
+                throw failure;
+            }
             failure.printStackTrace();
             hasRow = false;
         }
@@ -617,8 +621,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                     } finally {
                         AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         };

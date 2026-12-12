@@ -49,6 +49,21 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
     private long started;
     private long ended;
     private boolean mySQLInventories;
+    private final Map<UUID, Boolean> savedResults = new HashMap<>();
+
+    public boolean lostFight(FightInventory inventory) {
+        // A player can surrender without dying. Older file replays only store the death flag.
+        return savedResults.getOrDefault(inventory.getUUID(), inventory.isDead());
+    }
+
+    private void restoreInventory(FightInventory inventory, boolean lost) {
+        if (inventory == null) {
+            return;
+        }
+        savedResults.put(inventory.getUUID(), lost);
+        StrikePractice.getInstance().getFightInventoryManager().saveInventory(inventory);
+        fightInventories.add(inventory);
+    }
 
     public RecordedMatch(Map<UUID, String> players, BattleKit kit, Arena arena) {
         this.setArena(arena);
@@ -198,13 +213,11 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
             try {
                 SavedFight savedFight = SavedFight.byReplayId(this.getUUID());
                 if (savedFight != null) {
-                    for (FightInventory fightInventory : savedFight.getLosersInventories()) {
-                        fightInventory.save();
-                        this.fightInventories.add(fightInventory);
+                    for (FightInventory inventory : savedFight.getLosersInventories()) {
+                        restoreInventory(inventory, true);
                     }
-                    for (FightInventory fightInventory : savedFight.getWinnersInventories()) {
-                        fightInventory.save();
-                        this.fightInventories.add(fightInventory);
+                    for (FightInventory inventory : savedFight.getWinnersInventories()) {
+                        restoreInventory(inventory, false);
                     }
                 }
             } catch (Exception failure) {
@@ -291,6 +304,7 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
     public void freeMemory() {
         this.recordedPlayers.clear();
         this.fightInventories.clear();
+        savedResults.clear();
         this.storedReplay = null;
     }
 

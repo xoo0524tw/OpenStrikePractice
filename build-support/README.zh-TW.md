@@ -46,3 +46,33 @@
 重建專案原本同時打包 MiniMessage 4.26.1 與 Adventure API 4.18.0，缺少 `Component.append(List)` 與 `Component.object(ObjectContents)`。根目錄 POM 現在優先匯入 Adventure 4.26.1 BOM，保留 Adventure Platform 4.4.1。
 
 修正後對 JAR 內類別所引用的 23,843 個不同方法／欄位目標做靜態解析，在目前的 Maven／編譯橋接 classpath 下沒有缺少成員或無法解析的外部父型別。這項檢查不會執行網路、資料庫或 Minecraft 伺服器流程，也不代表所有可選的反射載入類別均已驗證。
+
+## Spigot 1.8.8 本機載入驗證
+
+在專案根目錄使用 Python 3 與 Java 8。預設核心取自本機 Maven 快取，可用 `--core` 指定另一個可執行的 Spigot 1.8.8 JAR。插件請選 Maven package 產生的完整 JAR。只有在已閱讀並同意 [Minecraft EULA](https://aka.ms/MinecraftEULA) 後才可使用 `--accept-eula`。
+
+```powershell
+$java8 = "$env:USERPROFILE/.jdks/temurin-1.8.0_514/bin/java.exe"
+python build-support/verify-spigot.py --java $java8 --plugin target/StrikePractice-4.0.0.jar --accept-eula
+```
+
+每次執行會在 `analysis/phase12/server-*` 新建一個測試服，複製兩個 JAR，寫入 EULA 及設定，然後在同一目錄冷啟動與重啟各一次。僅監聽 127.0.0.1 的動態埠，開啟白名單及正版驗證，停用 RCON、Query 和兩項統計服務。未限制對外連線，請使用可信的 JAR。
+
+兩輪都會查詢插件版本，執行兩次 `strikepractice debug`，在伺服器就緒約十秒後送出 `stop`。重啟前檢查四個資料檔存在。回傳碼 0 表示兩輪依序出現啟用、就緒、指令回應、停用與存檔訊息，程序正常退出，且主控台沒有匹配錯誤關鍵字。請另查 `console-1.log` 和 `console-2.log` 的 WARN 訊息。目錄會保留世界與插件資料，無須手動關服。這項測試未驗證玩家對戰、資料內容或外掛整合。
+
+## 雙玩家與 SQL 回歸測試
+
+`test-game.py` 使用 Python 3.10 以上版本的標準庫、兩個本機 Minecraft 1.8.8 協定客戶端、Spigot、Citizens、PlaceholderAPI 與 Windows 版 MariaDB。每次執行都會新增測試目錄。此模式只綁定 127.0.0.1，使用離線身分並在臨時服授予 RedTest 管理權限，勿對外轉發連接埠。只在已同意 [Minecraft EULA](https://aka.ms/MinecraftEULA) 時傳入 `--accept-eula`。
+
+此次使用 [Citizens 2.0.33 build 3300](https://ci.citizensnpcs.co/job/Citizens2/3300/artifact/dist/target/Citizens-2.0.33-b3300.jar)、PlaceholderAPI 2.11.6，以及 [MariaDB4j 的 Windows x64 核心](https://repo.maven.apache.org/maven2/ch/vorburger/mariaDB4j/mariaDB4j-db-winx64/10.11.5-fix1/mariaDB4j-db-winx64-10.11.5-fix1.jar)。將 Citizens 存成 `analysis/phase12/Citizens.jar`，以 ZIP 格式解開資料庫 JAR 到 `analysis/phase12/db`。如已備妥這些檔案，可直接執行以下指令。首次啟動 Citizens 可能需連網取得相依庫。
+
+```powershell
+$java8 = "$env:USERPROFILE/.jdks/temurin-1.8.0_514/bin/java.exe"
+$bin = (Get-ChildItem analysis/phase12/db -Recurse -Filter mariadbd.exe | Select-Object -First 1).DirectoryName
+$papi = "$env:USERPROFILE/.m2/repository/me/clip/placeholderapi/2.11.6/placeholderapi-2.11.6.jar"
+python build-support/test-game.py --java $java8 --plugin target/StrikePractice-4.0.0.jar --bin $bin --extra $papi analysis/phase12/Citizens.jar --accept-eula
+```
+
+腳本建立獨立的 MariaDB 資料目錄與隨機密碼，不註冊系統服務。它取用原始碼目錄的 config.yml，啟用 SQL 與全場次儲存，關閉地圖選單和自動堆疊，允許主場地建築。執行期間會在測試目錄寫入資料庫連線資訊，請勿散布該目錄。
+
+測試涵蓋組隊、建立競技場、Nodebuff 配對與決鬥、BuildUHC 放置與還原方塊、回放及重啟後的紀錄讀取。勝負由伺服器指令和投降觸發。結束時核對玩家、比賽、參賽者及回放筆數。請確認輸出 PASS、程序回傳 0，並查閱同一目錄內的 integration.log、restart.log、db.log。

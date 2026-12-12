@@ -4,6 +4,7 @@ import ga.strikepractice.StrikePractice;
 import ga.strikepractice.data.sql.MySQL;
 import ga.strikepractice.data.sql.SQLDatabaseQuerierKt;
 import ga.strikepractice.matchrecorder.storage.DatabaseStoredReplay;
+import ga.strikepractice.utils.CheckedFailure;
 import ga.strikepractice.utils.SPDebugger;
 
 import kotlin.jvm.functions.Function1;
@@ -27,7 +28,7 @@ public final class DatabaseReplayCacheService implements ReplayCacheService {
             try {
                 return conn.prepareStatement("SELECT replay_id, name FROM replays").executeQuery();
             } catch (java.sql.SQLException queryFailure) {
-                throw new RuntimeException(queryFailure);
+                throw CheckedFailure.propagate(queryFailure);
             }
         });
         try {
@@ -69,7 +70,7 @@ public final class DatabaseReplayCacheService implements ReplayCacheService {
                 }
             }
         } catch (java.sql.SQLException sqlException) {
-            throw new RuntimeException(sqlException);
+            throw CheckedFailure.propagate(sqlException);
         }
     }
 
@@ -83,8 +84,8 @@ public final class DatabaseReplayCacheService implements ReplayCacheService {
                     statement.setString(1, replayId.toString());
                     statement.executeUpdate();
                     return statement;
-                } catch (java.sql.SQLException _sqlEx) {
-                    throw new RuntimeException(_sqlEx);
+                } catch (java.sql.SQLException sqlException) {
+                    throw CheckedFailure.propagate(sqlException);
                 }
             }
         }));

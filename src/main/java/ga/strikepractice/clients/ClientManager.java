@@ -1,6 +1,7 @@
 package ga.strikepractice.clients;
 
 import ga.strikepractice.StrikePractice;
+import ga.strikepractice.utils.CheckedFailure;
 import ga.strikepractice.utils.SPDebugger;
 
 import net.badlion.timers.api.Timer;
@@ -81,7 +82,7 @@ public final class ClientManager {
                     byteArrayOutputStream.write(WriterUtil.writeInt(material.getId()));
                     byteArrayOutputStream.close();
                 } catch (java.io.IOException ioException) {
-                    throw new RuntimeException(ioException);
+                    throw CheckedFailure.propagate(ioException);
                 }
                 player.sendPluginMessage((Plugin) StrikePractice.getInstance(),
                         this.lunarChannel, byteArrayOutputStream.toByteArray());

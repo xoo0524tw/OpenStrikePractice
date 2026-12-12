@@ -62,7 +62,10 @@ public class ReplayFight extends AbstractFight {
         ArrayList<String> winners = new ArrayList<>();
         ArrayList<String> losers = new ArrayList<>();
         for (FightInventory fightInventory : fightInventories) {
-            if (fightInventory.isDead()) {
+            boolean lost = replayStarter instanceof RecordedMatch
+                    ? ((RecordedMatch) replayStarter).lostFight(fightInventory)
+                    : fightInventory.isDead();
+            if (lost) {
                 losers.add(fightInventory.getOwner());
             } else {
                 winners.add(fightInventory.getOwner());

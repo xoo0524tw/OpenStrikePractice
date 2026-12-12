@@ -8,6 +8,7 @@ import ga.strikepractice.battlekit.KitFile;
 import ga.strikepractice.config.StrikeConfig;
 import ga.strikepractice.language.LanguageItem;
 import ga.strikepractice.spawnitems.SpawnItem;
+import ga.strikepractice.utils.CheckedFailure;
 import ga.strikepractice.utils.SPDebugger;
 
 import kotlin.Lazy;
@@ -139,7 +140,7 @@ public final class FileManager {
         try {
             this.messagesConfig = new StrikeConfig(file, this.plugin.getResource("messages.yml"));
         } catch (IOException ioException) {
-            throw new RuntimeException(ioException);
+            throw CheckedFailure.propagate(ioException);
         }
     }
 
@@ -366,7 +367,7 @@ public final class FileManager {
         try {
             created = file.createNewFile();
         } catch (IOException ioException) {
-            throw new RuntimeException(ioException);
+            throw CheckedFailure.propagate(ioException);
         }
         if (created) {
             this.plugin.saveResource("scoreboard.yml", true);
@@ -382,7 +383,7 @@ public final class FileManager {
                 try {
                     config.save(file);
                 } catch (IOException ioException) {
-                    throw new RuntimeException(ioException);
+                    throw CheckedFailure.propagate(ioException);
                 }
                 Bukkit.getLogger().info("Scoreboard config copied! Deleting old section");
                 this.plugin.getConfiguration().set("scoreboard", null);

@@ -13,6 +13,7 @@ import ga.strikepractice.data.sql.SQLDatabaseQuerierKt;
 import ga.strikepractice.fightinventory.FightInventory;
 import ga.strikepractice.fights.Fight;
 import ga.strikepractice.fights.duel.Duel;
+import ga.strikepractice.utils.CheckedFailure;
 import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.Scheduler;
 
@@ -48,8 +49,8 @@ public final class SavedFight implements Serializable {
     @SerializedName("started")
     private final long started;
     private final transient Fight fight;
-    private final transient List<SavedPlayer> losers;
-    private final transient List<SavedPlayer> winners;
+    private transient List<SavedPlayer> losers;
+    private transient List<SavedPlayer> winners;
 
     @SerializedName("jsonVersion")
     private final int jsonVersion;
@@ -129,6 +130,26 @@ public final class SavedFight implements Serializable {
     @Override
     public String toString() {
         return this.toJson();
+    }
+
+    private void loadPlayers(Connection connection) throws java.sql.SQLException {
+        // The fight JSON omits both teams. The writer keys the separate rows by start time.
+        winners = new ArrayList<>();
+        losers = new ArrayList<>();
+        String query = "SELECT is_winner, player_data FROM fight_players WHERE fight = ?";
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            statement.setString(1, Long.toString(started));
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    SavedPlayer player = SavedPlayer.fromJson(rows.getString("player_data"));
+                    if (player.getFightInventory() != null) {
+                        player.getFightInventory().setStatistics(player.getFightStatistics());
+                    }
+                    List<SavedPlayer> team = rows.getBoolean("is_winner") ? winners : losers;
+                    team.add(player);
+                }
+            }
+        }
     }
 
     public final List<FightInventory> getLosersInventories() {
@@ -253,6 +274,9 @@ public final class SavedFight implements Serializable {
                                 } finally {
                                     AutoCloseableKt.closeFinally(resultSet, resultFailure);
                                 }
+                                if (savedFight != null) {
+                                    savedFight.loadPlayers(connection);
+                                }
                                 return savedFight;
                             } catch (Throwable failure) {
                                 primaryFailure = failure;
@@ -261,7 +285,7 @@ public final class SavedFight implements Serializable {
                                 AutoCloseableKt.closeFinally(statement, primaryFailure);
                             }
                         } catch (java.sql.SQLException sqlException) {
-                            throw new RuntimeException(sqlException);
+                            throw CheckedFailure.propagate(sqlException);
                         }
                     }
                 }));

@@ -3,6 +3,7 @@ package ga.strikepractice.matchrecorder.storage;
 import ga.strikepractice.StrikePractice;
 import ga.strikepractice.data.sql.MySQL;
 import ga.strikepractice.data.sql.SQLDatabaseQuerierKt;
+import ga.strikepractice.utils.CheckedFailure;
 
 import kotlin.Unit;
 import kotlin.jdk7.AutoCloseableKt;
@@ -61,13 +62,16 @@ public final class DatabaseStoredReplay implements StoredReplay {
                         DatabaseStoredReplay.this.config =
                                 YamlConfiguration.loadConfiguration(new StringReader(replayDataRef.element));
                         return kotlin.Unit.INSTANCE;
-                    } catch (java.sql.SQLException _sqlEx) {
-                        throw new RuntimeException(_sqlEx);
+                    } catch (java.sql.SQLException sqlException) {
+                        throw CheckedFailure.propagate(sqlException);
                     }
                 }
             };
             SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) operation);
         } catch (Exception failure) {
+            if (!(failure instanceof java.io.IOException)) {
+                throw failure;
+            }
             failure.printStackTrace();
         }
     }
@@ -106,13 +110,16 @@ public final class DatabaseStoredReplay implements StoredReplay {
                         } finally {
                             AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
-                    } catch (java.sql.SQLException _sqlEx) {
-                        throw new RuntimeException(_sqlEx);
+                    } catch (java.sql.SQLException sqlException) {
+                        throw CheckedFailure.propagate(sqlException);
                     }
                 }
             };
             SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) operation);
         } catch (Exception failure) {
+            if (!(failure instanceof java.io.IOException)) {
+                throw failure;
+            }
             failure.printStackTrace();
         }
     }

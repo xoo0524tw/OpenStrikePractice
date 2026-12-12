@@ -1,6 +1,7 @@
 package ga.strikepractice.data.sql.migration;
 
 import ga.strikepractice.StrikePractice;
+import ga.strikepractice.utils.CheckedFailure;
 import java.util.Objects;
 
 
@@ -28,7 +29,7 @@ public final class ReplayDataMigration_v3_6_4 {
                     statement.executeUpdate();
                 }
             } catch (java.sql.SQLException sqlException) {
-                throw new RuntimeException(sqlException);
+                throw CheckedFailure.propagate(sqlException);
             }
         }
         Bukkit.getLogger().info("Finished SQL migration " + migrationKey + '.');

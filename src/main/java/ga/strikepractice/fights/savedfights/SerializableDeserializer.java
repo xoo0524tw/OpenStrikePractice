@@ -4,10 +4,13 @@ import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
 import com.google.gson.JsonElement;
 
+import ga.strikepractice.battlekit.BattleKit;
 import ga.strikepractice.utils.CommonUtilKt;
 
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
+import org.bukkit.configuration.serialization.ConfigurationSerialization;
+import org.bukkit.inventory.ItemStack;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Type;
@@ -20,14 +23,19 @@ public final class SerializableDeserializer implements JsonDeserializer<Configur
 
     public ConfigurationSerializable deserialize(JsonElement el, Type type, JsonDeserializationContext context) {
         try {
-            Object decodedData = context.deserialize(el, CommonUtilKt.getMAP_TYPE());
-            Map<?, ?> serializedValues = (Map<?, ?>) decodedData;
+            Map<String, Object> serializedValues = context.deserialize(el, CommonUtilKt.getMAP_TYPE());
+            if (type == BattleKit.class) {
+                return BattleKit.getKit((String) serializedValues.get("name"));
+            }
+            if (type == ItemStack.class && el.getAsJsonObject().has("meta")) {
+                Map<String, Object> meta = context.deserialize(el.getAsJsonObject().get("meta"),
+                        CommonUtilKt.getMAP_TYPE());
+                serializedValues.put("meta", ConfigurationSerialization.deserializeObject(
+                        meta, ConfigurationSerialization.getClassByAlias("ItemMeta")));
+            }
             Class<?> targetType = Class.forName(type.getTypeName());
-            Class<?>[] classes = new Class<?>[] {Map.class};
-            Method method = targetType.getMethod("deserialize", classes);
-            Object[] arguments = new Object[] {serializedValues};
-            Object deserializedValue = method.invoke(null, arguments);
-            return (ConfigurationSerializable) deserializedValue;
+            Method method = targetType.getMethod("deserialize", Map.class);
+            return (ConfigurationSerializable) method.invoke(null, serializedValues);
         } catch (Exception failure) {
             Bukkit.getLogger().warning("Failed to deserialize from json: " + type.getTypeName() + ", " + el);
             failure.printStackTrace();

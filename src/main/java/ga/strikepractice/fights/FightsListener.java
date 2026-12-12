@@ -502,7 +502,8 @@ public class FightsListener implements Listener {
         if (event instanceof EntityDamageByBlockEvent) {
             EntityDamageByBlockEvent otherEvent = (EntityDamageByBlockEvent) event;
             Block damager = otherEvent.getDamager();
-            Location damageLocation = EventTools.getDamageLocation(otherEvent);
+            Location damageLocation = VersionUtil.isOrOver(1, 20, 4)
+                    ? EventTools.getDamageLocation(otherEvent) : null;
             Location location = damager != null ? damager.getLocation()
                     : (damageLocation != null ? damageLocation.clone() : null);
             if (location != null) {
