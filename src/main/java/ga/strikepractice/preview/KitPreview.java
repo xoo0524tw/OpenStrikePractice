@@ -203,7 +203,7 @@ public class KitPreview implements CommandExecutor, TabCompleter {
                 ItemMeta meta = item.getItemMeta();
                 meta.setDisplayName(CommonUtil.translateColors(
                         plugin.getConfiguration().getString("preview.pots")));
-                ArrayList lore = new ArrayList();
+                ArrayList<String> lore = new ArrayList<>();
                 String previewPotions =
                         CommonUtil.translateColors(plugin.getConfiguration().getString("preview.potions"));
                 for (PotionEffect potionEffect : kit.getPotions()) {

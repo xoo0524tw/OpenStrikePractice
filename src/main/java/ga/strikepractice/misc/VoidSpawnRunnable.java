@@ -19,9 +19,9 @@ public class VoidSpawnRunnable extends BukkitRunnable {
     }
 
     public void run() {
-        ArrayList lobbyPlayers = new ArrayList(this.plugin.practiceUtils.getLobby().getWorld().getPlayers());
+        ArrayList<Player> lobbyPlayers = new ArrayList<>(this.plugin.practiceUtils.getLobby().getWorld().getPlayers());
         double voidSpawnTeleportYLevel = this.plugin.getConfiguration().getDouble("void-spawn-teleport-y-level");
-        for (Player player : (Iterable<Player>) (lobbyPlayers)) {
+        for (Player player : lobbyPlayers) {
             if (!player.isDead() && !AbstractFight.isInFight(player)
                     && player.getLocation().getY() < voidSpawnTeleportYLevel
                     && !this.plugin.getSpectatorHandler().isSpectator(player) && !PvPEvent.isInEvent(player)) {

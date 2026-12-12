@@ -2,12 +2,12 @@ package ga.strikepractice.utils;
 
 import com.google.gson.reflect.TypeToken;
 
-import kotlin.jvm.internal.Intrinsics;
 
 import org.bukkit.Location;
 
 import java.lang.reflect.Type;
 import java.util.Map;
+import java.util.Objects;
 
 public final class CommonUtilKt {
     private static final Type MAP_TYPE;
@@ -27,7 +27,8 @@ public final class CommonUtilKt {
 
     static {
         Type type = (new TypeToken<Map<String, ? extends Object>>() {}).getType();
-        Intrinsics.checkNotNullExpressionValue(type, "object : TypeToken<Map<String?, Any?>>() {}.type");
+        Objects.requireNonNull(type,
+                "object : TypeToken<Map<String?, Any?>>() {}.type must not be null");
         MAP_TYPE = type;
     }
 }

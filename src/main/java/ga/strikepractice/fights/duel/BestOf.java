@@ -86,9 +86,9 @@ public class BestOf {
     }
 
     public int getBotWins(Player player) {
-        for (Entry entry : this.wins.entrySet()) {
+        for (Entry<UUID, Integer> entry : this.wins.entrySet()) {
             if (!player.getUniqueId().equals(entry.getKey())) {
-                return (Integer) entry.getValue();
+                return entry.getValue();
             }
         }
         return 0;
@@ -98,9 +98,9 @@ public class BestOf {
         if (this.rounds == 1) {
             return true;
         }
-        for (Entry entry : this.wins.entrySet()) {
-            if (!((UUID) entry.getKey()).equals(playerId)) {
-                int entryValue = (Integer) entry.getValue();
+        for (Entry<UUID, Integer> entry : this.wins.entrySet()) {
+            if (!(entry.getKey()).equals(playerId)) {
+                int entryValue = entry.getValue();
                 int majority = this.rounds / 2;
                 return entryValue + 1 > majority;
             }

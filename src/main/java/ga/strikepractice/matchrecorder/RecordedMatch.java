@@ -78,7 +78,7 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
                                 }
                             }
                             if (fights.containsKey(this)) {
-                                HashSet members = fights.get(this);
+                                HashSet<ReplayFight> members = fights.get(this);
                                 if (members.remove(replayFight)) {
                                     fights.put(this, members);
                                 }
@@ -95,7 +95,7 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
                     replayFight.start();
                     replayFight.sendFIMessages(this.fightInventories);
                 }
-                HashSet orDefault = fights.getOrDefault(this, new HashSet<>());
+                HashSet<ReplayFight> orDefault = fights.getOrDefault(this, new HashSet<>());
                 orDefault.add(replayFight);
                 fights.put(this, orDefault);
                 return replayFight;
@@ -122,7 +122,7 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
                     }
                 }
                 if (RecordedMatch.fights.containsKey(RecordedMatch.this)) {
-                    HashSet members = RecordedMatch.fights.get(RecordedMatch.this);
+                    HashSet<ReplayFight> members = RecordedMatch.fights.get(RecordedMatch.this);
                     if (members.remove(replayFight)) {
                         RecordedMatch.fights.put(RecordedMatch.this, members);
                     }
@@ -294,7 +294,7 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("arena", this.arena.getName());
         serialized.put("kit", this.kit.getName());
         serialized.put("match-uuid", this.getUUID().toString());
@@ -306,7 +306,7 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
                     || StrikePractice.getInstance().getConfiguration().getBoolean("save-all-fights")) {
                 return serialized;
             }
-            ArrayList fightInventories = new ArrayList();
+            ArrayList<String> fightInventories = new ArrayList<>();
             for (FightInventory fightInventory : this.fightInventories) {
                 fightInventories.add(fightInventory.toLegacyString());
             }
@@ -329,13 +329,13 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
             storedReplay.getConfig().set("match", this);
             storedReplay.save();
             for (UUID playerId : this.players.keySet()) {
-                List entries;
+                List<RecordedMatch> entries;
                 if (StrikePractice.getInstance().getRecordedMatchesManager()
                         .getRecordedDuels().containsKey(playerId)) {
                     entries = StrikePractice.getInstance().getRecordedMatchesManager()
                             .getRecordedDuels().get(playerId);
                 } else {
-                    entries = new ArrayList();
+                    entries = new ArrayList<>();
                 }
                 entries.add(this);
                 entries.sort(new RecordedMatchComparatorByDate());

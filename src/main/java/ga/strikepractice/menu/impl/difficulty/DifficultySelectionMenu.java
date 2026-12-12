@@ -33,9 +33,9 @@ public class DifficultySelectionMenu extends PaginatedMenu {
         for (String key : config.getConfigurationSection("general.base-buttons").getKeys(false)) {
             this.loadButton(config.getConfigurationSection("general.base-buttons." + key));
         }
-        for (Entry entry : this.getPlugin().getBotManager().getSettings().entrySet()) {
-            String key = (String) entry.getKey();
-            BotSettings entryValue = (BotSettings) entry.getValue();
+        for (Entry<String, BotSettings> entry : this.getPlugin().getBotManager().getSettings().entrySet()) {
+            String key = entry.getKey();
+            BotSettings entryValue = entry.getValue();
             this.addButton(this.createDifficultyButton(key, entryValue));
         }
     }

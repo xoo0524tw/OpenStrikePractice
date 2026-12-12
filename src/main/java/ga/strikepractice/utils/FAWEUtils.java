@@ -39,7 +39,7 @@ public final class FAWEUtils {
         final int minY = minimumPoint.y();
         final int maxY = maximumPoint.y();
         final int height = maxY - minY + 1;
-        final List layers = splitLayers(minY, maxY, blocksPerTick);
+        final List<FAWEUtils.ChunkCoord> layers = splitLayers(minY, maxY, blocksPerTick);
         return new BukkitRunnable() {
             private int layerIndex = 0;
 
@@ -50,7 +50,7 @@ public final class FAWEUtils {
                     }
                     this.cancel();
                 } else {
-                    FAWEUtils.ChunkCoord chunkCoord = (FAWEUtils.ChunkCoord) layers.get(this.layerIndex);
+                    FAWEUtils.ChunkCoord chunkCoord = layers.get(this.layerIndex);
                     CuboidRegion cuboidRegion = new CuboidRegion(clipboard.getRegion().getWorld(),
                             BlockVector3.at(minimumPoint.x(), chunkCoord.minY, minimumPoint.z()),
                             BlockVector3.at(maximumPoint.x(), chunkCoord.maxY, maximumPoint.z()));
@@ -99,7 +99,7 @@ public final class FAWEUtils {
     private static List<FAWEUtils.ChunkCoord> splitLayers(int minY, int maxY, int layersPerBatch) {
         int height = maxY - minY + 1;
         int sliceCount = Math.min(layersPerBatch, height);
-        ArrayList slices = new ArrayList(sliceCount);
+        ArrayList<ChunkCoord> slices = new ArrayList<>(sliceCount);
         int processed = 0;
         int currentY = minY;
         for (int index = 0; index < sliceCount; index++) {

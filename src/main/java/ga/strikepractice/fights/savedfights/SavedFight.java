@@ -17,7 +17,6 @@ import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.Scheduler;
 
 import kotlin.Unit;
-import kotlin.collections.CollectionsKt;
 import kotlin.jdk7.AutoCloseableKt;
 import kotlin.jvm.functions.Function1;
 
@@ -133,34 +132,30 @@ public final class SavedFight implements Serializable {
     }
 
     public final List<FightInventory> getLosersInventories() {
-        Iterable losers = this.losers;
-        Iterable source = losers;
-        ArrayList results = new ArrayList(CollectionsKt.collectionSizeOrDefault(losers, 10));
-        for (Object rawSavedPlayer : source) {
+        Iterable<SavedPlayer> losers = this.losers;
+        ArrayList<FightInventory> results = new ArrayList<>(this.losers.size());
+        for (Object rawSavedPlayer : losers) {
             SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-            ArrayList destination = results;
-            destination.add(savedPlayer.getFightInventory());
+            results.add(savedPlayer.getFightInventory());
         }
         return results;
     }
 
     public final List<FightInventory> getWinnersInventories() {
-        Iterable winners = this.winners;
-        Iterable source = winners;
-        ArrayList results = new ArrayList(CollectionsKt.collectionSizeOrDefault(winners, 10));
-        for (Object rawSavedPlayer : source) {
+        Iterable<SavedPlayer> winners = this.winners;
+        ArrayList<FightInventory> results = new ArrayList<>(this.winners.size());
+        for (Object rawSavedPlayer : winners) {
             SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-            ArrayList destination = results;
-            destination.add(savedPlayer.getFightInventory());
+            results.add(savedPlayer.getFightInventory());
         }
         return results;
     }
 
     public final void saveToDatabase() {
-        Scheduler.runAsync(() -> SavedFight.saveToDatabase$lambda$10(this));
+        Scheduler.runAsync(() -> SavedFight.persistFight(this));
     }
 
-    private static final void saveToDatabase$lambda$10$insertPlayer(
+    private static final void insertPlayer(
             StrikePractice plugin, long fightId, SavedPlayer savedPlayer, boolean winner) {
         DatabaseManager databaseManager = plugin.getDatabaseManager();
         Object[] arguments = new Object[] {
@@ -173,64 +168,43 @@ public final class SavedFight implements Serializable {
         SPDebugger.debug("Saving player " + savedPlayer.getName());
     }
 
-    private static final void saveToDatabase$lambda$10(SavedFight this$0) {
+    private static final void persistFight(SavedFight savedFight) {
         SPDebugger.Companion companion = SPDebugger.Companion;
-        boolean loopFlag = false;
-        SPDebugger.debug("Saving fight to database: " + this$0);
+        SPDebugger.debug("Saving fight to database: " + savedFight);
         companion = SPDebugger.Companion;
-        loopFlag = false;
         if (companion.getDEBUG()) {
             Logger logger = Bukkit.getLogger();
             StringBuilder builder = new StringBuilder().append("[SP DEBUG] ");
-            Logger serverLogger = logger;
             StringBuilder logBuilder = new StringBuilder().append("winners: ");
-            Iterable source = this$0.winners;
-            StringBuilder messageBuilder = logBuilder;
-            boolean playerFlag = false;
-            Iterable playerSource = source;
-            ArrayList results = new ArrayList(CollectionsKt.collectionSizeOrDefault(source, 10));
-            boolean inventoryFlag = false;
-            for (Object rawSavedPlayer : playerSource) {
-                SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-                ArrayList destination = results;
-                destination.add(savedPlayer.toJson());
+            List<SavedPlayer> winnersList = savedFight.winners;
+            List<String> winners = new ArrayList<>(winnersList.size());
+            for (SavedPlayer player : winnersList) {
+                winners.add(player.toJson());
             }
-            StringBuilder detailsBuilder = messageBuilder.append(results).append(", losers: ");
-            source = this$0.losers;
-            messageBuilder = detailsBuilder;
-            playerFlag = false;
-            playerSource = source;
-            results = new ArrayList(CollectionsKt.collectionSizeOrDefault(source, 10));
-            inventoryFlag = false;
-            for (Object rawSavedPlayer : playerSource) {
-                SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-                ArrayList destination = results;
-                destination.add(savedPlayer.toJson());
+            StringBuilder details = logBuilder.append(winners).append(", losers: ");
+            List<SavedPlayer> losersList = savedFight.losers;
+            List<String> losers = new ArrayList<>(losersList.size());
+            for (SavedPlayer player : losersList) {
+                losers.add(player.toJson());
             }
-            String message = messageBuilder.append(results).toString();
-            serverLogger.info(builder.append(message).toString());
+            String message = details.append(losers).toString();
+            logger.info(builder.append(message).toString());
         }
         StrikePractice plugin = StrikePractice.getInstance();
-        long startedAt = this$0.started;
+        long startedAt = savedFight.started;
         DatabaseManager databaseManager = plugin.getDatabaseManager();
         Object[] arguments = new Object[] {
-            this$0.replayUUID, this$0.kit.getName(), this$0.arena != null ? this$0.arena.getName() : null,
-                    this$0.started, this$0.ended, SavedFight.FightOutcome.Companion.resolve(this$0), this$0.toJson()
+            savedFight.replayUUID, savedFight.kit.getName(), savedFight.arena != null ? savedFight.arena.getName() : null,
+                    savedFight.started, savedFight.ended, SavedFight.FightOutcome.Companion.resolve(savedFight), savedFight.toJson()
         };
         databaseManager.executeQuery(
                 "INSERT INTO fights(replay_id, kit, arena, started, ended, mode, fight_data)VALUES(?, ?, ?, ?, ?, ?, ?)",
                 arguments);
-        Iterable source = this$0.winners;
-        boolean insertFlag = false;
-        for (Object rawSavedPlayer : source) {
-            SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-            saveToDatabase$lambda$10$insertPlayer(plugin, startedAt, savedPlayer, true);
+        for (SavedPlayer savedPlayer : savedFight.winners) {
+            insertPlayer(plugin, startedAt, savedPlayer, true);
         }
-        Iterable loserSource = this$0.losers;
-        insertFlag = false;
-        for (Object rawSavedPlayer : loserSource) {
-            SavedPlayer savedPlayer = (SavedPlayer) rawSavedPlayer;
-            saveToDatabase$lambda$10$insertPlayer(plugin, startedAt, savedPlayer, false);
+        for (SavedPlayer savedPlayer : savedFight.losers) {
+            insertPlayer(plugin, startedAt, savedPlayer, false);
         }
     }
 
@@ -261,22 +235,19 @@ public final class SavedFight implements Serializable {
                         try {
                             java.sql.PreparedStatement statement = connection.prepareStatement(
                                     "SELECT fight_data FROM fights WHERE replay_id = ?");
-                            UUID playerId = uuid;
                             Throwable primaryFailure = null;
                             try {
-                                PreparedStatement activeStatement = (PreparedStatement) statement;
-                                activeStatement.setString(1, playerId.toString());
-                                java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                                statement.setString(1, uuid.toString());
+                                java.sql.ResultSet resultSet = statement.executeQuery();
                                 Throwable resultFailure = null;
                                 SavedFight savedFight;
                                 try {
-                                    ResultSet rows = (ResultSet) resultSet;
                                     SavedFight loadedFight;
-                                    if (rows.next()) {
-                                        String fightData = rows.getString("fight_data");
+                                    if (resultSet.next()) {
+                                        String fightData = resultSet.getString("fight_data");
                                         loadedFight = SavedFight.Companion.fromJson(fightData);
                                     } else {
-                                        SPDebugger.debug("No fight found with replay_id: " + playerId);
+                                        SPDebugger.debug("No fight found with replay_id: " + uuid);
                                         loadedFight = null;
                                     }
                                     savedFight = loadedFight;
@@ -307,7 +278,7 @@ public final class SavedFight implements Serializable {
         }
 
         public final SavedFight fromJson(String json) {
-            return (SavedFight) SavedFightKt.createGson().fromJson(json, SavedFight.class);
+            return SavedFightKt.createGson().fromJson(json, SavedFight.class);
         }
     }
 

@@ -58,7 +58,7 @@ public class SignGUI implements Listener {
     @EventHandler
     public void onAsyncPlayerChat(AsyncPlayerChatEvent event) {
         UUID playerId = event.getPlayer().getUniqueId();
-        Callback callback = callbacks.get(playerId);
+        Callback<String[]> callback = callbacks.get(playerId);
         if (callback != null) {
             event.setCancelled(true);
             Scheduler.runSync(() -> callback.run(new String[] {

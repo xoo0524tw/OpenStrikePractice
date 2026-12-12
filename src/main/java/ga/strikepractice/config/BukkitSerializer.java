@@ -34,8 +34,8 @@ public final class BukkitSerializer implements YamlSerializer {
         if (ConfigurationSerialization.getClassByAlias(typeName) == null) {
             return null;
         }
-        LinkedHashMap linkedHashMap = new LinkedHashMap(map.size());
-        for (Entry entry : map.entrySet()) {
+        LinkedHashMap<String, Object> linkedHashMap = new LinkedHashMap<>(map.size());
+        for (Entry<Object, Object> entry : map.entrySet()) {
             linkedHashMap.put(String.valueOf(entry.getKey()), entry.getValue());
         }
         try {
@@ -50,8 +50,8 @@ public final class BukkitSerializer implements YamlSerializer {
             return null;
         }
         ConfigurationSerializable configurationSerializable = (ConfigurationSerializable) input;
-        Map mapping = mapSupplier.supply(4);
-        Map serializedValues = configurationSerializable.serialize();
+        Map<Object, Object> mapping = mapSupplier.supply(4);
+        Map<String, Object> serializedValues = configurationSerializable.serialize();
         if (serializedValues != null) {
             mapping.putAll(serializedValues);
         }

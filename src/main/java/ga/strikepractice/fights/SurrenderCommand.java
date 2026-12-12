@@ -65,8 +65,8 @@ public class SurrenderCommand implements CommandExecutor {
             this.plugin.practiceUtils.lobby(player);
             return true;
         }
-        List opponents = fight.getOpponents(player);
-        Player targetPlayer = opponents.isEmpty() ? null : Bukkit.getPlayer((String) opponents.get(0));
+        List<String> opponents = fight.getOpponents(player);
+        Player targetPlayer = opponents.isEmpty() ? null : Bukkit.getPlayer(opponents.get(0));
         if (targetPlayer == null) {
             this.plugin.sendMessage(player, "not-in-fight");
             return true;

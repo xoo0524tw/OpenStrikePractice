@@ -14,9 +14,6 @@ import ga.strikepractice.placeholders.PlaceholderAPIManager;
 import ga.strikepractice.utils.CommonUtil;
 import ga.strikepractice.utils.Scheduler;
 
-import kotlin.collections.CollectionsKt;
-import kotlin.jvm.internal.Intrinsics;
-
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -29,6 +26,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 public abstract class Menu implements InventoryHolder {
     private final Player player;
@@ -103,53 +101,44 @@ public abstract class Menu implements InventoryHolder {
     public void loadButton(ConfigurationSection section, TextResolver... resolvers) {
         String enabled = section.getString("enabled");
         String lowerCase = enabled.toLowerCase(Locale.ROOT);
-        if (Intrinsics.areEqual("false", lowerCase)) {
+        if (Objects.equals("false", lowerCase)) {
             return;
         }
 
         ItemStack itemStack = section.getItemStack("item");
-        List integerList = section.getIntegerList("slots");
+        List<Integer> integerList = section.getIntegerList("slots");
         ConfigurationSection actions = section.getConfigurationSection("actions");
         StrikeButton strikeButton = new StrikeButton(itemStack, this.deserializeActions(actions), enabled);
-        int[] indices = CollectionsKt.toIntArray(integerList);
-        this.addButton(strikeButton, Arrays.copyOf(indices, indices.length));
+        int[] indices = new int[integerList.size()];
+        int index = 0;
+        for (Object slot : integerList) {
+            indices[index++] = ((Number) slot).intValue();
+        }
+        this.addButton(strikeButton, indices);
     }
 
     public final ItemStack resolveItem(ItemStack item, TextResolver... resolvers) {
         ItemStack otherItem = item.clone();
-        ItemStack currentItem = otherItem;
-        ItemMeta meta = currentItem.getItemMeta();
+        ItemMeta meta = otherItem.getItemMeta();
         if (meta == null) {
-            return currentItem;
+            return otherItem;
         }
-        ItemMeta iconMeta = meta;
-        String displayName = iconMeta.getDisplayName();
+        String displayName = meta.getDisplayName();
         if (displayName != null) {
-            iconMeta.setDisplayName(this.resolveText(displayName, Arrays.copyOf(resolvers, resolvers.length)));
+            meta.setDisplayName(this.resolveText(displayName, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        List lore = iconMeta.getLore();
+        List<String> lore = meta.getLore();
         if (lore != null) {
-            iconMeta.setLore(this.resolveLines(lore, Arrays.copyOf(resolvers, resolvers.length)));
+            meta.setLore(this.resolveLines(lore, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        currentItem.setItemMeta(iconMeta);
-        return currentItem;
+        otherItem.setItemMeta(meta);
+        return otherItem;
     }
 
     public TextResolver menuResolver() {
-        TextResolver textResolver;
-        String title;
-        label11: {
-            textResolver = new TextResolver().replaceObject("<has_back>", this.canGoBack());
-            if (this.previousMenu != null) {
-                title = this.previousMenu.title;
-                if (this.previousMenu.title != null) {
-                    break label11;
-                }
-            }
-            title = "";
-        }
-        textResolver = textResolver.replace("<previous_title>", title);
-        return textResolver;
+        TextResolver resolver = new TextResolver().replaceObject("<has_back>", this.canGoBack());
+        String title = this.previousMenu == null ? null : this.previousMenu.title;
+        return resolver.replace("<previous_title>", title == null ? "" : title);
     }
 
     public final TextResolver kitResolver(BattleKit kit) {
@@ -162,20 +151,19 @@ public abstract class Menu implements InventoryHolder {
                 .replaceObject("<kit_is_nofalldamage>", kit.isNoFallDamage())
                 .replace("<kit_in_queue>", "<in_queue_count_" + kit.getName() + 62)
                 .replace("<kit_in_fight>", "<in_fight_count_" + kit.getName() + 62);
-        TextResolver kitTextResolver = textResolver;
         for (int index = 1; index < 11; index++) {
-            kitTextResolver.replace("<kit_top" + index + "_elo>", "<top_elo_" + kit.getName() + index + 62);
-            kitTextResolver.replace("<kit_top" + index + "_wins>", "<top_wins_" + kit.getName() + index + 62);
-            kitTextResolver.replace("<kit_top" + index + "_elo_value>",
+            textResolver.replace("<kit_top" + index + "_elo>", "<top_elo_" + kit.getName() + index + 62);
+            textResolver.replace("<kit_top" + index + "_wins>", "<top_wins_" + kit.getName() + index + 62);
+            textResolver.replace("<kit_top" + index + "_elo_value>",
                     "<top_elo_" + kit.getName() + index + "_value>");
-            kitTextResolver.replace("<kit_top" + index + "_wins_value>",
+            textResolver.replace("<kit_top" + index + "_wins_value>",
                     "<top_wins_" + kit.getName() + index + "_value>");
         }
-        return kitTextResolver;
+        return textResolver;
     }
 
     public List<StrikeAction> deserializeActions(ConfigurationSection section, TextResolver... resolvers) {
-        ArrayList actions = new ArrayList();
+        ArrayList<StrikeAction> actions = new ArrayList<>();
         for (String key : section.getKeys(false)) {
             ConfigurationSection configurationSection = section.getConfigurationSection(key);
             StrikeAction strikeAction =
@@ -191,14 +179,12 @@ public abstract class Menu implements InventoryHolder {
         String type = section.getString("type");
         String value = section.getString("value", "");
         String resolvedText = this.resolveText(value, Arrays.copyOf(resolvers, resolvers.length));
-        List clickTypes = section.getStringList("click-types");
-        List entries = clickTypes;
-        Collection elements = entries;
-        ArrayList arguments = new ArrayList();
-        Iterable source = elements;
+        List<String> clickTypes = section.getStringList("click-types");
+        Collection<String> elements = clickTypes;
+        ArrayList<ClickType> arguments = new ArrayList<>();
+        Iterable<String> source = elements;
         for (Object element : source) {
-            Object rawString = element;
-            String actionText = (String) rawString;
+            String actionText = (String) element;
             ClickType clickType;
             try {
                 clickType = ClickType.valueOf(actionText);
@@ -210,46 +196,45 @@ public abstract class Menu implements InventoryHolder {
                 arguments.add(resolvedClick);
             }
         }
-        ClickType[] resolvedClicks = (ClickType[]) arguments.toArray(new ClickType[0]);
+        ClickType[] resolvedClicks = arguments.toArray(new ClickType[0]);
         return this.deserializeAction(type, resolvedText, Arrays.copyOf(resolvedClicks, resolvedClicks.length));
     }
 
     public StrikeAction deserializeAction(String type, String value, ClickType... clickTypes) {
-        String actionType = type;
-        switch (actionType.hashCode()) {
+        switch (type.hashCode()) {
             case -830962856:
-                if (actionType.equals("LANGUAGE")) {
+                if (type.equals("LANGUAGE")) {
                     return new LanguageAction(this.plugin, this.player, value,
                             Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 2030823:
-                if (actionType.equals("BACK")) {
+                if (type.equals("BACK")) {
                     return new BackAction(this, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 2067288:
-                if (actionType.equals("CHAT")) {
+                if (type.equals("CHAT")) {
                     return new ChatAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 64218584:
-                if (actionType.equals("CLOSE")) {
+                if (type.equals("CLOSE")) {
                     return new CloseAction(this.player, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 1668377387:
-                if (actionType.equals("COMMAND")) {
+                if (type.equals("COMMAND")) {
                     return new CommandAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 1669493047:
-                if (actionType.equals("CONSOLE")) {
+                if (type.equals("CONSOLE")) {
                     return new ConsoleAction(value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 1672907751:
-                if (actionType.equals("MESSAGE")) {
+                if (type.equals("MESSAGE")) {
                     return new MessageAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
         }
@@ -273,21 +258,17 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public List<String> resolveLines(List<String> text, TextResolver... resolvers) {
-        ArrayList resolvedLines = new ArrayList();
+        ArrayList<String> resolvedLines = new ArrayList<>();
         for (String line : text) {
             resolvedLines.add(this.resolveText(line, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        Iterable source = resolvedLines;
-        Iterable lineSource = source;
-        ArrayList formattedLines = new ArrayList();
-        Iterable inputLines = lineSource;
-        for (Object element : inputLines) {
-            Object rawString = element;
-            String rawLine = (String) rawString;
+        Iterable<String> source = resolvedLines;
+        ArrayList<String> formattedLines = new ArrayList<>();
+        for (Object element : source) {
+            String rawLine = (String) element;
             String formattedLine = CommonUtil.Companion.stringDisplayFunc(rawLine);
             if (formattedLine != null) {
-                String resolvedLine = formattedLine;
-                formattedLines.add(resolvedLine);
+                formattedLines.add(formattedLine);
             }
         }
         return formattedLines;
@@ -295,7 +276,7 @@ public abstract class Menu implements InventoryHolder {
 
     public void onClose() {}
 
-    private static final void deserializeActions(Menu this$0) {
-        this$0.open();
+    private static final void deserializeActions(Menu menu) {
+        menu.open();
     }
 }

@@ -1,6 +1,7 @@
 package ga.strikepractice.nms;
 
 import ga.strikepractice.StrikePractice;
+import java.util.Objects;
 import ga.strikepractice.placeholders.PlaceholderAPIManager;
 import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.Scheduler;
@@ -9,7 +10,6 @@ import ga.strikepractice.utils.signgui.SignUpdate;
 import kotlin.Lazy;
 import kotlin.LazyKt;
 import kotlin.jvm.functions.Function0;
-import kotlin.jvm.internal.Intrinsics;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -48,31 +48,25 @@ public final class CompatibilityModeNMS implements NMSAccess {
     }));
 
     private final String getPingFallbackPlaceholder() {
-        Lazy pingFallbackPlaceholder = this.pingFallbackPlaceholder;
+        Lazy<?> pingFallbackPlaceholder = this.pingFallbackPlaceholder;
         return (String) pingFallbackPlaceholder.getValue();
     }
 
     private final Method getGetPingMethod() {
-        Lazy getPingMethod = this.getPingMethod;
+        Lazy<?> getPingMethod = this.getPingMethod;
         return (Method) getPingMethod.getValue();
     }
 
     @Override
     public int getPing(Player player) {
         try {
-            Object rawInteger;
-            label20: {
-                Method method = this.getGetPingMethod();
-                if (method != null) {
-                    rawInteger = method.invoke(player);
-                    if (rawInteger != null) {
-                        break label20;
-                    }
-                }
+            Method method = this.getGetPingMethod();
+            Object rawInteger = method == null ? null : method.invoke(player);
+            if (rawInteger == null) {
                 rawInteger = PlaceholderAPIManager.getManager()
                         .handlePlaceHolders(player, this.getPingFallbackPlaceholder());
             }
-            Intrinsics.checkNotNull(rawInteger, "null cannot be cast to non-null type kotlin.Int");
+            Objects.requireNonNull(rawInteger, "null cannot be cast to non-null type kotlin.Int");
             return (int) (((Integer) rawInteger).intValue() * NMSProvider.pingMultiplier);
         } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
@@ -136,8 +130,8 @@ public final class CompatibilityModeNMS implements NMSAccess {
     @Override
     public void moveEntity(Entity entity, float yaw, float pitch) {}
 
-    private static final void sendTellrawCommand(Player $p, String $string) {
-        SPDebugger.debug("Sending via tellraw console command (" + $p.getName() + 41);
-        Bukkit.dispatchCommand((CommandSender) Bukkit.getConsoleSender(), "tellraw " + $p.getName() + 32 + $string);
+    private static final void sendTellrawCommand(Player player, String json) {
+        SPDebugger.debug("Sending via tellraw console command (" + player.getName() + 41);
+        Bukkit.dispatchCommand((CommandSender) Bukkit.getConsoleSender(), "tellraw " + player.getName() + 32 + json);
     }
 }

@@ -1,6 +1,6 @@
 package ga.strikepractice.menu.api;
 
-import kotlin.collections.ArraysKt;
+import java.util.Arrays;
 
 import org.bukkit.event.inventory.ClickType;
 
@@ -14,7 +14,7 @@ public class StrikeAction {
     }
 
     public final void execute(ClickType clickType) {
-        if (this.clickTypes.length == 0 || ArraysKt.contains(this.clickTypes, clickType)) {
+        if (this.clickTypes.length == 0 || Arrays.asList(this.clickTypes).contains(clickType)) {
             this.action.run();
         }
     }

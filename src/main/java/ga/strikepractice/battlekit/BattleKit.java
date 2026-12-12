@@ -72,7 +72,7 @@ public interface BattleKit extends ConfigurationSerializable {
     }
 
     static List<BattleKit> getKits(ItemStack item) {
-        ArrayList kits = new ArrayList(1);
+        ArrayList<BattleKit> kits = new ArrayList<>(1);
         if (!(item != null && item.getType() != null && item.hasItemMeta()
                 && item.getItemMeta().hasDisplayName())) {
             return kits;

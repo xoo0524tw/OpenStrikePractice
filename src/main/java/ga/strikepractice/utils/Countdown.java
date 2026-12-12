@@ -109,7 +109,7 @@ public class Countdown extends BukkitRunnable {
                         }
                         if (this.count <= 5 || this.count % 5 == 0) {
                             String message = this.respawn ? "respawn-countdown-message" : "countdown-message";
-                            Map replacements = MapUtil.mapOf("<seconds>", this.count);
+                            Map<String, Object> replacements = MapUtil.mapOf("<seconds>", this.count);
                             this.plugin.sendMessage(player, message, replacements);
                             String messageKey = this.respawn ? "respawn-countdown-title" : "countdown-title";
                             String titleKey = this.respawn ? "respawn-countdown-subtitle" : "countdown-subtitle";
@@ -216,13 +216,13 @@ public class Countdown extends BukkitRunnable {
         if (fight == null) {
             return false;
         }
-        Collection elements = activeCountdowns.get(fight);
+        Collection<Countdown> elements = activeCountdowns.get(fight);
         if (!(elements != null && !elements.isEmpty())) {
             return false;
         }
 
         boolean skipped = false;
-        for (Countdown countdown : (Countdown[]) elements.toArray(new Countdown[0])) {
+        for (Countdown countdown : elements.toArray(new Countdown[0])) {
             if (countdown != null && !countdown.respawn) {
                 countdown.finishOnMainThread();
                 skipped = true;

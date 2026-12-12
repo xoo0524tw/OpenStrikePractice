@@ -1,8 +1,8 @@
 package ga.strikepractice.data.sql.migration;
 
 import ga.strikepractice.StrikePractice;
+import java.util.Objects;
 
-import kotlin.jvm.internal.Intrinsics;
 
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -14,7 +14,7 @@ public final class ReplayDataMigration_v3_6_4 {
     public final void perform(StrikePractice plugin, Connection connection) {
         String migrationKey = "database-migration.replay-data-column-length-v3_6_4";
         YamlConfiguration config = plugin.getFileManager().getDataConfig();
-        Intrinsics.checkNotNull(config);
+        Objects.requireNonNull(config);
         if (config.getBoolean(migrationKey)) {
             return;
         }

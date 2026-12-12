@@ -66,23 +66,21 @@ public final class SPDebugger {
 
         public final void debug(Function0<String> message) {
             if (this.getDEBUG()) {
-                Bukkit.getLogger().info("[SP DEBUG] " + (String) message.invoke());
+                Bukkit.getLogger().info("[SP DEBUG] " + message.invoke());
             }
         }
 
         public final void trace(Function0<String> message) {
             if (this.getTRACE()) {
-                Bukkit.getLogger().info("[SP TRACE] " + (String) message.invoke());
+                Bukkit.getLogger().info("[SP TRACE] " + message.invoke());
             }
         }
 
         public final void trace(String message) {
-            SPDebugger.Companion companion = this;
             SPDebugger.trace(message);
         }
 
         public final void debug(String message) {
-            SPDebugger.Companion companion = this;
             SPDebugger.debug(message);
         }
 

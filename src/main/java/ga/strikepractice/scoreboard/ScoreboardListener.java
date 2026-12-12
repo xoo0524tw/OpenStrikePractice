@@ -66,9 +66,9 @@ public class ScoreboardListener implements Listener {
 
     @EventHandler
     public void onQuit(PlayerQuitEvent event) {
-        Map scoreboardManager = ScoreboardManager.getScoreboardManager().getBoards();
+        Map<UUID, Board> scoreboardManager = ScoreboardManager.getScoreboardManager().getBoards();
         UUID playerId = event.getPlayer().getUniqueId();
-        Board board = (Board) scoreboardManager.get(playerId);
+        Board board = scoreboardManager.get(playerId);
         if (board == null) {
             return;
         }

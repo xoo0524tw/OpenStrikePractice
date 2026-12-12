@@ -21,11 +21,7 @@ import ga.strikepractice.utils.Teleporter;
 import ga.strikepractice.utils.VersionUtil;
 
 import kotlin.Pair;
-import kotlin.collections.ArraysKt;
-import kotlin.collections.SetsKt;
 import kotlin.jvm.functions.Function1;
-import kotlin.jvm.internal.Intrinsics;
-import kotlin.text.StringsKt;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -57,7 +53,10 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.projectiles.ProjectileSource;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.logging.Logger;
 
 public final class BedWars implements Listener {
@@ -67,7 +66,6 @@ public final class BedWars implements Listener {
     private final void checkReloadArrows(Player player) {
         StrikePractice plugin = StrikePractice.getInstance();
         SPDebugger.Companion companion = SPDebugger.Companion;
-        boolean hasBow = false;
         SPDebugger.debug("Checking if " + player.getName() + " needs arrows in /battlekit bedwars");
         Boolean bedwarsReloadArrows = plugin.getConfiguration().getBoolean("bedwars-reload-arrows");
         if (!bedwarsReloadArrows) {
@@ -79,38 +77,8 @@ public final class BedWars implements Listener {
             return;
         }
 
-        ItemStack[] items = player.getInventory().getContents();
-        Object[] arguments = items;
-        int index = 0;
-        boolean bowFound;
-        label83: {
-            for (int i = arguments.length; index < i; index++) {
-                Object rawItemStack = arguments[index];
-                ItemStack item = (ItemStack) rawItemStack;
-                if ((item != null ? item.getType() : null) == Material.BOW) {
-                    bowFound = true;
-                    break label83;
-                }
-            }
-            bowFound = false;
-        }
-        hasBow = bowFound;
-        ItemStack[] inventoryContents = player.getInventory().getContents();
-        Object[] rawContents = inventoryContents;
-        int i = 0;
-        boolean arrowFound;
-        label72: {
-            for (int j = rawContents.length; i < j; i++) {
-                Object rawItemStack = rawContents[i];
-                ItemStack item = (ItemStack) rawItemStack;
-                if ((item != null ? item.getType() : null) == Material.ARROW) {
-                    arrowFound = true;
-                    break label72;
-                }
-            }
-            arrowFound = false;
-        }
-        boolean hasArrows = arrowFound;
+        boolean hasBow = containsMaterial(player.getInventory().getContents(), Material.BOW);
+        boolean hasArrows = containsMaterial(player.getInventory().getContents(), Material.ARROW);
         SPDebugger.debug(player.getName() + " hasBow=" + hasBow + ", hasArrow=" + hasArrows + 32);
         if (!(hasBow && !hasArrows)) {
             return;
@@ -128,7 +96,7 @@ public final class BedWars implements Listener {
         }
 
         Entity entity = e.getProjectile();
-        Intrinsics.checkNotNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Projectile");
+        Objects.requireNonNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Projectile");
         ProjectileSource projectileSource = ((Projectile) entity).getShooter();
         if (projectileSource instanceof Player) {
             Scheduler.runLater(() -> BedWars.reloadArrowsIfOnline(projectileSource, this), 100L);
@@ -140,7 +108,7 @@ public final class BedWars implements Listener {
         SPDebugger.Companion companion = SPDebugger.Companion;
         SPDebugger.trace(e.getPlayer().getName() + " broke " + e.getBlock().getType().name()
                 + 47 + ItemStackUtil.getBlockTypeName(e.getBlock()));
-        if (!StringsKt.contains(ItemStackUtil.getBlockTypeName(e.getBlock()), "BED", false)) {
+        if (!ItemStackUtil.getBlockTypeName(e.getBlock()).contains("BED")) {
             Block block = e.getBlock();
             if ((block != null ? block.getType() : null) != Material.DRAGON_EGG) {
                 return;
@@ -176,9 +144,9 @@ public final class BedWars implements Listener {
                     SPDebugger.debug(e.getPlayer().getName() + " broke bed in *real* bedwars");
                     BedWars.Companion bedWarsCompanion = Companion;
                     int teamNumber = bedWarsCompanion.getTeamNumber(player, abstractFight);
-                    Pair pair = Companion.getSpawnPair(player, abstractFight);
-                    Location location = (Location) pair.component1();
-                    Location targetLocation = (Location) pair.component2();
+                    Pair<Location, Location> pair = Companion.getSpawnPair(player, abstractFight);
+                    Location location = pair.component1();
+                    Location targetLocation = pair.component2();
                     Location otherLocation = e.getBlock().getLocation();
                     if (otherLocation.distanceSquared(location) < otherLocation.distanceSquared(targetLocation)) {
                         SPDebugger.debug(e.getPlayer().getName() + " broke their own bed in bedwars");
@@ -201,10 +169,10 @@ public final class BedWars implements Listener {
                     SPDebugger.debug(e.getPlayer().getName() + " broke bed for first time in this fight");
                     SoundManager.playSound(player, "bedwars-bed-break");
                     StrikePractice plugin = StrikePractice.getInstance();
-                    List bedwarsBedBreakCommands =
+                    List<String> bedwarsBedBreakCommands =
                             plugin.getConfiguration().getStringList("bedwars-bed-break-commands");
-                    List opponents = abstractFight.getOpponents(player);
-                    Iterable source = opponents;
+                    List<String> opponents = abstractFight.getOpponents(player);
+                    Iterable<String> source = opponents;
                     for (Object rawString : source) {
                         String playerName = (String) rawString;
                         Player targetPlayer = Bukkit.getPlayer(playerName);
@@ -214,14 +182,14 @@ public final class BedWars implements Listener {
                                     "bed-broken-title", "bed-broken-subtitle");
                         }
                         if (bedwarsBedBreakCommands != null && !bedwarsBedBreakCommands.isEmpty()) {
-                            Iterable commands = bedwarsBedBreakCommands;
+                            Iterable<String> commands = bedwarsBedBreakCommands;
                             for (Object currentRawString : commands) {
                                 String message = (String) currentRawString;
                                 CommandSender sender = (CommandSender) Bukkit.getConsoleSender();
-                                String formattedMessage = StringsKt.replace(message, "<target>", playerName, false);
+                                String formattedMessage = message.replace("<target>", playerName);
                                 String name = player.getName();
                                 Bukkit.dispatchCommand(sender,
-                                        StringsKt.replace(formattedMessage, "<player>", name, false));
+                                        formattedMessage.replace("<player>", name));
                             }
                         }
                     }
@@ -247,39 +215,25 @@ public final class BedWars implements Listener {
         Player player = e.getPlayer();
         Fight fight = AbstractFight.getCurrentFight(player);
         SPDebugger.Companion companion = SPDebugger.Companion;
-        boolean portalFlag = false;
         SPDebugger.debug(player.getName() + " entered portal");
         if (fight != null || StrikePractice.getInstance().getSpectatorHandler().isSpectator(player)) {
             e.setCancelled(true);
         }
-        boolean bridges;
-        label40: {
-            if (fight != null) {
-                BattleKit kit = fight.getKit();
-                if (kit != null) {
-                    bridges = kit.isBridges();
-                    break label40;
-                }
-            }
-            bridges = false;
-        }
-        if (!bridges) {
+        BattleKit portalKit = fight == null ? null : fight.getKit();
+        if (portalKit == null || !portalKit.isBridges()) {
             return;
         }
 
         companion = SPDebugger.Companion;
-        portalFlag = false;
         SPDebugger.debug(player.getName() + " entered portal in the bridge");
         BedWars.Companion bedWarsCompanion = Companion;
         Location location = player.getLocation();
         if (!bedWarsCompanion.tryScoreAtOpponentBase(location, player)) {
             companion = SPDebugger.Companion;
-            portalFlag = false;
             SPDebugger.debug(player.getName() + " bridges portal win failed to handle (See above), Respawning..");
             Companion.respawn(player, fight);
         } else {
             companion = SPDebugger.Companion;
-            portalFlag = false;
             SPDebugger.debug(player.getName() + " handle win handled");
         }
     }
@@ -296,14 +250,14 @@ public final class BedWars implements Listener {
         }
 
         Entity entity = e.getEntity();
-        Intrinsics.checkNotNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Damageable");
+        Objects.requireNonNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Damageable");
         double health = ((Damageable) entity).getHealth();
         if (!(e.getFinalDamage() >= health && e.getEntity() instanceof Player)) {
             return;
         }
 
         entity = e.getEntity();
-        Intrinsics.checkNotNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Player");
+        Objects.requireNonNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Player");
         Player player = (Player) entity;
         Fight fight = StrikePractice.getAPI().getFight(player);
         if (!(fight != null && !fight.hasEnded() && fight.getKit() != null
@@ -327,14 +281,14 @@ public final class BedWars implements Listener {
         }
     }
 
-    private static final void reloadArrowsIfOnline(ProjectileSource projectileSource, BedWars this$0) {
+    private static final void reloadArrowsIfOnline(ProjectileSource projectileSource, BedWars bedWars) {
         if (((Player) projectileSource).isOnline()) {
-            this$0.checkReloadArrows((Player) projectileSource);
+            bedWars.checkReloadArrows((Player) projectileSource);
         }
     }
 
-    private static final boolean handleDeath(Function1 $tmp0, Object deathContext) {
-        return (Boolean) $tmp0.invoke(deathContext);
+    private static final boolean handleDeath(Function1 callback, Object deathContext) {
+        return (Boolean) callback.invoke(deathContext);
     }
 
     public static final ChatColor getTeamColor(Player player) {
@@ -397,14 +351,12 @@ public final class BedWars implements Listener {
                 return;
             }
 
-            Fight currentFight = fight;
-            boolean blueTeam = this.getTeamNumber(p, currentFight) == 1;
+            boolean blueTeam = this.getTeamNumber(p, fight) == 1;
             Color color = blueTeam ? Color.BLUE : Color.RED;
             int woolData = blueTeam ? 11 : 14;
             StrikePractice plugin = StrikePractice.getInstance();
             PlayerInventory inventory = p.getInventory();
-            PlayerInventory playerInventory = inventory;
-            ItemStack[] items = playerInventory.getArmorContents();
+            ItemStack[] items = inventory.getArmorContents();
             Object[] arguments = items;
             int index = 0;
             for (int i = arguments.length; index < i; index++) {
@@ -412,58 +364,34 @@ public final class BedWars implements Listener {
                 ItemStack item = (ItemStack) rawItemStack;
                 if ((item != null ? item.getItemMeta() : null) instanceof LeatherArmorMeta) {
                     ItemMeta meta = item.getItemMeta();
-                    Intrinsics.checkNotNull(meta,
+                    Objects.requireNonNull(meta,
                             "null cannot be cast to non-null type org.bukkit.inventory.meta.LeatherArmorMeta");
                     LeatherArmorMeta leatherArmorMeta = (LeatherArmorMeta) meta;
-                    LeatherArmorMeta armorMeta = leatherArmorMeta;
-                    LeatherArmorMeta dyedMeta = armorMeta;
-                    ItemStack otherItem = item;
-                    dyedMeta.setColor(color);
-                    otherItem.setItemMeta((ItemMeta) armorMeta);
+                    leatherArmorMeta.setColor(color);
+                    item.setItemMeta((ItemMeta) leatherArmorMeta);
                 }
             }
             boolean disableColoredItemsHack = VersionUtil.IS_13_PLUS
                     && !plugin.getConfiguration().getBoolean("disable-colored-items-hack");
-            ItemStack[] inventoryContents = playerInventory.getContents();
+            ItemStack[] inventoryContents = inventory.getContents();
             Object[] rawContents = inventoryContents;
-            boolean loopFlag = false;
-            Object[] rawItems = rawContents;
-            ArrayList materials = new ArrayList();
+            List<ItemStack> materials = new ArrayList<>();
             int j = 0;
-            for (int k = rawItems.length; j < k; j++) {
-                Object rawItemStack = rawItems[j];
+            for (int k = rawContents.length; j < k; j++) {
+                Object rawItemStack = rawContents[j];
                 ItemStack item = (ItemStack) rawItemStack;
-                if (ArraysKt.contains(BedWars.COLORABLE_MATERIALS, item != null ? item.getType() : null)) {
-                    materials.add(rawItemStack);
+                if (Arrays.asList(BedWars.COLORABLE_MATERIALS).contains(item != null ? item.getType() : null)) {
+                    materials.add(item);
                 }
             }
-            List entries = materials;
-            loopFlag = false;
-            for (Object rawItemStack : entries) {
-                ItemStack item = (ItemStack) rawItemStack;
+            for (ItemStack item : materials) {
                 SPDebugger.Companion companion = SPDebugger.Companion;
                 if (companion.getDEBUG()) {
-                    StringBuilder builder;
-                    Logger logger;
-                    StringBuilder logBuilder;
-                    String materialName;
-                    label88: {
-                        Logger serverLogger = Bukkit.getLogger();
-                        builder = new StringBuilder().append("[SP DEBUG] ");
-                        logger = serverLogger;
-                        logBuilder = new StringBuilder().append("colorable item detected: ");
-                        if (item != null) {
-                            Material type = item.getType();
-                            if (type != null) {
-                                materialName = type.name();
-                                break label88;
-                            }
-                        }
-                        materialName = null;
-                    }
-                    String warning = logBuilder.append(materialName).append(" (")
-                            .append(item != null ? item.getDurability() : null).append(')').toString();
-                    logger.info(builder.append(warning).toString());
+                    Logger logger = Bukkit.getLogger();
+                    Material type = item == null ? null : item.getType();
+                    String materialName = type == null ? null : type.name();
+                    logger.info("[SP DEBUG] colorable item detected: " + materialName + " ("
+                            + (item == null ? null : item.getDurability()) + ')');
                 }
                 if (disableColoredItemsHack) {
                     applyTeamColor(color, item);
@@ -474,7 +402,7 @@ public final class BedWars implements Listener {
             if (disableColoredItemsHack) {
                 ItemStack itemInOffHand = plugin.getNMSProvider().getAccess().getItemInOffHand(p);
                 if (itemInOffHand != null
-                        && ArraysKt.contains(BedWars.COLORABLE_MATERIALS, itemInOffHand.getType())) {
+                        && Arrays.asList(BedWars.COLORABLE_MATERIALS).contains(itemInOffHand.getType())) {
                     SPDebugger.debug("colorable item detected in offhand: " + itemInOffHand.getType().name()
                             + " (" + itemInOffHand.getDurability() + 41);
                     plugin.getNMSProvider().getAccess().setItemInOffHand(p, applyTeamColor(color, itemInOffHand));
@@ -539,9 +467,9 @@ public final class BedWars implements Listener {
                     strikePracticeAPI.forceWinRound(player);
                     return true;
                 }
-                Pair pair = this.getSpawnPair(player, fight);
-                Location targetLocation = (Location) pair.component1();
-                Location otherLocation = (Location) pair.component2();
+                Pair<Location, Location> pair = this.getSpawnPair(player, fight);
+                Location targetLocation = pair.component1();
+                Location otherLocation = pair.component2();
                 if (location.distanceSquared(targetLocation) > location.distanceSquared(otherLocation)) {
                     strikePracticeAPI.forceWinRound(player);
                     return true;
@@ -559,7 +487,7 @@ public final class BedWars implements Listener {
             if (ownSpawn.distanceSquared(fight.getArena().getLoc1()) < 1.0) {
                 loc1 = fight.getArena().getLoc2();
             }
-            if (Intrinsics.areEqual(ownSpawn, loc1)) {
+            if (Objects.equals(ownSpawn, loc1)) {
                 Bukkit.getLogger().warning("pos1 pos2 locations in bedwars/briges are the same?? fight="
                         + fight + ", arena=" + fight.getArena());
             }
@@ -585,10 +513,10 @@ public final class BedWars implements Listener {
         public final int getTeamNumber(Player p, Fight fight) {
             int teamNumber;
             if (fight instanceof Duel) {
-                if (Intrinsics.areEqual(((Duel) fight).getP1(), p.getName())) {
+                if (Objects.equals(((Duel) fight).getP1(), p.getName())) {
                     teamNumber = 1;
                 } else {
-                    if (!Intrinsics.areEqual(((Duel) fight).getP2(), p.getName())) {
+                    if (!Objects.equals(((Duel) fight).getP2(), p.getName())) {
                         throw new IllegalArgumentException(p.getName() + " is not in the fight " + fight);
                     }
                     teamNumber = 2;
@@ -613,19 +541,18 @@ public final class BedWars implements Listener {
         }
 
         private static final ItemStack applyTeamColor(Color color, ItemStack item) {
-            Color teamColor = color;
-            if (Intrinsics.areEqual(teamColor, Color.BLUE)) {
-                ItemStackUtil.setType(item, StringsKt.contains(item.getType().name(), "WOOL", false)
+            if (Objects.equals(color, Color.BLUE)) {
+                ItemStackUtil.setType(item, item.getType().name().contains("WOOL")
                         ? "BLUE_WOOL" : "BLUE_TERRACOTTA");
-            } else if (Intrinsics.areEqual(teamColor, Color.RED)) {
-                ItemStackUtil.setType(item, StringsKt.contains(item.getType().name(), "WOOL", false)
+            } else if (Objects.equals(color, Color.RED)) {
+                ItemStackUtil.setType(item, item.getType().name().contains("WOOL")
                         ? "RED_WOOL" : "RED_TERRACOTTA");
             }
             return item;
         }
 
-        private static final void updateInventory(Player $p) {
-            $p.updateInventory();
+        private static final void updateInventory(Player player) {
+            player.updateInventory();
         }
 
         private static final void respawnWithKit(Player player, Location location, BattleKit kit,
@@ -645,25 +572,25 @@ public final class BedWars implements Listener {
             Bukkit.getScheduler().runTaskLater((Plugin) plugin, () -> updateInventory(player), 2L);
         }
 
-        private static final void finishRespawn(Player $p, StrikePractice plugin,
-                Fight fight, Location $to, BattleKit kit, KitEditorGUI.KitEditorSession kitEditorSession) {
-            if (!$p.isOnline()) {
+        private static final void finishRespawn(Player player, StrikePractice plugin,
+                Fight fight, Location destination, BattleKit kit, KitEditorGUI.KitEditorSession kitEditorSession) {
+            if (!player.isOnline()) {
                 return;
             }
 
-            plugin.getSpectatorHandler().removeSpectator($p, false);
+            plugin.getSpectatorHandler().removeSpectator(player, false);
             if (!fight.hasEnded()) {
-                respawnWithKit($p, $to, kit, kitEditorSession, fight, plugin);
+                respawnWithKit(player, destination, kit, kitEditorSession, fight, plugin);
             }
         }
 
-        private static final void respawnPlayer(Fight fight, Player $p, BattleKit kit,
+        private static final void respawnPlayer(Fight fight, Player player, BattleKit kit,
                 StrikePractice plugin, KitEditorGUI.KitEditorSession kitEditorSession) {
             if (fight.hasEnded()) {
                 return;
             }
 
-            Location ownSpawn = BedWars.Companion.getOwnSpawn($p, fight);
+            Location ownSpawn = BedWars.Companion.getOwnSpawn(player, fight);
             Block block = ownSpawn.clone().subtract(0.0, 1.0, 0.0).getBlock();
             if (block.getType() != null && block.getType().isSolid()) {
                 ownSpawn.add(0.0, 1.0, 0.0);
@@ -675,22 +602,31 @@ public final class BedWars implements Listener {
             }
             if (!kit.isNoDeathCountdown()) {
                 if (kit.isBridges()) {
-                    Countdown.startCountdown(SetsKt.setOf($p), kit.isStickSpawn(), true);
-                    respawnWithKit($p, ownSpawn, kit, kitEditorSession, fight, plugin);
+                    Countdown.startCountdown(Collections.singleton(player), kit.isStickSpawn(), true);
+                    respawnWithKit(player, ownSpawn, kit, kitEditorSession, fight, plugin);
                 } else if (kit.isBedwars()) {
-                    SPDebugger.debug($p.getName() + ", starting bedwars countdown...");
-                    plugin.getSpectatorHandler().addSpectator($p, fight, false);
+                    SPDebugger.debug(player.getName() + ", starting bedwars countdown...");
+                    plugin.getSpectatorHandler().addSpectator(player, fight, false);
                     Location center = fight.getArena().getCenter();
-                    Teleporter.teleport($p, center, false);
-                    Countdown.startCountdown(SetsKt.setOf($p), false, true,
-                            () -> finishRespawn($p, plugin, fight, ownSpawn, kit, kitEditorSession));
+                    Teleporter.teleport(player, center, false);
+                    Countdown.startCountdown(Collections.singleton(player), false, true,
+                            () -> finishRespawn(player, plugin, fight, ownSpawn, kit, kitEditorSession));
                 } else {
-                    Countdown.startCountdown(SetsKt.setOf($p), kit.isStickSpawn(), true);
-                    respawnWithKit($p, ownSpawn, kit, kitEditorSession, fight, plugin);
+                    Countdown.startCountdown(Collections.singleton(player), kit.isStickSpawn(), true);
+                    respawnWithKit(player, ownSpawn, kit, kitEditorSession, fight, plugin);
                 }
             } else {
-                respawnWithKit($p, ownSpawn, kit, kitEditorSession, fight, plugin);
+                respawnWithKit(player, ownSpawn, kit, kitEditorSession, fight, plugin);
             }
         }
+    }
+
+    private static boolean containsMaterial(ItemStack[] items, Material type) {
+        for (ItemStack item : items) {
+            if (item != null && item.getType() == type) {
+                return true;
+            }
+        }
+        return false;
     }
 }

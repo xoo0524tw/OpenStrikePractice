@@ -133,7 +133,7 @@ public class PlayerRecorderListener implements Listener {
         }
 
         PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
-        Map blocksPlaced = playerRecorder.record.getBlocksPlaced()
+        Map<Location, SimpleItem> blocksPlaced = playerRecorder.record.getBlocksPlaced()
                 .getOrDefault(playerRecorder.tick, new HashMap<>());
         blocksPlaced.put(LocationUtil.subtractCoordinates(
                 event.getBlockPlaced().getLocation(), playerRecorder.relativeLocation),
@@ -163,7 +163,7 @@ public class PlayerRecorderListener implements Listener {
             water = Material.LAVA;
         }
         PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
-        Map blocksPlaced = playerRecorder.record.getBlocksPlaced()
+        Map<Location, SimpleItem> blocksPlaced = playerRecorder.record.getBlocksPlaced()
                 .getOrDefault(playerRecorder.tick, new HashMap<>());
         Location location = event.getBlockClicked().getRelative(event.getBlockFace()).getLocation();
         blocksPlaced.put(LocationUtil.subtractCoordinates(location, playerRecorder.relativeLocation),
@@ -179,7 +179,7 @@ public class PlayerRecorderListener implements Listener {
 
         PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
         Location location = event.getBlockClicked().getRelative(event.getBlockFace()).getLocation();
-        SimpleEntry simpleEntry =
+        SimpleEntry<Location, Integer> simpleEntry =
                 new SimpleEntry<>(LocationUtil.subtractCoordinates(location, playerRecorder.relativeLocation), 0);
         playerRecorder.record.getBlocksBroken().put(playerRecorder.tick, simpleEntry);
     }

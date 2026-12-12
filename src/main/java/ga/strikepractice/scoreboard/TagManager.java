@@ -34,7 +34,7 @@ public class TagManager {
             return;
         }
 
-        Collection onlinePlayers = Bukkit.getOnlinePlayers().stream().map(OfflinePlayer::getUniqueId)
+        Collection<UUID> onlinePlayers = Bukkit.getOnlinePlayers().stream().map(OfflinePlayer::getUniqueId)
                 .collect(Collectors.toList());
         this.setTagForUUIDs(player, teamName, onlinePlayers);
     }
@@ -59,7 +59,7 @@ public class TagManager {
             return;
         }
 
-        List entries = playerNames.stream().<Player>map(Bukkit::getPlayerExact)
+        List<UUID> entries = playerNames.stream().<Player>map(Bukkit::getPlayerExact)
                 .filter(Objects::nonNull).map(OfflinePlayer::getUniqueId).collect(Collectors.toList());
         if (!entries.isEmpty()) {
             this.setTagForUUIDs(player, teamName, entries);

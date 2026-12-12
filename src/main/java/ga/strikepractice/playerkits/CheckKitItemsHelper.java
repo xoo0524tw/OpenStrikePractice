@@ -129,7 +129,7 @@ public class CheckKitItemsHelper {
             }
             return false;
         }
-        for (Entry entry : firstItem.getEnchantments().entrySet()) {
+        for (Entry<org.bukkit.enchantments.Enchantment, Integer> entry : firstItem.getEnchantments().entrySet()) {
             if (!secondItem.getEnchantments().containsKey(entry.getKey())
                     || !Objects.equals(secondItem.getEnchantments().get(entry.getKey()), entry.getValue())) {
                 if (SPDebugger.getTRACE()) {

@@ -55,16 +55,16 @@ public class LegacySavedFight {
                 + ":onlyBow=" + this.onlyBow + ":combo=" + this.combo + ":build=" + this.build;
         StringBuilder builder = new StringBuilder();
         String separator = "";
-        for (Entry entry : this.losers.entrySet()) {
+        for (Entry<UUID, String> entry : this.losers.entrySet()) {
             builder.append(separator);
-            builder.append(entry.getKey()).append(":").append((String) entry.getValue());
+            builder.append(entry.getKey()).append(":").append(entry.getValue());
             separator = ", ";
         }
         StringBuilder inventoryBuilder = new StringBuilder();
         separator = "";
-        for (Entry entry : this.winners.entrySet()) {
+        for (Entry<UUID, String> entry : this.winners.entrySet()) {
             inventoryBuilder.append(separator);
-            inventoryBuilder.append(entry.getKey()).append(":").append((String) entry.getValue());
+            inventoryBuilder.append(entry.getKey()).append(":").append(entry.getValue());
             separator = ", ";
         }
         String losersOldEloColumn = this.losersOldElo.toString().replace("[", "").replace("]", "");
@@ -76,7 +76,7 @@ public class LegacySavedFight {
         String potionsThrownColumn = this.potionsThrown.toString().replace("[", "").replace("]", "");
         String potionsMissedColumn = this.potionsMissed.toString().replace("[", "").replace("]", "");
         String accuracyColumn = this.potionAccuracy.toString().replace("[", "").replace("]", "");
-        ArrayList results = new ArrayList();
+        ArrayList<String> results = new ArrayList<>();
         for (FightInventory fightInventory : this.winnersInventories) {
             results.add(fightInventory.toString());
         }
@@ -190,24 +190,24 @@ public class LegacySavedFight {
 
     public SavedFight toSavedFight() {
         StrikePractice plugin = StrikePractice.getInstance();
-        Optional optional = plugin.getArenasManager().getArenas().stream()
+        Optional<Arena> optional = plugin.getArenasManager().getArenas().stream()
                 .filter(arena -> arena.getName().equals(this.arena)).findFirst();
-        Optional matchingKit = plugin.kits.stream().filter(kit -> kit.getName().equals(this.kit)).findFirst();
-        ArrayList results = new ArrayList(1);
+        Optional<BattleKit> matchingKit = plugin.kits.stream().filter(kit -> kit.getName().equals(this.kit)).findFirst();
+        ArrayList<SavedPlayer> results = new ArrayList<>(1);
         UUID playerId = this.losers.keySet().stream().findAny().get();
         results.add(new SavedPlayer(this.losers.values().stream().filter(Objects::nonNull)
                 .findAny().orElse("unknown"), playerId, this.losersInventories.get(0),
                 this.fightStatistics.get(playerId), this.losersOldElo.isEmpty() ? 0 : this.losersOldElo.get(0),
                 this.losersNewElo.isEmpty() ? 0 : this.losersNewElo.get(0)));
-        ArrayList loserList = new ArrayList(1);
+        ArrayList<SavedPlayer> loserList = new ArrayList<>(1);
         UUID targetId = this.winners.keySet().stream().findAny().get();
         loserList.add(new SavedPlayer(this.winners.values().stream().filter(Objects::nonNull)
                 .findAny().orElse("unknown"), targetId, this.winnersInventories.get(0),
                 this.fightStatistics.get(targetId), this.winnersOldElo.isEmpty() ? 0 : this.winnersOldElo.get(0),
                 this.winnersNewElo.isEmpty() ? 0 : this.winnersNewElo.get(0)));
         SavedFight savedFight = new SavedFight(this.playbackUUID,
-                (Arena) optional.orElseGet(() -> new DefaultArena(this.arena)),
-                (BattleKit) matchingKit.orElseGet(() -> new DefaultBattleKit(this.arena)),
+                optional.orElseGet(() -> new DefaultArena(this.arena)),
+                matchingKit.orElseGet(() -> new DefaultBattleKit(this.arena)),
                 this.ended, this.started, null, results, loserList);
         SPDebugger.debug("Converted to new format: " + savedFight);
         return savedFight;

@@ -106,7 +106,7 @@ public class SerializableLocation implements Serializable, ConfigurationSerializ
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("x", this.x);
         serialized.put("y", this.y);
         serialized.put("z", this.z);

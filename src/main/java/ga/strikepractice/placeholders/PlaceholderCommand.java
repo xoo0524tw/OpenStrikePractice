@@ -8,17 +8,14 @@ import ga.strikepractice.utils.HttpUtil;
 import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.Scheduler;
 
-import kotlin.collections.CollectionsKt;
-
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
@@ -28,62 +25,48 @@ public final class PlaceholderCommand {
         SPDebugger.debug("sprac placeholders, executing:");
         StrikePractice plugin = StrikePractice.getInstance();
         plugin.placeholders.computeCommonPlaceholders("");
-        Map mapping = plugin.placeholders.playerPlaceholders;
-        Map playerMappings = mapping;
-        boolean loopFlag = false;
-        Map activeMappings = playerMappings;
-        ArrayList results = new ArrayList(playerMappings.size());
-        boolean mappingFlag = false;
-        for (Entry entry : (Iterable<Entry>) (activeMappings.entrySet())) {
-            Entry otherEntry = entry;
-            ArrayList destination = results;
-            String key = (String) otherEntry.getKey();
-            Function entryValue = (Function) otherEntry.getValue();
+        Map<String, Function<PlaceholderContext, Object>> playerMappings = plugin.placeholders.playerPlaceholders;
+        List<PlaceholderEntry> playerEntries = new ArrayList<>(playerMappings.size());
+        for (Entry<String, Function<PlaceholderContext, Object>> entry : playerMappings.entrySet()) {
+            String key = entry.getKey();
+            Function<PlaceholderContext, Object> resolver = entry.getValue();
             Object resolved;
             try {
-                resolved = entryValue.apply(PlaceholderContext.of((Player) sender));
+                resolved = resolver.apply(PlaceholderContext.of((Player) sender));
             } catch (Exception ignored) {
                 resolved = "[not available now]";
             }
-            Object resolvedValue = resolved;
-            destination.add(new PlaceholderCommand.PlaceholderEntry(60 + key + 62,
-                    resolvedValue != null ? resolvedValue.toString() : null, "per-player"));
+            playerEntries.add(new PlaceholderEntry(60 + key + 62,
+                    resolved == null ? null : resolved.toString(), "per-player"));
         }
-        Collection elements = results;
-        Map commonMappings = plugin.placeholders.commonPlaceholders;
-        playerMappings = commonMappings;
-        loopFlag = false;
-        activeMappings = playerMappings;
-        results = new ArrayList(playerMappings.size());
-        mappingFlag = false;
-        for (Entry entry : (Iterable<Entry>) (activeMappings.entrySet())) {
-            Entry otherEntry = entry;
-            ArrayList output = results;
-            String key = (String) otherEntry.getKey();
-            String entryValue = (String) otherEntry.getValue();
-            output.add(new PlaceholderCommand.PlaceholderEntry(key, entryValue, "common"));
+        Map<String, String> commonMappings = plugin.placeholders.commonPlaceholders;
+        List<PlaceholderEntry> commonEntries = new ArrayList<>(commonMappings.size());
+        for (Entry<String, String> entry : commonMappings.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue();
+            commonEntries.add(new PlaceholderEntry(key, value, "common"));
         }
-        List entries = CollectionsKt.plus(elements, results);
+
+        List<PlaceholderEntry> entries = new ArrayList<>(playerEntries);
+        entries.addAll(commonEntries);
         SPDebugger.Companion companion = SPDebugger.Companion;
-        loopFlag = false;
         SPDebugger.debug(entries.size() + " placeholders done");
-        String requestId = UUID.randomUUID().toString();
-        String token = requestId;
+        String token = UUID.randomUUID().toString();
         String json = new Gson().toJson(new PlaceholderCommand.PlaceholderCategory(entries, token));
         Scheduler.runAsync(() -> PlaceholderCommand.sendPlaceholdersList(json, sender, token));
     }
 
-    private static final void sendPlaceholdersList(String prefix, CommandSender $sender, String $token) {
+    private static final void sendPlaceholdersList(String prefix, CommandSender sender, String token) {
         SPDebugger.debug("async...");
         String baseUrl = "https://sp-placeholders.toppe.dev";
         String endpoint = baseUrl + "/api/set-data";
         String response = HttpUtil.postJson(endpoint, prefix);
         SPDebugger.debug("received: " + response);
-        $sender.sendMessage("");
+        sender.sendMessage("");
         if (response == null) {
-            $sender.sendMessage("An error occurred");
+            sender.sendMessage("An error occurred");
         } else {
-            $sender.sendMessage(ChatColor.YELLOW + baseUrl + "/?token=" + $token);
+            sender.sendMessage(ChatColor.YELLOW + baseUrl + "/?token=" + token);
         }
     }
 

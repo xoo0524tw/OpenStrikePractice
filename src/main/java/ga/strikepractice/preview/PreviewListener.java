@@ -67,7 +67,7 @@ public class PreviewListener implements Listener {
         }
 
         event.setCancelled(true);
-        List kits = BattleKit.getKits(event.getCurrentItem());
+        List<BattleKit> kits = BattleKit.getKits(event.getCurrentItem());
         BattleKit kit = null;
         for (BattleKit currentKit : (Iterable<BattleKit>) (kits)) {
             if (currentKit.getMergedEditor() == null) {

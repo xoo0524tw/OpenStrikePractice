@@ -61,7 +61,7 @@ public interface PlayerStats {
 
     @Deprecated
     default HashMap<String, Integer> getElos() {
-        Map playerElos = this.getPlayerElos();
+        Map<String, Integer> playerElos = this.getPlayerElos();
         return (HashMap<String, Integer>) playerElos;
     }
 
@@ -106,7 +106,7 @@ public interface PlayerStats {
 
     @Deprecated
     default HashMap<String, Long> getCooldowns() {
-        Map playerCooldowns = this.getPlayerCooldowns();
+        Map<String, Long> playerCooldowns = this.getPlayerCooldowns();
         return (HashMap<String, Long>) playerCooldowns;
     }
 
@@ -155,7 +155,7 @@ public interface PlayerStats {
         }
 
         protected void setCached(T cachedValue) {
-            this.cached = (T) cachedValue;
+            this.cached = cachedValue;
             this.lastUpdateStarted = System.currentTimeMillis();
         }
 

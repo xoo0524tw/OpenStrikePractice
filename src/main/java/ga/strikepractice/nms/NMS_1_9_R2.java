@@ -20,7 +20,6 @@ import net.minecraft.server.v1_9_R2.PacketPlayOutWorldEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.craftbukkit.v1_9_R2.CraftServer;
 import org.bukkit.craftbukkit.v1_9_R2.CraftWorld;
@@ -76,7 +75,7 @@ public class NMS_1_9_R2 implements NMSAccess {
         PacketPlayInUpdateSign packetPlayInUpdateSign = (PacketPlayInUpdateSign) packet;
         BlockPosition blockPosition = packetPlayInUpdateSign.a();
         String[] parts = packetPlayInUpdateSign.b();
-        return new SignUpdate(new Location((World) Bukkit.getWorlds().get(0),
+        return new SignUpdate(new Location(Bukkit.getWorlds().get(0),
                 blockPosition.getX(), blockPosition.getY(), blockPosition.getZ()), parts);
     }
 

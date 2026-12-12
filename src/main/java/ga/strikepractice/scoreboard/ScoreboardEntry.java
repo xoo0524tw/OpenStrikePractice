@@ -47,9 +47,9 @@ public class ScoreboardEntry {
 
     public void createEntry(String name) {
         this.name = name;
-        Entry entry = this.createTeam(name);
-        String entryValue = (String) entry.getValue();
-        this.team = (Team) entry.getKey();
+        Entry<Team, String> entry = this.createTeam(name);
+        String entryValue = entry.getValue();
+        this.team = entry.getKey();
         this.team.addEntry(entryValue);
         this.score = this.scoreboard.getObjective().getScore(entryValue);
         this.score.setScore(this.line);

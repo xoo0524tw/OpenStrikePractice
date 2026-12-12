@@ -29,9 +29,9 @@ public class FlatFileDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public LinkedHashMap<String, Double> getTopStats(String statName, int limit) {
-        LinkedHashMap linkedHashMap = new LinkedHashMap();
+        LinkedHashMap<String, Double> linkedHashMap = new LinkedHashMap<>();
         if (!this.plugin.getConfiguration().getBoolean("top-placeholders-require-mysql")) {
-            HashMap scores = new HashMap();
+            HashMap<String, Double> scores = new HashMap<>();
             File file = new File(this.plugin.getDataFolder(), "playerdata");
             if (!file.exists()) {
                 return linkedHashMap;
@@ -54,7 +54,7 @@ public class FlatFileDatabaseQuerier implements DatabaseQuerier {
                 } catch (Exception ignored) {
                 }
             }
-            linkedHashMap = ((java.util.Map<String, Integer>) scores).entrySet().stream()
+            linkedHashMap = scores.entrySet().stream()
                     .sorted(Entry.comparingByValue(Comparator.reverseOrder())).limit(10L).collect(Collectors.toMap(
                     Entry::getKey, Entry::getValue, (firstScore, secondScore) -> firstScore, LinkedHashMap::new));
         }
@@ -102,7 +102,7 @@ public class FlatFileDatabaseQuerier implements DatabaseQuerier {
         playerStats.setKills(config.getInt("stats.kills"));
         playerStats.setLmsWins(config.getInt("stats.lms"));
         playerStats.setPartyVsPartyWins(config.getInt("stats.party_vs_party_wins"));
-        HashMap ratings = new HashMap();
+        HashMap<String, Integer> ratings = new HashMap<>();
         for (BattleKit kit : this.plugin.kits) {
             if (kit.isElo()) {
                 String eloColumn = Stats.eloColumn(kit);

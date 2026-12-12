@@ -82,10 +82,10 @@ public class PlayerHider implements Listener {
 
     private void handlePlayerOutsideSpawn(Player player) {
         SPDebugger.debug("PlayerHider#handlePlayerOutsideSpawn " + player.getName());
-        Map spectating = this.plugin.getSpectatorHandler().getSpectatingMap();
+        Map<java.util.UUID, Fight> spectating = this.plugin.getSpectatorHandler().getSpectatingMap();
         Fight fight = AbstractFight.getCurrentFight(player);
         boolean isSpectator = this.plugin.getSpectatorHandler().isSpectator(player);
-        Fight spectatedFight = isSpectator ? (Fight) spectating.get(player.getUniqueId()) : null;
+        Fight spectatedFight = isSpectator ? spectating.get(player.getUniqueId()) : null;
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             Fight activeFight = AbstractFight.getCurrentFight(onlinePlayer);
             boolean spectator = isSpectator == this.plugin.getSpectatorHandler().isSpectator(onlinePlayer)

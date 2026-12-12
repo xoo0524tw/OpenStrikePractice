@@ -112,7 +112,7 @@ public final class SavedPlayer implements Serializable {
         private Companion() {}
 
         public final SavedPlayer fromJson(String json) {
-            return (SavedPlayer) SavedFightKt.createGson().fromJson(json, SavedPlayer.class);
+            return SavedFightKt.createGson().fromJson(json, SavedPlayer.class);
         }
     }
 }

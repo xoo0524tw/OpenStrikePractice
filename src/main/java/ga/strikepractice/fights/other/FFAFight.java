@@ -138,7 +138,7 @@ public class FFAFight extends AbstractFight {
 
     @Override
     public List<String> getOpponents(Player player) {
-        ArrayList opponents = new ArrayList(this.players.size() - 1);
+        ArrayList<String> opponents = new ArrayList<>(this.players.size() - 1);
         for (UUID playerId : this.players) {
             Player targetPlayer = Bukkit.getPlayer(playerId);
             if (targetPlayer != null && targetPlayer != player) {

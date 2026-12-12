@@ -13,10 +13,9 @@ import java.util.Set;
 public final class KeepArenasLoaded {
     public KeepArenasLoaded() {
         StrikePractice plugin = StrikePractice.getInstance();
-        Set arenas = plugin.getArenasManager().getArenas();
+        Set<Arena> arenas = plugin.getArenasManager().getArenas();
         Integer arenaChunkRadius = plugin.getConfiguration().getInt("arena-chunk-radius");
-        Integer configuredLimit = arenaChunkRadius;
-        Integer positiveLimit = configuredLimit > 0 ? arenaChunkRadius : null;
+        Integer positiveLimit = arenaChunkRadius > 0 ? arenaChunkRadius : null;
         int chunkLimit = positiveLimit != null ? positiveLimit : 10;
         SPDebugger.debug("Enabling chunk keeping (chunkRadius=" + chunkLimit + ", " + arenas.size()
                 + " arenas, =" + arenas.size() * chunkLimit * chunkLimit + " chunks)");
@@ -33,18 +32,17 @@ public final class KeepArenasLoaded {
         }
         Method resolvedMethod = method;
         if (resolvedMethod != null) {
-            Iterable source = arenas;
+            Iterable<Arena> source = arenas;
             for (Object rawArena : source) {
                 Arena arena = (Arena) rawArena;
                 try {
                     SPDebugger.debug("Keeping " + arena.getName() + " loaded");
                     Chunk chunk = arena.getCenter().getChunk();
-                    Chunk currentChunk = chunk;
                     for (int index = 0; index < chunkLimit; index++) {
                         for (int i = 0; i < chunkLimit; i++) {
                             int radius = chunkLimit / 2;
                             Chunk centerChunk = arena.getCenter().getWorld().getChunkAt(
-                                    currentChunk.getX() + index - radius, currentChunk.getZ() + i - radius);
+                                    chunk.getX() + index - radius, chunk.getZ() + i - radius);
                             Object[] arguments = new Object[] {plugin};
                             resolvedMethod.invoke(centerChunk, arguments);
                         }

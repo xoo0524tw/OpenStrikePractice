@@ -27,9 +27,9 @@ public class FightInventoryManager implements CommandExecutor {
         if (fightInventory != null && fightInventory.getUUID() != null) {
             inventories.put(fightInventory.getUUID(), fightInventory);
             if (inventories.size() > 100) {
-                Iterator iterator = inventories.values().iterator();
+                Iterator<FightInventory> iterator = inventories.values().iterator();
                 while (iterator.hasNext()) {
-                    FightInventory savedInventory = (FightInventory) iterator.next();
+                    FightInventory savedInventory = iterator.next();
                     if (savedInventory.createdLongTimeAgo()) {
                         lastInventoryByName.remove(fightInventory.getOwner(), fightInventory.getUUID());
                         iterator.remove();

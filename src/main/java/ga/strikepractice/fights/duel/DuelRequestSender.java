@@ -112,7 +112,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                             this.plugin.sendMessage(whoClicked, "can-not-duel-that-player");
                             return;
                         }
-                        Collection duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(whoClicked);
+                        Collection<DuelRequest> duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(whoClicked);
                         for (DuelRequest duelRequest : (Iterable<DuelRequest>) (duelRequestsForPlayer)) {
                             if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(whoClicked.getName())) {
                                 Duel duel = (Duel) duelRequest.getFight();
@@ -151,8 +151,8 @@ public class DuelRequestSender implements CommandExecutor, Listener {
             if (event.getSlot() == 10) {
                 Inventory inventory = Bukkit.createInventory(null, 27, CommonUtil.translateColors(this.plugin
                         .getConfiguration().getString("duel-inventory-pending")));
-                Collection requests = FightRequest.getDuelRequestsForPlayer(whoClicked);
-                ArrayList seenSlots = new ArrayList();
+                Collection<DuelRequest> requests = FightRequest.getDuelRequestsForPlayer(whoClicked);
+                ArrayList<String> seenSlots = new ArrayList<>();
                 for (DuelRequest duelRequest : (Iterable<DuelRequest>) (requests)) {
                     if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(whoClicked.getName())
                             && !seenSlots.contains(duelRequest.getDueler())
@@ -160,7 +160,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                         Duel duel = (Duel) duelRequest.getFight();
                         seenSlots.add(duelRequest.getDueler());
                         ItemStack item = ItemStackUtil.createPlayerSkull(ChatColor.GOLD + duelRequest.getDueler());
-                        ArrayList filteredRequests = new ArrayList();
+                        ArrayList<String> filteredRequests = new ArrayList<>();
                         filteredRequests.add(ChatColor.YELLOW + "Kit: " + duel.getKit());
                         inventory.addItem(new ItemStack[] {item});
                     }
@@ -303,7 +303,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                         this.plugin.sendMessage(player, "not-online");
                         return true;
                     }
-                    Collection duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(player);
+                    Collection<DuelRequest> duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(player);
                     for (DuelRequest duelRequest : (Iterable<DuelRequest>) (duelRequestsForPlayer)) {
                         if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(player.getName())
                                 && duelRequest.getDueler().equals(targetPlayer.getName())) {
@@ -385,7 +385,7 @@ public class DuelRequestSender implements CommandExecutor, Listener {
                     this.plugin.sendMessage(player, "can-not-duel-that-player");
                     return true;
                 }
-                Collection duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(player);
+                Collection<DuelRequest> duelRequestsForPlayer = FightRequest.getDuelRequestsForPlayer(player);
                 for (DuelRequest duelRequest : (Iterable<DuelRequest>) (duelRequestsForPlayer)) {
                     if (!duelRequest.hasExpired() && duelRequest.getDueled().equals(player.getName())
                             && duelRequest.getDueler().equals(targetPlayer.getName())) {

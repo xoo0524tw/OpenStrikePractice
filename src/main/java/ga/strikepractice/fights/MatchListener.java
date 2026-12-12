@@ -91,12 +91,12 @@ public class MatchListener implements Listener {
                 "/strikepractice:editkits", "/strikepractice:kiteditor"));
         Scheduler.runTaskTimer(() -> {
             long now = System.currentTimeMillis();
-            Iterator iterator = this.trackedProjectiles.entrySet().iterator();
+            Iterator<Entry<Projectile, Long>> iterator = this.trackedProjectiles.entrySet().iterator();
             while (iterator.hasNext()) {
-                Entry entry = (Entry) iterator.next();
-                if (now > (Long) entry.getValue()) {
+                Entry<Projectile, Long> entry = iterator.next();
+                if (now > entry.getValue()) {
                     iterator.remove();
-                    Projectile key = (Projectile) entry.getKey();
+                    Projectile key = entry.getKey();
                     if (key != null && key.isValid()) {
                         key.remove();
                     }

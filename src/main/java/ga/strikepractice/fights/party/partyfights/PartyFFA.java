@@ -69,7 +69,7 @@ public class PartyFFA extends AbstractFight implements PartyFight {
 
         this.setStartedAfterCountdown();
         int circleRadius = this.plugin.getConfiguration().getInt("circle-radius");
-        List circleLocations = LocationUtil.getCircleLocations(
+        List<Location> circleLocations = LocationUtil.getCircleLocations(
                 this.arena.getCenter(), circleRadius, this.party.getMembersNames().size());
         this.arena.setUsing(true, this);
         this.party.setFight(this);
@@ -82,7 +82,7 @@ public class PartyFFA extends AbstractFight implements PartyFight {
                 }
                 this.plugin.clear(player, false, false);
                 Location center = this.arena.getCenter().clone();
-                Location location = (Location) circleLocations.get(0);
+                Location location = circleLocations.get(0);
                 Location targetLocation = location.setDirection(center.subtract(location).toVector());
                 if (!Teleporter.teleport(player, targetLocation)) {
                     this.forceEndDelayed(ChatColor.RED
@@ -95,7 +95,7 @@ public class PartyFFA extends AbstractFight implements PartyFight {
                 this.plugin.sendMessage(player, "fight-start-message.party-ffa");
                 this.kit.sendFightInfo(player);
                 if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                    ArrayList opponents = new ArrayList<>(this.party.getMembersNames());
+                    ArrayList<String> opponents = new ArrayList<>(this.party.getMembersNames());
                     opponents.remove(player.getName());
                     this.plugin.getTagManager().setTagForNames(player, "team2", opponents);
                     this.plugin.getTagManager()
@@ -185,7 +185,7 @@ public class PartyFFA extends AbstractFight implements PartyFight {
 
         String name = targetPlayer.getName();
         Scheduler.runAsync(() -> {
-            ArrayList losers = new ArrayList<>(this.party.getMembersNames());
+            ArrayList<String> losers = new ArrayList<>(this.party.getMembersNames());
             losers.remove(name);
             FightInventory.message(this, Collections.singleton(name), losers);
         });

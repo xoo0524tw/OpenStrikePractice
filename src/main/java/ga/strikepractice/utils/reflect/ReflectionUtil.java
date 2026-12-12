@@ -26,7 +26,7 @@ public final class ReflectionUtil {
         }
 
         public final Class<?> getClassOrNull(String path) {
-            Class type;
+            Class<?> type;
             try {
                 type = Class.forName(path);
             } catch (Exception ignored) {

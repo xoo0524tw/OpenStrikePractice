@@ -213,11 +213,11 @@ public class PartyRequestSender implements Listener {
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             Party party = Party.getParty(onlinePlayer);
             if (party != null && party.getOwner().equals(onlinePlayer.getName())) {
-                Set membersNames = party.getMembersNames();
+                Set<String> membersNames = party.getMembersNames();
                 ItemStack item = new ItemStack(Material.SKULL_ITEM);
                 item.setAmount(membersNames.size());
                 ItemMeta meta = item.getItemMeta();
-                ArrayList lore = new ArrayList(membersNames.size());
+                ArrayList<String> lore = new ArrayList<>(membersNames.size());
                 if (title != null) {
                     int slot = 0;
                     for (String playerName : (Iterable<String>) (membersNames)) {
@@ -291,7 +291,7 @@ public class PartyRequestSender implements Listener {
                         String partyMember = CommonUtil.translateColors(
                                 this.plugin.getConfiguration().getString("party.member"));
                         String[] parts = partyMember.split("<name>");
-                        String playerName = (String) event.getCurrentItem().getItemMeta().getLore().get(0);
+                        String playerName = event.getCurrentItem().getItemMeta().getLore().get(0);
                         if (parts.length > 0) {
                             playerName = playerName.replace(parts[0], "");
                         }
@@ -336,11 +336,11 @@ public class PartyRequestSender implements Listener {
             if (meta == null || !meta.hasLore()) {
                 return;
             }
-            List lore = meta.getLore();
+            List<String> lore = meta.getLore();
             if (lore == null || lore.isEmpty()) {
                 return;
             }
-            String playerName = (String) lore.get(0);
+            String playerName = lore.get(0);
             if (parts.length > 0) {
                 playerName = playerName.replace(parts[0], "");
             }

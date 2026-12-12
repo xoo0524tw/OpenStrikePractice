@@ -8,7 +8,7 @@ import java.nio.file.Path;
 public class FileUtils {
     public static void deleteRecursively(Path path) throws java.io.IOException {
         if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
-            DirectoryStream directoryStream = Files.newDirectoryStream(path);
+            DirectoryStream<Path> directoryStream = Files.newDirectoryStream(path);
             try {
                 for (Path currentPath : (Iterable<Path>) (directoryStream)) {
                     deleteRecursively(currentPath);

@@ -4,13 +4,10 @@ import ga.strikepractice.StrikePractice;
 
 import kotlin.Lazy;
 import kotlin.LazyKt;
-import kotlin.collections.ArraysKt;
-import kotlin.collections.CollectionsKt;
-import kotlin.jvm.internal.Intrinsics;
-import kotlin.text.StringsKt;
 
 import org.bukkit.ChatColor;
 
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -21,8 +18,8 @@ public final class CommonUtil {
     private static final Lazy<Boolean> hexSupportDelegate = LazyKt.lazy(() -> {
         try {
             Boolean hexSupport = StrikePractice.getInstance().getConfiguration().getBoolean("hex-support");
-            Intrinsics.checkNotNullExpressionValue(hexSupport,
-                    "getInstance().configurat…getBoolean(\"hex-support\")");
+            Objects.requireNonNull(hexSupport,
+                    "getInstance().configurat…getBoolean(\"hex-support\") must not be null");
             return hexSupport;
         } catch (Exception ignored) {
             return true;
@@ -41,7 +38,7 @@ public final class CommonUtil {
         private Companion() {}
 
         private final boolean getHexSupport() {
-            Lazy hexSupportDelegate = CommonUtil.hexSupportDelegate;
+            Lazy<?> hexSupportDelegate = CommonUtil.hexSupportDelegate;
             return (Boolean) hexSupportDelegate.getValue();
         }
 
@@ -54,24 +51,29 @@ public final class CommonUtil {
             if (!this.getHexSupport()) {
                 return text;
             }
-            String result = null;
-            result = text;
+            String result = text;
             Matcher matcher = CommonUtil.pattern.matcher(result);
             SPDebugger.trace("translating hex colors: " + result);
             while (matcher.find()) {
                 String hexColor = matcher.group();
-                char[] chars = hexColor.toCharArray();
-                result = StringsKt.replace(result, hexColor, CollectionsKt.joinToString(
-                        ArraysKt.drop(chars, 1), "§", "§x§", "", -1, "...", null), false);
+                StringBuilder replacement = new StringBuilder("\u00a7x\u00a7");
+                for (int i = 1; i < hexColor.length(); i++) {
+                    if (i > 1) {
+                        replacement.append('\u00a7');
+                    }
+                    replacement.append(hexColor.charAt(i));
+                }
+                result = result.replace(hexColor, replacement);
                 SPDebugger.trace("hex replaced: " + hexColor + " -> " + result);
             }
             return result;
         }
 
         public final String stringDisplayFunc(String text) {
-            return text == null ? null : (!StringsKt.contains(text, "[display=false]", false)
-                    && !StringsKt.contains(text, "[display=!true]", false) ? StringsKt.replace(
-                    StringsKt.replace(text, "[display=true]", "", false), "[display=!false]", "", false) : null);
+            if (text == null || text.contains("[display=false]") || text.contains("[display=!true]")) {
+                return null;
+            }
+            return text.replace("[display=true]", "").replace("[display=!false]", "");
         }
     }
 }

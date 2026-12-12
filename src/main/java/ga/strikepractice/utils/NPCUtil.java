@@ -90,8 +90,8 @@ public final class NPCUtil {
             return;
         }
 
-        ((Inventory) npc.getOrAddTrait(Inventory.class)).setContents(kit.getInv());
-        Equipment equipment = (Equipment) npc.getOrAddTrait(Equipment.class);
+        (npc.getOrAddTrait(Inventory.class)).setContents(kit.getInv());
+        Equipment equipment = npc.getOrAddTrait(Equipment.class);
         equipment.set(EquipmentSlot.HELMET, kit.getHelmet());
         equipment.set(EquipmentSlot.CHESTPLATE, kit.getChestplate());
         equipment.set(EquipmentSlot.LEGGINGS, kit.getLeggings());

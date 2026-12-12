@@ -11,10 +11,10 @@ public enum BattleKitType {
             PARTY_QUEUE, BRACKETS, LMS, NONE;
 
     public static BattleKitType byName(String kitName) {
-        Optional optional = Arrays.stream(values())
+        Optional<BattleKitType> optional = Arrays.stream(values())
                 .filter(battleKitType -> battleKitType.toString().equalsIgnoreCase(kitName)).findFirst();
         if (optional.isPresent()) {
-            return (BattleKitType) optional.get();
+            return optional.get();
         }
         if (kitName.contains("any")) {
             return ANY;

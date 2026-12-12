@@ -124,7 +124,6 @@ public class StrafeBehavior implements Behavior, ParallelBehavior {
         double strafeX = unitX * speed;
         double strafeZ = unitZ * speed;
         Vector velocity = this.npc.getEntity().getVelocity();
-        double unusedWeight = 0.7;
         return new Vector(velocity.getX() * 0.30000000000000004 + strafeX * 0.7,
                 verticalVelocity, velocity.getZ() * 0.30000000000000004 + strafeZ * 0.7);
     }

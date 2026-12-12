@@ -54,9 +54,9 @@ public class LanguageItemCommand implements CommandExecutor {
                     player.sendMessage(ChatColor.RED + "That's not a number!");
                     return true;
                 }
-                Iterator iterator = this.plugin.languageItems.iterator();
+                Iterator<LanguageItem> iterator = this.plugin.languageItems.iterator();
                 while (iterator.hasNext()) {
-                    LanguageItem languageItem = (LanguageItem) iterator.next();
+                    LanguageItem languageItem = iterator.next();
                     if (languageItem.getSlot() == index) {
                         iterator.remove();
                         player.sendMessage(ChatColor.BLUE + "Deleted an old language item. (slot " + args[1] + ")");

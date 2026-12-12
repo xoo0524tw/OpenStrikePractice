@@ -282,9 +282,9 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
 
     private int removeStackedCopies(Arena arena) {
         int count = 0;
-        Iterator iterator = this.plugin.getArenasManager().getArenas().iterator();
+        Iterator<Arena> iterator = this.plugin.getArenasManager().getArenas().iterator();
         while (iterator.hasNext()) {
-            Arena otherArena = (Arena) iterator.next();
+            Arena otherArena = iterator.next();
             if (this.isCopyOf(otherArena, arena)) {
                 iterator.remove();
                 count++;
@@ -489,7 +489,7 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
         final Location pasteOrigin = player.getLocation();
         (new BukkitRunnable() {
             public void run() {
-                pasteArena(player, arena, pasteOrigin);
+                pasteArena(player, pasteOrigin, arena);
             }
         }).runTaskLater(this.plugin, 60L);
 
@@ -737,7 +737,7 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
                 + " (hold the icon in your hand)");
     }
 
-    private void pasteArena(Player player, Arena arena, Location pasteOrigin) {
+    private void pasteArena(Player player, Location pasteOrigin, Arena arena) {
         if (player.getLocation().distanceSquared(pasteOrigin) > 0.5) {
             player.sendMessage(ChatColor.RED + "Cancelled because you moved!");
             return;
@@ -820,7 +820,5 @@ public class ArenaCommand implements CommandExecutor, TabCompleter {
         }
 
     }
-
-
 
 }

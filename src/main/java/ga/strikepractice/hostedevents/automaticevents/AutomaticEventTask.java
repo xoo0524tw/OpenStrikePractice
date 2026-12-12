@@ -25,18 +25,18 @@ public class AutomaticEventTask extends BukkitRunnable {
         Calendar calendar = TimeUtil.getCurrentCalendarTime();
         int hour = calendar.get(11);
         int minute = calendar.get(12);
-        for (Entry entry : getScheduledEvents().entrySet()) {
-            String[] parts = ((String) entry.getKey()).split(":");
+        for (Entry<String, AutomaticEventType> entry : getScheduledEvents().entrySet()) {
+            String[] parts = (entry.getKey()).split(":");
             try {
                 int scheduledHour = Integer.parseInt(parts[0]);
                 int scheduledMinute = Integer.parseInt(parts[1]);
                 if (scheduledHour == hour && scheduledMinute == minute) {
-                    if (runningEvents.containsValue(((AutomaticEventType) entry.getValue()).toString())) {
+                    if (runningEvents.containsValue(entry.getValue().toString())) {
                         return;
                     }
                     runningEvents.put(new AutomaticEvent(this.plugin,
-                            ((AutomaticEventType) entry.getValue()).toString()),
-                            ((AutomaticEventType) entry.getValue()).toString());
+                            entry.getValue().toString()),
+                            entry.getValue().toString());
                 }
             } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
                 Bukkit.getLogger().warning("Could not start automatic event! The format:" + entry
@@ -46,7 +46,7 @@ public class AutomaticEventTask extends BukkitRunnable {
     }
 
     public static Map<String, AutomaticEventType> getScheduledEvents() {
-        HashMap mapping = new HashMap();
+        HashMap<String, AutomaticEventType> mapping = new HashMap<>();
         for (String schedule : StrikePractice.getInstance().getConfiguration()
                 .getStringList("automatic-events.times")) {
             String[] parts = schedule.split(":");

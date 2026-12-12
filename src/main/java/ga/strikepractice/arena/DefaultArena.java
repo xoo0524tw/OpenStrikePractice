@@ -138,7 +138,7 @@ public class DefaultArena implements Arena, ConfigurationSerializable {
             }
             StrikePractice plugin = StrikePractice.getInstance();
             if (plugin.getConfiguration().getBoolean("no-arenas-in-default-world")) {
-                String name = ((World) Bukkit.getWorlds().get(0)).getName();
+                String name = (Bukkit.getWorlds().get(0)).getName();
                 if (this.loc1 != null && (this.loc1.getWorld() == null
                         || this.loc1.getWorld().getName().equals(name))) {
                     this.loc1.setWorld(Bukkit.getWorld(StrikePractice.stackArenasWorld));
@@ -223,7 +223,7 @@ public class DefaultArena implements Arena, ConfigurationSerializable {
     }
 
     public static Set<Arena> getArenasInWorld(World world, boolean buildOnly) {
-        HashSet arenas = new HashSet();
+        HashSet<Arena> arenas = new HashSet<>();
         for (Arena arena : StrikePractice.getInstance().getArenasManager().getArenas()) {
             if (arena.getCenter() != null && arena.getLoc1() != null
                     && arena.getLoc2() != null && arena.getCenter().getWorld() != null
@@ -282,10 +282,10 @@ public class DefaultArena implements Arena, ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         StrikePractice plugin = StrikePractice.getInstance();
         if (plugin.getConfiguration().getBoolean("no-arenas-in-default-world")) {
-            String name = ((World) Bukkit.getWorlds().get(0)).getName();
+            String name = (Bukkit.getWorlds().get(0)).getName();
             if (this.loc1 != null && (this.loc1.getWorld() == null
                     || this.loc1.getWorld().getName().equals(name))) {
                 this.loc1.setWorld(Bukkit.getWorld(StrikePractice.stackArenasWorld));
@@ -388,7 +388,7 @@ public class DefaultArena implements Arena, ConfigurationSerializable {
             } else {
                 try {
                     int changesPerTick = this.calculateChangesPerTick(fight);
-                    ArrayList changes = new ArrayList<>(fight.getBlockChangesMap().values());
+                    ArrayList<DefaultCachedBlockChange> changes = new ArrayList<>(fight.getBlockChangesMap().values());
                     changes.sort(Comparator.comparingDouble(DefaultCachedBlockChange::getY));
                     ArenaResetSystem.ResetTask resetTask = new ArenaResetSystem.ResetTask(this,
                             changesPerTick, changes.iterator(), this::onRollbackComplete);

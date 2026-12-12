@@ -102,7 +102,7 @@ public interface Fight {
     }
 
     default List<Player> getPlayersInFight() {
-        ArrayList players = new ArrayList(2);
+        ArrayList<Player> players = new ArrayList<>(2);
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             if (AbstractFight.getCurrentFight(onlinePlayer) == this) {
                 players.add(onlinePlayer);

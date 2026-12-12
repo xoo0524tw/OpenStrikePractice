@@ -52,7 +52,7 @@ public class KitEngine {
                 lastIndex = 0;
             }
             lastQuery = kitName;
-            ArrayList candidates = new ArrayList();
+            ArrayList<BattleKit> candidates = new ArrayList<>();
             for (BattleKit kit : this.kits) {
                 if (kit.getName().equalsIgnoreCase(kitName)) {
                     kit.setElo(kitName.contains("ranked") || kitName.contains("elo"));
@@ -77,13 +77,13 @@ public class KitEngine {
                 this.matchKitByName(kitName, candidates, kit);
             }
             if (!(candidates.size() > 1)) {
-                return !candidates.isEmpty() ? (BattleKit) candidates.get(0) : null;
+                return !candidates.isEmpty() ? candidates.get(0) : null;
             }
 
             if (candidates.size() <= lastIndex) {
                 lastIndex = 0;
             }
-            BattleKit kit = (BattleKit) candidates.get(lastIndex);
+            BattleKit kit = candidates.get(lastIndex);
             lastIndex++;
             return kit;
         } catch (Exception ignored) {
@@ -115,7 +115,7 @@ public class KitEngine {
             if (kit.isEditable()) {
                 kit.setMergedEditor(null);
             }
-            Map mapping = kit.serialize();
+            Map<String, Object> mapping = kit.serialize();
             mapping.put("name", name);
             return new DefaultBattleKit(mapping);
         } catch (Exception ignored) {

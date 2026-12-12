@@ -1,8 +1,8 @@
 package ga.strikepractice.utils;
 
 import kotlin.Unit;
+import java.util.Objects;
 import kotlin.io.CloseableKt;
-import kotlin.jvm.internal.Intrinsics;
 import kotlin.ranges.IntRange;
 
 import java.io.BufferedReader;
@@ -23,25 +23,22 @@ public final class HttpUtil {
             int responseCode = 0;
             SPDebugger.debug("sending http post to " + url + " with json string " + json);
             URLConnection urlConnection = new URL(url).openConnection();
-            Intrinsics.checkNotNull(urlConnection,
+            Objects.requireNonNull(urlConnection,
                     "null cannot be cast to non-null type java.net.HttpURLConnection");
             HttpURLConnection httpURLConnection = (HttpURLConnection) urlConnection;
-            HttpURLConnection httpConnection = httpURLConnection;
-            HttpURLConnection activeConnection = httpConnection;
-            activeConnection.setDoInput(true);
-            activeConnection.setDoOutput(true);
-            activeConnection.setRequestMethod("POST");
-            activeConnection.setReadTimeout(10000);
-            activeConnection.setRequestProperty("Content-Type", "application/json");
-            activeConnection.setRequestProperty("User-Agent",
+            httpURLConnection.setDoInput(true);
+            httpURLConnection.setDoOutput(true);
+            httpURLConnection.setRequestMethod("POST");
+            httpURLConnection.setReadTimeout(10000);
+            httpURLConnection.setRequestProperty("Content-Type", "application/json");
+            httpURLConnection.setRequestProperty("User-Agent",
                     "Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.11 (KHTML, like Gecko) Chrome/23.0.1271.95 Safari/537.11");
-            activeConnection.connect();
+            httpURLConnection.connect();
             OutputStreamWriter outputStreamWriter = new OutputStreamWriter(httpURLConnection.getOutputStream());
             Throwable primaryFailure = null;
             try {
-                OutputStreamWriter requestWriter = outputStreamWriter;
-                requestWriter.write(json);
-                requestWriter.flush();
+                outputStreamWriter.write(json);
+                outputStreamWriter.flush();
                 Unit instance = Unit.INSTANCE;
             } catch (Throwable failure) {
                 primaryFailure = failure;

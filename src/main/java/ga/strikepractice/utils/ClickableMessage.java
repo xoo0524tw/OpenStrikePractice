@@ -27,8 +27,8 @@ public class ClickableMessage {
     }
 
     private static String buildJson(String text, String command, boolean legacy) {
-        List entries = splitHexSegments(text, command);
-        if (entries.size() == 1 && ((String) entries.get(0)).isEmpty()) {
+        List<String> entries = splitHexSegments(text, command);
+        if (entries.size() == 1 && (entries.get(0)).isEmpty()) {
             String json = "{\"text\":\"" + text + (legacy ? " " : "") + "\"," + buildClickEventJson(command) + "}";
             return legacy ? " [\"\"," + json + "]" : "," + json;
         }
@@ -43,7 +43,7 @@ public class ClickableMessage {
     }
 
     private static List<String> splitHexSegments(String text, String command) {
-        ArrayList segments = new ArrayList();
+        ArrayList<String> segments = new ArrayList<>();
         Matcher matcher = HEX_COLOR_PATTERN.matcher(text);
         if (!matcher.find()) {
             segments.add("");

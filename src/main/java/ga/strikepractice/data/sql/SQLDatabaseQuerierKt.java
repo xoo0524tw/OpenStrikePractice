@@ -10,8 +10,7 @@ public final class SQLDatabaseQuerierKt {
         java.sql.Connection connection = mySQL.getConnection();
         Throwable primaryFailure = null;
         try {
-            Connection activeConnection = (Connection) connection;
-            return (T) block.invoke(activeConnection);
+            return (T) block.invoke(connection);
         } catch (Throwable failure) {
             primaryFailure = failure;
             throw failure;

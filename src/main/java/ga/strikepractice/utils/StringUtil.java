@@ -26,7 +26,7 @@ public class StringUtil {
             return (String) input;
         }
         if (input instanceof List) {
-            List entries = (List) input;
+            List<? extends CharSequence> entries = (List<? extends CharSequence>) input;
             return entries.isEmpty() ? "" : String.join("\n", entries);
         }
         return String.valueOf(input);
@@ -40,7 +40,7 @@ public class StringUtil {
             return ((String) input).replace("\\n", "<br>");
         }
         if (input instanceof List) {
-            List entries = (List) input;
+            List<? extends CharSequence> entries = (List<? extends CharSequence>) input;
             return entries.isEmpty() ? "" : String.join("<br>", entries);
         }
         return String.valueOf(input);

@@ -34,8 +34,8 @@ public class ArenaChunkTicketManager implements Listener {
             return;
         }
 
-        HashSet pendingChunks = new HashSet();
-        HashSet tickets = new HashSet();
+        HashSet<ChunkKey> pendingChunks = new HashSet<>();
+        HashSet<Chunk> tickets = new HashSet<>();
         for (ChunkKey chunkKey : chunkKeys) {
             Chunk chunk = chunkKey.getChunkIfLoaded();
             if (chunk != null) {
@@ -60,10 +60,10 @@ public class ArenaChunkTicketManager implements Listener {
             return;
         }
 
-        Set members = this.pendingArenaChunks.remove(arenaName);
+        Set<ChunkKey> members = this.pendingArenaChunks.remove(arenaName);
         if (members != null) {
             for (ChunkKey chunkKey : (Iterable<ChunkKey>) (members)) {
-                Set pendingArenas = this.pendingChunkArenas.get(chunkKey);
+                Set<String> pendingArenas = this.pendingChunkArenas.get(chunkKey);
                 if (pendingArenas != null) {
                     pendingArenas.remove(arenaName);
                     if (pendingArenas.isEmpty()) {
@@ -72,7 +72,7 @@ public class ArenaChunkTicketManager implements Listener {
                 }
             }
         }
-        HashSet tickets = new HashSet();
+        HashSet<Chunk> tickets = new HashSet<>();
         for (ChunkKey chunkKey : chunkKeys) {
             Chunk chunk = chunkKey.getChunkIfLoaded();
             if (chunk != null) {
@@ -92,13 +92,13 @@ public class ArenaChunkTicketManager implements Listener {
 
         Chunk chunk = event.getChunk();
         ChunkKey chunkKey = new ChunkKey(chunk);
-        Set members = this.pendingChunkArenas.remove(chunkKey);
+        Set<String> members = this.pendingChunkArenas.remove(chunkKey);
         if (members == null) {
             return;
         }
 
         for (String arenaName : (Iterable<String>) (members)) {
-            Set pendingChunks = this.pendingArenaChunks.get(arenaName);
+            Set<ChunkKey> pendingChunks = this.pendingArenaChunks.get(arenaName);
             if (pendingChunks != null) {
                 pendingChunks.remove(chunkKey);
                 if (pendingChunks.isEmpty()) {

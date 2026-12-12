@@ -113,7 +113,7 @@ public final class FightsMigration_v3_3_0 {
                 plugin.mySQL.createTables();
                 Scheduler.runAsync(() -> {
                     Bukkit.getLogger().info("Converting old fights asynchronously. OK to join now.");
-                    List queries = this.getQueries();
+                    List<String[]> queries = this.getQueries();
                     Bukkit.getLogger().info("Found " + queries.size() + " matches in fights_old. Converting...");
                     int count = 0;
                     for (String[] parts : (Iterable<String[]>) (queries)) {
@@ -142,7 +142,7 @@ public final class FightsMigration_v3_3_0 {
     }
 
     private List<String[]> getQueries() {
-        ArrayList queries = new ArrayList();
+        ArrayList<String[]> queries = new ArrayList<>();
         try {
             Connection connection = StrikePractice.getInstance().mySQL.getConnection();
             try {

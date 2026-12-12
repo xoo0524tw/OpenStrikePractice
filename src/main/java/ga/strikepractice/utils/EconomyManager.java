@@ -11,12 +11,12 @@ public class EconomyManager {
     private Economy economy;
 
     public boolean setupEconomy() {
-        RegisteredServiceProvider registeredServiceProvider =
+        RegisteredServiceProvider<Economy> registeredServiceProvider =
                 Bukkit.getServer().getServicesManager().getRegistration(Economy.class);
         if (registeredServiceProvider == null) {
             return false;
         }
-        this.economy = (Economy) registeredServiceProvider.getProvider();
+        this.economy = registeredServiceProvider.getProvider();
         return this.economy != null;
     }
 

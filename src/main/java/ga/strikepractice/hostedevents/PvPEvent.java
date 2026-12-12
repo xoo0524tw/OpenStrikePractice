@@ -105,7 +105,7 @@ public interface PvPEvent {
     }
 
     static List<PvPEvent> getCurrentPvPEvents() {
-        ArrayList results = new ArrayList();
+        ArrayList<PvPEvent> results = new ArrayList<>();
         if (LMSCommand.lms != null && LMSCommand.lms.hasStarted()) {
             results.add(LMSCommand.lms);
         }

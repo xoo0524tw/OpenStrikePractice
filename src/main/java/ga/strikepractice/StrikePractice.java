@@ -939,8 +939,7 @@ public class StrikePractice extends JavaPlugin {
                     CommonUtil.translateColors(
                             this.getConfiguration().getString("map-chooser.title"));
             ArenaSelector.randomArenaIcon =
-                    (ItemStack)
-                            this.getConfiguration()
+                    this.getConfiguration()
                                     .getAs("map-chooser.random-map-button", ItemStack.class);
         } else if (this.getConfiguration().getBoolean("map-selector.enabled")) {
             pluginManager.registerEvents(new ArenaSelectorListener(), this);
@@ -948,8 +947,7 @@ public class StrikePractice extends JavaPlugin {
                     CommonUtil.translateColors(
                             this.getConfiguration().getString("map-selector.title"));
             ArenaSelector.randomArenaIcon =
-                    (ItemStack)
-                            this.getConfiguration()
+                    this.getConfiguration()
                                     .getAs("map-selector.random-map-button", ItemStack.class);
         }
         if (this.getConfiguration().getBoolean("bow-health")) {
@@ -1369,7 +1367,7 @@ public class StrikePractice extends JavaPlugin {
             return message;
         }
         String result = message;
-        for (Entry replacement : replacements.entrySet()) {
+        for (Entry<String, Object> replacement : replacements.entrySet()) {
             result =
                     result.replace(
                             (CharSequence) replacement.getKey(), replacement.getValue().toString());

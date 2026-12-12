@@ -126,26 +126,26 @@ public class FFAManager implements CommandExecutor, Listener {
             });
             event.setCancelled(true);
         } else {
-            for (Entry entry : this.ffaFights.entrySet()) {
+            for (Entry<Arena, FFAFight> entry : this.ffaFights.entrySet()) {
                 String lowerCase = event.getMessage().toLowerCase();
-                String arenaCommand = "/" + ((Arena) entry.getKey()).getOriginalName().toLowerCase();
+                String arenaCommand = "/" + (entry.getKey()).getOriginalName().toLowerCase();
                 if (lowerCase.startsWith(arenaCommand)) {
                     if (!PvPEvent.isInEvent(player) && !AbstractFight.isInFight(player)
                             && Party.getParty(player) == null && !KitEditorManager.isEditing(player)) {
-                        Arena key = (Arena) entry.getKey();
+                        Arena key = entry.getKey();
                         String[] parts = lowerCase.split("\\s+");
                         if (parts.length >= 2) {
                             BattleKit kit = BattleKit.getKit(parts[1]);
                             if (kit != null && key.getKits().contains(kit.getName())) {
-                                ((FFAFight) entry.getValue()).joinPlayer(player, kit);
+                                entry.getValue().joinPlayer(player, kit);
                             } else {
                                 this.plugin.sendMessage(player, "invalid-kit");
                             }
                         } else if (key.getKits().size() > 1) {
-                            this.sendJoinMessage(player, key.getKits(), (FFAFight) entry.getValue());
+                            this.sendJoinMessage(player, key.getKits(), entry.getValue());
                         } else {
-                            ((FFAFight) entry.getValue())
-                                    .joinPlayer(player, ((FFAFight) entry.getValue()).getKit());
+                            (entry.getValue())
+                                    .joinPlayer(player, entry.getValue().getKit());
                         }
                     } else {
                         this.plugin.sendMessage(player, "can-not-do-command");
@@ -167,22 +167,22 @@ public class FFAManager implements CommandExecutor, Listener {
             return true;
         }
         Player player = (Player) sender;
-        for (Entry entry : this.ffaFights.entrySet()) {
-            if (args.length == 0 || args[0].equalsIgnoreCase(((Arena) entry.getKey()).getOriginalName())) {
+        for (Entry<Arena, FFAFight> entry : this.ffaFights.entrySet()) {
+            if (args.length == 0 || args[0].equalsIgnoreCase((entry.getKey()).getOriginalName())) {
                 if (!PvPEvent.isInEvent(player) && !AbstractFight.isInFight(player)
                         && Party.getParty(player) == null && !KitEditorManager.isEditing(player)) {
-                    Arena key = (Arena) entry.getKey();
+                    Arena key = entry.getKey();
                     if (args.length >= 2) {
                         BattleKit kit = BattleKit.getKit(args[1]);
                         if (kit != null && key.getKits().contains(kit.getName())) {
-                            ((FFAFight) entry.getValue()).joinPlayer(player, kit);
+                            entry.getValue().joinPlayer(player, kit);
                         } else {
                             this.plugin.sendMessage(player, "invalid-kit");
                         }
                     } else if (key.getKits().size() > 1) {
-                        this.sendJoinMessage(player, key.getKits(), (FFAFight) entry.getValue());
+                        this.sendJoinMessage(player, key.getKits(), entry.getValue());
                     } else {
-                        ((FFAFight) entry.getValue()).joinPlayer(player, ((FFAFight) entry.getValue()).getKit());
+                        entry.getValue().joinPlayer(player, entry.getValue().getKit());
                     }
                 } else {
                     this.plugin.sendMessage(player, "can-not-do-command");
@@ -202,9 +202,9 @@ public class FFAManager implements CommandExecutor, Listener {
         SimpleCommandMap simpleCommandMap = this.getCommandMap();
         if (simpleCommandMap != null && simpleCommandMap.getCommand("spawn") == null) {
             try {
-                Constructor constructor = PluginCommand.class.getDeclaredConstructor(String.class, Plugin.class);
+                Constructor<PluginCommand> constructor = PluginCommand.class.getDeclaredConstructor(String.class, Plugin.class);
                 constructor.setAccessible(true);
-                PluginCommand command = (PluginCommand) constructor.newInstance("spawn", this.plugin);
+                PluginCommand command = constructor.newInstance("spawn", this.plugin);
                 command.setDescription("Teleport to spawn or leave an FFA fight.");
                 command.setExecutor((sender, candidateCommand, ignoredLabel, parts) -> {
                     this.plugin.getLogger().log(Level.INFO, "StrikePractice /spawn executed but not in FFA");
@@ -232,10 +232,10 @@ public class FFAManager implements CommandExecutor, Listener {
     }
 
     public void onDisable() {
-        for (Entry entry : this.ffaFights.entrySet()) {
-            Arena key = (Arena) entry.getKey();
+        for (Entry<Arena, FFAFight> entry : this.ffaFights.entrySet()) {
+            Arena key = entry.getKey();
             if (key.isBuild()) {
-                ((FFAFight) entry.getValue()).setEnded(true);
+                entry.getValue().setEnded(true);
                 key.quickRollback();
             }
         }
@@ -270,10 +270,10 @@ public class FFAManager implements CommandExecutor, Listener {
                         }
                     } else if (this.counter == 0) {
                         FFAManager.this.noFallDamage = true;
-                        for (Entry entry : FFAManager.this.ffaFights.entrySet()) {
-                            Arena key = (Arena) entry.getKey();
+                        for (Entry<Arena, FFAFight> entry : FFAManager.this.ffaFights.entrySet()) {
+                            Arena key = entry.getKey();
                             if (key.isBuild()) {
-                                resetArena(key, (FFAFight) entry.getValue());
+                                resetArena(key, entry.getValue());
                             }
                         }
                     }

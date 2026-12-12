@@ -15,14 +15,8 @@ import ga.strikepractice.utils.HttpUtil;
 import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.Scheduler;
 
-import kotlin.Pair;
-import kotlin.TuplesKt;
-import kotlin.collections.CollectionsKt;
-import kotlin.collections.MapsKt;
-import kotlin.jvm.internal.Intrinsics;
 import kotlin.jvm.internal.Ref.ObjectRef;
 import kotlin.text.Charsets;
-import kotlin.text.StringsKt;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -38,8 +32,10 @@ import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.Charset;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.logging.Logger;
 
 public final class FightWebhook implements Listener {
@@ -86,38 +82,33 @@ public final class FightWebhook implements Listener {
 
     private final File ensureWebhookFile() {
         File file = new File(this.plugin.getDataFolder(), "discord-webhooks.json");
-        File templateFile = file;
-        if (!templateFile.exists()) {
+        if (!file.exists()) {
             this.plugin.saveResource("discord-webhooks.json", false);
-            SPDebugger.debug("initialized webhook file " + templateFile.getAbsolutePath());
+            SPDebugger.debug("initialized webhook file " + file.getAbsolutePath());
         } else {
-            SPDebugger.debug("loaded webhook file from " + templateFile.getAbsolutePath());
+            SPDebugger.debug("loaded webhook file from " + file.getAbsolutePath());
         }
         return file;
     }
 
     private final String loadWebhookTemplate(String templateName) {
         File file = this.ensureWebhookFile();
-        Map mapping;
+        Map<?, ?> templates;
         try {
             Gson gson = new Gson();
-            File inputFile = file;
             Charset charset = Charsets.UTF_8;
             int bufferSize = 8192;
-            File templateSource = inputFile;
-            Reader reader = new InputStreamReader(new FileInputStream(templateSource), charset);
-            mapping = (Map) gson.fromJson(reader instanceof BufferedReader ? (BufferedReader) reader
+            Reader reader = new InputStreamReader(new FileInputStream(file), charset);
+            templates = gson.fromJson(reader instanceof BufferedReader ? (BufferedReader) reader
                     : new BufferedReader(reader, bufferSize), CommonUtilKt.getMAP_TYPE());
         } catch (Exception failure) {
             Bukkit.getLogger().severe("Failed to parse discord-webhooks.json: " + failure.getMessage());
             return null;
         }
-        Map templates = mapping;
         if (templates != null) {
             Object template = templates.get(templateName);
             if (template != null) {
-                Object messageTemplate = template;
-                return new GsonBuilder().disableHtmlEscaping().create().toJson(messageTemplate);
+                return new GsonBuilder().disableHtmlEscaping().create().toJson(template);
             }
         }
         return null;
@@ -149,18 +140,16 @@ public final class FightWebhook implements Listener {
                 if (companion.getDEBUG()) {
                     Logger logger = Bukkit.getLogger();
                     StringBuilder builder = new StringBuilder().append("[SP DEBUG] ");
-                    Logger serverLogger = logger;
                     StringBuilder logBuilder = new StringBuilder().append("discord.webhook-types does not contain ")
                             .append(messageType).append(" but contains:");
-                    List discordWebhookTypes =
+                    List<String> discordWebhookTypes =
                             this.plugin.getConfiguration().getStringList("discord.webhook-types");
-                    String message = logBuilder.append(CollectionsKt.joinToString(discordWebhookTypes,
-                            ", ", "", "", -1, "...", null)).toString();
-                    serverLogger.info(builder.append(message).toString());
+                    String message = logBuilder.append(String.join(", ", discordWebhookTypes)).toString();
+                    logger.info(builder.append(message).toString());
                 }
             } else {
                 String webhookUrl = this.getWebhookUrl();
-                if (webhookUrl != null && StringsKt.startsWith(webhookUrl, "https://", false)) {
+                if (webhookUrl != null && webhookUrl.startsWith("https://")) {
                     SPDebugger.debug("posting " + messageType + " fight (discord webhook)");
                     Scheduler.runAsync(() -> FightWebhook.loadAndSendWebhook(this,
                             messageType, winner, loser, eloChange, fight, placeholderPlayer, webhookUrl));
@@ -174,48 +163,48 @@ public final class FightWebhook implements Listener {
         }
     }
 
-    private static final void sendDuelWebhook(FightWebhook this$0, DuelEndEvent $e, String $messageType) {
-        Player winner = $e.getWinner();
-        String name = $e.getWinner().getName();
-        String displayName = $e.getLoser().getName();
-        Integer eloChange = $e.getFight().winnerEloChange;
-        Duel duel = $e.getFight();
-        this$0.sendWebhook(winner, $messageType, name, displayName, eloChange, duel);
+    private static final void sendDuelWebhook(FightWebhook webhook, DuelEndEvent event, String messageType) {
+        Player winner = event.getWinner();
+        String name = event.getWinner().getName();
+        String displayName = event.getLoser().getName();
+        Integer eloChange = event.getFight().winnerEloChange;
+        Duel duel = event.getFight();
+        webhook.sendWebhook(winner, messageType, name, displayName, eloChange, duel);
     }
 
-    private static final void postWebhook(String webhookUrl, ObjectRef $message) {
-        Object rawString = $message.element;
-        Intrinsics.checkNotNull($message.element);
+    private static final void postWebhook(String webhookUrl, ObjectRef<String> messageRef) {
+        Object rawString = messageRef.element;
+        Objects.requireNonNull(messageRef.element);
         HttpUtil.postJson(webhookUrl, (String) rawString);
     }
 
-    private static final void resolveAndPostWebhook(ObjectRef $message, FightWebhook this$0, String $winner,
-            String $loser, Integer eloChange, Fight $fight, Player $placeholderPlayer, String webhookUrl) {
-        if ($message.element == null) {
-            SPDebugger.debug("invalid webhook message " + (String) $message.element);
+    private static final void resolveAndPostWebhook(ObjectRef<String> messageRef, FightWebhook webhook, String winner,
+            String loser, Integer eloChange, Fight fight, Player placeholderPlayer, String webhookUrl) {
+        if (messageRef.element == null) {
+            SPDebugger.debug("invalid webhook message " + messageRef.element);
         } else {
-            StrikePractice plugin = this$0.plugin;
-            String message = (String) $message.element;
-            Pair[] pairs = new Pair[] {
-                TuplesKt.to("<winner>", $winner), TuplesKt.to("<loser>", $loser),
-                        TuplesKt.to("<elo_changes>", eloChange != null ? eloChange : 0),
-                        TuplesKt.to("<fight_id>", $fight.getStarted())
-            };
-            $message.element = plugin.replaceTokens(message, MapsKt.mapOf(pairs));
-            $message.element = this$0.plugin.placeholders.replacePlaceholders(
-                    $placeholderPlayer, (String) $message.element, "", true);
-            if (!this$0.plugin.getConfiguration().getBoolean("keep-webhook-colors")) {
-                $message.element = ChatColor.stripColor((String) $message.element);
+            StrikePractice plugin = webhook.plugin;
+            String message = messageRef.element;
+            Map<String, Object> tokens = new LinkedHashMap<>();
+            tokens.put("<winner>", winner);
+            tokens.put("<loser>", loser);
+            tokens.put("<elo_changes>", eloChange != null ? eloChange : 0);
+            tokens.put("<fight_id>", fight.getStarted());
+            messageRef.element = plugin.replaceTokens(message, tokens);
+            messageRef.element = webhook.plugin.placeholders.replacePlaceholders(
+                    placeholderPlayer, messageRef.element, "", true);
+            if (!webhook.plugin.getConfiguration().getBoolean("keep-webhook-colors")) {
+                messageRef.element = ChatColor.stripColor(messageRef.element);
             }
-            Scheduler.runAsync(() -> FightWebhook.postWebhook(webhookUrl, $message));
+            Scheduler.runAsync(() -> FightWebhook.postWebhook(webhookUrl, messageRef));
         }
     }
 
-    private static final void loadAndSendWebhook(FightWebhook this$0, String $messageType, String $winner,
-            String $loser, Integer eloChange, Fight $fight, Player $placeholderPlayer, String webhookUrl) {
-        ObjectRef objectRef = new ObjectRef();
-        objectRef.element = this$0.loadWebhookTemplate($messageType);
+    private static final void loadAndSendWebhook(FightWebhook webhook, String messageType, String winner,
+            String loser, Integer eloChange, Fight fight, Player placeholderPlayer, String webhookUrl) {
+        ObjectRef<String> objectRef = new ObjectRef<>();
+        objectRef.element = webhook.loadWebhookTemplate(messageType);
         Scheduler.runSync(() -> FightWebhook.resolveAndPostWebhook(objectRef,
-                this$0, $winner, $loser, eloChange, $fight, $placeholderPlayer, webhookUrl));
+                webhook, winner, loser, eloChange, fight, placeholderPlayer, webhookUrl));
     }
 }

@@ -38,10 +38,10 @@ public class ArenaSelector implements InventoryHolder {
                     && PermissionsManager.hasPermission(player, Permission.MAP_SELECTOR)) {
                 this.kit = kit;
                 StrikePractice plugin = StrikePractice.getInstance();
-                Set availableArenas = plugin.getArenasManager().getArenasForKit(player, kit);
+                Set<Arena> availableArenas = plugin.getArenasManager().getArenasForKit(player, kit);
                 int inventorySize = plugin.practiceUtils.roundInventorySize(availableArenas.size() + 18);
                 Inventory inventory = Bukkit.createInventory(this, inventorySize, inventoryTitle);
-                HashSet usedSlots = new HashSet(availableArenas.size() / 3 + 5);
+                HashSet<ItemStack> usedSlots = new HashSet<>(availableArenas.size() / 3 + 5);
                 for (Arena arena : (Iterable<Arena>) (availableArenas)) {
                     ItemStack icon = arena.getIcon();
                     if (icon == null) {

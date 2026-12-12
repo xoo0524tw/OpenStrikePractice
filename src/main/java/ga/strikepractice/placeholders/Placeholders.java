@@ -188,9 +188,9 @@ public class Placeholders {
                 if (player.hasMetadata("StrikePracticeWaiting2v2Queue")) {
                     queueRunnable = PartyQueueRunnable.getRanked(player);
                     if (queueRunnable == null) {
-                        for (Entry entry : PartyQueueManager.unrankedQueue.entrySet()) {
+                        for (Entry<BattleKit, Party> entry : PartyQueueManager.unrankedQueue.entrySet()) {
                             if (entry.getValue() != null && entry.getValue() == context.getParty()) {
-                                return (BattleKit) entry.getKey();
+                                return entry.getKey();
                             }
                         }
                     }
@@ -198,9 +198,9 @@ public class Placeholders {
             } else if (context.getPlayer().hasMetadata("StrikePracticeWaitingQueue")) {
                 queueRunnable = DuelQueueRunnable.getRanked(player);
                 if (queueRunnable == null) {
-                    for (Entry entry : QueueManager.eloQueue.entrySet()) {
-                        if (entry.getValue() != null && ((String) entry.getValue()).equals(player.getName())) {
-                            return (BattleKit) entry.getKey();
+                    for (Entry<BattleKit, String> entry : QueueManager.eloQueue.entrySet()) {
+                        if (entry.getValue() != null && entry.getValue().equals(player.getName())) {
+                            return entry.getKey();
                         }
                     }
                 }
@@ -467,7 +467,7 @@ public class Placeholders {
                     return "";
                 }
 
-                List opponents = context.getFight().getOpponents(context.getPlayer());
+                List<String> opponents = context.getFight().getOpponents(context.getPlayer());
                 return opponents.size() > previousIndex ? opponents.get(previousIndex) : "[display=false]";
             });
             this.playerPlaceholders.put("teammate" + index, context -> {
@@ -475,7 +475,7 @@ public class Placeholders {
                     return "";
                 }
 
-                List teammates = context.getFight().getTeammates(context.getPlayer());
+                List<String> teammates = context.getFight().getTeammates(context.getPlayer());
                 return teammates.size() > previousIndex ? teammates.get(previousIndex) : "[display=false]";
             });
             this.playerPlaceholders.put("opponent_colored" + index, context -> {
@@ -483,12 +483,12 @@ public class Placeholders {
                     return "";
                 }
 
-                List opponents = context.getFight().getOpponents(context.getPlayer());
+                List<String> opponents = context.getFight().getOpponents(context.getPlayer());
                 if (!(opponents.size() > previousIndex)) {
                     return null;
                 }
 
-                String replacement = (String) opponents.get(previousIndex);
+                String replacement = opponents.get(previousIndex);
                 Player playerExact = Bukkit.getPlayerExact(replacement);
                 return playerExact != null ? (AbstractFight.getCurrentFight(playerExact) == context.getFight()
                         ? ChatColor.RED : ChatColor.GRAY) + playerExact.getName() : replacement;
@@ -498,12 +498,12 @@ public class Placeholders {
                     return "";
                 }
 
-                List teammates = context.getFight().getTeammates(context.getPlayer());
+                List<String> teammates = context.getFight().getTeammates(context.getPlayer());
                 if (!(teammates.size() > previousIndex)) {
                     return null;
                 }
 
-                String replacement = (String) teammates.get(previousIndex);
+                String replacement = teammates.get(previousIndex);
                 Player playerExact = Bukkit.getPlayerExact(replacement);
                 return playerExact != null ? (AbstractFight.getCurrentFight(playerExact) == context.getFight()
                         ? ChatColor.GREEN : ChatColor.GRAY) + playerExact.getName() : replacement;
@@ -617,20 +617,20 @@ public class Placeholders {
                 && ((BestOfFight) context.getFight()).getBestOf() != null ? ((BestOfFight) context.getFight())
                 .getBestOf().getWins(context.getPlayer()) : null);
         this.playerPlaceholders.put("opponent_wins_circles", context -> {
-            Function opponentWins = this.playerPlaceholders.get("opponent_wins");
+            Function<PlaceholderContext, Object> opponentWins = this.playerPlaceholders.get("opponent_wins");
             Object rawInteger = opponentWins == null ? null : opponentWins.apply(context);
             int firstWins = rawInteger == null ? 0 : (Integer) rawInteger;
-            Function totalRounds = this.playerPlaceholders.get("total_rounds");
+            Function<PlaceholderContext, Object> totalRounds = this.playerPlaceholders.get("total_rounds");
             Object rawTotalRounds = totalRounds == null ? null : totalRounds.apply(context);
             int secondWins = rawTotalRounds == null ? 0 : (Integer) rawTotalRounds;
             return this.formatRoundsBar(firstWins, secondWins,
                     BedWars.getOpponentColor(context.getPlayer()).toString());
         });
         this.playerPlaceholders.put("own_wins_circles", context -> {
-            Function ownWins = this.playerPlaceholders.get("own_wins");
+            Function<PlaceholderContext, Object> ownWins = this.playerPlaceholders.get("own_wins");
             Object rawInteger = ownWins == null ? null : ownWins.apply(context);
             int firstWins = rawInteger == null ? 0 : (Integer) rawInteger;
-            Function totalRounds = this.playerPlaceholders.get("total_rounds");
+            Function<PlaceholderContext, Object> totalRounds = this.playerPlaceholders.get("total_rounds");
             Object rawTotalRounds = totalRounds == null ? null : totalRounds.apply(context);
             int secondWins = rawTotalRounds == null ? 0 : (Integer) rawTotalRounds;
             return this.formatRoundsBar(firstWins, secondWins,
@@ -721,9 +721,9 @@ public class Placeholders {
             BotFight botFight = (BotFight) context.getFight();
             String difficulty = botFight.difficulty();
             boolean legacy = false;
-            Iterator iterator = botFight.getBots().iterator();
+            Iterator<PracticeBot> iterator = botFight.getBots().iterator();
             if (iterator.hasNext()) {
-                PracticeBot practiceBot = (PracticeBot) iterator.next();
+                PracticeBot practiceBot = iterator.next();
                 legacy = practiceBot.isLegacy();
             }
             if (legacy) {
@@ -903,7 +903,7 @@ public class Placeholders {
             }
             String name = builder.substring(openingIndex + 1, closingIndex);
             String token = "<" + prefix + name + ">";
-            String replacement = (String) placeholders.get(token);
+            String replacement = placeholders.get(token);
             if (replacement != null) {
                 builder.replace(openingIndex, closingIndex + 1, replacement);
                 cursor = openingIndex + replacement.length();
@@ -980,25 +980,25 @@ public class Placeholders {
 
     public Map<String, String> computeCommonPlaceholders(String prefix) {
         StrikePractice plugin = StrikePractice.getInstance();
-        Map scheduledEvents = AutomaticEventTask.getScheduledEvents();
+        Map<String, AutomaticEventType> scheduledEvents = AutomaticEventTask.getScheduledEvents();
         String nextEvent = null;
         int minutesUntilEvent = Integer.MAX_VALUE;
         AutomaticEventType automaticEventType = null;
         Calendar calendar = TimeUtil.getCurrentCalendarTime();
         int currentMinutes = calendar.get(11) * 60 + calendar.get(12);
-        for (Entry entry : (Iterable<Entry>) (scheduledEvents.entrySet())) {
-            int scheduledMinutes = Integer.parseInt(((String) entry.getKey()).split(":")[0]) * 60
-                    + Integer.parseInt(((String) entry.getKey()).split(":")[1]);
+        for (Entry<String, AutomaticEventType> entry : scheduledEvents.entrySet()) {
+            int scheduledMinutes = Integer.parseInt((entry.getKey()).split(":")[0]) * 60
+                    + Integer.parseInt((entry.getKey()).split(":")[1]);
             if (scheduledMinutes < currentMinutes) {
                 scheduledMinutes += 1440;
             }
             if (nextEvent == null || minutesUntilEvent > scheduledMinutes) {
-                nextEvent = (String) entry.getKey();
-                automaticEventType = (AutomaticEventType) entry.getValue();
+                nextEvent = entry.getKey();
+                automaticEventType = entry.getValue();
                 minutesUntilEvent = scheduledMinutes;
             }
         }
-        HashMap replacements = new HashMap(300);
+        HashMap<String, String> replacements = new HashMap<>(300);
         if (nextEvent != null) {
             String[] parts = nextEvent.split(":");
             int hour = Integer.parseInt(parts[0]);
@@ -1014,8 +1014,8 @@ public class Placeholders {
         int rankedFightPlayers = 0;
         int onlineCount = 0;
         int ffaPlayers = 0;
-        HashMap queueCounts = new HashMap();
-        HashMap fightCounts = new HashMap();
+        HashMap<String, Integer> queueCounts = new HashMap<>();
+        HashMap<String, Integer> fightCounts = new HashMap<>();
         plugin.kits.forEach(kit -> {
             queueCounts.put(kit.getName(), 0);
             fightCounts.put(kit.getName(), 0);
@@ -1072,22 +1072,22 @@ public class Placeholders {
         replacements.put("<" + prefix + "max_players>", String.valueOf(Bukkit.getMaxPlayers()));
         replacements.put("<" + prefix + "time>", TimeUtil.getCurrentTime());
         replacements.put("<" + prefix + "arenas>", String.valueOf(plugin.getArenasManager().getArenas().size()));
-        for (Entry entry : DefaultPlayerStats.getTopStats().entrySet()) {
+        for (Entry<String, LinkedHashMap<String, Double>> entry : DefaultPlayerStats.getTopStats().entrySet()) {
             int rank = 1;
-            for (Entry currentEntry : (Iterable<Entry>) (((LinkedHashMap) entry.getValue()).entrySet())) {
-                replacements.put("<" + prefix + "top_" + (String) entry.getKey() + rank + ">",
-                        (String) currentEntry.getKey());
-                replacements.put("<" + prefix + "top_" + (String) entry.getKey() + rank + "_value>",
-                        Integer.toString(((Double) currentEntry.getValue()).intValue()));
+            for (Entry<String, Double> currentEntry : entry.getValue().entrySet()) {
+                replacements.put("<" + prefix + "top_" + entry.getKey() + rank + ">",
+                        currentEntry.getKey());
+                replacements.put("<" + prefix + "top_" + entry.getKey() + rank + "_value>",
+                        Integer.toString(currentEntry.getValue().intValue()));
                 rank++;
             }
             while (rank <= 10) {
-                replacements.put("<" + prefix + "top_" + (String) entry.getKey() + rank + ">", "(none)");
-                replacements.put("<" + prefix + "top_" + (String) entry.getKey() + rank + "_value>", "--");
+                replacements.put("<" + prefix + "top_" + entry.getKey() + rank + ">", "(none)");
+                replacements.put("<" + prefix + "top_" + entry.getKey() + rank + "_value>", "--");
                 rank++;
             }
         }
-        Map topStats = TopStatsCache.getTopStats().get("global_elo");
+        Map<String, Double> topStats = TopStatsCache.getTopStats().get("global_elo");
         if (topStats != null && plugin.getRankManager() != null) {
             int rank = 1;
             for (Double ratio : (Iterable<Double>) (topStats.values())) {
@@ -1109,9 +1109,9 @@ public class Placeholders {
             }
         }
         if (plugin.getFFAManager() != null) {
-            for (Entry entry : plugin.getFFAManager().getArenaFights().entrySet()) {
-                replacements.put("<ffa_players_" + ((Arena) entry.getKey()).getOriginalName() + ">",
-                        String.valueOf(((FFAFight) entry.getValue()).getPlayers().size()));
+            for (Entry<Arena, FFAFight> entry : plugin.getFFAManager().getArenaFights().entrySet()) {
+                replacements.put("<ffa_players_" + (entry.getKey()).getOriginalName() + ">",
+                        String.valueOf(entry.getValue().getPlayers().size()));
             }
         }
         replacements.put("<" + prefix + "free_arenas>", String.valueOf(position));
@@ -1120,8 +1120,6 @@ public class Placeholders {
 
     private String formatRoundsBar(int roundsWon, int bestOf, String prefix) {
         int winsRequired = (int) Math.ceil(bestOf / 2.0);
-        String filledMarker = "⬤";
-        String emptyMarker = "⬤";
         StringBuilder builder = new StringBuilder(prefix);
         for (int index = 0; index < roundsWon; index++) {
             builder.append("⬤");

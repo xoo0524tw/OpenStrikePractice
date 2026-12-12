@@ -100,9 +100,9 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
                     if (PartyVsBots.this.breaktime) {
                         return;
                     }
-                    for (Entry entry : PartyVsBots.this.botsAlive.entrySet()) {
-                        if ((Boolean) entry.getValue()) {
-                            PracticeBot key = (PracticeBot) entry.getKey();
+                    for (Entry<PracticeBot, Boolean> entry : PartyVsBots.this.botsAlive.entrySet()) {
+                        if (entry.getValue()) {
+                            PracticeBot key = entry.getKey();
                             if (key == null || key.getBukkitEntity() == null
                                     || key.getNPC() == null || key.getBukkitEntity().isDead()) {
                                 PartyVsBots.this.botsAlive.put(key, false);
@@ -179,16 +179,16 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
         Bukkit.getPluginManager().callEvent(new PartyVsBotsEndEvent(this, party, PartyVsBotsEndEvent.Winners.tZ));
         this.ended = true;
         super.ended = System.currentTimeMillis();
-        for (Entry entry : this.botsAlive.entrySet()) {
-            if ((Boolean) entry.getValue()) {
+        for (Entry<PracticeBot, Boolean> entry : this.botsAlive.entrySet()) {
+            if (entry.getValue()) {
                 try {
-                    if (((PracticeBot) entry.getKey()).getBukkitEntity() != null
-                            && ((PracticeBot) entry.getKey()).getNPC() != null) {
-                        new FightInventory(((PracticeBot) entry.getKey()).getBukkitEntity(),
-                                ((PracticeBot) entry.getKey()).getNPC().getName(),
-                                ((PracticeBot) entry.getKey()).getBukkitEntity().getInventory(), this.plugin);
-                        AbstractFight.setCurrentFight(((PracticeBot) entry.getKey()).getBukkitEntity(), this);
-                        ((PracticeBot) entry.getKey()).destroy();
+                    if ((entry.getKey()).getBukkitEntity() != null
+                            && (entry.getKey()).getNPC() != null) {
+                        new FightInventory((entry.getKey()).getBukkitEntity(),
+                                (entry.getKey()).getNPC().getName(),
+                                (entry.getKey()).getBukkitEntity().getInventory(), this.plugin);
+                        AbstractFight.setCurrentFight((entry.getKey()).getBukkitEntity(), this);
+                        (entry.getKey()).destroy();
                     }
                 } catch (Exception ignored) {
                 }
@@ -223,7 +223,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
                 SoundManager.playSound(targetPlayer, "fight-loss");
             }
         }
-        HashSet botNames = new HashSet();
+        HashSet<String> botNames = new HashSet<>();
         for (PracticeBot practiceBot : this.botsAlive.keySet()) {
             if (practiceBot != null && practiceBot.getNPC() != null) {
                 botNames.add(practiceBot.getNPC().getName());
@@ -302,7 +302,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
         this.playersAlive.clear();
         this.botsAlive.clear();
         boolean isColoredTagsEnabled = this.plugin.getTagManager().isColoredTagsEnabled();
-        ArrayList targets = new ArrayList();
+        ArrayList<UUID> targets = new ArrayList<>();
         for (String playerName : this.participants) {
             Player player = PlayerUtil.getPlayer(playerName);
             if (player != null) {
@@ -387,7 +387,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
         int rounds = this.bestOf.getRounds();
         int playerWins = this.bestOf.getRoundsWon().getOrDefault(this.partyBestOfId, 0);
         int botWins = this.bestOf.getRoundsWon().getOrDefault(this.botsBestOfId, 0);
-        Map replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
+        Map<String, Object> replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
                 rounds, "<own_wins>", playerWins, "<opponent_wins>", botWins, "<opponent>", "Bots");
         String titleKey = firstTeamWon ? "round-won-title" : "round-lost-title";
         String subtitleKey = firstTeamWon ? "round-won-subtitle" : "round-lost-subtitle";
@@ -401,7 +401,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
     }
 
     private List<Player> getAlivePlayerEntities() {
-        ArrayList players = new ArrayList();
+        ArrayList<Player> players = new ArrayList<>();
         for (String playerName : this.playersAlive) {
             Player player = PlayerUtil.getPlayer(playerName);
             if (player != null) {
@@ -412,11 +412,11 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
     }
 
     private List<Player> getAliveBotPlayers() {
-        ArrayList bots = new ArrayList();
-        for (Entry entry : this.botsAlive.entrySet()) {
+        ArrayList<Player> bots = new ArrayList<>();
+        for (Entry<PracticeBot, Boolean> entry : this.botsAlive.entrySet()) {
             if (Boolean.TRUE.equals(entry.getValue()) && entry.getKey() != null
-                    && ((PracticeBot) entry.getKey()).getBukkitEntity() != null) {
-                bots.add(((PracticeBot) entry.getKey()).getBukkitEntity());
+                    && (entry.getKey()).getBukkitEntity() != null) {
+                bots.add((entry.getKey()).getBukkitEntity());
             }
         }
         return bots;
@@ -441,8 +441,8 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
         }
 
         boolean matchPoint = this.bestOf.endsNow(botsWon ? this.botsBestOfId : this.partyBestOfId);
-        List losers = botsWon ? this.getAlivePlayerEntities() : this.getAliveBotPlayers();
-        List winners = botsWon ? this.getAliveBotPlayers() : this.getAlivePlayerEntities();
+        List<Player> losers = botsWon ? this.getAlivePlayerEntities() : this.getAliveBotPlayers();
+        List<Player> winners = botsWon ? this.getAliveBotPlayers() : this.getAlivePlayerEntities();
         Bukkit.getPluginManager().callEvent(new RoundEndEvent(this, matchPoint, losers, winners));
         boolean roundResult = this.bestOf.handleWin(botsWon ? this.partyBestOfId : this.botsBestOfId);
         if (roundResult) {
@@ -479,8 +479,8 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
     private void botDeathEndsFight(String botName) {
         int count = 0;
         try {
-            for (Entry entry : this.botsAlive.entrySet()) {
-                if ((Boolean) entry.getValue()) {
+            for (Entry<PracticeBot, Boolean> entry : this.botsAlive.entrySet()) {
+                if (entry.getValue()) {
                     count++;
                 }
             }
@@ -545,7 +545,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
                 SoundManager.playSound(player, "fight-win");
             }
         }
-        HashSet botNames = new HashSet(this.botsAlive.size());
+        HashSet<String> botNames = new HashSet<>(this.botsAlive.size());
         for (PracticeBot practiceBot : this.botsAlive.keySet()) {
             if (practiceBot.getNPC() != null) {
                 botNames.add(practiceBot.getNPC().getName());
@@ -578,10 +578,10 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
     }
 
     public HashSet<PracticeBot> getBotsAlive() {
-        HashSet bots = new HashSet();
-        for (Entry entry : this.botsAlive.entrySet()) {
-            if ((Boolean) entry.getValue()) {
-                bots.add((PracticeBot) entry.getKey());
+        HashSet<PracticeBot> bots = new HashSet<>();
+        for (Entry<PracticeBot, Boolean> entry : this.botsAlive.entrySet()) {
+            if (entry.getValue()) {
+                bots.add(entry.getKey());
             }
         }
         return bots;
@@ -623,9 +623,9 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
             return;
         }
 
-        for (Entry entry : this.botsAlive.entrySet()) {
-            if ((Boolean) entry.getValue()) {
-                PracticeBot key = (PracticeBot) entry.getKey();
+        for (Entry<PracticeBot, Boolean> entry : this.botsAlive.entrySet()) {
+            if (entry.getValue()) {
+                PracticeBot key = entry.getKey();
                 Player player = (Player) metadatable;
                 if (key.getNPC().getMinecraftUniqueId().equals(((Entity) metadatable).getUniqueId())) {
                     this.botsAlive.put(key, false);

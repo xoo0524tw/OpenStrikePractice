@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 
 public class RandomKitHelper {
     public static BattleKit selectRandomKit(BattleKit kit, boolean ranked, BattleKitType... kitTypes) {
-        List entries = Arrays.asList(kitTypes);
+        List<BattleKitType> entries = Arrays.asList(kitTypes);
         return selectRandomKit(kit, candidateKit -> candidateKit.isElo() == ranked
                 && candidateKit.getKitTypes().stream().anyMatch(entries::contains));
     }
@@ -29,6 +29,6 @@ public class RandomKitHelper {
         if (kits.isEmpty()) {
             throw new IllegalArgumentException("No kits found for random kit: " + kit.getName());
         }
-        return (BattleKit) kits.get(StrikePractice.random.nextInt(kits.size()));
+        return kits.get(StrikePractice.random.nextInt(kits.size()));
     }
 }

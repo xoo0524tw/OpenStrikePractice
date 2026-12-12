@@ -26,15 +26,8 @@ import ga.strikepractice.utils.PlayerInventory;
 import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.Scheduler;
 
-import kotlin.Pair;
-import kotlin.TuplesKt;
-import kotlin.collections.CollectionsKt;
-import kotlin.collections.MapsKt;
-import kotlin.collections.SetsKt;
 import kotlin.jvm.functions.Function1;
-import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.Regex;
-import kotlin.text.StringsKt;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -61,13 +54,18 @@ import org.bukkit.metadata.Metadatable;
 import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -103,7 +101,7 @@ public final class QueueManager implements CommandExecutor, Listener {
         if (sender instanceof Player) {
             if (args.length != 0) {
                 String subcommand = args[0];
-                if (StringsKt.equals(subcommand, "leave", true)) {
+                if ("leave".equalsIgnoreCase(subcommand)) {
                     this.plugin.sendMessage(sender, "left-queue");
                     Companion.leaveQueue((Player) sender, false);
                     if (!AbstractFight.isInFight((Player) sender)) {
@@ -115,15 +113,14 @@ public final class QueueManager implements CommandExecutor, Listener {
                 BattleKitType[] battleKitTypes = new BattleKitType[] {
                     BattleKitType.ANY, BattleKitType.QUEUE, BattleKitType.PREMIUM_QUEUE
                 };
-                Set members = SetsKt.setOf(battleKitTypes);
+                Set<BattleKitType> members = new LinkedHashSet<>(Arrays.asList(battleKitTypes));
                 if (kit != null) {
-                    Set kitTypes = kit.getKitTypes();
-                    Set options = kitTypes;
+                    Set<BattleKitType> kitTypes = kit.getKitTypes();
                     boolean valid;
-                    if (options instanceof Collection && ((Collection) options).isEmpty()) {
+                    if (kitTypes instanceof Collection && ((Collection) kitTypes).isEmpty()) {
                         valid = false;
                     } else {
-                        Iterator iterator = options.iterator();
+                        Iterator<BattleKitType> iterator = kitTypes.iterator();
                         while (true) {
                             if (!iterator.hasNext()) {
                                 valid = false;
@@ -188,9 +185,9 @@ public final class QueueManager implements CommandExecutor, Listener {
             return;
         }
 
-        boolean premium = Intrinsics.areEqual(e.getInventory().getHolder(), PREMIUM_HOLDER);
-        boolean unrankedOrPremium = premium || Intrinsics.areEqual(e.getInventory().getHolder(), UNRANKED_HOLDER);
-        if (!(unrankedOrPremium || Intrinsics.areEqual(e.getInventory().getHolder(), RANKED_HOLDER))) {
+        boolean premium = Objects.equals(e.getInventory().getHolder(), PREMIUM_HOLDER);
+        boolean unrankedOrPremium = premium || Objects.equals(e.getInventory().getHolder(), UNRANKED_HOLDER);
+        if (!(unrankedOrPremium || Objects.equals(e.getInventory().getHolder(), RANKED_HOLDER))) {
             return;
         }
 
@@ -200,9 +197,9 @@ public final class QueueManager implements CommandExecutor, Listener {
         }
 
         HumanEntity humanEntity = e.getWhoClicked();
-        Intrinsics.checkNotNull(humanEntity, "null cannot be cast to non-null type org.bukkit.entity.Player");
+        Objects.requireNonNull(humanEntity, "null cannot be cast to non-null type org.bukkit.entity.Player");
         Player player = (Player) humanEntity;
-        if (Intrinsics.areEqual(e.getClickedInventory(), player.getInventory())) {
+        if (Objects.equals(e.getClickedInventory(), player.getInventory())) {
             return;
         }
 
@@ -222,9 +219,8 @@ public final class QueueManager implements CommandExecutor, Listener {
                     return;
                 }
             }
-            List kits = BattleKit.getKits(clickedItem);
-            Iterable source = kits;
-            Iterator iterator = source.iterator();
+            List<BattleKit> kits = BattleKit.getKits(clickedItem);
+            Iterator<BattleKit> iterator = kits.iterator();
             Object rawBattleKit;
             while (true) {
                 if (iterator.hasNext()) {
@@ -288,7 +284,7 @@ public final class QueueManager implements CommandExecutor, Listener {
                     Integer maxRankedQueuePing = this.plugin.getConfiguration().getInt("max-ranked-queue-ping");
                     if (ping > maxRankedQueuePing.intValue()) {
                         this.plugin.sendMessage((CommandSender) p, "queue-ping-limit",
-                                MapsKt.mapOf(TuplesKt.to("<ping>", ping)));
+                                Collections.singletonMap("<ping>", ping));
                         return;
                     }
                 }
@@ -303,8 +299,8 @@ public final class QueueManager implements CommandExecutor, Listener {
                                     * 1000;
                             if (metadataValue.asLong() + queueCooldownTime > System.currentTimeMillis()) {
                                 this.plugin.sendMessage((CommandSender) p, "queue-cooldown",
-                                        MapsKt.mapOf(TuplesKt.to("<time>", (metadataValue.asLong()
-                                        + queueCooldownTime - System.currentTimeMillis()) / 1000)));
+                                        Collections.singletonMap("<time>", (metadataValue.asLong()
+                                        + queueCooldownTime - System.currentTimeMillis()) / 1000));
                                 PlayerInventory.Companion.closeInventorySafe((HumanEntity) p);
                                 return;
                             }
@@ -322,8 +318,8 @@ public final class QueueManager implements CommandExecutor, Listener {
                                     this.plugin.getConfiguration().getInt("elo-queue-cooldown-time") * 1000;
                             if (metadataValue.asLong() + eloQueueCooldownTime > System.currentTimeMillis()) {
                                 this.plugin.sendMessage((CommandSender) p, "elo-queue-cooldown",
-                                        MapsKt.mapOf(TuplesKt.to("<time>", (metadataValue.asLong()
-                                        + eloQueueCooldownTime - System.currentTimeMillis()) / 1000)));
+                                        Collections.singletonMap("<time>", (metadataValue.asLong()
+                                        + eloQueueCooldownTime - System.currentTimeMillis()) / 1000));
                                 PlayerInventory.Companion.closeInventorySafe((HumanEntity) p);
                                 return;
                             }
@@ -339,11 +335,11 @@ public final class QueueManager implements CommandExecutor, Listener {
                     if (kills < rankedKillsRequired && !hasPermission) {
                         StrikePractice plugin = this.plugin;
                         CommandSender sender = (CommandSender) p;
-                        Pair[] pairs = new Pair[] {
-                            TuplesKt.to("<kills>", kills), TuplesKt.to("<needed>", rankedKillsRequired - kills),
-                                    TuplesKt.to("<required>", rankedKillsRequired)
-                        };
-                        plugin.sendMessage(sender, "ranked-kills-required", MapsKt.mapOf(pairs));
+                        Map<String, Object> tokens = new LinkedHashMap<>();
+                        tokens.put("<kills>", kills);
+                        tokens.put("<needed>", rankedKillsRequired - kills);
+                        tokens.put("<required>", rankedKillsRequired);
+                        plugin.sendMessage(sender, "ranked-kills-required", tokens);
                         return;
                     }
                     if (PermissionsManager.hasPermission((CommandSender) p, Permission.ADMIN)
@@ -370,12 +366,11 @@ public final class QueueManager implements CommandExecutor, Listener {
 
     private final void joinQueue(Player player, BattleKit kit, boolean premium) {
         this.plugin.sendMessage((CommandSender) player, "waiting-for-duel",
-                MapsKt.mapOf(TuplesKt.to("<kit>", kit.getFancyName())));
+                Collections.singletonMap("<kit>", kit.getFancyName()));
         if (kit.isElo()) {
             DuelQueueRunnable duelQueueRunnable = new DuelQueueRunnable(this.plugin, player, kit, premium);
-            Object rawCollection = unrankedQueue.computeIfAbsent(kit,
+            Collection<DuelQueueRunnable> elements = unrankedQueue.computeIfAbsent(kit,
                     k -> java.util.Collections.newSetFromMap(new ConcurrentHashMap<>(4)));
-            Collection elements = (Collection) rawCollection;
             elements.add(duelQueueRunnable);
             PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
             player.setMetadata("StrikePracticeWaitingQueue",
@@ -404,10 +399,9 @@ public final class QueueManager implements CommandExecutor, Listener {
                 }
             } else {
                 PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
-                Map mapping = eloQueue;
+                Map<BattleKit, String> mapping = eloQueue;
                 String name = player.getName();
-                String queueTime = name;
-                mapping.put(kit, queueTime);
+                mapping.put(kit, name);
                 Companion.updateInventories();
                 player.setMetadata("StrikePracticeWaitingQueue",
                         (MetadataValue) (new FixedMetadataValue((Plugin) this.plugin, System.currentTimeMillis())));
@@ -418,11 +412,11 @@ public final class QueueManager implements CommandExecutor, Listener {
     }
 
     private final void openModernMenu(Player player, String label) {
-        if (StringsKt.equals("ranked", label, true)) {
+        if ("ranked".equalsIgnoreCase(label)) {
             new RankedMenu(player).openAsync();
         } else {
             String lowerCase = label.toLowerCase(Locale.ROOT);
-            if (StringsKt.contains(lowerCase, "premium", false)) {
+            if (lowerCase.contains("premium")) {
                 if (PermissionsManager.hasPermission((CommandSender) player, Permission.PREMIUM_QUEUE)) {
                     new PremiumMenu(player).openAsync();
                 } else {
@@ -439,18 +433,12 @@ public final class QueueManager implements CommandExecutor, Listener {
     }
 
     private final void openLegacyMenu(Player player, String label) {
-        Inventory inventory;
-        label22: {
-            inventory = null;
-            if (StringsKt.equals(label, "ranked", true)) {
-                Boolean separateQueues = this.plugin.getConfiguration().getBoolean("separate-queues");
-                if (separateQueues) {
-                    inventory = Companion.createRankedInventory();
-                    break label22;
-                }
-            }
+        Inventory inventory = null;
+        if ("ranked".equalsIgnoreCase(label) && this.plugin.getConfiguration().getBoolean("separate-queues")) {
+            inventory = Companion.createRankedInventory();
+        } else {
             String lowerCase = label.toLowerCase(Locale.ROOT);
-            if (StringsKt.contains(lowerCase, "premium", false)) {
+            if (lowerCase.contains("premium")) {
                 if (PermissionsManager.hasPermission((CommandSender) player, Permission.PREMIUM_QUEUE)) {
                     inventory = Companion.createPremiumInventory();
                 } else {
@@ -468,15 +456,15 @@ public final class QueueManager implements CommandExecutor, Listener {
             return;
         }
 
-        Map mapping = openInventories;
+        Map<UUID, Inventory> mapping = openInventories;
         UUID playerId = player.getUniqueId();
         mapping.put(playerId, inventory);
         player.openInventory(inventory);
         Companion.updateInventories();
     }
 
-    private static final Collection invokeFunction(Function1 $tmp0, Object argument) {
-        return (Collection<DuelQueueRunnable>) $tmp0.invoke(argument);
+    private static final Collection invokeFunction(Function1 callback, Object argument) {
+        return (Collection<DuelQueueRunnable>) callback.invoke(argument);
     }
 
     private static final boolean isUnrankedQueueKit(BattleKit kit) {
@@ -512,32 +500,30 @@ public final class QueueManager implements CommandExecutor, Listener {
     static {
         String queueInventoryTitle =
                 StrikePractice.getInstance().getConfiguration().getString("queue-inventory-title");
-        Intrinsics.checkNotNullExpressionValue(
-                queueInventoryTitle, "getInstance().configurat…(\"queue-inventory-title\")");
+        Objects.requireNonNull(queueInventoryTitle,
+                "getInstance().configurat…(\"queue-inventory-title\") must not be null");
         unrankedTitle = CommonUtilKt.translateColors(queueInventoryTitle);
         queueInventoryTitle = StrikePractice.getInstance().getConfiguration()
                 .getString("ranked-queue-inventory-title");
-        Intrinsics.checkNotNullExpressionValue(
-                queueInventoryTitle, "getInstance().configurat…d-queue-inventory-title\")");
+        Objects.requireNonNull(queueInventoryTitle,
+                "getInstance().configurat…d-queue-inventory-title\") must not be null");
         rankedTitle = CommonUtilKt.translateColors(queueInventoryTitle);
         queueInventoryTitle = StrikePractice.getInstance().getConfiguration()
                 .getString("premium-queue-inventory-title");
-        Intrinsics.checkNotNullExpressionValue(
-                queueInventoryTitle, "getInstance().configurat…m-queue-inventory-title\")");
+        Objects.requireNonNull(queueInventoryTitle,
+                "getInstance().configurat…m-queue-inventory-title\") must not be null");
         premiumTitle = CommonUtilKt.translateColors(queueInventoryTitle);
-        QueueManager.Companion companion = Companion;
-        boolean unusedFlag = false;
         StrikePractice plugin = StrikePractice.getInstance();
         int extraSlots = 0;
         Boolean kitEditorInKitSelector = plugin.getConfiguration().getBoolean("kit-editor-in-kit-selector");
-        Intrinsics.checkNotNullExpressionValue(
-                kitEditorInKitSelector, "plugin.configuration.get…-editor-in-kit-selector\")");
+        Objects.requireNonNull(kitEditorInKitSelector,
+                "plugin.configuration.get…-editor-in-kit-selector\") must not be null");
         if (kitEditorInKitSelector) {
             extraSlots++;
         }
         Boolean leaveQueueItem = plugin.getConfiguration().getBoolean("leave-queue-item");
-        Intrinsics.checkNotNullExpressionValue(
-                leaveQueueItem, "plugin.configuration.get…olean(\"leave-queue-item\")");
+        Objects.requireNonNull(leaveQueueItem,
+                "plugin.configuration.get…olean(\"leave-queue-item\") must not be null");
         if (leaveQueueItem) {
             extraSlots++;
         }
@@ -549,11 +535,11 @@ public final class QueueManager implements CommandExecutor, Listener {
 
         public final void leaveQueue(final Player p, boolean closeInventory) {
             boolean removed = QueueManager.eloQueue.entrySet()
-                    .removeIf(e -> Intrinsics.areEqual(e.getValue(), p.getName()));
+                    .removeIf(e -> Objects.equals(e.getValue(), p.getName()));
             DuelQueueRunnable duelQueueRunnable = DuelQueueRunnable.getRanked(p);
             if (duelQueueRunnable != null) {
                 removed = true;
-                Collection queuedPlayers = QueueManager.unrankedQueue.get(duelQueueRunnable.getKit());
+                Collection<DuelQueueRunnable> queuedPlayers = QueueManager.unrankedQueue.get(duelQueueRunnable.getKit());
                 if (queuedPlayers != null) {
                     queuedPlayers.remove(duelQueueRunnable);
                 }
@@ -594,55 +580,39 @@ public final class QueueManager implements CommandExecutor, Listener {
             String matchTemplate = CommonUtilKt.translateColors(rawTemplate);
             Boolean changeIconAmount = plugin.getConfiguration().getBoolean("change-icon-amount");
             Boolean separateQueues = plugin.getConfiguration().getBoolean("separate-queues");
-            List allKits = plugin.kits;
-            Iterable kitSource = allKits;
-            Iterable candidates = kitSource;
-            ArrayList queueKits = new ArrayList();
-            int regularSlot = 0;
-            for (Object rawBattleKit : candidates) {
-                BattleKit kit = (BattleKit) rawBattleKit;
-                QueueManager.Companion queueManager = QueueManager.Companion;
-                if (queueManager.isQueueKit(kit)) {
-                    queueKits.add(rawBattleKit);
+            List<BattleKit> availableKits = plugin.kits;
+            List<BattleKit> queueKits = new ArrayList<>();
+            for (BattleKit kit : availableKits) {
+                if (QueueManager.Companion.isQueueKit(kit)) {
+                    queueKits.add(kit);
                 }
             }
-            Set uniqueKits = CollectionsKt.toSet(queueKits);
-            Map regularFightCounts = new HashMap(uniqueKits.size());
-            Map premiumFightCounts = new HashMap(uniqueKits.size());
-            Collection onlinePlayers = Bukkit.getOnlinePlayers();
-            candidates = onlinePlayers;
-            for (Object rawPlayer : candidates) {
-                Player player = (Player) rawPlayer;
+            Set<BattleKit> uniqueKits = new LinkedHashSet<>(queueKits);
+            Map<BattleKit, Integer> regularFightCounts = new HashMap<>(uniqueKits.size());
+            Map<BattleKit, Integer> premiumFightCounts = new HashMap<>(uniqueKits.size());
+            for (Player player : Bukkit.getOnlinePlayers()) {
                 Fight fight = AbstractFight.getCurrentFight(player);
                 if (fight instanceof Duel && ((Duel) fight).isQueue()) {
                     BattleKit kit = ((Duel) fight).getKit();
                     if (((Duel) fight).isPremiumQueue()) {
-                        Map premiumCounts = premiumFightCounts;
-                        BattleKit selectedKit = kit;
-                        Integer previousCount = (Integer) premiumFightCounts.get(kit);
+                        Integer previousCount = premiumFightCounts.get(kit);
                         Integer updatedCount = (previousCount != null ? previousCount : 0) + 1;
-                        premiumCounts.put(selectedKit, updatedCount);
+                        premiumFightCounts.put(kit, updatedCount);
                     } else {
-                        Map regularCounts = regularFightCounts;
-                        BattleKit selectedKit = kit;
-                        Integer oldCount = (Integer) regularFightCounts.get(kit);
+                        Integer oldCount = regularFightCounts.get(kit);
                         Integer newCount = (oldCount != null ? oldCount : 0) + 1;
-                        regularCounts.put(selectedKit, newCount);
+                        regularFightCounts.put(kit, newCount);
                     }
                 }
             }
             int rankedSlot = 0;
             int premiumSlot = 0;
-            regularSlot = 0;
-            Iterable kitsToDisplay = uniqueKits;
-            boolean loopFlag = false;
-            for (Object rawBattleKit : kitsToDisplay) {
-                BattleKit kit = (BattleKit) rawBattleKit;
+            int regularSlot = 0;
+            for (BattleKit kit : uniqueKits) {
                 try {
                     ItemStack icon = kit.getIcon().clone();
-                    ItemStack item = icon;
-                    ItemMeta meta = item.getItemMeta();
-                    List loreLines = new ArrayList(4);
+                    ItemMeta meta = icon.getItemMeta();
+                    List<String> loreLines = new ArrayList<>(4);
                     int queuedCount;
                     if (kit.isElo()) {
                         QueueManager.Companion companion = QueueManager.Companion;
@@ -653,42 +623,37 @@ public final class QueueManager implements CommandExecutor, Listener {
                     }
                     int displayCount = queuedCount;
                     if (changeIconAmount) {
-                        item.setAmount(displayCount + 1);
+                        icon.setAmount(displayCount + 1);
                     }
                     CharSequence queueText = queueTemplate;
                     Regex newlinePattern = new Regex("\\\\n");
                     int splitLimit = 0;
-                    Collection queueSegments = newlinePattern.split(queueText, splitLimit);
-                    Collection queueLines = queueSegments;
-                    String[] queueParts = (String[]) queueLines.toArray(new String[0]);
+                    Collection<String> queueSegments = newlinePattern.split(queueText, splitLimit);
+                    String[] queueParts = queueSegments.toArray(new String[0]);
                     int lineIndex = 0;
                     for (int lineCount = queueParts.length; lineIndex < lineCount; lineIndex++) {
                         String line = queueParts[lineIndex];
                         CharSequence segmentText = line;
                         Regex splitPattern = new Regex(".split");
                         int segmentLimit = 0;
-                        Collection segments = splitPattern.split(segmentText, segmentLimit);
-                        Collection lineSegments = segments;
-                        String[] queueTokens = (String[]) lineSegments.toArray(new String[0]);
+                        Collection<String> segments = splitPattern.split(segmentText, segmentLimit);
+                        String[] queueTokens = segments.toArray(new String[0]);
                         int segmentIndex = 0;
                         for (int segmentCount = queueTokens.length;
                         segmentIndex < segmentCount;
                         segmentIndex++) {
                             String segment = queueTokens[segmentIndex];
-                            String formattedSegment = StringsKt.replace(segment,
-                                    "<players>", String.valueOf(displayCount), false);
+                            String formattedSegment = segment.replace("<players>", String.valueOf(displayCount));
                             String kitName = kit.getFancyName();
-                            loreLines.add(StringsKt.replace(formattedSegment, "<kit>", kitName, false));
+                            loreLines.add(formattedSegment.replace("<kit>", kitName));
                         }
                     }
                     int playingCount = ((Number) regularFightCounts.getOrDefault(kit, 0)).intValue();
                     CharSequence matchText = matchTemplate;
                     Regex matchNewline = new Regex("\\\\n");
                     int lineLimit = 0;
-                    Collection matchSegments = matchNewline.split(matchText, lineLimit);
-                    boolean splitFlag = false;
-                    Collection matchLines = matchSegments;
-                    String[] matchParts = (String[]) matchLines.toArray(new String[0]);
+                    Collection<String> matchSegments = matchNewline.split(matchText, lineLimit);
+                    String[] matchParts = matchSegments.toArray(new String[0]);
                     int matchIndex = 0;
                     for (int matchCount = matchParts.length;
                     matchIndex < matchCount;
@@ -697,80 +662,62 @@ public final class QueueManager implements CommandExecutor, Listener {
                         CharSequence partText = loreLine;
                         Regex partPattern = new Regex(".split");
                         int partLimit = 0;
-                        Collection partsList = partPattern.split(partText, partLimit);
-                        Collection matchTokens = partsList;
-                        String[] parts = (String[]) matchTokens.toArray(new String[0]);
+                        Collection<String> partsList = partPattern.split(partText, partLimit);
+                        String[] parts = partsList.toArray(new String[0]);
                         int partIndex = 0;
                         for (int partCount = parts.length; partIndex < partCount; partIndex++) {
                             String part = parts[partIndex];
                             String formattedPart =
-                                    StringsKt.replace(part, "<players>", String.valueOf(playingCount), false);
+                                    part.replace("<players>", String.valueOf(playingCount));
                             String kitName = kit.getFancyName();
-                            formattedPart = StringsKt.replace(formattedPart, "<kit>", kitName, false);
+                            formattedPart = formattedPart.replace("<kit>", kitName);
                             kitName = kit.getName();
-                            loreLines.add(StringsKt.replace(formattedPart, "<raw_kit>", kitName, false));
+                            loreLines.add(formattedPart.replace("<raw_kit>", kitName));
                         }
                     }
-                    Iterable loreSource = loreLines;
-                    ItemMeta iconMeta = meta;
-                    Iterable rawLore = loreSource;
-                    ArrayList expandedLore = new ArrayList(CollectionsKt.collectionSizeOrDefault(loreSource, 10));
-                    boolean filterFlag = false;
-                    for (Object rawString : rawLore) {
-                        String text = (String) rawString;
-                        ArrayList destination = expandedLore;
-                        destination.add(plugin.getPlaceholders().doCommonPlaceholders(null, text, ""));
+                    List<String> expandedLore = new ArrayList<>(loreLines.size());
+                    for (String text : loreLines) {
+                        expandedLore.add(plugin.getPlaceholders().doCommonPlaceholders(null, text, ""));
                     }
-                    List expandedLines = expandedLore;
-                    iconMeta = iconMeta;
-                    Iterable unfilteredLore = expandedLines;
-                    ArrayList visibleLore = new ArrayList();
-                    filterFlag = false;
-                    for (Object rawString : unfilteredLore) {
-                        String line = (String) rawString;
-                        if (!StringsKt.contains(line, "[display=false]", false)) {
-                            visibleLore.add(rawString);
+                    List<String> visibleLore = new ArrayList<>();
+                    for (String line : expandedLore) {
+                        if (!line.contains("[display=false]")) {
+                            visibleLore.add(line);
                         }
                     }
-                    iconMeta.setLore(visibleLore);
-                    item.setItemMeta(meta);
-                    Set kitTypes = kit.getKitTypes();
+                    meta.setLore(visibleLore);
+                    icon.setItemMeta(meta);
+                    Set<BattleKitType> kitTypes = kit.getKitTypes();
                     if (kit.isElo() && kitTypes.contains(BattleKitType.PREMIUM_QUEUE)) {
-                        item.setAmount(QueueManager.Companion.getQueuedCount(kit, true) + 1);
-                        Map openInventories = QueueManager.openInventories;
-                        splitFlag = false;
-                        for (Entry entry : (Iterable<Entry>) (openInventories.entrySet())) {
-                            Entry otherEntry = entry;
-                            if (Intrinsics.areEqual(((Inventory) otherEntry.getValue()).getHolder(),
+                        icon.setAmount(QueueManager.Companion.getQueuedCount(kit, true) + 1);
+                        Map<UUID, Inventory> openInventories = QueueManager.openInventories;
+                        for (Entry<UUID, Inventory> entry : openInventories.entrySet()) {
+                            if (Objects.equals(entry.getValue().getHolder(),
                                     QueueManager.PREMIUM_HOLDER)) {
-                                ((Inventory) otherEntry.getValue()).setItem(premiumSlot,
-                                        createQueueItem(item, loreLines, plugin, (UUID) otherEntry.getKey()));
+                                entry.getValue().setItem(premiumSlot,
+                                        createQueueItem(icon, loreLines, plugin, entry.getKey()));
                             }
                         }
                         premiumSlot++;
                     }
                     if (kitTypes.contains(BattleKitType.QUEUE) || kitTypes.contains(BattleKitType.ANY)) {
                         if (separateQueues && kit.isElo()) {
-                            Map openInventories = QueueManager.openInventories;
-                            splitFlag = false;
-                            for (Entry entry : (Iterable<Entry>) (openInventories.entrySet())) {
-                                Entry otherEntry = entry;
-                                if (Intrinsics.areEqual(((Inventory) otherEntry.getValue()).getHolder(),
+                            Map<UUID, Inventory> openInventories = QueueManager.openInventories;
+                            for (Entry<UUID, Inventory> entry : openInventories.entrySet()) {
+                                if (Objects.equals(entry.getValue().getHolder(),
                                         QueueManager.UNRANKED_HOLDER)) {
-                                    ((Inventory) otherEntry.getValue()).setItem(rankedSlot, createQueueItem(item,
-                                        loreLines, plugin, (UUID) otherEntry.getKey()));
+                                    entry.getValue().setItem(rankedSlot, createQueueItem(icon,
+                                        loreLines, plugin, entry.getKey()));
                                 }
                             }
                             rankedSlot++;
                         } else {
-                            Map openInventories = QueueManager.openInventories;
-                            splitFlag = false;
-                            for (Entry entry : (Iterable<Entry>) (openInventories.entrySet())) {
-                                Entry otherEntry = entry;
-                                if (Intrinsics.areEqual(((Inventory) otherEntry.getValue()).getHolder(),
+                            Map<UUID, Inventory> openInventories = QueueManager.openInventories;
+                            for (Entry<UUID, Inventory> entry : openInventories.entrySet()) {
+                                if (Objects.equals(entry.getValue().getHolder(),
                                         QueueManager.RANKED_HOLDER)) {
-                                    ((Inventory) otherEntry.getValue()).setItem(regularSlot,
-                                        createQueueItem(item, loreLines, plugin, (UUID) otherEntry.getKey()));
+                                    entry.getValue().setItem(regularSlot,
+                                        createQueueItem(icon, loreLines, plugin, entry.getKey()));
                                 }
                             }
                             regularSlot++;
@@ -781,11 +728,9 @@ public final class QueueManager implements CommandExecutor, Listener {
                     failure.printStackTrace();
                 }
             }
-            Map openInventories = QueueManager.openInventories;
-            loopFlag = false;
-            for (Entry entry : (Iterable<Entry>) (openInventories.entrySet())) {
-                Entry otherEntry = entry;
-                Player player = Bukkit.getPlayer((UUID) otherEntry.getKey());
+            Map<UUID, Inventory> openInventories = QueueManager.openInventories;
+            for (Entry<UUID, Inventory> entry : openInventories.entrySet()) {
+                Player player = Bukkit.getPlayer(entry.getKey());
                 if (player != null) {
                     player.updateInventory();
                 }
@@ -793,18 +738,17 @@ public final class QueueManager implements CommandExecutor, Listener {
         }
 
         private final int getQueuedCount(BattleKit kit, boolean premium) {
-            Collection elements = QueueManager.unrankedQueue.get(kit);
+            Collection<DuelQueueRunnable> elements = QueueManager.unrankedQueue.get(kit);
             int count;
             if (elements != null) {
-                Collection queueEntries = elements;
-                if (queueEntries instanceof Collection && ((Collection) queueEntries).isEmpty()) {
+                if (elements instanceof Collection && elements.isEmpty()) {
                     count = 0;
                 } else {
                     int matchingCount = 0;
-                    for (Object rawDuelQueueRunnable : queueEntries) {
+                    for (Object rawDuelQueueRunnable : elements) {
                         DuelQueueRunnable duelQueueRunnable = (DuelQueueRunnable) rawDuelQueueRunnable;
                         if ((duelQueueRunnable.isPremium() == premium) && (++matchingCount < 0)) {
-                            CollectionsKt.throwCountOverflow();
+                            throw new ArithmeticException("Count overflow has happened.");
                         }
                     }
                     count = matchingCount;
@@ -874,8 +818,8 @@ public final class QueueManager implements CommandExecutor, Listener {
             return inventory;
         }
 
-        private static final boolean testPredicate(Function1 $tmp0, Object argument) {
-            return (Boolean) $tmp0.invoke(argument);
+        private static final boolean testPredicate(Function1 callback, Object argument) {
+            return (Boolean) callback.invoke(argument);
         }
 
         private static final void runAsyncUpdate() {
@@ -885,37 +829,21 @@ public final class QueueManager implements CommandExecutor, Listener {
         private static final ItemStack createQueueItem(
                 ItemStack item, List<String> loreLines, StrikePractice plugin, UUID playerId) {
             ItemStack otherItem = item.clone();
-            ItemStack currentItem = otherItem;
             Player player = Bukkit.getPlayer(playerId);
             if (player != null) {
-                ItemMeta meta = currentItem.getItemMeta();
-                ItemMeta iconMeta = meta;
-                ItemStack candidateItem = currentItem;
-                Iterable source = loreLines;
-                ItemMeta loreMeta = iconMeta;
-                boolean loopFlag = false;
-                Iterable loreSource = source;
-                ArrayList lore = new ArrayList(CollectionsKt.collectionSizeOrDefault(source, 10));
-                boolean mappingFlag = false;
-                for (Object rawString : loreSource) {
-                    String line = (String) rawString;
-                    ArrayList formattedLines = lore;
-                    formattedLines.add(plugin.getPlaceholders().replacePlaceholders(player, line, "", false));
+                ItemMeta meta = otherItem.getItemMeta();
+                List<String> expandedLore = new ArrayList<>(loreLines.size());
+                for (String line : loreLines) {
+                    expandedLore.add(plugin.getPlaceholders().replacePlaceholders(player, line, "", false));
                 }
-                source = lore;
-                loreMeta = loreMeta;
-                loopFlag = false;
-                loreSource = source;
-                lore = new ArrayList();
-                mappingFlag = false;
-                for (Object rawString : loreSource) {
-                    String text = (String) rawString;
-                    if (!StringsKt.contains(text, "[display=false]", false)) {
-                        lore.add(rawString);
+                List<String> visibleLore = new ArrayList<>();
+                for (String line : expandedLore) {
+                    if (!line.contains("[display=false]")) {
+                        visibleLore.add(line);
                     }
                 }
-                loreMeta.setLore(lore);
-                candidateItem.setItemMeta(meta);
+                meta.setLore(visibleLore);
+                otherItem.setItemMeta(meta);
             }
             return otherItem;
         }

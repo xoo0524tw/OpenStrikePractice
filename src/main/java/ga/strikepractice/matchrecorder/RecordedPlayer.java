@@ -61,7 +61,7 @@ public class RecordedPlayer implements ConfigurationSerializable {
             if (map.containsKey("uuid") && map.get("uuid") instanceof String) {
                 this.uuid = UUID.fromString((String) map.get("uuid"));
             }
-            World world = (World) Bukkit.getWorlds().get(0);
+            World world = Bukkit.getWorlds().get(0);
             if (map.containsKey("locations") && map.get("locations") instanceof List) {
                 for (Object rawString : (List) map.get("locations")) {
                     if (rawString instanceof String) {
@@ -111,12 +111,12 @@ public class RecordedPlayer implements ConfigurationSerializable {
                         Material material = Material.getMaterial(parts[1]);
                         short durability = Short.parseShort(parts[2]);
                         if (!this.blocksPlaced.containsKey(tick)) {
-                            HashMap mapping = new HashMap(1);
+                            HashMap<Location, SimpleItem> mapping = new HashMap<>(1);
                             mapping.put(SerializableLocation.fromString(parts[3]).toLocation(),
                                     new SimpleItem(material, durability));
                             this.blocksPlaced.put(tick, mapping);
                         } else {
-                            Map mapping = this.blocksPlaced.get(tick);
+                            Map<Location, SimpleItem> mapping = this.blocksPlaced.get(tick);
                             mapping.put(SerializableLocation.fromString(parts[3]).toLocation(),
                                     new SimpleItem(material, durability));
                             this.blocksPlaced.put(tick, mapping);
@@ -233,52 +233,52 @@ public class RecordedPlayer implements ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("name", this.name);
         serialized.put("uuid", this.uuid.toString());
-        ArrayList hands = new ArrayList();
-        for (Entry entry : this.itemsInHand.entrySet()) {
-            hands.add(entry.getKey() + ":" + ((SimpleItem) entry.getValue()).getMaterial()
-                    + ":" + ((SimpleItem) entry.getValue()).isEnchanted()
-                    + ":" + ((SimpleItem) entry.getValue()).getDurability());
+        ArrayList<String> hands = new ArrayList<>();
+        for (Entry<Integer, SimpleItem> entry : this.itemsInHand.entrySet()) {
+            hands.add(entry.getKey() + ":" + entry.getValue().getMaterial()
+                    + ":" + entry.getValue().isEnchanted()
+                    + ":" + entry.getValue().getDurability());
         }
         serialized.put("hands", hands);
-        ArrayList helmets = new ArrayList();
-        for (Entry entry : this.helmets.entrySet()) {
-            helmets.add(entry.getKey() + ":" + ((SimpleItem) entry.getValue()).getMaterial()
-                    + ":" + ((SimpleItem) entry.getValue()).isEnchanted()
-                    + ":" + ((SimpleItem) entry.getValue()).getDurability());
+        ArrayList<String> helmets = new ArrayList<>();
+        for (Entry<Integer, SimpleItem> entry : this.helmets.entrySet()) {
+            helmets.add(entry.getKey() + ":" + entry.getValue().getMaterial()
+                    + ":" + entry.getValue().isEnchanted()
+                    + ":" + entry.getValue().getDurability());
         }
         serialized.put("helmets", helmets);
-        ArrayList chestplates = new ArrayList();
-        for (Entry entry : this.chestplates.entrySet()) {
-            chestplates.add(entry.getKey() + ":" + ((SimpleItem) entry.getValue()).getMaterial()
-                    + ":" + ((SimpleItem) entry.getValue()).isEnchanted()
-                    + ":" + ((SimpleItem) entry.getValue()).getDurability());
+        ArrayList<String> chestplates = new ArrayList<>();
+        for (Entry<Integer, SimpleItem> entry : this.chestplates.entrySet()) {
+            chestplates.add(entry.getKey() + ":" + entry.getValue().getMaterial()
+                    + ":" + entry.getValue().isEnchanted()
+                    + ":" + entry.getValue().getDurability());
         }
         serialized.put("chestplates", chestplates);
-        ArrayList leggings = new ArrayList();
-        for (Entry entry : this.leggings.entrySet()) {
-            leggings.add(entry.getKey() + ":" + ((SimpleItem) entry.getValue()).getMaterial()
-                    + ":" + ((SimpleItem) entry.getValue()).isEnchanted()
-                    + ":" + ((SimpleItem) entry.getValue()).getDurability());
+        ArrayList<String> leggings = new ArrayList<>();
+        for (Entry<Integer, SimpleItem> entry : this.leggings.entrySet()) {
+            leggings.add(entry.getKey() + ":" + entry.getValue().getMaterial()
+                    + ":" + entry.getValue().isEnchanted()
+                    + ":" + entry.getValue().getDurability());
         }
         serialized.put("leggings", leggings);
-        ArrayList boots = new ArrayList();
-        for (Entry entry : this.boots.entrySet()) {
-            boots.add(entry.getKey() + ":" + ((SimpleItem) entry.getValue()).getMaterial()
-                    + ":" + ((SimpleItem) entry.getValue()).isEnchanted()
-                    + ":" + ((SimpleItem) entry.getValue()).getDurability());
+        ArrayList<String> boots = new ArrayList<>();
+        for (Entry<Integer, SimpleItem> entry : this.boots.entrySet()) {
+            boots.add(entry.getKey() + ":" + entry.getValue().getMaterial()
+                    + ":" + entry.getValue().isEnchanted()
+                    + ":" + entry.getValue().getDurability());
         }
         serialized.put("boots", boots);
-        ArrayList locations = new ArrayList();
-        ArrayList sneaks = new ArrayList();
-        for (Entry entry : this.sneaks.entrySet()) {
+        ArrayList<String> locations = new ArrayList<>();
+        ArrayList<String> sneaks = new ArrayList<>();
+        for (Entry<Integer, Boolean> entry : this.sneaks.entrySet()) {
             sneaks.add(entry.getKey() + ":" + entry.getValue());
         }
         serialized.put("sneaks", sneaks);
-        ArrayList sprints = new ArrayList();
-        for (Entry entry : this.sprints.entrySet()) {
+        ArrayList<String> sprints = new ArrayList<>();
+        for (Entry<Integer, Boolean> entry : this.sprints.entrySet()) {
             sprints.add(entry.getKey() + ":" + entry.getValue());
         }
         serialized.put("sprints", sprints);
@@ -289,7 +289,7 @@ public class RecordedPlayer implements ConfigurationSerializable {
         }
         serialized.put("locations", locations);
         serialized.put("projectiles", this.projectiles.values().toArray());
-        ArrayList velocities = new ArrayList();
+        ArrayList<String> velocities = new ArrayList<>();
         for (Vector vector : this.velocities) {
             SerializableLocation serializableLocation =
                     new SerializableLocation(vector.toLocation(this.locations.get(0).getWorld()));
@@ -297,26 +297,26 @@ public class RecordedPlayer implements ConfigurationSerializable {
             velocities.add(serializableLocation.toString());
         }
         serialized.put("velocities", velocities);
-        ArrayList blocksBroken = new ArrayList();
-        for (Entry entry : this.blocksBroken.entrySet()) {
+        ArrayList<String> blocksBroken = new ArrayList<>();
+        for (Entry<Integer, Entry<Location, Integer>> entry : this.blocksBroken.entrySet()) {
             blocksBroken.add(entry.getKey() + ":" + new SerializableLocation(
                     (Location) ((Entry) entry.getValue()).getKey()) + ":" + ((Entry) entry.getValue()).getValue());
         }
         serialized.put("blocks-broken", blocksBroken);
-        ArrayList blocksPlaced = new ArrayList();
-        for (Entry entry : this.blocksPlaced.entrySet()) {
-            for (Entry currentEntry : (Iterable<Entry>) (((Map) entry.getValue()).entrySet())) {
-                String key = entry.getKey() + ":" + ((SimpleItem) currentEntry.getValue()).getMaterial()
-                        + ":" + ((SimpleItem) currentEntry.getValue()).getDurability()
-                        + ":" + new SerializableLocation((Location) currentEntry.getKey());
+        ArrayList<String> blocksPlaced = new ArrayList<>();
+        for (Entry<Integer, Map<Location, SimpleItem>> entry : this.blocksPlaced.entrySet()) {
+            for (Entry<Location, SimpleItem> currentEntry : entry.getValue().entrySet()) {
+                String key = entry.getKey() + ":" + currentEntry.getValue().getMaterial()
+                        + ":" + currentEntry.getValue().getDurability()
+                        + ":" + new SerializableLocation(currentEntry.getKey());
                 blocksPlaced.add(key);
             }
         }
         serialized.put("blocks-placed", blocksPlaced);
         serialized.put("swung", this.swung);
-        ArrayList tookDamage = new ArrayList();
-        for (Entry entry : this.tookDamage.entrySet()) {
-            tookDamage.add(entry.getKey() + "-" + ((Damage) entry.getValue()).toString());
+        ArrayList<String> tookDamage = new ArrayList<>();
+        for (Entry<Integer, Damage> entry : this.tookDamage.entrySet()) {
+            tookDamage.add(entry.getKey() + "-" + entry.getValue().toString());
         }
         serialized.put("took-damage", tookDamage);
         serialized.put("death", this.death);

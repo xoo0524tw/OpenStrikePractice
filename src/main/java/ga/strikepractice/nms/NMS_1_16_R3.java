@@ -23,13 +23,13 @@ import net.minecraft.server.v1_16_R3.PacketPlayOutOpenSignEditor;
 import net.minecraft.server.v1_16_R3.PacketPlayOutSpawnEntity;
 import net.minecraft.server.v1_16_R3.PacketPlayOutWorldEvent;
 import net.minecraft.server.v1_16_R3.ResourceKey;
+import net.minecraft.server.v1_16_R3.World;
 import net.minecraft.server.v1_16_R3.Vec3D;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.craftbukkit.v1_16_R3.CraftServer;
 import org.bukkit.craftbukkit.v1_16_R3.CraftWorld;
@@ -81,13 +81,13 @@ public class NMS_1_16_R3 implements NMSAccess {
         PacketPlayInUpdateSign packetPlayInUpdateSign = (PacketPlayInUpdateSign) packet;
         BlockPosition blockPosition = packetPlayInUpdateSign.b();
         String[] parts = packetPlayInUpdateSign.c();
-        return new SignUpdate(new Location((World) Bukkit.getWorlds().get(0),
+        return new SignUpdate(new Location(Bukkit.getWorlds().get(0),
                 blockPosition.getX(), blockPosition.getY(), blockPosition.getZ()), parts);
     }
 
     @Override
     public void breakBlockWithAnimation(final Block block, final int progress) {
-        final ResourceKey resourceKey = ((CraftWorld) block.getWorld()).getHandle().getDimensionKey();
+        final ResourceKey<World> resourceKey = ((CraftWorld) block.getWorld()).getHandle().getDimensionKey();
         final DedicatedPlayerList dedicatedPlayerList = ((CraftServer) Bukkit.getServer()).getHandle();
         if (progress < 1) {
             for (int index = 0; index < 10; index++) {

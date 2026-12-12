@@ -21,7 +21,7 @@ public class ReportHook implements Listener {
     public ReportHook() {
         reportAliases.add("report");
         if (Bukkit.getCommandAliases().containsKey("report")) {
-            for (String command : (String[]) Bukkit.getCommandAliases().get("report")) {
+            for (String command : Bukkit.getCommandAliases().get("report")) {
                 reportAliases.add(command.toLowerCase());
             }
         }

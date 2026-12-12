@@ -96,7 +96,7 @@ public class ScoreboardManager {
         pearlOnlyInFight = config.getBoolean("scoreboard.enderpearl-cooldown-only-in-fight");
         this.scoreboardLines.clear();
         for (PlaceholderMode placeholderMode : PlaceholderMode.values()) {
-            List scoreboard = config.getStringList("scoreboard." + placeholderMode.toString());
+            List<String> scoreboard = config.getStringList("scoreboard." + placeholderMode.toString());
             int count = 0;
             for (String line : (Iterable<String>) (scoreboard)) {
                 String formattedLine = line;
@@ -362,7 +362,7 @@ public class ScoreboardManager {
                 return;
             }
             activeBoard.addPlayer(player);
-            final ArrayList lines = new ArrayList<>(this.scoreboardLines.get(placeholderMode));
+            final ArrayList<String> lines = new ArrayList<>(this.scoreboardLines.get(placeholderMode));
             if (Party.getParty(player) != null && placeholderMode == PlaceholderMode.DEFAULT) {
                 activeBoard.party = true;
                 lines.addAll(this.partyAddition);
@@ -456,10 +456,10 @@ public class ScoreboardManager {
             }
             boolean placeholdersEnabled = activeBoard.getPlaceholderMode() != placeholderMode;
             activeBoard.setPlaceholderMode(placeholderMode);
-            ListIterator listIterator = lines.listIterator();
+            ListIterator<String> listIterator = lines.listIterator();
             int modern = ScoreboardEntry.isModernScoreboard() ? 1024 : 48;
             while (listIterator.hasNext()) {
-                String line = (String) listIterator.next();
+                String line = listIterator.next();
                 line = this.plugin.getPlaceholders().replacePlaceholders(player, line, "", true);
                 line = CommonUtil.translateColors(line);
                 line = CommonUtil.stringDisplayFunc(line);

@@ -21,9 +21,9 @@ public final class SerializableDeserializer implements JsonDeserializer<Configur
     public ConfigurationSerializable deserialize(JsonElement el, Type type, JsonDeserializationContext context) {
         try {
             Object rawMap = context.deserialize(el, CommonUtilKt.getMAP_TYPE());
-            Map mapping = (Map) rawMap;
-            Class targetType = Class.forName(type.getTypeName());
-            Class[] classes = new Class[] {Map.class};
+            Map<?, ?> mapping = (Map<?, ?>) rawMap;
+            Class<?> targetType = Class.forName(type.getTypeName());
+            Class<?>[] classes = new Class<?>[] {Map.class};
             Method method = targetType.getMethod("deserialize", classes);
             Object[] arguments = new Object[] {mapping};
             Object rawConfigurationSerializable = method.invoke(null, arguments);

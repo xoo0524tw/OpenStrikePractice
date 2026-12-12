@@ -28,10 +28,10 @@ public class RecordedMatchesManager {
                     retentionMillis, this.recordedDuels);
             ReplayCacheService.Companion.createService().loadCache(this.initContext);
             this.recordedDuels.values().stream().flatMap(Collection::stream).forEach(RecordedMatch::freeMemory);
-            for (Entry entry : this.recordedDuels.entrySet()) {
-                List recordedMatches = (List) entry.getValue();
+            for (Entry<UUID, List<RecordedMatch>> entry : this.recordedDuels.entrySet()) {
+                List<RecordedMatch> recordedMatches = entry.getValue();
                 recordedMatches.sort(new RecordedMatchComparatorByDate());
-                this.recordedDuels.put((UUID) entry.getKey(), recordedMatches);
+                this.recordedDuels.put(entry.getKey(), recordedMatches);
             }
             this.loading = false;
             RecordedMatch.FULL_LOAD = true;

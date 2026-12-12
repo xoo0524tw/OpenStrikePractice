@@ -39,7 +39,7 @@ public class ShieldBlockBehavior implements Behavior {
 
     public void reset() {
         if (this.blocking && !this.usingOffhand && this.savedHandItem != null) {
-            ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.savedHandItem);
+            (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.savedHandItem);
             this.savedHandItem = null;
         }
         this.blocking = false;
@@ -52,7 +52,7 @@ public class ShieldBlockBehavior implements Behavior {
         if (botPlayer == null) {
             return BehaviorStatus.FAILURE;
         }
-        ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.OFF_HAND);
+        ItemStack item = (this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.OFF_HAND);
         if (item == null || !ItemStackUtil.getItemTypeName(item).equals("SHIELD")) {
             this.blocking = false;
             this.npc.getNavigator().setPaused(false);
@@ -95,7 +95,7 @@ public class ShieldBlockBehavior implements Behavior {
         if (System.currentTimeMillis() - this.lastBlockTime < 2000L) {
             return false;
         }
-        ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.OFF_HAND);
+        ItemStack item = (this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.OFF_HAND);
         if (item == null || !ItemStackUtil.getItemTypeName(item).equals("SHIELD")) {
             return false;
         }

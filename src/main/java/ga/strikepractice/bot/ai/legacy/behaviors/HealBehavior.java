@@ -65,12 +65,12 @@ public class HealBehavior implements Behavior {
         Runnable runnable = () -> {
             if (this.healItem.getType() == Material.POTION) {
                 if (NPCUtil.consumeItem(this.npc, this.healItem)) {
-                    ((ThrownPotion) botPlayer.launchProjectile(ThrownPotion.class, botPlayer.getVelocity()))
+                    (botPlayer.launchProjectile(ThrownPotion.class, botPlayer.getVelocity()))
                             .setItem(this.healItem);
                 }
             } else if (this.healItem.getType() == Material.GOLDEN_APPLE) {
-                ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
-                ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.healItem);
+                ItemStack item = (this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
+                (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.healItem);
                 for (int index = 0; index < 32; index += 7) {
                     Scheduler.runLater(() -> {
                         PlayerAnimation.EAT_FOOD.play(botPlayer);
@@ -79,7 +79,7 @@ public class HealBehavior implements Behavior {
                     index);
                 }
                 Scheduler.runLater(() -> {
-                    ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
+                    (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
                     NPCUtil.consumeItem(this.npc, this.healItem);
                     botPlayer.setHealth(Math.min(botPlayer.getMaxHealth(), botPlayer.getHealth() + 4.0));
                 },

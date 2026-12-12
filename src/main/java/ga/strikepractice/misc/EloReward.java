@@ -33,7 +33,7 @@ public class EloReward implements Listener {
             if (winner != null) {
                 DefaultPlayerStats opponentStats = DefaultPlayerStats.getStats(winner.getUniqueId());
                 int opponentGlobalElo = opponentStats.getGlobalElo();
-                ArrayList commands = new ArrayList();
+                ArrayList<String> commands = new ArrayList<>();
                 for (String command : this.plugin.getConfiguration().getSection("elo-rewards")
                         .getRoutesAsStrings(false)) {
                     int eloRewards = this.plugin.getConfiguration().getInt("elo-rewards." + command + ".elo");

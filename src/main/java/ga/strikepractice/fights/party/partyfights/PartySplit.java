@@ -178,10 +178,10 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
         }
 
         Party party = Party.getParty(player);
-        HashSet losers;
-        HashSet winners;
-        HashSet loserNames;
-        HashSet winnerNames;
+        HashSet<String> losers;
+        HashSet<String> winners;
+        HashSet<String> loserNames;
+        HashSet<String> winnerNames;
         if (this.alive.contains(player.getName())) {
             losers = this.alive;
             winners = this.alive2;
@@ -381,10 +381,10 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
     }
 
     private void splitTeams() {
-        ArrayList members = new ArrayList<>(this.participants);
+        ArrayList<String> members = new ArrayList<>(this.participants);
         Collections.shuffle(members);
-        HashSet team = new HashSet();
-        HashSet secondTeam = new HashSet();
+        HashSet<String> team = new HashSet<>();
+        HashSet<String> secondTeam = new HashSet<>();
         for (String playerName : (Iterable<String>) (members)) {
             if (secondTeam.size() > team.size()) {
                 team.add(playerName);
@@ -466,8 +466,8 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
         }
 
         UUID winningTeamId = firstTeamLost ? this.team2BestOfId : this.team1BestOfId;
-        Collection winners = this.toPlayers(winnerNames);
-        Collection losers = this.toPlayers(loserNames);
+        Collection<Player> winners = this.toPlayers(winnerNames);
+        Collection<Player> losers = this.toPlayers(loserNames);
         boolean matchPoint = this.bestOf.endsNow(winningTeamId);
         Bukkit.getPluginManager().callEvent(new RoundEndEvent(this, matchPoint, winners, losers));
         boolean roundResult = this.bestOf.handleWin(firstTeamLost ? this.team1BestOfId : this.team2BestOfId);
@@ -493,14 +493,14 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
     }
 
     private Collection<Player> getRoundPlayers() {
-        ArrayList roundPlayers = new ArrayList(this.alive.size() + this.alive2.size());
+        ArrayList<Player> roundPlayers = new ArrayList<>(this.alive.size() + this.alive2.size());
         roundPlayers.addAll(this.toPlayers(this.alive));
         roundPlayers.addAll(this.toPlayers(this.alive2));
         return roundPlayers;
     }
 
     private Collection<Player> toPlayers(Collection<String> playerNames) {
-        ArrayList players = new ArrayList();
+        ArrayList<Player> players = new ArrayList<>();
         for (String playerName : playerNames) {
             Player player = PlayerUtil.getPlayer(playerName);
             if (player != null) {

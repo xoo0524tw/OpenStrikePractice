@@ -7,7 +7,6 @@ import ga.strikepractice.data.sql.SQLDatabaseQuerierKt;
 import kotlin.Unit;
 import kotlin.jdk7.AutoCloseableKt;
 import kotlin.jvm.functions.Function1;
-import kotlin.jvm.internal.Intrinsics;
 import kotlin.jvm.internal.Ref.ObjectRef;
 
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -16,6 +15,7 @@ import java.io.StringReader;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.Objects;
 import java.util.UUID;
 
 public final class DatabaseStoredReplay implements StoredReplay {
@@ -33,7 +33,7 @@ public final class DatabaseStoredReplay implements StoredReplay {
 
     private final void load() {
         try {
-            final ObjectRef objectRef = new ObjectRef();
+            final ObjectRef<String> objectRef = new ObjectRef<>();
             objectRef.element = "";
             MySQL mySQL = this.plugin.mySQL;
             Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
@@ -42,15 +42,13 @@ public final class DatabaseStoredReplay implements StoredReplay {
                         java.sql.PreparedStatement statement =
                                 connection.prepareStatement("SELECT * FROM replays WHERE replay_id = ?");
                         DatabaseStoredReplay replay = DatabaseStoredReplay.this;
-                        ObjectRef capturedObjectRef = objectRef;
                         Throwable primaryFailure = null;
                         try {
-                            PreparedStatement activeStatement = (PreparedStatement) statement;
-                            activeStatement.setString(1, replay.uuid.toString());
-                            ResultSet resultSet = activeStatement.executeQuery();
+                            statement.setString(1, replay.uuid.toString());
+                            ResultSet resultSet = statement.executeQuery();
                             if (resultSet.next()) {
                                 String replayData = resultSet.getString("replay_data");
-                                capturedObjectRef.element = replayData;
+                                objectRef.element = replayData;
                                 resultSet.close();
                             }
                             Unit instance = Unit.INSTANCE;
@@ -61,7 +59,7 @@ public final class DatabaseStoredReplay implements StoredReplay {
                             AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                         DatabaseStoredReplay.this.config =
-                                YamlConfiguration.loadConfiguration(new StringReader((String) objectRef.element));
+                                YamlConfiguration.loadConfiguration(new StringReader(objectRef.element));
                         return kotlin.Unit.INSTANCE;
                     } catch (java.sql.SQLException _sqlEx) {
                         throw new RuntimeException(_sqlEx);
@@ -77,7 +75,7 @@ public final class DatabaseStoredReplay implements StoredReplay {
     @Override
     public YamlConfiguration getConfig() {
         YamlConfiguration config = this.config;
-        Intrinsics.checkNotNull(this.config);
+        Objects.requireNonNull(this.config);
         return config;
     }
 
@@ -93,16 +91,15 @@ public final class DatabaseStoredReplay implements StoredReplay {
                         DatabaseStoredReplay replay = DatabaseStoredReplay.this;
                         Throwable primaryFailure = null;
                         try {
-                            PreparedStatement activeStatement = (PreparedStatement) statement;
                             YamlConfiguration config = replay.config;
-                            Intrinsics.checkNotNull(config);
+                            Objects.requireNonNull(config);
                             String serialized = config.saveToString();
-                            activeStatement.setString(1, replay.uuid.toString());
-                            activeStatement.setString(2, replay.name);
-                            activeStatement.setString(3, serialized);
-                            activeStatement.setString(4, replay.name);
-                            activeStatement.setString(5, serialized);
-                            return activeStatement.executeUpdate();
+                            statement.setString(1, replay.uuid.toString());
+                            statement.setString(2, replay.name);
+                            statement.setString(3, serialized);
+                            statement.setString(4, replay.name);
+                            statement.setString(5, serialized);
+                            return statement.executeUpdate();
                         } catch (Throwable failure) {
                             primaryFailure = failure;
                             throw failure;

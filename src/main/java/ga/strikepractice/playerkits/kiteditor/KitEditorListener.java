@@ -61,7 +61,7 @@ public class KitEditorListener implements Listener {
             SoundManager.playSoundForPlayer(
                     player, event.getClickedBlock().getLocation(), "CHEST_OPEN", 1.0F, 0.6F);
             Inventory inventory = Bukkit.createInventory(null, 45);
-            ItemStack[] items = (ItemStack[]) kitEditing.getInv().clone();
+            ItemStack[] items = kitEditing.getInv().clone();
             inventory.setContents(items);
             player.openInventory(inventory);
         } else if (event.getClickedBlock().getState() instanceof Sign && KitEditorManager.isEditing(player)) {

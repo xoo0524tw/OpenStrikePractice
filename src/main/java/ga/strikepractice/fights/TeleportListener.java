@@ -21,14 +21,11 @@ public final class TeleportListener implements Listener {
         if (e.getFrom().getWorld() == e.getTo().getWorld()) {
             Location from = e.getFrom().clone();
             Location location = from;
-            boolean teleportFlag = false;
             location.setY(0.0);
             Location to = e.getTo().clone();
             location = to;
-            Location targetLocation = from;
-            teleportFlag = false;
             location.setY(0.0);
-            if (!(targetLocation.distanceSquared(to) > 40000.0)) {
+            if (!(from.distanceSquared(to) > 40000.0)) {
                 return;
             }
         }

@@ -60,7 +60,8 @@ public class FightInventoryListener implements Listener {
             whoClicked.closeInventory();
             return;
         }
-        for (List recordedMatches : this.plugin.getRecordedMatchesManager().getRecordedDuels().values()) {
+        for (List<RecordedMatch> recordedMatches
+                : this.plugin.getRecordedMatchesManager().getRecordedDuels().values()) {
             for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (recordedMatches)) {
                 if (ReplayInventoryManager.createMatchItem(recordedMatch).equals(clickedItem)) {
                     startReplay(whoClicked, recordedMatch);

@@ -37,7 +37,7 @@ public class FightRecorder extends Recorder {
     @Override
     public void startRecording() {
         this.recording = true;
-        HashMap players = new HashMap();
+        HashMap<UUID, String> players = new HashMap<>();
         int index;
         for (index = 0; index < this.playerUuids.size(); index++) {
             Player player = Bukkit.getPlayer(this.playerUuids.get(index));

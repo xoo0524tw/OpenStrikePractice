@@ -33,7 +33,7 @@ public class PartyActionsManager {
         ItemMeta ffaMeta = ffaIcon.getItemMeta();
         ffaMeta.setDisplayName(CommonUtil.translateColors(
                 plugin.getConfiguration().getString("party.ffa-item-name")));
-        ArrayList ffaLore = new ArrayList();
+        ArrayList<String> ffaLore = new ArrayList<>();
         for (String loreLine : plugin.getConfiguration().getStringList("party.ffa-item-lore")) {
             ffaLore.add(CommonUtil.translateColors(loreLine));
         }
@@ -71,7 +71,7 @@ public class PartyActionsManager {
         ItemMeta splitMeta = splitIcon.getItemMeta();
         splitMeta.setDisplayName(CommonUtil.translateColors(
                 plugin.getConfiguration().getString("party.split-item-name")));
-        ArrayList splitLore = new ArrayList();
+        ArrayList<String> splitLore = new ArrayList<>();
         for (String loreLine : plugin.getConfiguration().getStringList("party.split-item-lore")) {
             splitLore.add(CommonUtil.translateColors(loreLine));
         }
@@ -115,7 +115,7 @@ public class PartyActionsManager {
         ItemMeta playbackMeta = playbackIcon.getItemMeta();
         playbackMeta.setDisplayName(CommonUtil.translateColors(
                 plugin.getConfiguration().getString("party.party-playback-item-name")));
-        ArrayList playbackLore = new ArrayList();
+        ArrayList<String> playbackLore = new ArrayList<>();
         for (String loreLine : plugin.getConfiguration().getStringList("party.party-playback-item-lore")) {
             playbackLore.add(CommonUtil.translateColors(loreLine));
         }
@@ -153,7 +153,7 @@ public class PartyActionsManager {
         ItemMeta botsMeta = botsIcon.getItemMeta();
         botsMeta.setDisplayName(CommonUtil.translateColors(
                 plugin.getConfiguration().getString("party.party-vs-bots-item-name")));
-        ArrayList botsLore = new ArrayList();
+        ArrayList<String> botsLore = new ArrayList<>();
         for (String loreLine : plugin.getConfiguration().getStringList("party.party-vs-bots-item-lore")) {
             botsLore.add(CommonUtil.translateColors(loreLine));
         }

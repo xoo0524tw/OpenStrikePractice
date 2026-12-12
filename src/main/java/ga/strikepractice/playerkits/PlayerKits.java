@@ -63,7 +63,7 @@ public class PlayerKits {
 
     public boolean removeEditedKits(String name) {
         boolean removed = false;
-        ArrayList removedKits = new ArrayList();
+        ArrayList<BattleKit> removedKits = new ArrayList<>();
         for (BattleKit kit : this.editedKits) {
             String displayName = kit.getName();
             if (displayName.startsWith(name + "-") || displayName.equals(name)) {

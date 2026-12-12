@@ -76,7 +76,7 @@ public class Metrics {
         logResponseStatusText = config.getBoolean("logResponseStatusText", false);
         if (this.enabled) {
             boolean registered = false;
-            for (Class type : Bukkit.getServicesManager().getKnownServices()) {
+            for (Class<?> type : Bukkit.getServicesManager().getKnownServices()) {
                 try {
                     type.getField("B_STATS_VERSION");
                     registered = true;
@@ -167,11 +167,11 @@ public class Metrics {
     private void submitData() {
         JSONObject json = this.getServerData();
         JSONArray jsonArray = new JSONArray();
-        for (Class type : Bukkit.getServicesManager().getKnownServices()) {
+        for (Class<?> type : Bukkit.getServicesManager().getKnownServices()) {
             try {
                 type.getField("B_STATS_VERSION");
-                for (RegisteredServiceProvider registeredServiceProvider : (Iterable<RegisteredServiceProvider>)
-                        (Bukkit.getServicesManager().getRegistrations(type))) {
+                for (RegisteredServiceProvider<?> registeredServiceProvider
+                        : Bukkit.getServicesManager().getRegistrations(type)) {
                     try {
                         jsonArray.add(registeredServiceProvider.getService()
                                 .getMethod("getPluginData").invoke(registeredServiceProvider.getProvider()));
@@ -270,17 +270,17 @@ public class Metrics {
         protected JSONObject getChartData() throws Exception {
             JSONObject json = new JSONObject();
             JSONObject chartValues = new JSONObject();
-            Map chartData = this.callable.call();
+            Map<String, int[]> chartData = this.callable.call();
             if (!(chartData != null && !chartData.isEmpty())) {
                 return null;
             }
 
             boolean empty = true;
-            for (Entry entry : (Iterable<Entry>) (chartData.entrySet())) {
-                if (((int[]) entry.getValue()).length != 0) {
+            for (Entry<String, int[]> entry : chartData.entrySet()) {
+                if (entry.getValue().length != 0) {
                     empty = false;
                     JSONArray jsonArray = new JSONArray();
-                    for (int sample : (int[]) entry.getValue()) {
+                    for (int sample : entry.getValue()) {
                         jsonArray.add(sample);
                     }
                     chartValues.put(entry.getKey(), jsonArray);
@@ -306,14 +306,14 @@ public class Metrics {
         protected JSONObject getChartData() throws Exception {
             JSONObject json = new JSONObject();
             JSONObject chartValues = new JSONObject();
-            Map mapping = this.callable.call();
+            Map<String, Integer> mapping = this.callable.call();
             if (!(mapping != null && !mapping.isEmpty())) {
                 return null;
             }
 
             boolean empty = true;
-            for (Entry entry : (Iterable<Entry>) (mapping.entrySet())) {
-                if ((Integer) entry.getValue() != 0) {
+            for (Entry<String, Integer> entry : mapping.entrySet()) {
+                if (entry.getValue() != 0) {
                     empty = false;
                     chartValues.put(entry.getKey(), entry.getValue());
                 }
@@ -371,16 +371,16 @@ public class Metrics {
         public JSONObject getChartData() throws Exception {
             JSONObject json = new JSONObject();
             JSONObject chartValues = new JSONObject();
-            Map chartData = this.callable.call();
+            Map<String, Map<String, Integer>> chartData = this.callable.call();
             if (!(chartData != null && !chartData.isEmpty())) {
                 return null;
             }
 
             boolean empty = true;
-            for (Entry entry : (Iterable<Entry>) (chartData.entrySet())) {
+            for (Entry<String, Map<String, Integer>> entry : chartData.entrySet()) {
                 JSONObject groupValues = new JSONObject();
                 boolean groupEmpty = true;
-                for (Entry currentEntry : (Iterable<Entry>) (((Map) chartData.get(entry.getKey())).entrySet())) {
+                for (Entry<String, Integer> currentEntry : chartData.get(entry.getKey()).entrySet()) {
                     groupValues.put(currentEntry.getKey(), currentEntry.getValue());
                     groupEmpty = false;
                 }
@@ -409,14 +409,14 @@ public class Metrics {
         protected JSONObject getChartData() throws Exception {
             JSONObject json = new JSONObject();
             JSONObject chartValues = new JSONObject();
-            Map chartData = this.callable.call();
+            Map<String, Integer> chartData = this.callable.call();
             if (!(chartData != null && !chartData.isEmpty())) {
                 return null;
             }
 
             boolean empty = true;
-            for (Entry entry : (Iterable<Entry>) (chartData.entrySet())) {
-                if ((Integer) entry.getValue() != 0) {
+            for (Entry<String, Integer> entry : chartData.entrySet()) {
+                if (entry.getValue() != 0) {
                     empty = false;
                     chartValues.put(entry.getKey(), entry.getValue());
                 }
@@ -441,12 +441,12 @@ public class Metrics {
         protected JSONObject getChartData() throws Exception {
             JSONObject json = new JSONObject();
             JSONObject chartValues = new JSONObject();
-            Map mapping = this.callable.call();
+            Map<String, Integer> mapping = this.callable.call();
             if (!(mapping != null && !mapping.isEmpty())) {
                 return null;
             }
 
-            for (Entry entry : (Iterable<Entry>) (mapping.entrySet())) {
+            for (Entry<String, Integer> entry : mapping.entrySet()) {
                 JSONArray jsonArray = new JSONArray();
                 jsonArray.add(entry.getValue());
                 chartValues.put(entry.getKey(), jsonArray);

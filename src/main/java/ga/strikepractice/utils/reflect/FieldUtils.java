@@ -6,7 +6,7 @@ import java.util.List;
 
 public class FieldUtils {
     public static List<Field> getFieldsByType(Class<?> type, Class<?> fieldType) {
-        ArrayList fields = new ArrayList();
+        ArrayList<Field> fields = new ArrayList<>();
         try {
             for (Field field : type.getDeclaredFields()) {
                 if (field.getType().equals(fieldType)) {

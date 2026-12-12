@@ -71,14 +71,14 @@ public class EnchantedGoldenAppleBehavior implements Behavior {
             this.npc.getNavigator().setPaused(true);
         }
         Runnable runnable = () -> {
-            this.savedHandItem = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
-            ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.gappleItem);
+            this.savedHandItem = (this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
+            (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.gappleItem);
             this.animCount = 0;
             this.animCooldown = 9;
             Scheduler.runLater(() -> {
                 this.done = true;
                 this.eating = false;
-                ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.savedHandItem);
+                (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.savedHandItem);
                 NPCUtil.consumeItem(this.npc, this.gappleItem);
                 botPlayer.addPotionEffect(new PotionEffect(PotionEffectType.ABSORPTION, 2400, 3));
                 botPlayer.addPotionEffect(new PotionEffect(PotionEffectType.REGENERATION, 600, 1));

@@ -130,7 +130,7 @@ public class ArenasManager {
                     .warning("StrikePractice >> Could not load arenas because arena file or config was null.");
         } else {
             this.arenas.clear();
-            List configuredArenas = this.arenaFile.getConfig().getList("arenas");
+            List<?> configuredArenas = this.arenaFile.getConfig().getList("arenas");
             if (configuredArenas != null) {
                 for (Object rawDefaultArena : configuredArenas) {
                     if (rawDefaultArena instanceof Arena) {
@@ -150,7 +150,7 @@ public class ArenasManager {
     }
 
     private void warnMissingCorners() {
-        List missingCorners = this.arenas.stream().filter(arena -> !arena.isCopy() && !arena.hasCornersSet())
+        List<String> missingCorners = this.arenas.stream().filter(arena -> !arena.isCopy() && !arena.hasCornersSet())
                 .map(Arena::getName).collect(Collectors.toList());
         if (missingCorners.isEmpty()) {
             return;
@@ -162,25 +162,25 @@ public class ArenasManager {
     }
 
     private void warnOverlappingChunks() {
-        HashMap chunksByArena = new HashMap();
+        HashMap<Arena, Set<ChunkKey>> chunksByArena = new HashMap<>();
         for (Arena arena : this.arenas) {
             if (arena instanceof DefaultArena) {
-                Set chunks = ((DefaultArena) arena).getChunkKeys();
+                Set<ChunkKey> chunks = ((DefaultArena) arena).getChunkKeys();
                 if (chunks != null && !chunks.isEmpty()) {
                     chunksByArena.put(arena, chunks);
                 }
             }
         }
-        ArrayList overlaps = new ArrayList();
-        ArrayList arenas = new ArrayList(chunksByArena.keySet());
+        ArrayList<String> overlaps = new ArrayList<>();
+        ArrayList<Arena> arenas = new ArrayList<>(chunksByArena.keySet());
         for (int index = 0; index < arenas.size(); index++) {
             for (int i = index + 1; i < arenas.size(); i++) {
-                Arena arena = (Arena) arenas.get(index);
-                Arena otherArena = (Arena) arenas.get(i);
-                Set members = (Set) chunksByArena.get(arena);
-                Set otherChunks = (Set) chunksByArena.get(otherArena);
+                Arena arena = arenas.get(index);
+                Arena otherArena = arenas.get(i);
+                Set<ChunkKey> members = chunksByArena.get(arena);
+                Set<ChunkKey> otherChunks = chunksByArena.get(otherArena);
                 if (members != null && otherChunks != null) {
-                    for (ChunkKey chunkKey : (Iterable<ChunkKey>) (members)) {
+                    for (ChunkKey chunkKey : members) {
                         if (otherChunks.contains(chunkKey)) {
                             overlaps.add(arena.getName() + " & " + otherArena.getName());
                             break;
@@ -235,7 +235,7 @@ public class ArenasManager {
         }
         BattleKit kit = arenasFilter.getKit();
         boolean hasKitArenas = kit != null && this.kitsWithArenas.contains(kit.getName().toLowerCase(Locale.ROOT));
-        Set members = this.arenas.stream().filter(arena -> arenasFilter.matches(arena, hasKitArenas))
+        Set<Arena> members = this.arenas.stream().filter(arena -> arenasFilter.matches(arena, hasKitArenas))
                 .collect(Collectors.toSet());
         if (members.isEmpty() && arenasFilter.getKit() != null) {
             this.lastMissingKit = arenasFilter.getKit();
@@ -253,7 +253,7 @@ public class ArenasManager {
             return;
         }
 
-        ArrayList serializedArenas = new ArrayList();
+        ArrayList<Arena> serializedArenas = new ArrayList<>();
         for (Arena arena : this.arenas) {
             if (arena.getCenter() == null && arena.getLoc1() != null && arena.getLoc2() != null) {
                 arena.setCenter(new Location(arena.getLoc1().getWorld(),

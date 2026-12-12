@@ -85,15 +85,15 @@ public class ArenasFilter {
             this.debugRejection(arena, "filter requires copies only but arena is a build arena and not a copy");
             return false;
         }
-        List kits = arena.getKits() == null ? Collections.emptyList() : arena.getKits();
+        List<String> kits = arena.getKits() == null ? Collections.emptyList() : arena.getKits();
         if (this.kit != null) {
             if (this.kit.isBuild() != arena.isBuild()) {
                 return false;
             }
             boolean customkit = kits.contains("customkit") && this.kit.equals(this.customKit);
             if (checkName) {
-                if (!customkit && (kits.isEmpty() || kits.stream().noneMatch(rawString ->
-                        ((String) rawString).equalsIgnoreCase(this.kit.getName())))) {
+                if (!customkit && (kits.isEmpty() || kits.stream().noneMatch(kitName ->
+                        kitName.equalsIgnoreCase(this.kit.getName())))) {
                     this.debugRejection(arena, "special arena mode: arena kits " + kits
                             + " do not contain kit '" + this.kit.getName() + "' and no custom kit match");
                     return false;

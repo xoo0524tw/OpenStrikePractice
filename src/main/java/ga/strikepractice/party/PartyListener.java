@@ -78,9 +78,9 @@ public class PartyListener implements Listener {
                     }
                 } else {
                     party.getMembersNames().remove(player.getName());
-                    Iterator iterator = party.getMembersNames().iterator();
+                    Iterator<String> iterator = party.getMembersNames().iterator();
                     if (iterator.hasNext()) {
-                        String memberName = (String) iterator.next();
+                        String memberName = iterator.next();
                         party.setOwner(memberName);
                         for (String playerName : party.getMembersNames()) {
                             Player targetPlayer = Bukkit.getPlayer(playerName);

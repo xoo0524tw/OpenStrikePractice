@@ -29,7 +29,7 @@ public interface FightRequest {
         if (metadataValue != null && metadataValue.value() != null && metadataValue.value() instanceof Collection) {
             return (Collection<DuelRequest>) metadataValue.value();
         }
-        HashSet requests = new HashSet(2);
+        HashSet<DuelRequest> requests = new HashSet<>(2);
         player.setMetadata("SPDuelRequest", new FixedMetadataValue(StrikePractice.getInstance(), requests));
         return requests;
     }
@@ -46,7 +46,7 @@ public interface FightRequest {
         if (metadataValue != null && metadataValue.value() != null && metadataValue.value() instanceof Collection) {
             return (Collection<PartyVsPartyRequest>) metadataValue.value();
         }
-        HashSet requests = new HashSet(2);
+        HashSet<PartyVsPartyRequest> requests = new HashSet<>(2);
         player.setMetadata("SPPartyRequest", new FixedMetadataValue(StrikePractice.getInstance(), requests));
         return requests;
     }

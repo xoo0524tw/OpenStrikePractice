@@ -216,7 +216,7 @@ public class CustomKitListener implements Listener {
         }
 
         Player player = (Player) event.getPlayer();
-        ArrayList items = new ArrayList();
+        ArrayList<ItemStack> items = new ArrayList<>();
         for (ItemStack item : event.getInventory().getContents()) {
             if (ItemStackUtil.isValid(item)) {
                 items.add(item);
@@ -243,8 +243,14 @@ public class CustomKitListener implements Listener {
             }
         }
         inventory.setItem(4, ItemStackUtil.createItem(customKit.getIcon().getType(), customKit.getName()));
-        String keys = "ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÅ0123456789&#-_";
-        for (char key : keys.toCharArray()) {
+        String[] keys = {
+            "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+            "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+            "Ä", "Ö", "Å",
+            "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+            "&", "#", "-", "_"
+        };
+        for (String key : keys) {
             String label = ChatColor.BLUE + "" + ChatColor.BOLD + key;
             inventory.addItem(new ItemStack[] {ItemStackUtil.createItem(Material.STONE_BUTTON, label)});
         }

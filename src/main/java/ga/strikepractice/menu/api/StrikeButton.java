@@ -1,12 +1,13 @@
 package ga.strikepractice.menu.api;
 
-import kotlin.collections.ArraysKt;
-import kotlin.jvm.internal.Intrinsics;
-
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 public final class StrikeButton {
     private final ItemStack item;
@@ -36,11 +37,21 @@ public final class StrikeButton {
     }
 
     public StrikeButton(ItemStack item, StrikeAction... action) {
-        this(item, ArraysKt.toList(action));
+        this(item, copyActions(action));
+    }
+
+    private static List<StrikeAction> copyActions(StrikeAction[] actions) {
+        if (actions.length == 0) {
+            return Collections.unmodifiableList(Collections.emptyList());
+        }
+        if (actions.length == 1) {
+            return Collections.singletonList(actions[0]);
+        }
+        return new ArrayList<>(Arrays.asList(actions));
     }
 
     public final void execute(ClickType clickType) {
-        Iterable actions = this.actions;
+        Iterable<StrikeAction> actions = this.actions;
         for (Object rawStrikeAction : actions) {
             StrikeAction strikeAction = (StrikeAction) rawStrikeAction;
             strikeAction.execute(clickType);
@@ -84,10 +95,10 @@ public final class StrikeButton {
             return false;
         }
         StrikeButton strikeButton = (StrikeButton) other;
-        if (!Intrinsics.areEqual(this.item, strikeButton.item)) {
+        if (!Objects.equals(this.item, strikeButton.item)) {
             return false;
         }
-        return !Intrinsics.areEqual(this.actions, strikeButton.actions) ? false
-                : Intrinsics.areEqual(this.enabled, strikeButton.enabled);
+        return !Objects.equals(this.actions, strikeButton.actions) ? false
+                : Objects.equals(this.enabled, strikeButton.enabled);
     }
 }

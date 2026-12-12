@@ -392,7 +392,7 @@ public class CitizensNPC extends PracticeBot {
 
         Difficulty() {
             StrikePractice plugin = StrikePractice.getInstance();
-            this.icon = ItemFlagUtil.hideAllFlags((ItemStack) plugin.getConfiguration()
+            this.icon = ItemFlagUtil.hideAllFlags(plugin.getConfiguration()
                     .getAs("bot-difficulty." + this.name().toLowerCase() + ".icon", ItemStack.class));
             this.reach = plugin.getConfiguration()
                     .getDouble("bot-difficulty." + this.name().toLowerCase() + ".reach");

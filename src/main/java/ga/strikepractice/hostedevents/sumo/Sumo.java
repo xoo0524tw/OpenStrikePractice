@@ -96,7 +96,7 @@ public class Sumo extends Brackets {
                         }
                     }
                     if (index < 2) {
-                        HashSet members = new HashSet();
+                        HashSet<String> members = new HashSet<>();
                         for (String currentPlayerName : Sumo.this.players.keySet()) {
                             if (currentPlayerName != null && Bukkit.getPlayer(currentPlayerName) != null) {
                                 members.add(currentPlayerName);

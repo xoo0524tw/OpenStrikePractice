@@ -74,19 +74,17 @@ public final class ClientManager {
                     @Override
             public void sendCooldown(Player player, String cooldownName, Material material, long duration) {
                 ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-                ByteArrayOutputStream outputBuffer = byteArrayOutputStream;
                 try {
-                    outputBuffer.write(3);
-                    outputBuffer.write(WriterUtil.writeString(cooldownName));
-                    outputBuffer.write(WriterUtil.writeLong(duration));
-                    outputBuffer.write(WriterUtil.writeInt(material.getId()));
-                    outputBuffer.close();
+                    byteArrayOutputStream.write(3);
+                    byteArrayOutputStream.write(WriterUtil.writeString(cooldownName));
+                    byteArrayOutputStream.write(WriterUtil.writeLong(duration));
+                    byteArrayOutputStream.write(WriterUtil.writeInt(material.getId()));
+                    byteArrayOutputStream.close();
                 } catch (java.io.IOException ioException) {
                     throw new RuntimeException(ioException);
                 }
-                ByteArrayOutputStream payloadBuffer = byteArrayOutputStream;
                 player.sendPluginMessage((Plugin) StrikePractice.getInstance(),
-                        this.lunarChannel, payloadBuffer.toByteArray());
+                        this.lunarChannel, byteArrayOutputStream.toByteArray());
             }
 
                     @Override
@@ -125,7 +123,7 @@ public final class ClientManager {
     }
 
     public final void sendCooldown(Player p, String cooldownName, Material material, long duration) {
-        Iterable clients = this.clients;
+        Iterable<ClientManager.Client> clients = this.clients;
         for (Object rawClient : clients) {
             ClientManager.Client client = (ClientManager.Client) rawClient;
             try {

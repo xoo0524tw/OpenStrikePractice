@@ -36,7 +36,7 @@ public class BotProfile {
             chatColor = ChatColor.RESET;
         }
         NPC npc = NPCUtil.getNPCRegistry().createNPC(EntityType.PLAYER, chatColor + this.name);
-        ((SkinTrait) npc.getOrAddTrait(SkinTrait.class))
+        (npc.getOrAddTrait(SkinTrait.class))
                 .setSkinPersistent(this.name, this.skinSignature, this.skinTextures);
         return npc;
     }

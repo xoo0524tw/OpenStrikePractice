@@ -4,7 +4,6 @@ import ga.strikepractice.StrikePractice;
 
 import kotlin.Lazy;
 import kotlin.LazyKt;
-import kotlin.text.StringsKt;
 
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
@@ -66,7 +65,7 @@ public final class PlayerInventory {
         private Companion() {}
 
         private final boolean getDisableInventoryMod() {
-            Lazy disableInventoryModLazy = PlayerInventory.disableInventoryModLazy;
+            Lazy<?> disableInventoryModLazy = PlayerInventory.disableInventoryModLazy;
             Object entryValue = disableInventoryModLazy.getValue();
             return (Boolean) entryValue;
         }
@@ -88,14 +87,12 @@ public final class PlayerInventory {
             if (inventoryView != null) {
                 Inventory topInventory = inventoryView.getTopInventory();
                 if (topInventory != null) {
-                    Inventory inventory = topInventory;
-                    Inventory playerInventory = inventory;
-                    if (playerInventory.getType() == InventoryType.CRAFTING) {
-                        PlayerInventory.Companion.setItemSafe(playerInventory, 0, null);
-                        PlayerInventory.Companion.setItemSafe(playerInventory, 1, null);
-                        PlayerInventory.Companion.setItemSafe(playerInventory, 2, null);
-                        PlayerInventory.Companion.setItemSafe(playerInventory, 3, null);
-                        PlayerInventory.Companion.setItemSafe(playerInventory, 4, null);
+                    if (topInventory.getType() == InventoryType.CRAFTING) {
+                        PlayerInventory.Companion.setItemSafe(topInventory, 0, null);
+                        PlayerInventory.Companion.setItemSafe(topInventory, 1, null);
+                        PlayerInventory.Companion.setItemSafe(topInventory, 2, null);
+                        PlayerInventory.Companion.setItemSafe(topInventory, 3, null);
+                        PlayerInventory.Companion.setItemSafe(topInventory, 4, null);
                     }
                 }
             }
@@ -121,7 +118,7 @@ public final class PlayerInventory {
         }
 
         public final void dropItems(Entity p, List<ItemStack> items, int pickupDelay) {
-            ArrayList droppedItems = new ArrayList();
+            ArrayList<Item> droppedItems = new ArrayList<>();
             for (ItemStack item : items) {
                 if (ItemStackUtil.isValid(item)) {
                     Item otherItem = p.getWorld().dropItemNaturally(p.getLocation(), item);
@@ -135,7 +132,7 @@ public final class PlayerInventory {
         }
 
         public final void dropInventory(Player p, int pickupDelay) {
-            ArrayList items = new ArrayList();
+            ArrayList<Item> items = new ArrayList<>();
             for (ItemStack item : p.getInventory()) {
                 if (ItemStackUtil.isValid(item)) {
                     Item otherItem = p.getWorld().dropItemNaturally(p.getLocation(), item);
@@ -172,29 +169,29 @@ public final class PlayerInventory {
 
         private final boolean isTotem(ItemStack item) {
             return item != null && item.getType() != null
-                    && StringsKt.contains(item.getType().toString(), "TOTEM", false);
+                    && item.getType().toString().contains("TOTEM");
         }
 
         public final void clearInventoryOnly(Player p) {
             this.clearInventory(p, false);
         }
 
-        private static final void removeDroppedItems(ArrayList $entities) {
-            for (Item item : (Iterable<Item>) ($entities)) {
+        private static final void removeDroppedItems(ArrayList droppedItems) {
+            for (Item item : (Iterable<Item>) (droppedItems)) {
                 item.remove();
             }
-            $entities.clear();
+            droppedItems.clear();
         }
 
-        private static final void runIfModEnabled(ArrayList $entities) {
-            for (Item item : (Iterable<Item>) ($entities)) {
+        private static final void runIfModEnabled(ArrayList droppedItems) {
+            for (Item item : (Iterable<Item>) (droppedItems)) {
                 item.remove();
             }
-            $entities.clear();
+            droppedItems.clear();
         }
 
-        private static final void closeInventory(HumanEntity $this_closeInventorySafe) {
-            $this_closeInventorySafe.closeInventory();
+        private static final void closeInventory(HumanEntity viewer) {
+            viewer.closeInventory();
         }
     }
 }

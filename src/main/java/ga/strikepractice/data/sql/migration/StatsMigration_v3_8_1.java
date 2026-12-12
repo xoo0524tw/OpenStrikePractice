@@ -50,7 +50,6 @@ public class StatsMigration_v3_8_1 {
     }
 
     private boolean needsMigration(Connection connection) {
-        String sql = "SHOW COLUMNS FROM stats LIKE 'sumo_wins'";
         try {
             PreparedStatement statement = connection.prepareStatement("SHOW COLUMNS FROM stats LIKE 'sumo_wins'");
             boolean needsMigration;

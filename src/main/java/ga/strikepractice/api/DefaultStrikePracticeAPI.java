@@ -70,7 +70,8 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
 
     @Override
     public boolean startPlayback(Player player, UUID replayId) {
-        for (List entries : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
+        for (List<RecordedMatch> entries
+                : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
             for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
                 if (recordedMatch.getUUID().equals(replayId)) {
                     ReplayFight replayFight = recordedMatch.startPlayback(0);
@@ -353,9 +354,9 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
         if (duelQueueRunnable != null) {
             return duelQueueRunnable.getKit();
         }
-        for (Entry entry : QueueManager.eloQueue.entrySet()) {
-            if (entry.getValue() != null && ((String) entry.getValue()).equals(player.getName())) {
-                return (BattleKit) entry.getKey();
+        for (Entry<BattleKit, String> entry : QueueManager.eloQueue.entrySet()) {
+            if (entry.getValue() != null && entry.getValue().equals(player.getName())) {
+                return entry.getKey();
             }
         }
         Party party = Party.getParty(player);
@@ -420,7 +421,7 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
     @Override
     public List<Arena> getArenas() {
         return StrikePractice.getInstance().getArenasManager().getArenas().stream()
-                .map(arena -> (Arena) arena).collect(Collectors.toList());
+                .map(arena -> arena).collect(Collectors.toList());
     }
 
     @Override
@@ -435,7 +436,7 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
 
     @Override
     public List<BattleKit> getKits() {
-        return StrikePractice.getInstance().kits.stream().map(kit -> (BattleKit) kit).collect(Collectors.toList());
+        return StrikePractice.getInstance().kits.stream().map(kit -> kit).collect(Collectors.toList());
     }
 
     @Override

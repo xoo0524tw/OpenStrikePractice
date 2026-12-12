@@ -146,7 +146,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
         } else if (party.getMembersNames().size() != 2) {
             this.plugin.sendMessage(whoClicked, "party-size", MapUtil.mapOf("<number>", Integer.toString(2)));
         } else {
-            List kits = BattleKit.getKits(clickedItem);
+            List<BattleKit> kits = BattleKit.getKits(clickedItem);
             BattleKit kit = null;
             for (BattleKit currentKit : (Iterable<BattleKit>) (kits)) {
                 if (rankedMenu && currentKit.isElo() || !rankedMenu && !currentKit.isElo()) {
@@ -155,7 +155,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
                 }
             }
             if (kit == null && !kits.isEmpty()) {
-                kit = (BattleKit) kits.get(0);
+                kit = kits.get(0);
             }
             if ((event.getClick() == ClickType.SHIFT_LEFT || event.getClick() == ClickType.SHIFT_RIGHT)
                     && kit != null && this.plugin.getConfiguration().getBoolean("preview.shift-click-preview")) {
@@ -230,11 +230,11 @@ public class PartyQueueManager implements CommandExecutor, Listener {
         leaveQueue(party.getOwnerPlayer(), false);
         if (kit.isElo()) {
             PartyQueueRunnable partyQueueRunnable = new PartyQueueRunnable(this.plugin, party, kit);
-            Collection elements;
+            Collection<PartyQueueRunnable> elements;
             if (rankedQueue.containsKey(kit)) {
                 elements = rankedQueue.get(kit);
             } else {
-                elements = Collections.newSetFromMap(new ConcurrentHashMap());
+                elements = Collections.newSetFromMap(new ConcurrentHashMap<>());
             }
             elements.add(partyQueueRunnable);
             rankedQueue.put(kit, elements);
@@ -314,7 +314,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
             removed = true;
             for (BattleKit kit : StrikePractice.getInstance().kits) {
                 if (rankedQueue.containsKey(kit)) {
-                    Collection elements = rankedQueue.get(kit);
+                    Collection<PartyQueueRunnable> elements = rankedQueue.get(kit);
                     elements.remove(partyQueueRunnable);
                 }
             }
@@ -352,7 +352,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
         String inMatch = CommonUtil.translateColors(plugin.getConfiguration().getString("in-match"));
         boolean changeIconAmount = plugin.getConfiguration().getBoolean("change-icon-amount");
         boolean separateQueues = plugin.getConfiguration().getBoolean("separate-queues");
-        ArrayList kits = new ArrayList();
+        ArrayList<BattleKit> kits = new ArrayList<>();
         for (BattleKit kit : plugin.kits) {
             if ((kit.getKitTypes().contains(BattleKitType.ANY)
                     || kit.getKitTypes().contains(BattleKitType.PARTY_QUEUE))
@@ -360,7 +360,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
                 kits.add(kit);
             }
         }
-        HashMap counts = new HashMap();
+        HashMap<BattleKit, Integer> counts = new HashMap<>();
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             Fight fight = AbstractFight.getCurrentFight(onlinePlayer);
             if (fight instanceof PartyVsParty && ((PartyVsParty) fight).isQueue()) {
@@ -378,7 +378,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
         int slot = 0;
         for (int index = 0; index < kits.size(); index++) {
             try {
-                BattleKit kit = (BattleKit) kits.get(index);
+                BattleKit kit = kits.get(index);
                 if (kit.getIcon() == null) {
                     Bukkit.getLogger().warning(kit.getName() + " kit does not have a valid icon.");
                 }
@@ -447,7 +447,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
                 }
             } catch (Exception failure) {
                 Bukkit.getLogger().warning("Party queue loading failed, kit: "
-                        + ((BattleKit) kits.get(index)).getName());
+                        + (kits.get(index)).getName());
                 failure.printStackTrace();
             }
         }
@@ -456,7 +456,7 @@ public class PartyQueueManager implements CommandExecutor, Listener {
     private static int countRankedParties(BattleKit kit, boolean ranked) {
         int count = 0;
         if (rankedQueue.containsKey(kit)) {
-            Collection elements = rankedQueue.get(kit);
+            Collection<PartyQueueRunnable> elements = rankedQueue.get(kit);
             count = elements.size();
         }
         return count;

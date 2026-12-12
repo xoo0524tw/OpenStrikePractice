@@ -57,7 +57,6 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
                 this.fallbackStrategy.resetArena(arena, iterator, blocksPerTick, runnable);
             } else if (plugin.getConfiguration().getBoolean("experimental-fawe-reset")) {
                 Fight fight = arena.getCurrentFight();
-                long unusedDelay = 2L;
                 int resetTicks = fight instanceof BestOfFight && ((BestOfFight) fight).isBreakTime()
                         ? BestOf.getTicksBeforeNextRound() : Math.max(BestOf.getTicksBeforeNextRound() * 2, 100);
                 Scheduler.runAsync(() -> FAWEUtils.createSlicedPasteTask(this.toWorldEditWorld(arena.getCenter()),

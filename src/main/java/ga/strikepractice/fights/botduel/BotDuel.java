@@ -177,7 +177,7 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
         int wins = this.bestOf.getWins(player);
         int botWins = this.bestOf.getBotWins(player);
         String opponentName = this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getName() : "Bot";
-        Map replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
+        Map<String, Object> replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
                 rounds, "<own_wins>", wins, "<opponent_wins>", botWins, "<opponent>", opponentName);
         String titleKey = won ? "round-won-title" : "round-lost-title";
         String subtitleKey = won ? "round-won-subtitle" : "round-lost-subtitle";
@@ -261,7 +261,7 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
             }
             this.plugin.clear(player, true, true);
             this.arena.setUsing(false, null);
-            Map replacements = MapUtil.mapOf("<loser>", player.getName(), "<winner>",
+            Map<String, Object> replacements = MapUtil.mapOf("<loser>", player.getName(), "<winner>",
                     this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getName() : "Unknown Bot",
                     "<health>", botInventory == null ? "--" : String.valueOf(botInventory.getHealth()));
             this.plugin.sendMessage(player, "did-not-win", replacements);
@@ -346,7 +346,7 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
             }
         },
         20L * this.plugin.getConfiguration().getInt("wait-before-teleport").intValue());
-        Map replacements = MapUtil.mapOf("<winner>", player.getName(), "<loser>",
+        Map<String, Object> replacements = MapUtil.mapOf("<winner>", player.getName(), "<loser>",
                 this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getName() : "Unknown Bot");
         this.plugin.sendMessage(player, "you-won", replacements);
         this.plugin.sendTitle(player, "you-won-title", "you-won-subtitle", replacements);
@@ -375,7 +375,7 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
         (new BukkitRunnable() {
             public void run() {
                 SPDebugger.debug("Ending recording");
-                ArrayList participants = new ArrayList();
+                ArrayList<FightInventory> participants = new ArrayList<>();
                 participants.add(fightInventory);
                 participants.add(opponentInventory);
                 UUID playerId = BotDuel.this.recorder.stopRecording(participants).getUUID();

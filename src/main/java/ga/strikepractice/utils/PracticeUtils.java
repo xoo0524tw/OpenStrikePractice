@@ -14,7 +14,6 @@ import ga.strikepractice.spawnitems.SpawnItem;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -78,7 +77,7 @@ public class PracticeUtils {
         }
         for (BattleKit kit : this.plugin.kits) {
             if (kit.getIcon() != null && !kit.isElo()) {
-                Set kitTypes = kit.getKitTypes();
+                Set<BattleKitType> kitTypes = kit.getKitTypes();
                 if ((battleKitType == null || kitTypes != null && (kitTypes.contains(battleKitType)
                         || includeKitEditor && kitTypes.contains(BattleKitType.ANY)))
                         && (predicate == null || predicate.test(kit))) {
@@ -154,7 +153,7 @@ public class PracticeUtils {
                 return this.lobbyLocation.clone();
             }
         }
-        return ((World) Bukkit.getWorlds().get(0)).getSpawnLocation();
+        return (Bukkit.getWorlds().get(0)).getSpawnLocation();
     }
 
     public void updateLobby() {
@@ -237,38 +236,36 @@ public class PracticeUtils {
     }
 
     public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked, int extraSlots) {
-        int baseCount = extraSlots;
         int rankedCount = 0;
         for (BattleKit kit : this.plugin.kits) {
             if (kit != null && kit.getIcon() != null && kit.getKitTypes() != null) {
                 if (kit.isElo()) {
                     rankedCount++;
                 } else {
-                    baseCount++;
+                    extraSlots++;
                 }
             }
         }
-        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, extraSlots, rankedCount);
     }
 
     public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked,
             BattleKitType battleKitType, int extraSlots) {
-        int baseCount = extraSlots;
         int rankedCount = 0;
         for (BattleKit kit : this.plugin.kits) {
             if (kit != null && kit.getIcon() != null) {
-                Set kitTypes = kit.getKitTypes();
+                Set<BattleKitType> kitTypes = kit.getKitTypes();
                 if (battleKitType == null || kitTypes != null && (kitTypes.contains(BattleKitType.ANY)
                         || kitTypes.contains(battleKitType))) {
                     if (kit.isElo()) {
                         rankedCount++;
                     } else {
-                        baseCount++;
+                        extraSlots++;
                     }
                 }
             }
         }
-        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, extraSlots, rankedCount);
     }
 
     public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked) {
@@ -327,7 +324,6 @@ public class PracticeUtils {
 
     public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked,
             boolean rankedOnly, BattleKitType battleKitType, int extraSlots) {
-        int baseCount = extraSlots;
         int rankedCount = 0;
         for (BattleKit kit : this.plugin.kits) {
             if (kit != null && kit.getIcon() != null && kit.getKitTypes() != null
@@ -336,33 +332,32 @@ public class PracticeUtils {
                 if (kit.isElo()) {
                     rankedCount++;
                 } else if (!rankedOnly) {
-                    baseCount++;
+                    extraSlots++;
                 }
             }
         }
-        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, extraSlots, rankedCount);
     }
 
     public int getEditorInventorySize(int kitCount) {
-        int count = kitCount;
         for (BattleKit kit : this.plugin.kits) {
             if (kit.isEditable() && kit.getMergedEditor() == null && kit.getIcon() != null) {
-                count++;
+                kitCount++;
             }
         }
-        if (count <= 9) {
+        if (kitCount <= 9) {
             return 9;
         }
-        if (count <= 18) {
+        if (kitCount <= 18) {
             return 18;
         }
-        if (count <= 27) {
+        if (kitCount <= 27) {
             return 27;
         }
-        if (count <= 36) {
+        if (kitCount <= 36) {
             return 36;
         }
-        return count <= 45 ? 45 : 54;
+        return kitCount <= 45 ? 45 : 54;
     }
 
     public int roundInventorySize(int size) {

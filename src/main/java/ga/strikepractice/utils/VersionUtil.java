@@ -2,13 +2,12 @@ package ga.strikepractice.utils;
 
 import ga.strikepractice.utils.reflect.ReflectionUtil;
 
-import kotlin.jvm.internal.Intrinsics;
 import kotlin.text.Regex;
-import kotlin.text.StringsKt;
 
 import org.bukkit.Bukkit;
 
 import java.util.Collection;
+import java.util.Objects;
 
 public final class VersionUtil {
     public static final VersionUtil.Companion Companion = new VersionUtil.Companion();
@@ -42,13 +41,11 @@ public final class VersionUtil {
     }
 
     static {
-        CharSequence charSequence = Bukkit.getBukkitVersion();
-        Intrinsics.checkNotNullExpressionValue(charSequence, "getBukkitVersion()");
-        charSequence = charSequence;
-        String[] parts = new String[] {"-"};
-        VERSION_EXACT = (String) StringsKt.split(charSequence, parts, false, 0).get(0);
+        String version = Objects.requireNonNull(Bukkit.getBukkitVersion(), "getBukkitVersion() must not be null");
+        int separator = version.indexOf('-');
+        VERSION_EXACT = separator < 0 ? version : version.substring(0, separator);
         ReflectionUtil.Companion companion = ReflectionUtil.Companion;
-        parts = new String[] {"io.papermc.paper.threadedregions.RegionizedServer"};
+        String[] parts = new String[] {"io.papermc.paper.threadedregions.RegionizedServer"};
         IS_FOLIA = companion.anyClassExists(parts);
         ReflectionUtil.Companion reflection = ReflectionUtil.Companion;
         parts = new String[] {
@@ -58,10 +55,8 @@ public final class VersionUtil {
         CharSequence versionString = VERSION_EXACT;
         Regex regex = new Regex("\\.");
         int splitLimit = 0;
-        Collection elements = regex.split(versionString, splitLimit);
-        boolean unusedFlag = false;
-        Collection versionFields = elements;
-        parts = (String[]) versionFields.toArray(new String[0]);
+        Collection<String> elements = regex.split(versionString, splitLimit);
+        parts = elements.toArray(new String[0]);
         MAJOR = Integer.parseInt(parts[0]);
         MINOR = Integer.parseInt(parts[1]);
         PATCH = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;

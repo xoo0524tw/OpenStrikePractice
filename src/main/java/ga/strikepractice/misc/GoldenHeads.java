@@ -5,8 +5,6 @@ import ga.strikepractice.battlekit.BattleKit;
 import ga.strikepractice.utils.ItemStackUtil;
 import ga.strikepractice.utils.SPDebugger;
 
-import kotlin.text.StringsKt;
-
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -31,7 +29,7 @@ public final class GoldenHeads implements Listener {
     public GoldenHeads(StrikePractice plugin) {
         this.plugin = plugin;
         this.goldenHeadEffects = new ArrayList<>();
-        List goldenHeadEffects = this.plugin.getConfiguration().getList("golden-head-effects");
+        List<?> goldenHeadEffects = this.plugin.getConfiguration().getList("golden-head-effects");
         if (goldenHeadEffects.isEmpty()) {
             this.goldenHeadEffects.add(new PotionEffect(PotionEffectType.ABSORPTION, 1800, 0));
             this.goldenHeadEffects.add(new PotionEffect(PotionEffectType.REGENERATION, 180, 1));
@@ -66,28 +64,10 @@ public final class GoldenHeads implements Listener {
                 return;
             }
         }
-        boolean matches;
-        label59: {
-            item = e.getItem();
-            if (item != null) {
-                ItemMeta meta = item.getItemMeta();
-                if (meta != null) {
-                    String displayName = meta.getDisplayName();
-                    if (displayName != null) {
-                        String lowerCase = displayName.toLowerCase();
-                        if (lowerCase != null) {
-                            String normalizedName = StringsKt.replace(lowerCase, " ", "", false);
-                            if (normalizedName != null) {
-                                matches = StringsKt.contains(normalizedName, "goldenhead", false);
-                                break label59;
-                            }
-                        }
-                    }
-                }
-            }
-            matches = false;
-        }
-        if (!matches) {
+        item = e.getItem();
+        ItemMeta meta = item == null ? null : item.getItemMeta();
+        String displayName = meta == null ? null : meta.getDisplayName();
+        if (displayName == null || !displayName.toLowerCase().replace(" ", "").contains("goldenhead")) {
             return;
         }
 

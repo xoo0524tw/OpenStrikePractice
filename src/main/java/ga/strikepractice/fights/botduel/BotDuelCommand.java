@@ -16,9 +16,6 @@ import ga.strikepractice.utils.CommonUtilKt;
 import ga.strikepractice.utils.ItemStackUtil;
 import ga.strikepractice.utils.SPDebugger;
 
-import kotlin.collections.ArraysKt;
-import kotlin.jvm.internal.Intrinsics;
-import kotlin.text.StringsKt;
 
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
@@ -34,6 +31,7 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
+import java.util.Objects;
 import java.util.Set;
 
 public final class BotDuelCommand implements CommandExecutor, Listener {
@@ -50,7 +48,7 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
         }
 
         HumanEntity humanEntity = e.getWhoClicked();
-        Intrinsics.checkNotNull(humanEntity, "null cannot be cast to non-null type org.bukkit.entity.Player");
+        Objects.requireNonNull(humanEntity, "null cannot be cast to non-null type org.bukkit.entity.Player");
         Player player = (Player) humanEntity;
         InventoryHolder inventoryHolder = e.getInventory().getHolder();
         if (!(inventoryHolder instanceof BotDuelHolder)) {
@@ -59,12 +57,12 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
 
         String title = e.getView().getTitle();
         String inventoryTitle = this.plugin.getConfiguration().getString("inventory-title");
-        if (!Intrinsics.areEqual(title, CommonUtilKt.translateColors(inventoryTitle))) {
+        if (!Objects.equals(title, CommonUtilKt.translateColors(inventoryTitle))) {
             return;
         }
 
         if (e.getClickedInventory() == null
-                || Intrinsics.areEqual(e.getClickedInventory(), player.getInventory())) {
+                || Objects.equals(e.getClickedInventory(), player.getInventory())) {
             return;
         }
         if (!ItemStackUtil.isValid(e.getCurrentItem())) {
@@ -84,20 +82,11 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
         BattleKit kit = BattleKit.getKit(player, e.getCurrentItem(), false);
         BattleKit customKit = this.plugin.getPlayerKitsHandler().getPlayerKits(player).getCustomKit();
         if (customKit != null) {
-            String kitName;
-            label61: {
-                kitName = customKit.getName();
-                ItemStack clickedItem = e.getCurrentItem();
-                if (clickedItem != null) {
-                    ItemMeta clickedMeta = clickedItem.getItemMeta();
-                    if (clickedMeta != null) {
-                        inventoryTitle = clickedMeta.getDisplayName();
-                        break label61;
-                    }
-                }
-                inventoryTitle = null;
-            }
-            if (Intrinsics.areEqual(kitName, inventoryTitle)) {
+            String kitName = customKit.getName();
+            ItemStack clickedItem = e.getCurrentItem();
+            ItemMeta clickedMeta = clickedItem == null ? null : clickedItem.getItemMeta();
+            inventoryTitle = clickedMeta == null ? null : clickedMeta.getDisplayName();
+            if (Objects.equals(kitName, inventoryTitle)) {
                 kit = customKit;
             }
         }
@@ -142,44 +131,22 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
                     + "Bot fights are disabled because Citizens plugin is not installed!");
             return true;
         }
-        String argument = (String) ArraysKt.getOrNull(args, 0);
-        Integer normalizedArgument = argument != null ? StringsKt.toIntOrNull(argument) : null;
+        Integer normalizedArgument = null;
+        if (args.length > 0 && args[0] != null) {
+            try {
+                normalizedArgument = Integer.valueOf(args[0]);
+            } catch (NumberFormatException ignored) {
+                // Use the default round count for invalid input.
+            }
+        }
         BattleKit kit = null;
         SPDebugger.Companion companion = SPDebugger.Companion;
         SPDebugger.debug("Custom rounds in /botduel command: " + normalizedArgument);
-        label118: {
-            if (args.length > 1) {
-                kit = StrikePractice.getAPI().getKit(args[1]);
-                SPDebugger.debug("Kit in /botduel command: " + (kit != null ? kit.getName() : null));
-                boolean hasKitType;
-                label89: {
-                    if (kit != null) {
-                        Set kitTypes = kit.getKitTypes();
-                        if (kitTypes != null) {
-                            hasKitType = kitTypes.contains(BattleKitType.BOT_FIGHT);
-                            break label89;
-                        }
-                    }
-                    hasKitType = false;
-                }
-                if (hasKitType) {
-                    break label118;
-                }
-                boolean matchesType;
-                label83: {
-                    if (kit != null) {
-                        Set kitTypes = kit.getKitTypes();
-                        if (kitTypes != null) {
-                            matchesType = kitTypes.contains(BattleKitType.ANY);
-                            break label83;
-                        }
-                    }
-                    matchesType = false;
-                }
-                if (matchesType) {
-                    break label118;
-                }
-            }
+        if (args.length > 1) {
+            kit = StrikePractice.getAPI().getKit(args[1]);
+            SPDebugger.debug("Kit in /botduel command: " + (kit != null ? kit.getName() : null));
+        }
+        if (!supportsKitType(kit, BattleKitType.BOT_FIGHT) && !supportsKitType(kit, BattleKitType.ANY)) {
             this.plugin.practiceUtils.openKitSelector((Player) p,
                     new BotDuelHolder(normalizedArgument != null ? normalizedArgument : -1),
                     BattleKitType.BOT_FIGHT);
@@ -196,13 +163,18 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
         return true;
     }
 
-    private static final void selectArenaAndOpenDifficulty(BotDuel $botDuel, Player $p, Arena arena) {
-        $botDuel.setArena(arena);
-        DifficultySelector.open($p, $botDuel);
+    private static final void selectArenaAndOpenDifficulty(BotDuel botDuel, Player player, Arena arena) {
+        botDuel.setArena(arena);
+        DifficultySelector.open(player, botDuel);
     }
 
-    private static final void selectArenaAndOpenDifficulty(BotDuel $botDuel, CommandSender $p, Arena arena) {
-        $botDuel.setArena(arena);
-        DifficultySelector.open((Player) $p, $botDuel);
+    private static final void selectArenaAndOpenDifficulty(BotDuel botDuel, CommandSender sender, Arena arena) {
+        botDuel.setArena(arena);
+        DifficultySelector.open((Player) sender, botDuel);
+    }
+
+    private static boolean supportsKitType(BattleKit kit, BattleKitType type) {
+        Set<?> types = kit == null ? null : kit.getKitTypes();
+        return types != null && types.contains(type);
     }
 }

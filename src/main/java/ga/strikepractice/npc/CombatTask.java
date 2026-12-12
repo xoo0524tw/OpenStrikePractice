@@ -389,6 +389,44 @@ public class CombatTask extends BukkitRunnable {
                         SPDebugger.debug("Could not find EAT_FOOD");
                     }
                     (new BukkitRunnable() {
+                        private void scheduleRegeneration() {
+                            (new BukkitRunnable() {
+                                int counter = enchanted ? 60 : 4;
+                                final double healAmount = enchanted ? 8.0 : 2.0;
+
+                                public void run() {
+                                    if (CombatTask.this.bot == null || bukkitEntity == null) {
+                                        this.cancel();
+                                        return;
+                                    }
+                                    this.counter--;
+                                    if (this.counter < 0) {
+                                        this.cancel();
+                                        bukkitEntity.removePotionEffect(PotionEffectType.REGENERATION);
+                                        return;
+                                    }
+                                    if (CombatTask.this.bot != null && bukkitEntity != null) {
+                                        heal();
+                                    }
+                                }
+
+                                private void heal() {
+                                    double health = bukkitEntity.getHealth();
+                                    double maxHealth = bukkitEntity.getMaxHealth();
+                                    if (!(health < maxHealth)) {
+                                        return;
+                                    }
+                                    double missingHealth = maxHealth - health;
+                                    double amount = Math.min(missingHealth, this.healAmount);
+                                    double newHealth = health + amount;
+                                    if (newHealth > maxHealth) {
+                                        newHealth = maxHealth;
+                                    }
+                                    bukkitEntity.setHealth(newHealth);
+                                }
+                            }).runTaskTimer(CombatTask.this.plugin, 4L, 10L);
+                        }
+
                         public void run() {
                             if (!(CombatTask.this.bot != null && bukkitEntity != null)) {
                                 return;
@@ -411,7 +449,7 @@ public class CombatTask extends BukkitRunnable {
                                         6000, 0));
                             }
                             ItemStackUtil.removeItems(bukkitEntity.getInventory(), otherItem, 1);
-                            CombatTask.this.scheduleRegeneration(bukkitEntity, enchanted);
+                            scheduleRegeneration();
                             (new BukkitRunnable() {
                                 public void run() {
                                     if (!(CombatTask.this.bot != null && CombatTask.this.bot.getNPC() != null
@@ -651,7 +689,7 @@ public class CombatTask extends BukkitRunnable {
         Potion potion = new Potion(PotionType.INSTANT_HEAL);
         potion.setSplash(true);
         potion.apply(item);
-        ThrownPotion thrownPotion = (ThrownPotion) bukkitEntity.launchProjectile(ThrownPotion.class);
+        ThrownPotion thrownPotion = bukkitEntity.launchProjectile(ThrownPotion.class);
         thrownPotion.setItem(potion.toItemStack(1));
         thrownPotion.setVelocity(thrownPotion.getVelocity().setY(thrownPotion.getVelocity().getY()
                 * (thrownPotion.getVelocity().getY() > 0.0 ? 0.6 : 1.4)));
@@ -671,39 +709,5 @@ public class CombatTask extends BukkitRunnable {
                 SPDebugger.debug("Could not find START_USE_ITEM or START_USE_MAINHAND_ITEM");
             }
         }
-    }
-
-    private void scheduleRegeneration(final Player bukkitEntity, final boolean enchanted) {
-        (new BukkitRunnable() {
-            int counter = enchanted ? 60 : 4;
-
-            final double healAmount = enchanted ? 8.0 : 2.0;
-
-            public void run() {
-                if (CombatTask.this.bot != null && bukkitEntity != null) {
-                    this.counter--;
-                    if (this.counter < 0) {
-                        this.cancel();
-                        bukkitEntity.removePotionEffect(PotionEffectType.REGENERATION);
-                    } else if (CombatTask.this.bot != null && bukkitEntity != null) {
-                        double health = bukkitEntity.getHealth();
-                        double maxHealth = bukkitEntity.getMaxHealth();
-                        if (!(health < maxHealth)) {
-                            return;
-                        }
-
-                        double missingHealth = maxHealth - health;
-                        double healAmount = Math.min(missingHealth, this.healAmount);
-                        double newHealth = health + healAmount;
-                        if (newHealth > maxHealth) {
-                            newHealth = maxHealth;
-                        }
-                        bukkitEntity.setHealth(newHealth);
-                    }
-                } else {
-                    this.cancel();
-                }
-            }
-        }).runTaskTimer(CombatTask.this.plugin, 4L, 10L);
     }
 }

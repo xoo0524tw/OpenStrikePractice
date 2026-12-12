@@ -59,7 +59,7 @@ public class Juggernaut implements PvPEvent {
             Teleporter.teleport(player, this.spawnLocation);
             this.juggernautKit.giveKit(player);
             if (StrikePractice.getInstance().getTagManager().isColoredTagsEnabled()) {
-                List participantUUIDs = this.getParticipantUUIDs();
+                List<UUID> participantUUIDs = this.getParticipantUUIDs();
                 this.plugin.getTagManager().setTagForUUIDs(player, "team2", participantUUIDs);
                 for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                     if (participantUUIDs.contains(onlinePlayer.getUniqueId())) {
@@ -85,7 +85,7 @@ public class Juggernaut implements PvPEvent {
     }
 
     private List<UUID> getParticipantUUIDs() {
-        ArrayList results = new ArrayList();
+        ArrayList<UUID> results = new ArrayList<>();
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
                 results.add(onlinePlayer.getUniqueId());
@@ -95,7 +95,7 @@ public class Juggernaut implements PvPEvent {
     }
 
     private List<Player> getParticipants() {
-        ArrayList results = new ArrayList();
+        ArrayList<Player> results = new ArrayList<>();
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
                 results.add(onlinePlayer);

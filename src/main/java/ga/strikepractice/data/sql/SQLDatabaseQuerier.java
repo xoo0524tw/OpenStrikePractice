@@ -13,7 +13,6 @@ import kotlin.jdk7.AutoCloseableKt;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Ref.IntRef;
 import kotlin.text.Regex;
-import kotlin.text.StringsKt;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -24,7 +23,6 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.Map;
 import java.util.UUID;
 
 public final class SQLDatabaseQuerier implements DatabaseQuerier {
@@ -81,45 +79,36 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public LinkedHashMap<String, Double> getTopStats(final String stats, final int limit) {
-        if (stats.length() > 30 || StringsKt.contains(stats, " ", false)) {
-            boolean unusedFlag = false;
+        if (stats.length() > 30 || stats.contains(" ")) {
             String errorMessage = "invalid 'stats':" + stats;
             throw new IllegalArgumentException(errorMessage.toString());
         }
         if (!Stats.allStatsColumns().contains(stats)) {
-            boolean unusedFlag = false;
             String errorMessage = "invalid 'stats':" + stats;
             throw new IllegalArgumentException(errorMessage.toString());
         }
         CharSequence charSequence = stats;
         if (!new Regex("[a-zA-Z0-9_-]+").matches(charSequence)) {
-            boolean unusedFlag = false;
             String errorMessage = "invalid 'stats':" + stats;
             throw new IllegalArgumentException(errorMessage.toString());
         }
-        final LinkedHashMap linkedHashMap = new LinkedHashMap();
+        final LinkedHashMap<String, Double> linkedHashMap = new LinkedHashMap<>();
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
             public final Unit invoke(Connection connection) {
                 try {
                     java.sql.Statement statement = connection.createStatement();
-                    String column = stats;
-                    int rowLimit = limit;
-                    LinkedHashMap capturedLinkedHashMap = linkedHashMap;
                     Throwable primaryFailure = null;
                     try {
-                        Statement activeStatement = (Statement) statement;
-                        String sql = "SELECT username, " + column + " from stats order by "
-                                + column + " desc limit " + rowLimit;
-                        java.sql.ResultSet resultSet = activeStatement.executeQuery(sql);
+                        String sql = "SELECT username, " + stats + " from stats order by "
+                                + stats + " desc limit " + limit;
+                        java.sql.ResultSet resultSet = statement.executeQuery(sql);
                         Throwable resultFailure = null;
                         try {
-                            ResultSet rows = (ResultSet) resultSet;
-                            while (rows.next()) {
-                                String username = rows.getString("username");
-                                if (!capturedLinkedHashMap.containsKey(username)) {
-                                    Map mapping = capturedLinkedHashMap;
-                                    mapping.put(username, rows.getDouble(column));
+                            while (resultSet.next()) {
+                                String username = resultSet.getString("username");
+                                if (!linkedHashMap.containsKey(username)) {
+                                    linkedHashMap.put(username, resultSet.getDouble(stats));
                                 }
                             }
                             Unit instance = Unit.INSTANCE;
@@ -157,35 +146,30 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
     }
 
     private final LinkedHashMap<String, Double> saveStat(final BattleKit kit, final int limit, final boolean wins) {
-        final LinkedHashMap linkedHashMap = new LinkedHashMap();
+        final LinkedHashMap<String, Double> linkedHashMap = new LinkedHashMap<>();
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
             public final Unit invoke(Connection connection) {
                 try {
-                    java.sql.PreparedStatement statement = connection.prepareStatement(StringsKt.trimIndent(
-                            "\n                    SELECT username, COUNT(*) as count\n                    FROM fight_players fp\n                             JOIN fights f ON f.started = fp.fight\n                    WHERE is_winner = ? "
-                            + (kit != null ? "AND kit=?" : "")
-                            + "\n                    GROUP BY uuid\n                    ORDER BY count DESC\n                    LIMIT "
-                            + limit + "\n                        "));
-                    boolean filterWins = wins;
-                    BattleKit capturedKit = kit;
-                    LinkedHashMap capturedLinkedHashMap = linkedHashMap;
+                    String query = "SELECT username, COUNT(*) as count\n"
+                            + "FROM fight_players fp\n"
+                            + "         JOIN fights f ON f.started = fp.fight\n"
+                            + "WHERE is_winner = ? " + (kit != null ? "AND kit=?" : "")
+                            + "\nGROUP BY uuid\nORDER BY count DESC\nLIMIT " + limit;
+                    java.sql.PreparedStatement statement = connection.prepareStatement(query);
                     Throwable primaryFailure = null;
                     try {
-                        PreparedStatement activeStatement = (PreparedStatement) statement;
-                        activeStatement.setBoolean(1, filterWins);
-                        if (capturedKit != null) {
-                            activeStatement.setString(2, capturedKit.getName());
+                        statement.setBoolean(1, wins);
+                        if (kit != null) {
+                            statement.setString(2, kit.getName());
                         }
-                        java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                        java.sql.ResultSet resultSet = statement.executeQuery();
                         Throwable resultFailure = null;
                         try {
-                            ResultSet rows = (ResultSet) resultSet;
-                            while (rows.next()) {
-                                String username = rows.getString("username");
-                                if (!capturedLinkedHashMap.containsKey(username)) {
-                                    Map mapping = capturedLinkedHashMap;
-                                    mapping.put(username, rows.getDouble("count"));
+                            while (resultSet.next()) {
+                                String username = resultSet.getString("username");
+                                if (!linkedHashMap.containsKey(username)) {
+                                    linkedHashMap.put(username, resultSet.getDouble("count"));
                                 }
                             }
                             Unit instance = Unit.INSTANCE;
@@ -215,7 +199,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
     @Override
     public int getStat(final UUID uuid, final String stats) {
         if (!this.hasPlayerRow(uuid)) {
-            return StringsKt.startsWith(stats, "elo_", false) ? DatabaseManager.startingElo : 0;
+            return stats.startsWith("elo_") ? DatabaseManager.startingElo : 0;
         }
 
         MySQL mySQL = this.plugin.mySQL;
@@ -224,19 +208,15 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                 try {
                     java.sql.PreparedStatement statement =
                             connection.prepareStatement("SELECT * FROM stats WHERE uuid= ?");
-                    UUID playerId = uuid;
-                    String statColumn = stats;
                     Throwable primaryFailure = null;
                     try {
-                        PreparedStatement activeStatement = (PreparedStatement) statement;
-                        activeStatement.setString(1, playerId.toString());
-                        java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                        statement.setString(1, uuid.toString());
+                        java.sql.ResultSet resultSet = statement.executeQuery();
                         Throwable resultFailure = null;
                         int statValue;
                         try {
-                            ResultSet rows = (ResultSet) resultSet;
-                            statValue = rows.next() ? rows.getInt(statColumn) : (StringsKt.startsWith(
-                                    statColumn, "elo_", false) ? DatabaseManager.startingElo : 0);
+                            statValue = resultSet.next() ? resultSet.getInt(stats)
+                                    : (stats.startsWith("elo_") ? DatabaseManager.startingElo : 0);
                         } catch (Throwable failure) {
                             resultFailure = failure;
                             throw failure;
@@ -267,32 +247,29 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                 try {
                     java.sql.PreparedStatement statement =
                             connection.prepareStatement("SELECT * FROM stats WHERE uuid = ?");
-                    PlayerStats playerStats = stats;
                     SQLDatabaseQuerier querier = SQLDatabaseQuerier.this;
                     Throwable primaryFailure = null;
                     try {
-                        PreparedStatement activeStatement = (PreparedStatement) statement;
-                        activeStatement.setString(1, playerStats.getUUID().toString());
-                        java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                        statement.setString(1, stats.getUUID().toString());
+                        java.sql.ResultSet resultSet = statement.executeQuery();
                         Throwable resultFailure = null;
                         try {
-                            ResultSet rows = (ResultSet) resultSet;
-                            if (rows.next()) {
-                                playerStats.setBracketsWins(rows.getInt("brackets"));
-                                playerStats.setDeaths(rows.getInt("deaths"));
-                                playerStats.setKills(rows.getInt("kills"));
-                                playerStats.setLmsWins(rows.getInt("lms"));
-                                playerStats.setPartyVsPartyWins(rows.getInt("party_vs_party_wins"));
+                            if (resultSet.next()) {
+                                stats.setBracketsWins(resultSet.getInt("brackets"));
+                                stats.setDeaths(resultSet.getInt("deaths"));
+                                stats.setKills(resultSet.getInt("kills"));
+                                stats.setLmsWins(resultSet.getInt("lms"));
+                                stats.setPartyVsPartyWins(resultSet.getInt("party_vs_party_wins"));
                                 HashMap<String, Integer> ratings = new HashMap<>(querier.plugin.kits.size());
                                 for (BattleKit kit : querier.plugin.kits) {
                                     if (!kit.isElo()) {
                                         continue;
                                     }
                                     String column = Stats.eloColumn(kit);
-                                    int elo = rows.getInt(column);
+                                    int elo = resultSet.getInt(column);
                                     ratings.put(column, elo == 0 ? DatabaseManager.startingElo : elo);
                                 }
-                                playerStats.setPlayerElos(ratings);
+                                stats.setPlayerElos(ratings);
                             }
                             Unit instance = Unit.INSTANCE;
                         } catch (Throwable failure) {
@@ -326,14 +303,11 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                 try {
                     java.sql.PreparedStatement statement =
                             connection.prepareStatement("UPDATE stats SET " + stats + " = ? WHERE uuid = ?");
-                    int amount = statValue;
-                    UUID playerId = uuid;
                     Throwable primaryFailure = null;
                     try {
-                        PreparedStatement activeStatement = (PreparedStatement) statement;
-                        activeStatement.setInt(1, amount);
-                        activeStatement.setString(2, playerId.toString());
-                        return activeStatement.executeUpdate();
+                        statement.setInt(1, statValue);
+                        statement.setString(2, uuid.toString());
+                        return statement.executeUpdate();
                     } catch (Throwable failure) {
                         primaryFailure = failure;
                         throw failure;
@@ -357,28 +331,25 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                 try {
                     java.sql.PreparedStatement statement = connection.prepareStatement("UPDATE stats SET "
                             + SQLDatabaseQuerier.this.updateStatsSql + " WHERE uuid = ?");
-                    PlayerStats playerStats = stats;
                     SQLDatabaseQuerier querier = SQLDatabaseQuerier.this;
-                    UUID capturedPlayerId = playerId;
                     Throwable primaryFailure = null;
                     try {
-                        PreparedStatement activeStatement = (PreparedStatement) statement;
                         int count = 1;
-                        activeStatement.setInt(count++, playerStats.getKills());
-                        activeStatement.setInt(count++, playerStats.getDeaths());
-                        activeStatement.setInt(count++, playerStats.getLMSWins());
-                        activeStatement.setInt(count++, playerStats.getBracketsWins());
-                        activeStatement.setInt(count++, playerStats.getPartyVsPartyWins());
-                        activeStatement.setInt(count++, playerStats.getGlobalElo());
-                        activeStatement.setInt(count++, playerStats.getSumoWins());
-                        activeStatement.setInt(count++, playerStats.getJuggernautWins());
+                        statement.setInt(count++, stats.getKills());
+                        statement.setInt(count++, stats.getDeaths());
+                        statement.setInt(count++, stats.getLMSWins());
+                        statement.setInt(count++, stats.getBracketsWins());
+                        statement.setInt(count++, stats.getPartyVsPartyWins());
+                        statement.setInt(count++, stats.getGlobalElo());
+                        statement.setInt(count++, stats.getSumoWins());
+                        statement.setInt(count++, stats.getJuggernautWins());
                         for (BattleKit kit : querier.plugin.kits) {
                             if (kit.isElo()) {
-                                activeStatement.setInt(count++, playerStats.getElo(kit));
+                                statement.setInt(count++, stats.getElo(kit));
                             }
                         }
-                        activeStatement.setString(count, capturedPlayerId.toString());
-                        return activeStatement.executeUpdate();
+                        statement.setString(count, playerId.toString());
+                        return statement.executeUpdate();
                     } catch (Throwable failure) {
                         primaryFailure = failure;
                         throw failure;
@@ -403,14 +374,11 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                 try {
                     java.sql.PreparedStatement statement =
                             connection.prepareStatement("UPDATE stats SET username = ? WHERE uuid = ?");
-                    Player targetPlayer = player;
-                    UUID capturedPlayerId = playerId;
                     Throwable primaryFailure = null;
                     try {
-                        PreparedStatement activeStatement = (PreparedStatement) statement;
-                        activeStatement.setString(1, targetPlayer.getName());
-                        activeStatement.setString(2, capturedPlayerId.toString());
-                        return activeStatement.executeUpdate();
+                        statement.setString(1, player.getName());
+                        statement.setString(2, playerId.toString());
+                        return statement.executeUpdate();
                     } catch (Throwable failure) {
                         primaryFailure = failure;
                         throw failure;
@@ -446,26 +414,22 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
                 public final Unit invoke(Connection connection) {
                     try {
-                        java.sql.PreparedStatement statement = connection.prepareStatement(StringsKt.trimIndent(
-                                "\n                SELECT is_winner FROM fight_players fp\n                JOIN fights f ON f.started = fp.fight\n                WHERE uuid = ? \n                "
-                                + (kit != null ? "AND kit = ?" : "")
-                                + "\n                ORDER BY f.started DESC LIMIT 200\n            "));
-                        UUID playerId = uuid;
-                        BattleKit capturedKit = kit;
-                        IntRef capturedIntRef = intRef;
+                        String query = "SELECT is_winner FROM fight_players fp\n"
+                                + "JOIN fights f ON f.started = fp.fight\n"
+                                + "WHERE uuid = ? \n" + (kit != null ? "AND kit = ?" : "")
+                                + "\nORDER BY f.started DESC LIMIT 200";
+                        java.sql.PreparedStatement statement = connection.prepareStatement(query);
                         Throwable primaryFailure = null;
                         try {
-                            PreparedStatement activeStatement = (PreparedStatement) statement;
-                            activeStatement.setString(1, playerId.toString());
-                            if (capturedKit != null) {
-                                activeStatement.setString(2, capturedKit.getName());
+                            statement.setString(1, uuid.toString());
+                            if (kit != null) {
+                                statement.setString(2, kit.getName());
                             }
-                            java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                            java.sql.ResultSet resultSet = statement.executeQuery();
                             Throwable resultFailure = null;
                             try {
-                                ResultSet rows = (ResultSet) resultSet;
-                                while (rows.next() && rows.getBoolean("is_winner")) {
-                                    int previousCount = capturedIntRef.element++;
+                                while (resultSet.next() && resultSet.getBoolean("is_winner")) {
+                                    intRef.element++;
                                 }
                                 Unit instance = Unit.INSTANCE;
                             } catch (Throwable failure) {
@@ -512,22 +476,17 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         if (kit != null) {
                             java.sql.PreparedStatement statement = connection.prepareStatement(
                                     "SELECT COUNT(*) FROM fight_players fp JOIN fights f ON f.started=fp.fight WHERE kit=? AND is_winner=? AND uuid=? ");
-                            BattleKit capturedKit = kit;
-                            boolean filterWins = wins;
-                            UUID capturedPlayerId = playerId;
                             Throwable primaryFailure = null;
                             int filteredCount;
                             try {
-                                PreparedStatement activeStatement = (PreparedStatement) statement;
-                                activeStatement.setString(1, capturedKit.getName());
-                                activeStatement.setBoolean(2, filterWins);
-                                activeStatement.setString(3, capturedPlayerId.toString());
-                                java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                                statement.setString(1, kit.getName());
+                                statement.setBoolean(2, wins);
+                                statement.setString(3, playerId.toString());
+                                java.sql.ResultSet resultSet = statement.executeQuery();
                                 Throwable resultFailure = null;
                                 int count;
                                 try {
-                                    ResultSet rows = (ResultSet) resultSet;
-                                    count = rows.next() ? rows.getInt(1) : 0;
+                                    count = resultSet.next() ? resultSet.getInt(1) : 0;
                                 } catch (Throwable failure) {
                                     resultFailure = failure;
                                     throw failure;
@@ -545,20 +504,16 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         } else {
                             java.sql.PreparedStatement statement = connection.prepareStatement(
                                     "SELECT COUNT(*) FROM fight_players WHERE is_winner=? AND uuid=?");
-                            boolean filterWins = wins;
-                            UUID capturedPlayerId = playerId;
                             Throwable primaryFailure = null;
                             int totalCount;
                             try {
-                                PreparedStatement activeStatement = (PreparedStatement) statement;
-                                activeStatement.setBoolean(1, filterWins);
-                                activeStatement.setString(2, capturedPlayerId.toString());
-                                java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                                statement.setBoolean(1, wins);
+                                statement.setString(2, playerId.toString());
+                                java.sql.ResultSet resultSet = statement.executeQuery();
                                 Throwable resultFailure = null;
                                 int count;
                                 try {
-                                    ResultSet rows = (ResultSet) resultSet;
-                                    count = rows.next() ? rows.getInt(1) : 0;
+                                    count = resultSet.next() ? resultSet.getInt(1) : 0;
                                 } catch (Throwable failure) {
                                     resultFailure = failure;
                                     throw failure;
@@ -601,17 +556,14 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                     try {
                         java.sql.PreparedStatement statement =
                                 connection.prepareStatement("SELECT * FROM stats WHERE uuid=?");
-                        UUID capturedPlayerId = playerId;
                         Throwable primaryFailure = null;
                         try {
-                            PreparedStatement activeStatement = (PreparedStatement) statement;
-                            activeStatement.setString(1, capturedPlayerId.toString());
-                            java.sql.ResultSet resultSet = activeStatement.executeQuery();
+                            statement.setString(1, playerId.toString());
+                            java.sql.ResultSet resultSet = statement.executeQuery();
                             Throwable resultFailure = null;
                             boolean found;
                             try {
-                                ResultSet rows = (ResultSet) resultSet;
-                                found = rows.next();
+                                found = resultSet.next();
                             } catch (Throwable failure) {
                                 resultFailure = failure;
                                 throw failure;
@@ -650,23 +602,21 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
         Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
             public final Integer invoke(Connection connection) {
                 try {
-                    java.sql.PreparedStatement statement = connection.prepareStatement(StringsKt.trimIndent(
-                            "\n                INSERT INTO stats \n                (uuid, username, kills, deaths, lms, brackets, \n                party_vs_party_wins, "
-                            + SQLDatabaseQuerier.this.eloColumnsSql
-                            + ")\n                VALUES (?, ?, '0', '0', '0', '0', '0', "
-                            + SQLDatabaseQuerier.this.defaultEloValuesSql + ")\n                "));
-                    UUID capturedPlayerId = playerId;
-                    String username = name;
+                    String query = "INSERT INTO stats \n"
+                            + "(uuid, username, kills, deaths, lms, brackets, \n"
+                            + "party_vs_party_wins, " + SQLDatabaseQuerier.this.eloColumnsSql
+                            + ")\nVALUES (?, ?, '0', '0', '0', '0', '0', "
+                            + SQLDatabaseQuerier.this.defaultEloValuesSql + ")";
+                    java.sql.PreparedStatement statement = connection.prepareStatement(query);
                     Throwable primaryFailure = null;
                     try {
-                        PreparedStatement activeStatement = (PreparedStatement) statement;
-                        activeStatement.setString(1, capturedPlayerId.toString());
-                        String playerName = username;
-                        if (username == null) {
+                        statement.setString(1, playerId.toString());
+                        String playerName = name;
+                        if (name == null) {
                             playerName = "unknown";
                         }
-                        activeStatement.setString(2, playerName);
-                        return activeStatement.executeUpdate();
+                        statement.setString(2, playerName);
+                        return statement.executeUpdate();
                     } catch (Throwable failure) {
                         primaryFailure = failure;
                         throw failure;

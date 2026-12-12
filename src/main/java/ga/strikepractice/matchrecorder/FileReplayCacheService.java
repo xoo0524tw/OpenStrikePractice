@@ -48,7 +48,7 @@ public final class FileReplayCacheService implements ReplayCacheService {
         });
     }
 
-    private static final void invokeFunction(Function1 $tmp0, Object argument) {
-        $tmp0.invoke(argument);
+    private static final void invokeFunction(Function1 callback, Object argument) {
+        callback.invoke(argument);
     }
 }

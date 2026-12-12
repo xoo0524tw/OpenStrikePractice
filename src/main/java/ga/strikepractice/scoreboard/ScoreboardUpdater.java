@@ -84,12 +84,12 @@ public class ScoreboardUpdater extends BukkitRunnable {
     }
 
     private void tickQueue() {
-        Iterator iterator = updateQueue.entrySet().iterator();
+        Iterator<Entry<UUID, Integer>> iterator = updateQueue.entrySet().iterator();
         while (iterator.hasNext()) {
-            Entry entry = (Entry) iterator.next();
-            int entryValue = (Integer) entry.getValue();
+            Entry<UUID, Integer> entry = iterator.next();
+            int entryValue = entry.getValue();
             if (--entryValue <= 0) {
-                Player player = Bukkit.getPlayer((UUID) entry.getKey());
+                Player player = Bukkit.getPlayer(entry.getKey());
                 if (player == null) {
                     iterator.remove();
                     continue;
@@ -101,7 +101,7 @@ public class ScoreboardUpdater extends BukkitRunnable {
                     entryValue = (int) delay;
                 }
             }
-            updateQueue.put((UUID) entry.getKey(), entryValue);
+            updateQueue.put(entry.getKey(), entryValue);
         }
     }
 }

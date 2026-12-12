@@ -75,7 +75,8 @@ public class TopStatsCache {
             if (!createCacheFileIfMissing()) {
                 File file = new File(StrikePractice.getInstance().getDataFolder(), "top_stats_cache.json");
                 Gson gson = new Gson();
-                Map cachedStats = (Map) gson.fromJson(new JsonReader(new FileReader(file)), CACHE_TYPE);
+                Map<String, LinkedHashMap<String, Double>> cachedStats =
+                        gson.fromJson(new JsonReader(new FileReader(file)), CACHE_TYPE);
                 if (cachedStats != null && !cachedStats.isEmpty()) {
                     topStats = cachedStats;
                     return true;
@@ -145,7 +146,6 @@ public class TopStatsCache {
         updateStatEntry("lms", playerStats.getLMSWins(), name);
         updateStatEntry("party_vs_party_wins", playerStats.getPartyVsPartyWins(), name);
         updateStatEntry("global_elo", playerStats.getGlobalElo(), name);
-        int refreshInterval = 30000;
         playerStats.getWins().requestUpdate(wins -> updateStatEntry("wins", wins.intValue(), name), 30000L);
         playerStats.getLosses().requestUpdate(losses -> updateStatEntry("losses", losses.intValue(), name), 30000L);
         for (BattleKit kit : StrikePractice.getInstance().kits) {
@@ -163,11 +163,10 @@ public class TopStatsCache {
     }
 
     private static void updateStatEntry(String statName, double score, String playerName) {
-        int topLimit = 10;
-        LinkedHashMap linkedHashMap = topStats.getOrDefault(statName, new LinkedHashMap<>(0));
-        LinkedHashMap sortedEntries;
+        LinkedHashMap<String, Double> linkedHashMap = topStats.getOrDefault(statName, new LinkedHashMap<>(0));
+        LinkedHashMap<String, Double> sortedEntries;
         synchronized (linkedHashMap) {
-            sortedEntries = new LinkedHashMap(linkedHashMap);
+            sortedEntries = new LinkedHashMap<>(linkedHashMap);
         }
         sortedEntries.put(playerName, score);
         trimAndSortTop(sortedEntries, 10);
@@ -175,13 +174,13 @@ public class TopStatsCache {
     }
 
     private static void trimAndSortTop(LinkedHashMap<String, Double> linkedHashMap, int limit) {
-        ArrayList entries = new ArrayList(linkedHashMap.entrySet());
+        ArrayList<Entry<String, Double>> entries = new ArrayList<>(linkedHashMap.entrySet());
         Comparator<Entry<String, Double>> comparator = Comparator.comparingDouble(Entry::getValue);
         entries.sort(comparator.reversed());
         linkedHashMap.clear();
         int count = 0;
-        for (Entry entry : (Iterable<Entry>) (entries)) {
-            linkedHashMap.put((String) entry.getKey(), (Double) entry.getValue());
+        for (Entry<String, Double> entry : entries) {
+            linkedHashMap.put(entry.getKey(), entry.getValue());
             if (++count > limit) {
                 break;
             }

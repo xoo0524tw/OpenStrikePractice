@@ -329,7 +329,7 @@ public class SpectatorListener implements Listener {
         }
         if (item.getItemMeta().getDisplayName().equals(CommonUtil.translateColors(this.plugin.getConfiguration()
                 .getString("spectator-teleport-name")))) {
-            List spectatablePlayers = this.getSpectatablePlayers(player);
+            List<Player> spectatablePlayers = this.getSpectatablePlayers(player);
             int size = Math.min(54, Math.max(9, ((spectatablePlayers.size() - 1) / 9 + 1) * 9));
             String spectatorTeleportTitle = CommonUtil.translateColors(
                     this.plugin.getConfiguration().getString("spectator-teleport-title"));
@@ -363,7 +363,7 @@ public class SpectatorListener implements Listener {
     private List<Player> getSpectatablePlayers(Player player) {
         Fight fight = this.plugin.getSpectatorHandler().getSpectatedFight(player);
         if (fight == null) {
-            ArrayList players = new ArrayList(2);
+            ArrayList<Player> players = new ArrayList<>(2);
             double spectatorTeleporterDistance =
                     this.plugin.getConfiguration().getDouble("spectator-teleporter-distance");
             for (Entity entity : player.getNearbyEntities(spectatorTeleporterDistance,
@@ -382,7 +382,7 @@ public class SpectatorListener implements Listener {
             return fight.getPlayersInFight();
         }
 
-        ArrayList players = new ArrayList(1);
+        ArrayList<Player> players = new ArrayList<>(1);
         for (CitizensNPC citizensNPC : CitizensNPC.npcMap.values()) {
             Player bukkitEntity = citizensNPC.getBukkitEntity();
             if (bukkitEntity != null && citizensNPC.combatTask != null && citizensNPC.combatTask.fight == fight) {

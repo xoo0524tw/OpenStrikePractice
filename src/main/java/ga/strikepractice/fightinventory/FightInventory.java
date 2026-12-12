@@ -176,11 +176,11 @@ public class FightInventory implements Serializable {
         fightInventory.setChestplate(ItemStackUtil.fromString(parts[7]));
         fightInventory.setLeggings(ItemStackUtil.fromString(parts[8]));
         fightInventory.setBoots(ItemStackUtil.fromString(parts[9]));
-        ArrayList items = new ArrayList();
+        ArrayList<ItemStack> items = new ArrayList<>();
         for (String serializedItem : parts[10].split("; ")) {
             items.add(ItemStackUtil.fromString(serializedItem));
         }
-        fightInventory.setMainInv((ItemStack[]) items.toArray(new ItemStack[36]));
+        fightInventory.setMainInv(items.toArray(new ItemStack[36]));
         fightInventory.setEffects(new ArrayList<>());
         if (parts.length > 12) {
             for (String serializedEffect : parts[11].split("; ")) {
@@ -276,7 +276,7 @@ public class FightInventory implements Serializable {
 
         FightInventoryManager fightInventoryManager = plugin.getFightInventoryManager();
         String rawMessage = plugin.getRawMessage(player, "player-result-separator", true, null);
-        ArrayList formattedPlayers = new ArrayList();
+        ArrayList<String> formattedPlayers = new ArrayList<>();
         for (String playerName : playerNames) {
             UUID inventoryUUIDByName = fightInventoryManager.getInventoryUUIDByName(playerName);
             FightInventory fightInventory = fightInventoryManager.getFightInventory(inventoryUUIDByName);
@@ -361,7 +361,7 @@ public class FightInventory implements Serializable {
         inventory.setItem(this.getSlot("boots"), this.getBoots());
         if (this.playbackUUID != null && this.plugin.citizens
                 && PermissionsManager.hasPermission(player, Permission.PLAYBACK)) {
-            for (List entries : StrikePractice.getInstance().getRecordedMatchesManager()
+            for (List<RecordedMatch> entries : StrikePractice.getInstance().getRecordedMatchesManager()
                     .getRecordedDuels().values()) {
                 for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
                     if (recordedMatch != null && this.playbackUUID == recordedMatch.getUUID()) {
@@ -402,7 +402,7 @@ public class FightInventory implements Serializable {
         String fightInventoryPots =
                 CommonUtil.translateColors(this.plugin.getConfiguration().getString("fight-inventory.pots"));
         itemMeta.setLore(Collections.singletonList(fightInventoryPots));
-        ArrayList lore = new ArrayList();
+        ArrayList<String> lore = new ArrayList<>();
         for (String loreLine : itemMeta.getLore()) {
             lore.add(loreLine);
         }
@@ -452,7 +452,7 @@ public class FightInventory implements Serializable {
         if (this.statistics == null) {
             return meta;
         }
-        ArrayList lore = new ArrayList();
+        ArrayList<String> lore = new ArrayList<>();
         this.plugin.getConfiguration().getStringList("fight-inventory.match-stats-lore").forEach(line -> lore.add(
                 CommonUtil.translateColors(line).replace("<hits>", Integer.toString(this.statistics.getHits()))
                 .replace("<combo>", Integer.toString(this.statistics.getLongestCombo())).replace("<potions_thrown>",

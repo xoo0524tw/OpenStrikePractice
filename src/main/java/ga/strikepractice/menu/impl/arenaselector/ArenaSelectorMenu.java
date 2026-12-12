@@ -37,8 +37,8 @@ public class ArenaSelectorMenu extends PaginatedMenu {
             for (String key : config.getConfigurationSection("general.base-buttons").getKeys(false)) {
                 this.loadButton(config.getConfigurationSection("general.base-buttons." + key));
             }
-            Set members = this.getPlugin().getArenasManager().getArenasForKit(player, kit);
-            HashSet usedSlots = new HashSet(members.size() / 3 + 5);
+            Set<Arena> members = this.getPlugin().getArenasManager().getArenasForKit(player, kit);
+            HashSet<ItemStack> usedSlots = new HashSet<>(members.size() / 3 + 5);
             for (Arena arena : (Iterable<Arena>) (members)) {
                 ItemStack icon = arena.getIcon();
                 if (!usedSlots.contains(icon)) {

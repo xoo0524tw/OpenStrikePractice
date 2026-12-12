@@ -361,7 +361,7 @@ public class PartyCommand implements CommandExecutor {
         String partyMember = this.plugin.getConfiguration().getString("party.member");
         String title = partyMember == null ? null : CommonUtil.translateColors(partyMember);
         int partyShowMembersLimit = this.plugin.getConfiguration().getInt("party.show-members-limit");
-        ArrayList usedSlots = new ArrayList();
+        ArrayList<Party> usedSlots = new ArrayList<>();
         int count = 0;
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             Party party = Party.getParty(onlinePlayer);
@@ -369,7 +369,7 @@ public class PartyCommand implements CommandExecutor {
                     && (party.getSettings().isPublicParty() || party.getSettings().isOpenParty())) {
                 ItemStack item = new ItemStack(Material.SKULL_ITEM);
                 ItemMeta meta = item.getItemMeta();
-                ArrayList lore = new ArrayList();
+                ArrayList<String> lore = new ArrayList<>();
                 usedSlots.add(party);
                 if (title != null) {
                     int memberCount = 0;

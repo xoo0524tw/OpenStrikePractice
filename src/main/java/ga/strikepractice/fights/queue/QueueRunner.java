@@ -15,13 +15,13 @@ public class QueueRunner extends BukkitRunnable {
     }
 
     public void run() {
-        for (Collection elements : QueueManager.unrankedQueue.values()) {
-            for (QueueRunnable queueRunnable : (Iterable<QueueRunnable>) (elements)) {
+        for (Collection<DuelQueueRunnable> elements : QueueManager.unrankedQueue.values()) {
+            for (QueueRunnable queueRunnable : elements) {
                 this.tickQueue(queueRunnable);
             }
         }
-        for (Collection elements : PartyQueueManager.rankedQueue.values()) {
-            for (QueueRunnable queueRunnable : (Iterable<QueueRunnable>) (elements)) {
+        for (Collection<PartyQueueRunnable> elements : PartyQueueManager.rankedQueue.values()) {
+            for (QueueRunnable queueRunnable : elements) {
                 this.tickQueue(queueRunnable);
             }
         }
@@ -43,13 +43,13 @@ public class QueueRunner extends BukkitRunnable {
 
     public static boolean removeFromQueue(QueueRunnable queueRunnable) {
         if (queueRunnable instanceof DuelQueueRunnable) {
-            Collection queuedPlayers = QueueManager.unrankedQueue.get(queueRunnable.getKit());
+            Collection<DuelQueueRunnable> queuedPlayers = QueueManager.unrankedQueue.get(queueRunnable.getKit());
             if (queuedPlayers != null) {
                 return queuedPlayers.remove(queueRunnable);
             }
             QueueManager.updateInventories();
         } else if (queueRunnable instanceof PartyQueueRunnable) {
-            Collection queuedParties = PartyQueueManager.rankedQueue.get(queueRunnable.getKit());
+            Collection<PartyQueueRunnable> queuedParties = PartyQueueManager.rankedQueue.get(queueRunnable.getKit());
             if (queuedParties != null) {
                 return queuedParties.remove(queueRunnable);
             }

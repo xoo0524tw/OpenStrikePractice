@@ -3,12 +3,12 @@ package ga.strikepractice.utils.reflect;
 public class EnumSearch {
     public static <E extends Enum<E>> E findBestMatch(Class<E> type, String name, String delimiter) {
         name = name.toUpperCase();
-        Enum bestMatch = null;
+        E bestMatch = null;
         int bestScore = 0;
-        for (Enum candidate : (Enum[]) type.getEnumConstants()) {
+        for (E candidate : type.getEnumConstants()) {
             String upperCase = candidate.toString().toUpperCase();
             if (name.equals(upperCase)) {
-                return (E) candidate;
+                return candidate;
             }
             int count = 0;
             for (String token : upperCase.split(delimiter)) {
@@ -23,6 +23,6 @@ public class EnumSearch {
                 bestMatch = candidate;
             }
         }
-        return (E) bestMatch;
+        return bestMatch;
     }
 }

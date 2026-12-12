@@ -33,7 +33,7 @@ public final class Explosion implements ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("radius", this.radius);
         serialized.put("fire", this.fire);
         return serialized;

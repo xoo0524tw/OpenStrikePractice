@@ -2,12 +2,7 @@ package ga.strikepractice.data.sql.migration;
 
 import ga.strikepractice.StrikePractice;
 
-import kotlin.Pair;
-import kotlin.TuplesKt;
-import kotlin.collections.CollectionsKt;
-import kotlin.collections.MapsKt;
 import kotlin.jdk7.AutoCloseableKt;
-import kotlin.jvm.internal.Intrinsics;
 
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -15,9 +10,12 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
+import java.util.Objects;
 
 public final class FightsReplaceMigration_v3_3_2 {
     public final void perform(StrikePractice plugin, Connection connection) {
@@ -32,63 +30,60 @@ public final class FightsReplaceMigration_v3_3_2 {
                         + " not yet scheduled for this version, will happen in newer version.");
             } else {
                 YamlConfiguration config = plugin.getFileManager().getDataConfig();
-                Intrinsics.checkNotNull(config);
+                Objects.requireNonNull(config);
                 if (config.getBoolean(migrationKey)) {
                     return;
                 }
 
                 Bukkit.getLogger().info("Starting SQL migration " + migrationKey + ". This may take a while...");
                 long now = System.currentTimeMillis();
-                Pair[] pairs = new Pair[] {
-                    TuplesKt.to("hk", "DUEL"), TuplesKt.to("hl", "DUEL_QUEUE"),
-                            TuplesKt.to("hm", "DUEL_QUEUE_RANKED"), TuplesKt.to("hn", "DUEL_QUEUE_PREMIUM"),
-                            TuplesKt.to("hg", "uuid"), TuplesKt.to("aH", "arena"),
-                            TuplesKt.to("cK", "kit"), TuplesKt.to("dw", "ended"), TuplesKt.to("q", "started"),
-                            TuplesKt.to("dp", "fightInventory"), TuplesKt.to("hI", "oldElo"),
-                            TuplesKt.to("hJ", "newELo"), TuplesKt.to("dg", "mainInv"),
-                    TuplesKt.to("dh", "potions"), TuplesKt.to("di", "food"), TuplesKt.to("bI", "helmet"),
-                            TuplesKt.to("bJ", "chestplate"), TuplesKt.to("bK", "leggings"),
-                            TuplesKt.to("bL", "boots"), TuplesKt.to("dj", "health"),
-                            TuplesKt.to("bG", "inv"), TuplesKt.to("bF", "bestOf"), TuplesKt.to("ba", "icon")
-                };
-                Map replacements = MapsKt.mapOf(pairs);
-                Map mapping = replacements;
-                boolean loopFlag = false;
-                Map columns = mapping;
-                ArrayList queries = new ArrayList();
-                for (Entry entry : (Iterable<Entry>) (columns.entrySet())) {
-                    Entry otherEntry = entry;
+                Map<String, String> columns = new LinkedHashMap<>();
+                columns.put("hk", "DUEL");
+                columns.put("hl", "DUEL_QUEUE");
+                columns.put("hm", "DUEL_QUEUE_RANKED");
+                columns.put("hn", "DUEL_QUEUE_PREMIUM");
+                columns.put("hg", "uuid");
+                columns.put("aH", "arena");
+                columns.put("cK", "kit");
+                columns.put("dw", "ended");
+                columns.put("q", "started");
+                columns.put("dp", "fightInventory");
+                columns.put("hI", "oldElo");
+                columns.put("hJ", "newELo");
+                columns.put("dg", "mainInv");
+                columns.put("dh", "potions");
+                columns.put("di", "food");
+                columns.put("bI", "helmet");
+                columns.put("bJ", "chestplate");
+                columns.put("bK", "leggings");
+                columns.put("bL", "boots");
+                columns.put("dj", "health");
+                columns.put("bG", "inv");
+                columns.put("bF", "bestOf");
+                columns.put("ba", "icon");
+
+                List<String> queries = new ArrayList<>();
+                for (Entry<String, String> otherEntry : columns.entrySet()) {
                     String[] parts = new String[] {
-                        "UPDATE fights SET fight_data=REPLACE(fight_data, '\"" + (String) otherEntry.getKey()
-                                + "\"', '\"" + (String) otherEntry.getValue() + "\"')",
-                                "UPDATE fights SET mode=REPLACE(mode, '" + (String) otherEntry.getKey()
-                                + "', '" + (String) otherEntry.getValue() + "')",
-                                "UPDATE fight_players SET player_data=REPLACE(player_data, '\""
-                                + (String) otherEntry.getKey() + "\"', '\"" + (String) otherEntry.getValue()
+                        "UPDATE fights SET fight_data=REPLACE(fight_data, '\"" + otherEntry.getKey()
+                                + "\"', '\"" + otherEntry.getValue() + "\"')",
+                        "UPDATE fights SET mode=REPLACE(mode, '" + otherEntry.getKey()
+                                + "', '" + otherEntry.getValue() + "')",
+                        "UPDATE fight_players SET player_data=REPLACE(player_data, '\""
+                                + otherEntry.getKey() + "\"', '\"" + otherEntry.getValue()
                                 + "\"')"
                     };
-                    Iterable statements = CollectionsKt.listOf(parts);
-                    CollectionsKt.addAll(queries, statements);
+                    Collections.addAll(queries, parts);
                 }
-                List entries = queries;
-                Iterable source = entries;
-                loopFlag = false;
-                int count = 0;
-                for (Object rawString : source) {
-                    int statementIndex = count++;
-                    if (statementIndex < 0) {
-                        CollectionsKt.throwIndexOverflow();
-                    }
-                    String sql = (String) rawString;
-                    int queryIndex = statementIndex;
-                    Bukkit.getLogger().info("Migration progress " + (queryIndex + 1) + 47 + entries.size());
+                for (int queryIndex = 0; queryIndex < queries.size(); queryIndex++) {
+                    String sql = queries.get(queryIndex);
+                    Bukkit.getLogger().info("Migration progress " + (queryIndex + 1) + 47 + queries.size());
                     try {
-                        Intrinsics.checkNotNull(connection);
+                        Objects.requireNonNull(connection);
                         java.sql.PreparedStatement statement = connection.prepareStatement(sql);
                         Throwable primaryFailure = null;
                         try {
-                            PreparedStatement activeStatement = (PreparedStatement) statement;
-                            boolean unusedFlag = activeStatement.execute();
+                            statement.execute();
                         } catch (Throwable failure) {
                             primaryFailure = failure;
                             throw failure;
@@ -101,7 +96,7 @@ public final class FightsReplaceMigration_v3_3_2 {
                     }
                 }
                 YamlConfiguration configuration = plugin.getFileManager().getDataConfig();
-                Intrinsics.checkNotNull(configuration);
+                Objects.requireNonNull(configuration);
                 configuration.set(migrationKey, true);
                 plugin.getFileManager().saveDataFile();
                 plugin.saveConfig();

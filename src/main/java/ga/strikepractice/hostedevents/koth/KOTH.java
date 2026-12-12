@@ -227,7 +227,7 @@ public class KOTH implements PvPEvent {
     }
 
     private void findNewCapper() {
-        ArrayList results = new ArrayList();
+        ArrayList<Player> results = new ArrayList<>();
         for (UUID playerId : this.team1.getMembers()) {
             Player player = Bukkit.getPlayer(playerId);
             if (player != null && this.isInCapZone(player)) {
@@ -391,9 +391,9 @@ public class KOTH implements PvPEvent {
         private final Set<UUID> members = new HashSet<>();
 
         public Collection<UUID> getMembers() {
-            Iterator iterator = this.members.iterator();
+            Iterator<UUID> iterator = this.members.iterator();
             if (iterator.hasNext()) {
-                UUID playerId = (UUID) iterator.next();
+                UUID playerId = iterator.next();
                 if (Bukkit.getPlayer(playerId) == null) {
                     iterator.remove();
                 }

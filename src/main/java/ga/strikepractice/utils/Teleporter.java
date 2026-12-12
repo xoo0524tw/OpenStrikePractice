@@ -6,7 +6,6 @@ import io.papermc.lib.PaperLib;
 
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
-import kotlin.jvm.internal.Intrinsics;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -20,6 +19,7 @@ import org.bukkit.util.NumberConversions;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 public final class Teleporter {
     public static final Teleporter INSTANCE = new Teleporter();
@@ -81,43 +81,34 @@ public final class Teleporter {
             return true;
         }
         SPDebugger.Companion companion = SPDebugger.Companion;
-        boolean loopFlag = false;
         SPDebugger.debug("Teleporting " + player.getName() + " to " + CommonUtilKt.toReadableLocation(location)
                 + " sync");
         Entity[] entities = location.getChunk().getEntities();
         Object[] arguments = entities;
-        loopFlag = false;
-        Object[] rawArguments = arguments;
-        ArrayList locations = new ArrayList();
+        List<Entity> droppedItems = new ArrayList<>();
         int index = 0;
-        for (int i = rawArguments.length; index < i; index++) {
-            Object rawEntity = rawArguments[index];
+        for (int i = arguments.length; index < i; index++) {
+            Object rawEntity = arguments[index];
             Entity entity = (Entity) rawEntity;
             if (entity instanceof Item && entity.hasMetadata("StrikePracticeItemDrop")) {
-                locations.add(rawEntity);
+                droppedItems.add(entity);
             }
         }
-        List entries = locations;
-        loopFlag = false;
-        for (Object rawEntity : entries) {
-            Entity entity = (Entity) rawEntity;
+        for (Entity entity : droppedItems) {
             entity.remove();
         }
         player.setFallDistance(0.0F);
         if (player.teleport(location)) {
             companion = SPDebugger.Companion;
-            loopFlag = false;
             SPDebugger.debug("Teleported " + player.getName()
                     + " to " + CommonUtilKt.toReadableLocation(location) + " sync, even success: true");
             Location targetLocation = player.getLocation();
-            Location otherLocation = location;
-            if (targetLocation.getWorld() == otherLocation.getWorld()) {
-                return this.dist(targetLocation.getX(), otherLocation.getX(),
-                        targetLocation.getZ(), otherLocation.getZ()) <= 25.0;
+            if (targetLocation.getWorld() == location.getWorld()) {
+                return this.dist(targetLocation.getX(), location.getX(),
+                        targetLocation.getZ(), location.getZ()) <= 25.0;
             }
         }
         companion = SPDebugger.Companion;
-        loopFlag = false;
         SPDebugger.debug("Teleported " + player.getName() + " to " + CommonUtilKt.toReadableLocation(location)
                 + " sync, even success: false");
         return false;
@@ -128,14 +119,13 @@ public final class Teleporter {
     }
 
     public static final Location getLastTeleportingTo(Player p) {
-        List metadata = p.getMetadata("StrikePracticeTeleportingTo");
+        List<MetadataValue> metadata = p.getMetadata("StrikePracticeTeleportingTo");
         Location location;
         if (metadata.isEmpty()) {
             location = null;
         } else {
-            location = (Location) ((MetadataValue) metadata.get(0)).value();
-            Intrinsics.checkNotNull(location, "null cannot be cast to non-null type org.bukkit.Location");
-            location = location;
+            location = (Location) (metadata.get(0)).value();
+            Objects.requireNonNull(location, "null cannot be cast to non-null type org.bukkit.Location");
         }
         return location;
     }
@@ -144,23 +134,22 @@ public final class Teleporter {
         return teleport(p, to, false);
     }
 
-    private static final void executeTeleport(Player $p, Location $finalTo) {
-        INSTANCE.execute($p, $finalTo);
+    private static final void executeTeleport(Player player, Location destination) {
+        INSTANCE.execute(player, destination);
     }
 
     private static final void teleportEntityOnMainThread(Entity entity, Location location) {
-        Intrinsics.checkNotNull(entity);
+        Objects.requireNonNull(entity);
         entity.setFallDistance(0.0F);
         entity.setMetadata("StrikePracticeTeleportingTo",
                 (MetadataValue) (new FixedMetadataValue((Plugin) StrikePractice.getInstance(), location)));
         boolean success = entity.teleport(location);
-        boolean result = success;
         SPDebugger.debug("Teleported " + entity.getName()
                 + " to " + (location != null ? CommonUtilKt.toReadableLocation(location) : null)
-                + " sync, success: " + result);
+                + " sync, success: " + success);
     }
 
-    private static final Unit invokeCallback(Function1 $tmp0, Object argument) {
-        return (Unit) $tmp0.invoke(argument);
+    private static final Unit invokeCallback(Function1 callback, Object argument) {
+        return (Unit) callback.invoke(argument);
     }
 }

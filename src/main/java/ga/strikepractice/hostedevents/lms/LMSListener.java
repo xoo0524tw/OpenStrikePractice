@@ -99,9 +99,9 @@ public class LMSListener implements Listener {
             return;
         }
 
-        Iterator iterator = LMSCommand.lms.getAlivePlayers().iterator();
+        Iterator<String> iterator = LMSCommand.lms.getAlivePlayers().iterator();
         if (iterator.hasNext()) {
-            final String playerName = (String) iterator.next();
+            final String playerName = iterator.next();
             final Player player = Bukkit.getPlayer(playerName);
             player.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
             PvPEventEndEvent otherEvent = new PvPEventEndEvent(LMSCommand.lms, player);

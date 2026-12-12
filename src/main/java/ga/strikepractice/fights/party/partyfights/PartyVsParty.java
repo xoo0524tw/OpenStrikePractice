@@ -81,7 +81,7 @@ public class PartyVsParty extends AbstractFight implements PartyFight {
         this.p2.setFight(this);
         this.p2.setOpponent(this.p1);
         this.p1.setOpponent(this.p2);
-        String prefix = this.plugin.getPrefix();
+        this.plugin.getPrefix();
         for (String playerName : this.p1.getMembersNames()) {
             Player player = PlayerUtil.getPlayer(playerName);
             if (player != null) {
@@ -132,8 +132,8 @@ public class PartyVsParty extends AbstractFight implements PartyFight {
     @Override
     public void handleDeath(Player player) {
         Party party = Party.getParty(player);
-        HashSet ownTeam;
-        HashSet opposingTeam;
+        HashSet<String> ownTeam;
+        HashSet<String> opposingTeam;
         if (this.partyAlive1.contains(player.getName())) {
             ownTeam = this.partyAlive1;
             opposingTeam = this.partyAlive2;
@@ -395,8 +395,6 @@ public class PartyVsParty extends AbstractFight implements PartyFight {
     }
 
     private void doElo(Party firstParty, int firstElo, Party secondParty, int secondElo) {
-        int oldWinnerElo = firstElo;
-        int oldLoserElo = secondElo;
         int winnerElo = firstElo;
         int loserElo = secondElo;
         if (firstElo > secondElo) {
@@ -445,13 +443,13 @@ public class PartyVsParty extends AbstractFight implements PartyFight {
                 winnerElo = firstElo + 10;
             }
         }
-        int winnerChange = winnerElo - oldWinnerElo;
-        int loserChange = loserElo - oldLoserElo;
+        int winnerChange = winnerElo - firstElo;
+        int loserChange = loserElo - secondElo;
         String winnerName = firstParty.getOwner() + "'s party";
         String loserName = secondParty.getOwner() + "'s party";
-        this.sendEloChangeMsg(secondParty, oldWinnerElo, oldLoserElo, winnerElo,
+        this.sendEloChangeMsg(secondParty, firstElo, secondElo, winnerElo,
                 loserElo, winnerChange, loserChange, winnerName, loserName, loserElo + "");
-        this.sendEloChangeMsg(firstParty, oldWinnerElo, oldLoserElo, winnerElo,
+        this.sendEloChangeMsg(firstParty, firstElo, secondElo, winnerElo,
                 winnerElo, winnerChange, loserChange, winnerName, loserName, loserElo + "");
     }
 

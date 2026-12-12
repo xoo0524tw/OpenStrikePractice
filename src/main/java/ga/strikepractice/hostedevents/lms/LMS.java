@@ -70,12 +70,12 @@ public class LMS implements PvPEvent {
 
         this.startTime = System.currentTimeMillis();
         this.setHasStarted(true);
-        ArrayList results = new ArrayList();
+        ArrayList<String> results = new ArrayList<>();
         this.fight.setKit(this.kit);
         this.fight.setArena(this.arena);
         this.fight.setStartedAfterCountdown();
         this.arena.setCurrentFight(this.fight);
-        List circleLocations = LocationUtil.getCircleLocations(this.spawnLocation,
+        List<Location> circleLocations = LocationUtil.getCircleLocations(this.spawnLocation,
                 this.plugin.getConfiguration().getInt("circle-radius").intValue(), this.players.size());
         for (String playerName : this.players) {
             final Player player = Bukkit.getPlayer(playerName);
@@ -85,7 +85,7 @@ public class LMS implements PvPEvent {
                 }
                 this.plugin.clear(player, false, false);
                 Location location = this.spawnLocation.clone();
-                Location targetLocation = (Location) circleLocations.get(0);
+                Location targetLocation = circleLocations.get(0);
                 Location otherLocation = targetLocation.setDirection(location.subtract(targetLocation).toVector());
                 if (Teleporter.teleport(player, otherLocation)) {
                     player.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);

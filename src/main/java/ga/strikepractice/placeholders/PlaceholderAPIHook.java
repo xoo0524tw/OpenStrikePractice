@@ -85,8 +85,8 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Relation
             if (player != null) {
                 return this.plugin.getPlaceholders().replacePlaceholders(player, token, "", true);
             }
-            Map placeholders = this.plugin.getPlaceholders().getCommonPlaceholders("");
-            String result = (String) placeholders.get(token);
+            Map<String, String> placeholders = this.plugin.getPlaceholders().getCommonPlaceholders("");
+            String result = placeholders.get(token);
             if (result != null) {
                 return result;
             }

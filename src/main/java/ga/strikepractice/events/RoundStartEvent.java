@@ -22,8 +22,8 @@ public class RoundStartEvent extends FightStartEvent {
 
     @Deprecated
     public Player getPlayer2() {
-        List participants = this.getFight().getPlayersInFight();
-        return participants.size() > 1 ? (Player) participants.get(1) : null;
+        List<Player> participants = this.getFight().getPlayersInFight();
+        return participants.size() > 1 ? participants.get(1) : null;
     }
 
     public List<Player> getPlayers() {

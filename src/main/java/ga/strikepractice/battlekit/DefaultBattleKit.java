@@ -287,7 +287,7 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
             }
             Object potions = map.get("potions");
             if (potions instanceof Collection) {
-                ArrayList potionList = new ArrayList();
+                ArrayList<PotionEffect> potionList = new ArrayList<>();
                 for (Object rawPotionEffect : (Collection) potions) {
                     if (rawPotionEffect instanceof PotionEffect) {
                         potionList.add((PotionEffect) rawPotionEffect);
@@ -327,7 +327,7 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("name", this.name);
         if (this.icon != null) {
             ItemMeta meta = this.icon.getItemMeta();
@@ -388,7 +388,7 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
         if (this.mergedEditor != null) {
             serialized.put("merged-editable-kit", this.mergedEditor);
         }
-        HashSet materials = new HashSet();
+        HashSet<String> materials = new HashSet<>();
         if (!this.kitTypes.isEmpty()) {
             for (BattleKitType battleKitType : this.kitTypes) {
                 materials.add(battleKitType.toString());
@@ -495,7 +495,7 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
                     if (!player.getLocation().getChunk().isLoaded()) {
                         player.getLocation().getChunk().load();
                     }
-                    Horse horse = (Horse) player.getWorld().spawn(player.getLocation(), Horse.class);
+                    Horse horse = player.getWorld().spawn(player.getLocation(), Horse.class);
                     horse.setAdult();
                     horse.getInventory().setSaddle(new ItemStack(Material.SADDLE));
                     horse.getInventory().setArmor(new ItemStack(Material.DIAMOND_BARDING));
@@ -566,7 +566,7 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
         KitEditorGUI.selectedKits.remove(player.getUniqueId());
         if (otherKit != null) {
             boolean matchedKit = false;
-            List autoGiveFirstEditedKit = StrikePractice.getInstance().getConfiguration()
+            List<String> autoGiveFirstEditedKit = StrikePractice.getInstance().getConfiguration()
                     .getStringList("auto-give-first-edited-kit");
             boolean wildcard = autoGiveFirstEditedKit.contains("*")
                     || autoGiveFirstEditedKit.contains(otherKit.getName());
@@ -609,7 +609,7 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     private Set<String> collectBreakableMaterials() {
-        HashSet materials = new HashSet();
+        HashSet<String> materials = new HashSet<>();
         boolean foundMaterial = false;
         boolean hasMaterial = false;
         for (ItemStack item : this.getInv()) {
@@ -668,7 +668,7 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
         }
         String blockTypeName = ItemStackUtil.getBlockTypeName(block);
         String normalizedType = blockTypeName.replace("LEGACY_", "");
-        Set extraMaterials = this.getExtraMaterialNames();
+        Set<String> extraMaterials = this.getExtraMaterialNames();
         return !extraMaterials.contains(blockTypeName) && !extraMaterials.contains(normalizedType)
                 ? this.breakableMaterials.contains(blockTypeName)
                 && !this.breakableMaterials.contains(normalizedType) : true;

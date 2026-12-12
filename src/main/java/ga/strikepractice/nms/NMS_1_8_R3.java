@@ -20,7 +20,6 @@ import net.minecraft.server.v1_8_R3.PacketPlayOutWorldEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.craftbukkit.v1_8_R3.CraftServer;
 import org.bukkit.craftbukkit.v1_8_R3.CraftWorld;
@@ -85,7 +84,7 @@ public class NMS_1_8_R3 implements NMSAccess {
             IChatBaseComponent iChatBaseComponent = packetPlayInUpdateSign.b()[index];
             parts[index] = iChatBaseComponent.getText();
         }
-        return new SignUpdate(new Location((World) Bukkit.getWorlds().get(0),
+        return new SignUpdate(new Location(Bukkit.getWorlds().get(0),
                 blockPosition.getX(), blockPosition.getY(), blockPosition.getZ()), parts);
     }
 

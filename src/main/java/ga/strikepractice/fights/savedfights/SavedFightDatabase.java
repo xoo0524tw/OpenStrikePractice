@@ -98,59 +98,15 @@ public class SavedFightDatabase {
     }
 
     private boolean exists(UUID replayId) {
-        try {
-            Connection connection = this.plugin.mySQL.getConnection();
-            boolean exists;
-            label86: {
-                try {
-                    PreparedStatement statement =
-                            connection.prepareStatement("SELECT * FROM fights WHERE playback=?");
-                    label79: {
-                        try {
-                            statement.setString(1, replayId.toString());
-                            ResultSet resultSet = statement.executeQuery();
-                            if (!resultSet.next()) {
-                                break label79;
-                            }
-                            boolean playback = resultSet.getString("playback") != null;
-                            resultSet.close();
-                            exists = playback;
-                        } catch (Throwable failure) {
-                            if (statement != null) {
-                                try {
-                                    statement.close();
-                                } catch (Throwable throwable) {
-                                    failure.addSuppressed(throwable);
-                                }
-                            }
-                            throw failure;
-                        }
-                        if (statement != null) {
-                            statement.close();
-                        }
-                        break label86;
-                    }
-                    if (statement != null) {
-                        statement.close();
-                    }
-                } catch (Throwable failure) {
-                    if (connection != null) {
-                        try {
-                            connection.close();
-                        } catch (Throwable throwable) {
-                            failure.addSuppressed(throwable);
-                        }
-                    }
-                    throw failure;
-                }
-                if (connection != null) {
-                    connection.close();
-                }
+        try (Connection connection = this.plugin.mySQL.getConnection();
+                PreparedStatement statement = connection.prepareStatement("SELECT * FROM fights WHERE playback=?")) {
+            statement.setString(1, replayId.toString());
+            ResultSet resultSet = statement.executeQuery();
+            if (!resultSet.next()) {
                 return false;
             }
-            if (connection != null) {
-                connection.close();
-            }
+            boolean exists = resultSet.getString("playback") != null;
+            resultSet.close();
             return exists;
         } catch (SQLException sqlException) {
             sqlException.printStackTrace();

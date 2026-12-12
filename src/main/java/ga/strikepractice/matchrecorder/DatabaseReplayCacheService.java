@@ -47,11 +47,11 @@ public final class DatabaseReplayCacheService implements ReplayCacheService {
                             int loadedMatches = context.getLoadedMatches();
                             context.setLoadedMatches(loadedMatches + 1);
                             for (UUID currentPlayerId : ((RecordedMatch) match).getPlayers().keySet()) {
-                                Map recordedDuels = context.getRecordedDuels();
-                                List orDefault =
-                                        (List) recordedDuels.getOrDefault(currentPlayerId, new ArrayList());
-                                orDefault.add(match);
-                                context.getRecordedDuels().put(currentPlayerId, orDefault);
+                                Map<UUID, List<RecordedMatch>> recordedDuels = context.getRecordedDuels();
+                                List<RecordedMatch> matches =
+                                        recordedDuels.getOrDefault(currentPlayerId, new ArrayList<>());
+                                matches.add((RecordedMatch) match);
+                                context.getRecordedDuels().put(currentPlayerId, matches);
                             }
                         }
                     } else {
@@ -80,10 +80,8 @@ public final class DatabaseReplayCacheService implements ReplayCacheService {
                 try {
                     PreparedStatement statement =
                             connection.prepareStatement("DELETE FROM replays WHERE replay_id = ?");
-                    UUID capturedPlayerId = replayId;
-                    PreparedStatement activeStatement = statement;
-                    activeStatement.setString(1, capturedPlayerId.toString());
-                    activeStatement.executeUpdate();
+                    statement.setString(1, replayId.toString());
+                    statement.executeUpdate();
                     return statement;
                 } catch (java.sql.SQLException _sqlEx) {
                     throw new RuntimeException(_sqlEx);

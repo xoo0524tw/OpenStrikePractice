@@ -62,7 +62,7 @@ public class LocationUtil {
     }
 
     public static List<Location> getCircleLocations(Location location, float radius, int points) {
-        ArrayList locations = new ArrayList(points);
+        ArrayList<Location> locations = new ArrayList<>(points);
         double angleStep = (Math.PI * 2) / points;
         for (int index = 0; index < points; index++) {
             double angle = angleStep * index;
@@ -74,7 +74,7 @@ public class LocationUtil {
     }
 
     public static Set<ChunkKey> getChunksInRegion(World world, int minX, int minZ, int maxX, int maxZ) {
-        HashSet chunks = new HashSet();
+        HashSet<ChunkKey> chunks = new HashSet<>();
         int firstChunkX = minX >> 4;
         int firstChunkZ = minZ >> 4;
         int secondChunkX = maxX >> 4;

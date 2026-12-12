@@ -84,7 +84,7 @@ public class PotionDrinkBehavior implements Behavior {
                     }
                     if (potion.isSplash()) {
                         this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> {
-                            ((ThrownPotion) botPlayer.launchProjectile(ThrownPotion.class,
+                            (botPlayer.launchProjectile(ThrownPotion.class,
                                     botPlayer.getVelocity())).setItem(item);
                             this.done = true;
                             this.drinking = false;
@@ -92,15 +92,15 @@ public class PotionDrinkBehavior implements Behavior {
                         withinEightBlocks ? 10L : 0L);
                     } else {
                         Runnable runnable = () -> {
-                            this.savedHandItem = ((Equipment) this.npc.getOrAddTrait(Equipment.class))
+                            this.savedHandItem = (this.npc.getOrAddTrait(Equipment.class))
                                     .get(EquipmentSlot.HAND);
-                            ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
+                            (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
                             this.animCount = 0;
                             this.animCooldown = 9;
                             Scheduler.runLater(() -> {
                                 this.done = true;
                                 this.drinking = false;
-                                ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND,
+                                (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND,
                                         this.savedHandItem);
                                 NPCUtil.consumeItem(this.npc, item);
                                 potion.apply(botPlayer);
@@ -127,7 +127,7 @@ public class PotionDrinkBehavior implements Behavior {
 
         Player entity = (Player) this.npc.getEntity();
         PlayerInventory inventory = entity.getInventory();
-        ArrayList potions = new ArrayList();
+        ArrayList<ItemStack> potions = new ArrayList<>();
         for (ItemStack item : inventory.getContents()) {
             if (item != null && item.getType() == Material.POTION) {
                 Potion potion = Potion.fromItemStack(item);

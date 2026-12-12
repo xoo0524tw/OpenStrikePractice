@@ -103,11 +103,11 @@ public class PlayerPlaybackPlayer {
                         this.npc.setVelocity(velocities);
                     }
                     if (this.player.getBlocksPlaced().containsKey(this.tick)) {
-                        for (Entry entry : this.player.getBlocksPlaced().get(this.tick).entrySet()) {
-                            Location location = ((Location) entry.getKey()).clone();
+                        for (Entry<Location, SimpleItem> entry : this.player.getBlocksPlaced().get(this.tick).entrySet()) {
+                            Location location = (entry.getKey()).clone();
                             location.setWorld(this.center.getWorld());
                             location.add(this.center);
-                            Material material = ((SimpleItem) entry.getValue()).getMaterial();
+                            Material material = entry.getValue().getMaterial();
                             if (this.replayFight != null) {
                                 if (!this.replayFight.addBlockChange(new DefaultCachedBlockChange(
                                         location, location.getBlock()))) {
@@ -119,7 +119,7 @@ public class PlayerPlaybackPlayer {
                                     return;
                                 }
                                 location.getBlock().setType(material);
-                                location.getBlock().setData((byte) ((SimpleItem) entry.getValue()).getDurability());
+                                location.getBlock().setData((byte) entry.getValue().getDurability());
                                 location.getBlock().getState().update();
                                 location.getBlock().setMetadata("StrikePracticePlacedInFight",
                                         new FixedMetadataValue(this.plugin, this.replayFight));
@@ -181,17 +181,17 @@ public class PlayerPlaybackPlayer {
                         serializableProjectile.launch(this.npc.getBukkitEntity());
                     }
                     if (this.player.getBlocksBroken().containsKey(this.tick)) {
-                        final Entry entry = this.player.getBlocksBroken().get(this.tick);
-                        Location location = ((Location) entry.getKey()).clone();
+                        final Entry<Location, Integer> entry = this.player.getBlocksBroken().get(this.tick);
+                        Location location = (entry.getKey()).clone();
                         location.setWorld(this.center.getWorld());
                         Block block = location.add(this.center).getBlock();
                         if (!block.isLiquid()) {
                             this.plugin.getNMSProvider().getAccess()
-                                    .breakBlockWithAnimation(block, (Integer) entry.getValue());
+                                    .breakBlockWithAnimation(block, entry.getValue());
                         } else {
                             block.setType(Material.AIR);
                         }
-                        if ((Integer) entry.getValue() > 0) {
+                        if (entry.getValue() > 0) {
                             (new BukkitRunnable() {
                                 int counter;
 
@@ -200,7 +200,7 @@ public class PlayerPlaybackPlayer {
                                         PlayerPlaybackPlayer.this.npc.swingMainArm();
                                     }
                                     this.counter++;
-                                    if (this.counter >= (Integer) entry.getValue()) {
+                                    if (this.counter >= entry.getValue()) {
                                         this.cancel();
                                     }
                                 }
@@ -223,7 +223,7 @@ public class PlayerPlaybackPlayer {
         if (!map.isEmpty()) {
             for (int index = tick; index > 0; index--) {
                 if (map.containsKey(index)) {
-                    return ((SimpleItem) map.get(index)).toItemStack();
+                    return (map.get(index)).toItemStack();
                 }
             }
         }

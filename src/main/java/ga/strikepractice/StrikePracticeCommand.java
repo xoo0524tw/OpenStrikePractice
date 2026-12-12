@@ -930,7 +930,7 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
                 for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
                     DefaultPlayerStats stats = DefaultPlayerStats.getStats(onlinePlayer.getUniqueId());
                     if (stats != null) {
-                        Map playerElos = stats.getPlayerElos();
+                        Map<String, Integer> playerElos = stats.getPlayerElos();
                         if (playerElos.containsKey(eloColumn)) {
                             playerElos.put(eloColumn, DatabaseManager.startingElo);
                             stats.save(true);
@@ -941,7 +941,7 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
                     DefaultPlayerStats stats =
                             DefaultPlayerStats.getStats(offlinePlayer.getUniqueId(), false, false);
                     if (stats != null) {
-                        Map playerElos = stats.getPlayerElos();
+                        Map<String, Integer> playerElos = stats.getPlayerElos();
                         if (playerElos.containsKey(eloColumn)) {
                             playerElos.put(eloColumn, DatabaseManager.startingElo);
                             stats.save(true);
@@ -976,16 +976,16 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
                     Bukkit.getLogger().info(ChatColor.RED + "Resetting stats...");
                 }
                 DefaultPlayerStats stats = DefaultPlayerStats.getStats(offlinePlayer.getUniqueId(), true, false);
-                for (Entry entry : stats.getPlayerElos().entrySet()) {
+                for (Entry<String, Integer> entry : stats.getPlayerElos().entrySet()) {
                     if (scope.equalsIgnoreCase("any") || scope.equalsIgnoreCase("all")
-                            || scope.equalsIgnoreCase("elo") || scope.equalsIgnoreCase((String) entry.getKey())) {
-                        sender.sendMessage(ChatColor.RED + (String) entry.getKey()
+                            || scope.equalsIgnoreCase("elo") || scope.equalsIgnoreCase(entry.getKey())) {
+                        sender.sendMessage(ChatColor.RED + entry.getKey()
                                 + "= old: " + entry.getValue() + ", new: " + DatabaseManager.startingElo);
                         if (sender != Bukkit.getConsoleSender()) {
-                            Bukkit.getLogger().info(ChatColor.RED + (String) entry.getKey()
+                            Bukkit.getLogger().info(ChatColor.RED + entry.getKey()
                                     + "= old: " + entry.getValue() + ", new: " + DatabaseManager.startingElo);
                         }
-                        stats.getPlayerElos().put((String) entry.getKey(), DatabaseManager.startingElo);
+                        stats.getPlayerElos().put(entry.getKey(), DatabaseManager.startingElo);
                     }
                 }
                 if (scope.equalsIgnoreCase("any") || scope.equalsIgnoreCase("all")
@@ -1080,14 +1080,14 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
                                 sender.sendMessage(ChatColor.RED + "No recent ranked matchs found!");
                                 return;
                             }
-                            List entries = Duel.eloFights.get(playerId);
+                            List<EloChange> entries = Duel.eloFights.get(playerId);
                             sender.sendMessage(ChatColor.RED + "Reviving "
                                     + playerId + "'s " + fightCount + " previous ranked fights...");
-                            ListIterator listIterator = entries.listIterator(entries.size());
+                            ListIterator<EloChange> listIterator = entries.listIterator(entries.size());
                             DefaultPlayerStats stats = DefaultPlayerStats.getStats(playerId, true, false);
                             while (listIterator.hasPrevious() && stats != null) {
                                 fightCount--;
-                                EloChange eloChange = (EloChange) listIterator.previous();
+                                EloChange eloChange = listIterator.previous();
                                 int elo = stats.getElo(eloChange.getKit());
                                 int restoredElo = elo - eloChange.getEloChange();
                                 stats.getPlayerElos().put(Stats.eloColumn(eloChange.getKit()), restoredElo);
@@ -1118,14 +1118,14 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
                 sender.sendMessage(ChatColor.RED + "No recent ranked matchs found!");
                 return true;
             }
-            List entries = Duel.eloFights.get(playerId);
+            List<EloChange> entries = Duel.eloFights.get(playerId);
             sender.sendMessage(ChatColor.RED + "Reviving " + playerId + "'s "
                     + amount + " previous ranked fights...");
-            ListIterator listIterator = entries.listIterator(entries.size());
+            ListIterator<EloChange> listIterator = entries.listIterator(entries.size());
             DefaultPlayerStats stats = DefaultPlayerStats.getStats(playerId, true, false);
             while (listIterator.hasPrevious() && stats != null) {
                 amount--;
-                EloChange eloChange = (EloChange) listIterator.previous();
+                EloChange eloChange = listIterator.previous();
                 int elo = stats.getElo(eloChange.getKit());
                 int restoredElo = elo - eloChange.getEloChange();
                 stats.getPlayerElos().put(Stats.eloColumn(eloChange.getKit()), restoredElo);
@@ -1185,7 +1185,7 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
         long currentTime = System.currentTimeMillis();
         File file = new File(this.plugin.getDataFolder(), "playerdata");
         file.mkdirs();
-        List entries = Stats.allStatsColumns();
+        List<String> entries = Stats.allStatsColumns();
         File[] files = file.listFiles();
         if (sender != null) {
             sender.sendMessage(this.plugin.getPrefix() + ChatColor.YELLOW + "Converting total of "
@@ -1228,7 +1228,7 @@ public class StrikePracticeCommand implements CommandExecutor, Listener {
         long currentTime = System.currentTimeMillis();
         File file = new File(this.plugin.getDataFolder(), "playerdata");
         file.mkdirs();
-        List entries = Stats.allStatsColumns();
+        List<String> entries = Stats.allStatsColumns();
         File[] files = file.listFiles();
         if (sender != null) {
             sender.sendMessage(this.plugin.getPrefix() + ChatColor.YELLOW + "Converting total of "

@@ -79,7 +79,7 @@ public class SpawnItem implements ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("name", this.name);
         serialized.put("item", this.item);
         serialized.put("slot", this.slot);

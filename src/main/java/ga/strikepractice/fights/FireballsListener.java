@@ -23,7 +23,6 @@ import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.metadata.MetadataValue;
 import org.bukkit.util.Vector;
 
 import java.text.DecimalFormat;
@@ -61,17 +60,16 @@ public class FireballsListener implements Listener {
             return true;
         }
 
-        FireballCooldown cooldown = entry.getValue();
-        boolean expired = cooldown.hasExpired();
+        boolean expired = entry.getValue().hasExpired();
         for (ItemStack item : player.getInventory()) {
             if (item != null && item.getType() == Material.FIREBALL) {
-                updateCooldownLabel(item, cooldown, expired);
+                updateCooldownLabel(item, entry, expired);
             }
         }
         return expired;
     }
 
-    private void updateCooldownLabel(ItemStack item, FireballCooldown cooldown, boolean expired) {
+    private void updateCooldownLabel(ItemStack item, Map.Entry<UUID, FireballCooldown> entry, boolean expired) {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) {
             return;
@@ -81,11 +79,8 @@ public class FireballsListener implements Listener {
             return;
         }
 
-        String label = null;
-        if (!expired) {
-            String remaining = cooldownFormat.format(cooldown.getRemainingSeconds());
-            label = CommonUtil.translateColors(template.replace("<time>", remaining));
-        }
+        String label = expired ? null : CommonUtil.translateColors(
+                template.replace("<time>", cooldownFormat.format(entry.getValue().getRemainingSeconds())));
         meta.setDisplayName(label);
         item.setItemMeta(meta);
     }
@@ -118,7 +113,7 @@ public class FireballsListener implements Listener {
         TNTPrimed tntPrimed = (TNTPrimed) event.getDamager();
         Entity entity = tntPrimed.getSource();
         if (tntPrimed.hasMetadata("TNTSource")) {
-            entity = (Entity) ((MetadataValue) tntPrimed.getMetadata("TNTSource").get(0)).value();
+            entity = (Entity) (tntPrimed.getMetadata("TNTSource").get(0)).value();
         }
         if (entity != null) {
             Entity sourceEntity = entity;
@@ -170,7 +165,7 @@ public class FireballsListener implements Listener {
             this.cooldowns.put(player.getUniqueId(), new FireballsListener.FireballCooldown(this.plugin
                     .getConfiguration().getInt("fireball.cooldown.cooldown", 2)));
         }
-        Fireball fireball = (Fireball) player.launchProjectile(Fireball.class);
+        Fireball fireball = player.launchProjectile(Fireball.class);
         fireball.setVelocity(player.getLocation().getDirection().multiply(1));
         kit.giveKitMeta(fireball);
         Scheduler.runLater(() -> {

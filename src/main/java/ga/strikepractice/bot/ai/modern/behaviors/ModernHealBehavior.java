@@ -77,15 +77,15 @@ public class ModernHealBehavior implements Behavior {
                     .equals("SPLASH_POTION")) {
                 if (NPCUtil.consumeItem(this.npc, this.healItem)) {
                     this.threwPotion = true;
-                    ((ThrownPotion) botPlayer.launchProjectile(ThrownPotion.class, botPlayer.getVelocity()))
+                    (botPlayer.launchProjectile(ThrownPotion.class, botPlayer.getVelocity()))
                             .setItem(this.healItem);
                 }
             } else if (this.healItem.getType() == Material.GOLDEN_APPLE) {
-                boolean holdingHealItem = this.healItem.equals(((Equipment) this.npc.getOrAddTrait(Equipment.class))
+                boolean holdingHealItem = this.healItem.equals((this.npc.getOrAddTrait(Equipment.class))
                         .get(EquipmentSlot.OFF_HAND));
-                ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
+                ItemStack item = (this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
                 if (!holdingHealItem) {
-                    ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.healItem);
+                    (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.healItem);
                 }
                 for (int index = 0; index < 34; index += 7) {
                     Scheduler.runLater(() -> {
@@ -100,7 +100,7 @@ public class ModernHealBehavior implements Behavior {
                 }
                 Scheduler.runLater(() -> {
                     if (!holdingHealItem) {
-                        ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
+                        (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
                     }
                     if (NPCUtil.consumeItem(this.npc, this.healItem)) {
                         botPlayer.setHealth(Math.min(botPlayer.getMaxHealth(), botPlayer.getHealth() + 4.0));
@@ -159,7 +159,7 @@ public class ModernHealBehavior implements Behavior {
                 ItemStack otherItem = inventory.getItem(index);
                 if (otherItem != null) {
                     if (ItemStackUtil.getItemTypeName(otherItem).equals("SPLASH_POTION")) {
-                        Collection effects = PotionEffectUtil.getPotionEffects(otherItem);
+                        Collection<PotionEffect> effects = PotionEffectUtil.getPotionEffects(otherItem);
                         if (effects != null) {
                             for (PotionEffect potionEffect : (Iterable<PotionEffect>) (effects)) {
                                 if (potionEffect.getType() == PotionEffectType.HEAL) {
@@ -176,7 +176,7 @@ public class ModernHealBehavior implements Behavior {
             ItemStack otherItem = inventory.getItem(40);
             if (otherItem != null) {
                 if (ItemStackUtil.getItemTypeName(otherItem).equals("SPLASH_POTION")) {
-                    Collection potionEffects = PotionEffectUtil.getPotionEffects(otherItem);
+                    Collection<PotionEffect> potionEffects = PotionEffectUtil.getPotionEffects(otherItem);
                     if (potionEffects != null) {
                         for (PotionEffect potionEffect : (Iterable<PotionEffect>) (potionEffects)) {
                             if (potionEffect.getType() == PotionEffectType.HEAL) {

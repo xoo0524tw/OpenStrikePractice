@@ -1,8 +1,8 @@
 package ga.strikepractice.utils;
 
 import kotlin.Lazy;
+import java.util.Objects;
 import kotlin.LazyKt;
-import kotlin.jvm.internal.Intrinsics;
 
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -42,17 +42,17 @@ public final class BlockDataUtil {
         private Companion() {}
 
         private final boolean isSupported() {
-            Lazy supportedLazy = BlockDataUtil.supportedLazy;
+            Lazy<?> supportedLazy = BlockDataUtil.supportedLazy;
             return (Boolean) supportedLazy.getValue();
         }
 
         private final Method getBlockDataMethod() {
-            Lazy getBlockDataMethodLazy = BlockDataUtil.getBlockDataMethodLazy;
+            Lazy<?> getBlockDataMethodLazy = BlockDataUtil.getBlockDataMethodLazy;
             return (Method) getBlockDataMethodLazy.getValue();
         }
 
         private final Method setBlockDataMethod() {
-            Lazy setBlockDataMethodLazy = BlockDataUtil.setBlockDataMethodLazy;
+            Lazy<?> setBlockDataMethodLazy = BlockDataUtil.setBlockDataMethodLazy;
             return (Method) setBlockDataMethodLazy.getValue();
         }
 
@@ -61,13 +61,13 @@ public final class BlockDataUtil {
             if (type != null ? type.isBlock() : false) {
                 try {
                     Object blockData = this.getBlockData(block);
-                    Intrinsics.checkNotNull(blockData);
+                    Objects.requireNonNull(blockData);
                     Object waterloggedType = blockData;
-                    Class waterloggedClass = Class.forName("org.bukkit.block.data.Waterlogged");
+                    Class<?> waterloggedClass = Class.forName("org.bukkit.block.data.Waterlogged");
                     boolean isInstance = waterloggedClass.isInstance(waterloggedType);
                     if (isInstance) {
                         blockData = waterloggedClass.getMethod("isWaterlogged").invoke(waterloggedType);
-                        Intrinsics.checkNotNull(blockData, "null cannot be cast to non-null type kotlin.Boolean");
+                        Objects.requireNonNull(blockData, "null cannot be cast to non-null type kotlin.Boolean");
                         boolean result = (Boolean) blockData;
                         SPDebugger.Companion companion = SPDebugger.Companion;
                         boolean waterloggable = false;
@@ -75,12 +75,12 @@ public final class BlockDataUtil {
                         if (result) {
                             return false;
                         }
-                        Class slabClass = Class.forName("org.bukkit.block.data.type.Slab");
+                        Class<?> slabClass = Class.forName("org.bukkit.block.data.type.Slab");
                         waterloggable = slabClass.isInstance(waterloggedType);
                         if (waterloggable) {
-                            Enum slabType = (Enum) slabClass.getMethod("getType").invoke(waterloggedType);
+                            Enum<?> slabType = (Enum<?>) slabClass.getMethod("getType").invoke(waterloggedType);
                             SPDebugger.trace("slab type: " + slabType);
-                            return slabType != null && !Intrinsics.areEqual(slabType.name(), "DOUBLE");
+                            return slabType != null && !Objects.equals(slabType.name(), "DOUBLE");
                         }
                         return true;
                     }

@@ -2,10 +2,10 @@ package ga.strikepractice.matchrecorder;
 
 import ga.strikepractice.StrikePractice;
 
-import kotlin.jvm.internal.Intrinsics;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 public final class CacheInitContext {
@@ -119,13 +119,13 @@ public final class CacheInitContext {
             return false;
         }
         CacheInitContext cacheInitContext = (CacheInitContext) other;
-        if (!Intrinsics.areEqual(this.plugin, cacheInitContext.plugin)) {
+        if (!Objects.equals(this.plugin, cacheInitContext.plugin)) {
             return false;
         }
         if (this.daysToRemove != cacheInitContext.daysToRemove) {
             return false;
         }
-        if (!Intrinsics.areEqual(this.recordedDuels, cacheInitContext.recordedDuels)) {
+        if (!Objects.equals(this.recordedDuels, cacheInitContext.recordedDuels)) {
             return false;
         }
         if (this.loadedMatches != cacheInitContext.loadedMatches) {

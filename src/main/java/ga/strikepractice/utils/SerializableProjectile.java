@@ -4,7 +4,6 @@ import ga.strikepractice.StrikePractice;
 
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
-import org.bukkit.World;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.configuration.serialization.SerializableAs;
 import org.bukkit.entity.EntityType;
@@ -86,9 +85,9 @@ public class SerializableProjectile implements ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         SerializableLocation serializableLocation =
-                new SerializableLocation(this.velocity.toLocation((World) Bukkit.getWorlds().get(0)));
+                new SerializableLocation(this.velocity.toLocation(Bukkit.getWorlds().get(0)));
         serializableLocation.setWorld(null);
         serialized.put("velocity", serializableLocation.toString());
         if (this.item != null) {
@@ -116,11 +115,11 @@ public class SerializableProjectile implements ConfigurationSerializable {
                     }
                     potion.setSplash(true);
                     potion.apply(item);
-                    ThrownPotion thrownPotion = (ThrownPotion) livingEntity.launchProjectile(ThrownPotion.class);
+                    ThrownPotion thrownPotion = livingEntity.launchProjectile(ThrownPotion.class);
                     thrownPotion.setItem(potion.toItemStack(1));
                     thrownPotion.setVelocity(this.velocity);
                 } catch (Error error) {
-                    ThrownPotion thrownPotion = (ThrownPotion) livingEntity.launchProjectile(ThrownPotion.class);
+                    ThrownPotion thrownPotion = livingEntity.launchProjectile(ThrownPotion.class);
                     thrownPotion.setItem(new ItemStack(Material.matchMaterial("SPLASH_POTION")));
                     thrownPotion.setVelocity(this.velocity);
                     if (StrikePractice.getInstance().getConfiguration().getBoolean("debug")) {
@@ -128,7 +127,7 @@ public class SerializableProjectile implements ConfigurationSerializable {
                     }
                 }
             } else {
-                Class type = this.type.getEntityClass();
+                Class<? extends Projectile> type = (Class<? extends Projectile>) this.type.getEntityClass();
                 Projectile projectile = livingEntity.launchProjectile(type, this.velocity);
                 Scheduler.runLater(() -> {
                     if (!projectile.isDead()) {

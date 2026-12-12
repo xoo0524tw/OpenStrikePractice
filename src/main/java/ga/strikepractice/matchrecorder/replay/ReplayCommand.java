@@ -36,7 +36,7 @@ public class ReplayCommand implements CommandExecutor {
                 ReplayInventoryManager.playerMatchLists.remove(player.getUniqueId());
                 ReplayInventoryManager.openInventory(player, 0);
             } else if (args.length > 1 && args[1].equalsIgnoreCase("killcam")) {
-                for (List entries : StrikePractice.getInstance().getRecordedMatchesManager()
+                for (List<RecordedMatch> entries : StrikePractice.getInstance().getRecordedMatchesManager()
                         .getRecordedDuels().values()) {
                     for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
                         if (recordedMatch.getUUID().toString().equals(args[0]) || recordedMatch.getUUID()

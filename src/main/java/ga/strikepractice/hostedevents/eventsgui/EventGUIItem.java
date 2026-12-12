@@ -35,7 +35,7 @@ public class EventGUIItem implements ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("item", this.item);
         serialized.put("slot", this.slot);
         serialized.put("command", this.command);

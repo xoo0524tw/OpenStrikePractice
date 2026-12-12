@@ -103,31 +103,34 @@ public class ReplayInventoryManager {
     }
 
     public static void searchMatches(Player player, String query) {
-        HashSet matches = new HashSet();
+        HashSet<RecordedMatch> matches = new HashSet<>();
         String searchableText = null;
         query = query.toLowerCase();
         String[] parts = query.toLowerCase().split(" ");
         boolean all = query.contains("all") || query.contains("*");
-        label41:
-        for (List entries : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
+        for (List<RecordedMatch> entries
+                : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
             for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
                 searchableText = (recordedMatch.getArenaName() + recordedMatch.getKit().getName()
                         + recordedMatch.getKit().getFancyName() + recordedMatch.getKit().getMergedEditor()
                         + recordedMatch.getPlayers().values() + recordedMatch.getDateFormat()
                         + recordedMatch.getUUID()).replace(" ", "").toLowerCase();
-                if (all) {
+                if (all || containsSearchTerm(searchableText, parts)) {
                     matches.add(recordedMatch);
                     break;
-                }
-                for (String term : parts) {
-                    if (searchableText.contains(term)) {
-                        matches.add(recordedMatch);
-                        continue label41;
-                    }
                 }
             }
         }
         openInventory(player, 0, new ArrayList<>(matches));
+    }
+
+    private static boolean containsSearchTerm(String text, String[] terms) {
+        for (String term : terms) {
+            if (text.contains(term)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static ItemStack createMatchItem(RecordedMatch recordedMatch) {
@@ -143,7 +146,7 @@ public class ReplayInventoryManager {
                 && recordedMatch.getArena().getLoc1().getWorld() != null;
         String availability = available ? ChatColor.GREEN + " (Available) " : ChatColor.RED + " (Unavailable) ";
         meta.setDisplayName(ChatColor.AQUA + "Replay: " + playerNames + availability);
-        ArrayList lore = new ArrayList();
+        ArrayList<String> lore = new ArrayList<>();
         lore.add(ChatColor.GOLD + "Date: " + ChatColor.YELLOW + recordedMatch.getDateFormat());
         lore.add(ChatColor.GOLD + "Kit: " + ChatColor.YELLOW + recordedMatch.getKit().getFancyName());
         lore.add(ChatColor.GOLD + "Arena: " + ChatColor.YELLOW + recordedMatch.getArenaName());

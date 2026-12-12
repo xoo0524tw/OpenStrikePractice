@@ -204,14 +204,14 @@ public class Brackets implements PvPEvent {
                         && !Brackets.this.arena.isUsing()) {
                     int index = 0;
                     String playerName = null;
-                    for (Entry entry : Brackets.this.players.entrySet()) {
-                        if (!(Boolean) entry.getValue()) {
+                    for (Entry<String, Boolean> entry : Brackets.this.players.entrySet()) {
+                        if (!entry.getValue()) {
                             index++;
-                            playerName = (String) entry.getKey();
+                            playerName = entry.getKey();
                         }
                     }
                     if (index < 2) {
-                        HashSet members = new HashSet();
+                        HashSet<String> members = new HashSet<>();
                         for (String currentPlayerName : Brackets.this.players.keySet()) {
                             if (currentPlayerName != null && Bukkit.getPlayer(currentPlayerName) != null) {
                                 members.add(currentPlayerName);
@@ -223,9 +223,9 @@ public class Brackets implements PvPEvent {
                         }
                     }
                     if (playerName == null) {
-                        for (Entry entry : Brackets.this.players.entrySet()) {
-                            if (!(Boolean) entry.getValue()) {
-                                playerName = (String) entry.getKey();
+                        for (Entry<String, Boolean> entry : Brackets.this.players.entrySet()) {
+                            if (!entry.getValue()) {
+                                playerName = entry.getKey();
                                 if (StrikePractice.random.nextInt(Brackets.this.players.size()) == 0) {
                                     break;
                                 }
@@ -234,9 +234,9 @@ public class Brackets implements PvPEvent {
                     }
                     Brackets.this.players.put(playerName, true);
                     String selectedPlayer = null;
-                    for (Entry entry : Brackets.this.players.entrySet()) {
-                        if (!(Boolean) entry.getValue()) {
-                            selectedPlayer = (String) entry.getKey();
+                    for (Entry<String, Boolean> entry : Brackets.this.players.entrySet()) {
+                        if (!entry.getValue()) {
+                            selectedPlayer = entry.getKey();
                             if (StrikePractice.random.nextInt(Brackets.this.players.size()) == 0) {
                                 break;
                             }

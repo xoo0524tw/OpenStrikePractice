@@ -189,7 +189,7 @@ public class DefaultParty implements Party {
 
     @Override
     public List<Player> getPlayers() {
-        ArrayList players = new ArrayList(this.membersNames.size());
+        ArrayList<Player> players = new ArrayList<>(this.membersNames.size());
         for (String playerName : this.membersNames) {
             Player player = Bukkit.getPlayer(playerName);
             if (player != null) {

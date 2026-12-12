@@ -36,7 +36,7 @@ public final class Stats {
     }
 
     public static List<String> allStatsColumns() {
-        ArrayList columns = new ArrayList();
+        ArrayList<String> columns = new ArrayList<>();
         columns.add("kills");
         columns.add("deaths");
         columns.add("lms");

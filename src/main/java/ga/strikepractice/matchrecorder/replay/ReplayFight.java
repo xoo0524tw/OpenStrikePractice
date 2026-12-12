@@ -59,8 +59,8 @@ public class ReplayFight extends AbstractFight {
             return;
         }
 
-        ArrayList winners = new ArrayList();
-        ArrayList losers = new ArrayList();
+        ArrayList<String> winners = new ArrayList<>();
+        ArrayList<String> losers = new ArrayList<>();
         for (FightInventory fightInventory : fightInventories) {
             if (fightInventory.isDead()) {
                 losers.add(fightInventory.getOwner());
@@ -144,7 +144,7 @@ public class ReplayFight extends AbstractFight {
     }
 
     public static void removeSpectator(Player player) {
-        for (HashSet members : RecordedMatch.fights.values()) {
+        for (HashSet<ReplayFight> members : RecordedMatch.fights.values()) {
             for (ReplayFight replayFight : (Iterable<ReplayFight>) (members)) {
                 replayFight.removeSpectator(player, true);
             }

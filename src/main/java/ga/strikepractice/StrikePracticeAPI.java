@@ -35,7 +35,7 @@ import java.util.UUID;
 @Deprecated
 public class StrikePracticeAPI {
     public static UUID getCurrentFightsPlaybackUUID(Player player) {
-        StrikePractice plugin = StrikePractice.getInstance();
+        StrikePractice.getInstance();
         Fight fight = AbstractFight.getCurrentFight(player);
         if (fight != null && fight instanceof Duel) {
             Duel duel = (Duel) fight;
@@ -47,7 +47,8 @@ public class StrikePracticeAPI {
     }
 
     public static boolean startPlayback(Player player, UUID replayId) {
-        for (List entries : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
+        for (List<RecordedMatch> entries
+                : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
             for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
                 if (recordedMatch.getUUID().equals(replayId)) {
                     ReplayFight replayFight = recordedMatch.startPlayback(0);

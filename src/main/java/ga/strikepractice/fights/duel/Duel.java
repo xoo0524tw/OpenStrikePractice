@@ -231,6 +231,29 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
                 && this.arena.getLoc2() != null && this.arena.getLoc1().getWorld() != null;
     }
 
+    private void scheduleNextRound(Player winner, Player loser) {
+        this.sendRoundEndTitles(winner, loser);
+        this.breaktime = true;
+        this.arena.rollbackArena(this);
+        int ticksBeforeNextRound = BestOf.getTicksBeforeNextRound();
+        if (ticksBeforeNextRound > 3) {
+            this.plugin.getSpectatorHandler().addSpectator(loser, this);
+        }
+        SPDebugger.debug("bestof duel arena resetting (if set so)...");
+        (new BukkitRunnable() {
+            public void run() {
+                if (!Duel.this.ended && Duel.this.firstPlayer.isOnline() && Duel.this.secondPlayer.isOnline()) {
+                    SPDebugger.debug("duel next round starting in " + this);
+                    Duel.this.startRound(Duel.this.firstPlayer.getPlayer(),
+                            Duel.this.secondPlayer.getPlayer(), true);
+                    Duel.this.breaktime = false;
+                } else {
+                    SPDebugger.debug("could not start next round in " + this + " (ended=" + Duel.this.ended + ")");
+                }
+            }
+        }).runTaskLater(this.plugin, ticksBeforeNextRound);
+    }
+
     @Override
     public void handleDeath(Player loser) {
         SPDebugger.debug(loser.getName() + " handling death in " + this);
@@ -303,7 +326,7 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
                 SoundManager.playSound(winner, "fight-win");
                 SoundManager.playSound(loser, "fight-loss");
                 Scheduler.execute(this.plugin.getConfiguration().getBoolean("async-match-end"), () -> {
-                    Map replacements = MapUtil.mapOf("<winner>", winner.getName(), "<loser>",
+                    Map<String, Object> replacements = MapUtil.mapOf("<winner>", winner.getName(), "<loser>",
                             loser.getName(), "<health>", Math.round(winnerInventory.getHealth()) + "");
                     this.plugin.sendMessage(winner, "you-won", replacements);
                     this.plugin.sendTitle(winner, "you-won-title", "you-won-subtitle", replacements);
@@ -344,7 +367,7 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
                             && this.recorder.isRecording()) {
                         (new BukkitRunnable() {
                             public void run() {
-                                ArrayList participants = new ArrayList();
+                                ArrayList<FightInventory> participants = new ArrayList<>();
                                 participants.add(loserInventory);
                                 participants.add(winnerInventory);
                                 UUID playbackId = Duel.this.recorder.stopRecording(participants).getUUID();
@@ -451,10 +474,10 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
     public LegacySavedFight saveFight(List<UUID> winnerIds, List<UUID> loserIds,
             List<FightInventory> winnerInventories, List<FightInventory> loserInventories, UUID playbackId) {
         LegacySavedFight legacySavedFight = new LegacySavedFight();
-        legacySavedFight.getWinners().put((UUID) winnerIds.get(0),
-                Bukkit.getOfflinePlayer((UUID) winnerIds.get(0)).getName());
-        legacySavedFight.getLosers().put((UUID) loserIds.get(0),
-                Bukkit.getOfflinePlayer((UUID) loserIds.get(0)).getName());
+        legacySavedFight.getWinners().put(winnerIds.get(0),
+                Bukkit.getOfflinePlayer(winnerIds.get(0)).getName());
+        legacySavedFight.getLosers().put(loserIds.get(0),
+                Bukkit.getOfflinePlayer(loserIds.get(0)).getName());
         legacySavedFight.setArena(this.arena.getDisplayName());
         legacySavedFight.setKit(this.kit.getName());
         legacySavedFight.setCombo(this.kit.isCombo());
@@ -587,11 +610,11 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
         int rounds = this.bestOf.getRounds();
         int wins = this.bestOf.getWins(winner);
         int loserWins = this.bestOf.getWins(loser);
-        Map replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
+        Map<String, Object> replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
                 rounds, "<own_wins>", wins, "<opponent_wins>", loserWins, "<opponent>", loser.getName());
         this.plugin.sendTitle(winner, "round-won-title", "round-won-subtitle", replacements);
         SoundManager.playSound(winner, "round-win");
-        Map loserReplacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
+        Map<String, Object> loserReplacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
                 rounds, "<own_wins>", loserWins, "<opponent_wins>", wins, "<opponent>", winner.getName());
         this.plugin.sendTitle(loser, "round-lost-title", "round-lost-subtitle", loserReplacements);
         SoundManager.playSound(loser, "round-loss");
@@ -742,29 +765,4 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
                 + ", winnerEloChange=" + this.winnerEloChange + ", loserEloChange=" + this.loserEloChange
                 + ", winnerOldElo=" + this.winnerOldElo + ", loserOldElo=" + this.loserOldElo + 125;
     }
-
-    private void scheduleNextRound(Player winner, Player loser) {
-        this.sendRoundEndTitles(winner, loser);
-        this.breaktime = true;
-        this.arena.rollbackArena(this);
-        int ticksBeforeNextRound = BestOf.getTicksBeforeNextRound();
-        if (ticksBeforeNextRound > 3) {
-            this.plugin.getSpectatorHandler().addSpectator(loser, this);
-        }
-        SPDebugger.debug("bestof duel arena resetting (if set so)...");
-        (new BukkitRunnable() {
-            public void run() {
-                if (!Duel.this.ended && Duel.this.firstPlayer.isOnline() && Duel.this.secondPlayer.isOnline()) {
-                    SPDebugger.debug("duel next round starting in " + this);
-                    Duel.this.startRound(Duel.this.firstPlayer.getPlayer(),
-                            Duel.this.secondPlayer.getPlayer(), true);
-                    Duel.this.breaktime = false;
-                } else {
-                    SPDebugger.debug("could not start next round in " + this + " (ended=" + Duel.this.ended + ")");
-                }
-            }
-        }).runTaskLater(this.plugin, ticksBeforeNextRound);
-
-    }
-
 }

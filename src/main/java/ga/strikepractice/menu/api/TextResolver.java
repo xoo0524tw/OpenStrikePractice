@@ -27,7 +27,7 @@ public class TextResolver {
 
     public String resolve(String key) {
         String resolved = key;
-        for (Entry entry : this.replacements.entrySet()) {
+        for (Entry<String, String> entry : this.replacements.entrySet()) {
             resolved = resolved.replace((CharSequence) entry.getKey(), (CharSequence) entry.getValue());
         }
         return resolved;

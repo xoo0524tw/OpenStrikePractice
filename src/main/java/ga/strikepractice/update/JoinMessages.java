@@ -4,15 +4,14 @@ import ga.strikepractice.StrikePractice;
 import ga.strikepractice.permissions.Permission;
 import ga.strikepractice.permissions.PermissionsManager;
 
-import kotlin.collections.CollectionsKt;
-
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.util.Arrays;
 import java.util.Collection;
-import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class JoinMessages {
@@ -35,8 +34,8 @@ public final class JoinMessages {
         }
 
         public final void broadcastToOnlineAdmins() {
-            Collection onlinePlayers = Bukkit.getOnlinePlayers();
-            Iterable source = onlinePlayers;
+            Collection<? extends Player> onlinePlayers = Bukkit.getOnlinePlayers();
+            Iterable<? extends Player> source = onlinePlayers;
             for (Object rawPlayer : source) {
                 Player player = (Player) rawPlayer;
                 JoinMessages.Companion companion = JoinMessages.Companion;
@@ -49,22 +48,21 @@ public final class JoinMessages {
                 return;
             }
 
-            Map messages = this.getMessages();
-            for (Entry entry : (Iterable<Entry>) (messages.entrySet())) {
-                Entry otherEntry = entry;
+            Map<String, JoinMessages.MessageType> messages = this.getMessages();
+            for (Entry<String, JoinMessages.MessageType> entry : messages.entrySet()) {
                 JoinMessages.MessageType[] messageTypes = new JoinMessages.MessageType[] {
                     JoinMessages.MessageType.UPDATE_AVAILABLE, JoinMessages.MessageType.CHANGELOG
                 };
-                if (CollectionsKt.listOf(messageTypes).contains(otherEntry.getValue())) {
+                if (Arrays.asList(messageTypes).contains(entry.getValue())) {
                     Boolean notifyUpdates = StrikePractice.getInstance().getConfiguration()
                             .getBoolean("notify-updates");
                     if (!notifyUpdates) {
                         continue;
                     }
                 }
-                p.sendMessage((String) otherEntry.getKey());
-                if (otherEntry.getValue() == JoinMessages.MessageType.ONE_TIME) {
-                    JoinMessages.Companion.getMessages().remove(otherEntry.getKey());
+                p.sendMessage(entry.getKey());
+                if (entry.getValue() == JoinMessages.MessageType.ONE_TIME) {
+                    JoinMessages.Companion.getMessages().remove(entry.getKey());
                 }
             }
         }

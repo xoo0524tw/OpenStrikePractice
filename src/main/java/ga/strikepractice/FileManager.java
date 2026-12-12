@@ -12,16 +12,17 @@ import ga.strikepractice.utils.SPDebugger;
 
 import kotlin.Lazy;
 import kotlin.LazyKt;
-import kotlin.collections.CollectionsKt;
 import kotlin.jvm.functions.Function0;
-import kotlin.jvm.internal.Intrinsics;
 
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
@@ -109,7 +110,7 @@ public final class FileManager {
     }
 
     public final YamlConfiguration getScoreboardConfig() {
-        Lazy scoreboardConfigDelegate = this.scoreboardConfigDelegate;
+        Lazy<?> scoreboardConfigDelegate = this.scoreboardConfigDelegate;
         return (YamlConfiguration) scoreboardConfigDelegate.getValue();
     }
 
@@ -146,7 +147,7 @@ public final class FileManager {
         SPDebugger.debug("Creating misc.yml");
         this.miscFile = new File(this.plugin.getDataFolder(), "misc.yml");
         File miscFile = this.miscFile;
-        Intrinsics.checkNotNull(this.miscFile);
+        Objects.requireNonNull(this.miscFile);
         if (!miscFile.exists()) {
             this.plugin.saveResource("misc.yml", false);
         }
@@ -156,7 +157,7 @@ public final class FileManager {
     public final void reloadMisc() {
         if (this.miscFile != null) {
             File miscFile = this.miscFile;
-            Intrinsics.checkNotNull(this.miscFile);
+            Objects.requireNonNull(this.miscFile);
             if (miscFile.exists()) {
                 this.miscConfig = YamlConfiguration.loadConfiguration(this.miscFile);
                 return;
@@ -169,7 +170,7 @@ public final class FileManager {
         SPDebugger.debug("Creating ranks.yml");
         this.ranksFile = new File(this.plugin.getDataFolder(), "ranks.yml");
         File ranksFile = this.ranksFile;
-        Intrinsics.checkNotNull(this.ranksFile);
+        Objects.requireNonNull(this.ranksFile);
         if (!ranksFile.exists()) {
             this.plugin.saveResource("ranks.yml", false);
         }
@@ -180,7 +181,7 @@ public final class FileManager {
         SPDebugger.debug("Creating dataFile");
         this.dataFile = new File(this.plugin.getDataFolder(), "data.dat");
         File dataFile = this.dataFile;
-        Intrinsics.checkNotNull(this.dataFile);
+        Objects.requireNonNull(this.dataFile);
         if (!dataFile.exists()) {
             this.plugin.saveResource("data.dat", false);
         }
@@ -191,7 +192,7 @@ public final class FileManager {
         SPDebugger.debug("Creating fights.yml");
         this.fightsFile = new File(this.plugin.getDataFolder(), "fights.yml");
         File fightsFile = this.fightsFile;
-        Intrinsics.checkNotNull(this.fightsFile);
+        Objects.requireNonNull(this.fightsFile);
         if (!fightsFile.exists()) {
             this.plugin.saveResource("fights.yml", false);
         }
@@ -200,16 +201,16 @@ public final class FileManager {
 
     public final void saveKits() {
         SPDebugger.debug("Saving kits");
-        List kits = this.plugin.kits;
+        List<BattleKit> kits = this.plugin.kits;
         if (!(!kits.isEmpty() || StrikePractice.hasArenasAndKits)) {
             return;
         }
 
         KitFile kitFile = this.kitFile;
-        Intrinsics.checkNotNull(this.kitFile);
+        Objects.requireNonNull(this.kitFile);
         kitFile.getConfig().set("kits", this.plugin.kits);
         KitFile configFile = this.kitFile;
-        Intrinsics.checkNotNull(this.kitFile);
+        Objects.requireNonNull(this.kitFile);
         configFile.save();
     }
 
@@ -218,7 +219,7 @@ public final class FileManager {
         this.plugin.spawnItems.clear();
         this.spawnItemsFile = new File(this.plugin.getDataFolder(), "spawnitems.yml");
         File spawnItemsFile = this.spawnItemsFile;
-        Intrinsics.checkNotNull(this.spawnItemsFile);
+        Objects.requireNonNull(this.spawnItemsFile);
         if (!spawnItemsFile.exists()) {
             this.plugin.saveResource("spawnitems.yml", false);
         }
@@ -227,16 +228,15 @@ public final class FileManager {
             return;
         }
 
-        List list = this.spawnItemsConfig.getList("spawn-items");
+        List<?> list = this.spawnItemsConfig.getList("spawn-items");
         if (list == null) {
             return;
         }
 
-        Iterable source = list;
+        Iterable<?> source = list;
         for (Object element : source) {
-            Object rawSpawnItem = element;
-            if (rawSpawnItem instanceof SpawnItem && !this.plugin.spawnItems.contains(rawSpawnItem)) {
-                this.plugin.spawnItems.add((SpawnItem) rawSpawnItem);
+            if (element instanceof SpawnItem && !this.plugin.spawnItems.contains(element)) {
+                this.plugin.spawnItems.add((SpawnItem) element);
             }
         }
     }
@@ -244,11 +244,11 @@ public final class FileManager {
     public final void saveSpawnItems() {
         SPDebugger.debug("Saving spawnitems.yml");
         YamlConfiguration spawnItemsConfig = this.spawnItemsConfig;
-        Intrinsics.checkNotNull(this.spawnItemsConfig);
+        Objects.requireNonNull(this.spawnItemsConfig);
         spawnItemsConfig.set("spawn-items", this.plugin.spawnItems);
         try {
             spawnItemsConfig = this.spawnItemsConfig;
-            Intrinsics.checkNotNull(this.spawnItemsConfig);
+            Objects.requireNonNull(this.spawnItemsConfig);
             spawnItemsConfig.save(this.spawnItemsFile);
         } catch (IOException ioException) {
             ioException.printStackTrace();
@@ -264,7 +264,7 @@ public final class FileManager {
         SPDebugger.debug("Loading languageitems.yml");
         this.languageItemsFile = new File(this.plugin.getDataFolder(), "languageitems.yml");
         File languageItemsFile = this.languageItemsFile;
-        Intrinsics.checkNotNull(this.languageItemsFile);
+        Objects.requireNonNull(this.languageItemsFile);
         if (!languageItemsFile.exists()) {
             this.plugin.saveResource("languageitems.yml", false);
         }
@@ -274,29 +274,28 @@ public final class FileManager {
             return;
         }
 
-        List list = this.langItems.getList("language-items");
+        List<?> list = this.langItems.getList("language-items");
         if (list == null) {
             return;
         }
 
-        Iterable source = list;
+        Iterable<?> source = list;
         for (Object element : source) {
-            Object rawLanguageItem = element;
-            if (rawLanguageItem instanceof LanguageItem) {
+            if (element instanceof LanguageItem) {
                 boolean found = false;
                 for (LanguageItem languageItem : this.plugin.languageItems) {
-                    if (languageItem.getItem() != null && ((LanguageItem) rawLanguageItem).getItem() != null
-                            && Intrinsics.areEqual(languageItem.getItem(),
-                            ((LanguageItem) rawLanguageItem).getItem()) && languageItem.getLanguage() != null
-                            && ((LanguageItem) rawLanguageItem).getLanguage() != null && Intrinsics.areEqual(
-                            ((LanguageItem) rawLanguageItem).getLanguage(), languageItem.getLanguage())
-                            && languageItem.getSlot() == ((LanguageItem) rawLanguageItem).getSlot()) {
+                    if (languageItem.getItem() != null && ((LanguageItem) element).getItem() != null
+                            && Objects.equals(languageItem.getItem(),
+                            ((LanguageItem) element).getItem()) && languageItem.getLanguage() != null
+                            && ((LanguageItem) element).getLanguage() != null && Objects.equals(
+                            ((LanguageItem) element).getLanguage(), languageItem.getLanguage())
+                            && languageItem.getSlot() == ((LanguageItem) element).getSlot()) {
                         found = true;
                         break;
                     }
                 }
                 if (!found) {
-                    this.plugin.languageItems.add((LanguageItem) rawLanguageItem);
+                    this.plugin.languageItems.add((LanguageItem) element);
                 }
             }
         }
@@ -305,12 +304,18 @@ public final class FileManager {
     public final void saveLanguageItems() {
         SPDebugger.debug("Saving languageitems.yml");
         YamlConfiguration langItems = this.langItems;
-        Intrinsics.checkNotNull(this.langItems);
-        Set languageItems = this.plugin.languageItems;
-        langItems.set("language-items", CollectionsKt.toList(languageItems));
+        Objects.requireNonNull(this.langItems);
+        Set<LanguageItem> languageItems = this.plugin.languageItems;
+        List<?> items = new ArrayList<>(languageItems);
+        if (items.isEmpty()) {
+            items = Collections.unmodifiableList(Collections.emptyList());
+        } else if (items.size() == 1) {
+            items = Collections.singletonList(items.get(0));
+        }
+        langItems.set("language-items", items);
         try {
             langItems = this.langItems;
-            Intrinsics.checkNotNull(this.langItems);
+            Objects.requireNonNull(this.langItems);
             langItems.save(this.languageItemsFile);
         } catch (IOException ioException) {
             ioException.printStackTrace();
@@ -330,13 +335,13 @@ public final class FileManager {
         this.makeKitsFileIfDoesNotExist();
         this.plugin.kits.clear();
         KitFile kitFile = this.kitFile;
-        Intrinsics.checkNotNull(this.kitFile);
+        Objects.requireNonNull(this.kitFile);
         if (kitFile.getConfig().getList("kits") == null) {
             return;
         }
 
         kitFile = this.kitFile;
-        Intrinsics.checkNotNull(this.kitFile);
+        Objects.requireNonNull(this.kitFile);
         for (Object rawDefaultBattleKit : kitFile.getConfig().getList("kits")) {
             if (rawDefaultBattleKit instanceof BattleKit) {
                 this.plugin.kits.add((DefaultBattleKit) rawDefaultBattleKit);
@@ -348,7 +353,7 @@ public final class FileManager {
         SPDebugger.debug("Saving data file");
         try {
             YamlConfiguration dataConfig = this.dataConfig;
-            Intrinsics.checkNotNull(this.dataConfig);
+            Objects.requireNonNull(this.dataConfig);
             dataConfig.save(this.dataFile);
         } catch (IOException ioException) {
             ioException.printStackTrace();
@@ -389,29 +394,29 @@ public final class FileManager {
         return config;
     }
 
-    private static final void saveKit(BattleKit $kit, FileManager this$0) {
-        if (!StrikePractice.getInstance().kits.contains($kit)) {
+    private static final void saveKit(BattleKit kit, FileManager fileManager) {
+        if (!StrikePractice.getInstance().kits.contains(kit)) {
             return;
         }
 
-        YamlConfiguration config = this$0.fightsConfig;
-        Intrinsics.checkNotNull(this$0.fightsConfig);
-        if (config.get($kit.getName()) == null) {
-            config = this$0.fightsConfig;
-            Intrinsics.checkNotNull(this$0.fightsConfig);
-            config.set($kit.getName(), 1);
+        YamlConfiguration config = fileManager.fightsConfig;
+        Objects.requireNonNull(fileManager.fightsConfig);
+        if (config.get(kit.getName()) == null) {
+            config = fileManager.fightsConfig;
+            Objects.requireNonNull(fileManager.fightsConfig);
+            config.set(kit.getName(), 1);
         } else {
-            config = this$0.fightsConfig;
-            Intrinsics.checkNotNull(this$0.fightsConfig);
-            int slot = config.getInt($kit.getName());
-            config = this$0.fightsConfig;
-            Intrinsics.checkNotNull(this$0.fightsConfig);
-            config.set($kit.getName(), slot + 1);
+            config = fileManager.fightsConfig;
+            Objects.requireNonNull(fileManager.fightsConfig);
+            int slot = config.getInt(kit.getName());
+            config = fileManager.fightsConfig;
+            Objects.requireNonNull(fileManager.fightsConfig);
+            config.set(kit.getName(), slot + 1);
         }
         try {
-            config = this$0.fightsConfig;
-            Intrinsics.checkNotNull(this$0.fightsConfig);
-            config.save(this$0.fightsFile);
+            config = fileManager.fightsConfig;
+            Objects.requireNonNull(fileManager.fightsConfig);
+            config.save(fileManager.fightsFile);
         } catch (IOException ignored) {
             Bukkit.getLogger().warning("Failed to save fight statistics (fights.yml). This is harmless.");
         }

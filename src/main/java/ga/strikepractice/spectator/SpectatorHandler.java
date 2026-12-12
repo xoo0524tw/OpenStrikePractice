@@ -144,6 +144,24 @@ public class SpectatorHandler {
                     }
                 }
             }
+
+            private void moveSpectatorAway(Player onlinePlayer, Player player) {
+                double x = onlinePlayer.getLocation().getX();
+                double y = onlinePlayer.getLocation().getY();
+                double z = onlinePlayer.getLocation().getZ();
+                double nearbyX = player.getLocation().getX();
+                double nearbyY = player.getLocation().getY();
+                double nearbyZ = player.getLocation().getZ();
+                double deltaX = x - nearbyX;
+                double deltaY = y - nearbyY;
+                double deltaZ = z - nearbyZ;
+                final Vector vector = new Vector(deltaX, deltaY, deltaZ).normalize().multiply(1).setY(0.3);
+                (new BukkitRunnable() {
+                    public void run() {
+                        applySeparation(onlinePlayer, vector, player);
+                    }
+                }).runTask(SpectatorHandler.this.plugin);
+            }
         };
         if (StrikePractice.ASYNC_EVERYTHING && !VersionUtil.IS_13_PLUS) {
             this.task.runTaskTimerAsynchronously(this.plugin, 0L, spectatorTimerPeriod);
@@ -384,10 +402,10 @@ public class SpectatorHandler {
     }
 
     public List<UUID> getSpectating(Fight fight) {
-        ArrayList players = new ArrayList(2);
-        for (Entry entry : this.spectatingFights.entrySet()) {
+        ArrayList<UUID> players = new ArrayList<>(2);
+        for (Entry<UUID, Fight> entry : this.spectatingFights.entrySet()) {
             if (entry.getValue() == fight) {
-                players.add((UUID) entry.getKey());
+                players.add(entry.getKey());
             }
         }
         return players;
@@ -472,7 +490,7 @@ public class SpectatorHandler {
         Inventory inventory = Bukkit.createInventory(null, 54,
                 CommonUtil.translateColors(this.plugin.getConfiguration().getString("spectator-menu")));
         int index = 0;
-        ArrayList matches = new ArrayList();
+        ArrayList<Fight> matches = new ArrayList<>();
         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             Fight fight = AbstractFight.getCurrentFight(onlinePlayer);
             if (fight != null && matches.size() < 54 && !matches.contains(fight)) {
@@ -502,26 +520,7 @@ public class SpectatorHandler {
         return inventory;
     }
 
-    private void moveSpectatorAway(Player onlinePlayer, Player player) {
-        double x = onlinePlayer.getLocation().getX();
-        double y = onlinePlayer.getLocation().getY();
-        double z = onlinePlayer.getLocation().getZ();
-        double nearbyX = player.getLocation().getX();
-        double nearbyY = player.getLocation().getY();
-        double nearbyZ = player.getLocation().getZ();
-        double deltaX = x - nearbyX;
-        double deltaY = y - nearbyY;
-        double deltaZ = z - nearbyZ;
-        final Vector vector = new Vector(deltaX, deltaY, deltaZ).normalize().multiply(1).setY(0.3);
-        (new BukkitRunnable() {
-            public void run() {
-                applySeparation(onlinePlayer, player, vector);
-            }
-        }).runTask(this.plugin);
-
-    }
-
-    private void applySeparation(Player onlinePlayer, Player player, Vector vector) {
+    private void applySeparation(Player onlinePlayer, Vector vector, Player player) {
         try {
             onlinePlayer.setVelocity(vector);
         } catch (IllegalArgumentException illegalArgumentException) {
@@ -542,7 +541,5 @@ public class SpectatorHandler {
         if (previouslyAlerted) {
             plugin.sendMessage(onlinePlayer, "stay-away-from-other-players");
         }
-
     }
-
 }

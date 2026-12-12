@@ -61,7 +61,7 @@ public class LanguageItem implements ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap serialized = new HashMap();
+        HashMap<String, Object> serialized = new HashMap<>();
         serialized.put("language", this.language);
         serialized.put("slot", this.slot);
         serialized.put("item", this.item);

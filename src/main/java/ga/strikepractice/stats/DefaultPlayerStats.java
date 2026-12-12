@@ -133,12 +133,12 @@ public class DefaultPlayerStats implements PlayerStats {
             return;
         }
 
-        Optional optional = plugin.kits.stream().filter(BattleKit::isElo).findFirst();
+        Optional<BattleKit> optional = plugin.kits.stream().filter(BattleKit::isElo).findFirst();
         if (!optional.isPresent()) {
             return;
         }
 
-        int elo = this.getElo((BattleKit) optional.get());
+        int elo = this.getElo(optional.get());
         plugin.kits.forEach(kit -> {
             if (kit.isElo()) {
                 this.getPlayerElos().put(Stats.eloColumn(kit), elo);
@@ -417,9 +417,9 @@ public class DefaultPlayerStats implements PlayerStats {
     @Override
     public UUID getUUID() {
         if (this.uuid == null) {
-            for (Entry entry : stats.entrySet()) {
-                if (((DefaultPlayerStats) entry.getValue()).equals(this)) {
-                    this.uuid = (UUID) entry.getKey();
+            for (Entry<UUID, DefaultPlayerStats> entry : stats.entrySet()) {
+                if (entry.getValue().equals(this)) {
+                    this.uuid = entry.getKey();
                 }
             }
         }
@@ -446,10 +446,10 @@ public class DefaultPlayerStats implements PlayerStats {
             config.set("rankeds-left", this.rankedsLeft);
             config.set("unrankeds-left", this.unrankedsLeft);
             config.set("premium-matches", this.premiumMatches);
-            ArrayList cooldowns = new ArrayList(this.playerCooldowns.size());
-            for (Entry entry : this.playerCooldowns.entrySet()) {
-                if (this.isOnCooldown((String) entry.getKey())) {
-                    cooldowns.add((String) entry.getKey() + ":" + entry.getValue());
+            ArrayList<String> cooldowns = new ArrayList<>(this.playerCooldowns.size());
+            for (Entry<String, Long> entry : this.playerCooldowns.entrySet()) {
+                if (this.isOnCooldown(entry.getKey())) {
+                    cooldowns.add(entry.getKey() + ":" + entry.getValue());
                 }
             }
             config.set("cooldowns", cooldowns);

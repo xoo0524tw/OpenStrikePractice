@@ -31,7 +31,7 @@ public class RematchItem implements Listener {
 
     public RematchItem(StrikePractice plugin) {
         this.removeAfterMs = plugin.getConfiguration().getLong("rematch-item.remove-after");
-        this.itemTemplate = (ItemStack) plugin.getConfiguration().getAs("rematch-item.item", ItemStack.class);
+        this.itemTemplate = plugin.getConfiguration().getAs("rematch-item.item", ItemStack.class);
         if (!this.itemTemplate.getItemMeta().hasDisplayName()) {
             ItemMeta meta = this.itemTemplate.getItemMeta();
             meta.setDisplayName(ChatColor.GOLD + "Rematch <opponent>");

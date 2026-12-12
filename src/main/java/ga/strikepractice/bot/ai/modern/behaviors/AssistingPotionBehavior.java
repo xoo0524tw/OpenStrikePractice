@@ -93,7 +93,7 @@ public class AssistingPotionBehavior implements Behavior {
                     this.playingDrinkAnim = false;
                     this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> {
                         NPCUtil.consumeItem(this.npc, item);
-                        ((ThrownPotion) botPlayer.launchProjectile(ThrownPotion.class,
+                        (botPlayer.launchProjectile(ThrownPotion.class,
                                 botPlayer.getVelocity())).setItem(item);
                         this.done = true;
                         this.drinking = false;
@@ -101,16 +101,16 @@ public class AssistingPotionBehavior implements Behavior {
                     withinEightBlocks ? 10L : 0L);
                 } else {
                     Runnable runnable = () -> {
-                        this.savedHandItem = ((Equipment) this.npc.getOrAddTrait(Equipment.class))
+                        this.savedHandItem = (this.npc.getOrAddTrait(Equipment.class))
                                 .get(EquipmentSlot.HAND);
-                        ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
+                        (this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
                         this.animCount = 0;
                         this.playingDrinkAnim = true;
                         this.animCooldown = 9;
                         Scheduler.runLater(() -> {
                             this.done = true;
                             this.drinking = false;
-                            ((Equipment) this.npc.getOrAddTrait(Equipment.class))
+                            (this.npc.getOrAddTrait(Equipment.class))
                                     .set(EquipmentSlot.HAND, this.savedHandItem);
                             NPCUtil.consumeItem(this.npc, item);
                             PotionTools.applyEffects(botPlayer, item);
@@ -142,11 +142,11 @@ public class AssistingPotionBehavior implements Behavior {
             return this.cachedPotions;
         }
         this.inventoryHash = inventoryHash;
-        ArrayList cachedPotions = new ArrayList();
+        ArrayList<ItemStack> cachedPotions = new ArrayList<>();
         for (int index = 0; index < 9; index++) {
             ItemStack item = items[index];
             if (item != null) {
-                Collection potionEffects = PotionEffectUtil.getPotionEffects(item);
+                Collection<PotionEffect> potionEffects = PotionEffectUtil.getPotionEffects(item);
                 if (potionEffects != null && !potionEffects.isEmpty()) {
                     for (PotionEffect potionEffect : (Iterable<PotionEffect>) (potionEffects)) {
                         PotionEffectType potionEffectType = potionEffect.getType();

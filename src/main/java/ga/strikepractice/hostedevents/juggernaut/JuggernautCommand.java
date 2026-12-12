@@ -191,7 +191,7 @@ public class JuggernautCommand implements CommandExecutor {
     }
 
     public static String randomJuggernaut() {
-        ArrayList results = new ArrayList();
+        ArrayList<String> results = new ArrayList<>();
         for (String playerName : juggernautRandom) {
             Player player = Bukkit.getPlayer(playerName);
             if (player != null && Party.getParty(player) == null
@@ -200,8 +200,8 @@ public class JuggernautCommand implements CommandExecutor {
             }
         }
         if (results.size() == 1) {
-            return (String) results.get(0);
+            return results.get(0);
         }
-        return results.isEmpty() ? null : (String) results.get(StrikePractice.random.nextInt(results.size()));
+        return results.isEmpty() ? null : results.get(StrikePractice.random.nextInt(results.size()));
     }
 }

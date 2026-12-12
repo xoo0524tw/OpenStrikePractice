@@ -38,7 +38,7 @@ public class ArenaEntityTracker implements Listener {
         LivingEntity livingEntity = event.getEntity();
         for (Set<WeakReference<Entity>> weakReferences : this.trackedEntities.values()) {
             weakReferences.removeIf(weakReference -> {
-                Entity entity = (Entity) weakReference.get();
+                Entity entity = weakReference.get();
                 return entity == null || entity.equals(livingEntity);
             });
         }
@@ -50,13 +50,13 @@ public class ArenaEntityTracker implements Listener {
     }
 
     public void removeEntities(String arenaName) {
-        Set trackedEntities = this.trackedEntities.remove(arenaName);
+        Set<WeakReference<Entity>> trackedEntities = this.trackedEntities.remove(arenaName);
         if (trackedEntities == null) {
             return;
         }
 
-        for (WeakReference weakReference : (Iterable<WeakReference>) (trackedEntities)) {
-            Entity entity = (Entity) weakReference.get();
+        for (WeakReference<Entity> weakReference : trackedEntities) {
+            Entity entity = weakReference.get();
             if (entity != null && entity.isValid()) {
                 entity.remove();
             }

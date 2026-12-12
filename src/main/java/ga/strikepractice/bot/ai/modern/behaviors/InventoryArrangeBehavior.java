@@ -75,13 +75,13 @@ public class InventoryArrangeBehavior implements Behavior {
         this.arrangeStartTime = System.currentTimeMillis();
         npc.getNavigator().setPaused(true);
         PlayerInventory inventory = botPlayer.getInventory();
-        Equipment equipment = (Equipment) npc.getOrAddTrait(Equipment.class);
+        Equipment equipment = npc.getOrAddTrait(Equipment.class);
         ItemStack[] items = new ItemStack[36];
         for (int index = 0; index < 36; index++) {
             ItemStack item = inventory.getItem(index);
             items[index] = item != null && !ItemStackUtil.getItemTypeName(item).equals("AIR") ? item.clone() : null;
         }
-        Map categorizedItems = this.categorizeItems(items);
+        Map<ArrangeState, List<InventoryEntry>> categorizedItems = this.categorizeItems(items);
         int[] indices = this.planHotbarSlots(categorizedItems);
         this.applyHotbarLayout(inventory, equipment, items, indices);
         this.arrangeOffHand(npc, inventory);
@@ -107,7 +107,7 @@ public class InventoryArrangeBehavior implements Behavior {
 
     private Map< InventoryArrangeBehavior.ArrangeState,
             List<InventoryArrangeBehavior.InventoryEntry>> categorizeItems(ItemStack[] items) {
-        EnumMap enumMap = new EnumMap<>(InventoryArrangeBehavior.ArrangeState.class);
+        EnumMap<ArrangeState, List<InventoryEntry>> enumMap = new EnumMap<>(InventoryArrangeBehavior.ArrangeState.class);
         for (InventoryArrangeBehavior.ArrangeState arrangeState : InventoryArrangeBehavior.ArrangeState.values()) {
             enumMap.put(arrangeState, new ArrayList());
         }
@@ -138,14 +138,10 @@ public class InventoryArrangeBehavior implements Behavior {
             return !axe && isAxe ? 1 : 0;
         });
         this.assignFirstSlot(indices, 0, inventoryEntries);
-        this.assignFirstSlot(indices, 1, (List<InventoryArrangeBehavior.InventoryEntry>)
-                map.get(InventoryArrangeBehavior.ArrangeState.GOLDEN_APPLE));
-        this.assignSlots(indices, 2, 4, (List<InventoryArrangeBehavior.InventoryEntry>)
-                map.get(InventoryArrangeBehavior.ArrangeState.HEAL_POTION));
-        this.assignSlots(indices, 6, 2, (List<InventoryArrangeBehavior.InventoryEntry>)
-                map.get(InventoryArrangeBehavior.ArrangeState.BUFF_POTION));
-        this.assignFirstSlot(indices, 8, (List<InventoryArrangeBehavior.InventoryEntry>)
-                map.get(InventoryArrangeBehavior.ArrangeState.OTHER));
+        this.assignFirstSlot(indices, 1, map.get(InventoryArrangeBehavior.ArrangeState.GOLDEN_APPLE));
+        this.assignSlots(indices, 2, 4, map.get(InventoryArrangeBehavior.ArrangeState.HEAL_POTION));
+        this.assignSlots(indices, 6, 2, map.get(InventoryArrangeBehavior.ArrangeState.BUFF_POTION));
+        this.assignFirstSlot(indices, 8, map.get(InventoryArrangeBehavior.ArrangeState.OTHER));
         return indices;
     }
 
@@ -184,7 +180,7 @@ public class InventoryArrangeBehavior implements Behavior {
 
     private void assignFirstSlot(int[] slots, int startSlot, List<InventoryArrangeBehavior.InventoryEntry> items) {
         if (!items.isEmpty()) {
-            slots[startSlot] = ((InventoryArrangeBehavior.InventoryEntry) items.get(0)).slot;
+            slots[startSlot] = (items.get(0)).slot;
         }
     }
 
@@ -215,7 +211,7 @@ public class InventoryArrangeBehavior implements Behavior {
             return InventoryArrangeBehavior.ArrangeState.TOTEM;
         }
 
-        Collection effects = PotionEffectUtil.getPotionEffects(item);
+        Collection<PotionEffect> effects = PotionEffectUtil.getPotionEffects(item);
         if (effects != null && !effects.isEmpty()) {
             for (PotionEffect potionEffect : (Iterable<PotionEffect>) (effects)) {
                 PotionEffectType potionEffectType = potionEffect.getType();
@@ -234,7 +230,7 @@ public class InventoryArrangeBehavior implements Behavior {
     }
 
     private void arrangeOffHand(NPC npc, Inventory inventory) {
-        Equipment equipment = (Equipment) npc.getOrAddTrait(Equipment.class);
+        Equipment equipment = npc.getOrAddTrait(Equipment.class);
         ItemStack item = equipment.get(EquipmentSlot.OFF_HAND);
         String mainHandType = item != null ? ItemStackUtil.getItemTypeName(item) : "NONE";
         if (mainHandType.equals("SHIELD")) {
@@ -309,7 +305,7 @@ public class InventoryArrangeBehavior implements Behavior {
     }
 
     private boolean categorizeItems(ItemStack item) {
-        Collection potionEffects = PotionEffectUtil.getPotionEffects(item);
+        Collection<PotionEffect> potionEffects = PotionEffectUtil.getPotionEffects(item);
         if (potionEffects != null) {
             for (PotionEffect potionEffect : (Iterable<PotionEffect>) (potionEffects)) {
                 if (potionEffect.getType() == PotionEffectType.HEAL) {
