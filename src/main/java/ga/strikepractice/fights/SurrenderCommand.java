@@ -18,75 +18,73 @@ import java.util.List;
 public class SurrenderCommand implements CommandExecutor {
     private final StrikePractice plugin;
 
-    public SurrenderCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public SurrenderCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (!(var1 instanceof Player)) {
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player)) {
             return true;
         }
-        Player var5 = (Player) var1;
-        Fight var6 = AbstractFight.getCurrentFight(var5);
-        if (var6 != null && var6.hasStarted() && !var6.hasEnded()) {
-            if (this.plugin.getSpectatorHandler().isSpectator(var5)) {
-                this.plugin.sendMessage(var5, "not-in-fight");
-                return true;
-            }
-            if (var6 instanceof FFAFight) {
-                AbstractFight.setCurrentFight(var5, null);
-                this.plugin.clear(var5, true, true);
-                return true;
-            }
-            Party var7 = Party.getParty(var5);
-            if (var7 != null && var7.getOwnerPlayer() != var5) {
-                this.plugin.sendMessage(var5, "must-own-party");
-                return true;
-            }
-            if (var6 instanceof BestOfFight) {
-                BestOfFight var8 = (BestOfFight) var6;
-                var8.setBestOf(null);
-            }
-            if (var6 instanceof BotFight) {
-                var6.getPlayersInFight()
-                        .forEach(
-                                var1x -> {
-                                    if (var1x != null && var1x.isOnline()) {
-                                        var6.handleDeath(var1x);
-                                    }
-                                });
-                this.plugin.sendMessage(var5, "surrender");
-                return true;
-            }
-            if (var6 instanceof Duel) {
-                var6.handleDeath(var5);
-                this.plugin.practiceUtils.lobby(var5);
-                return true;
-            }
-            List var12 = var6.getOpponents(var5);
-            Player var9 = var12.isEmpty() ? null : Bukkit.getPlayer((String) var12.get(0));
-            if (var9 == null) {
-                this.plugin.sendMessage(var5, "not-in-fight");
-                return true;
-            }
-            StrikePractice.getAPI().forceWinRound(var9);
-            this.plugin.sendMessage(var5, "surrender");
-            for (Player var11 : var6.getPlayersInFight()) {
-                if (var5 != var11) {
-                    this.plugin.sendMessage(
-                            var11, "surrender-announce", MapUtil.mapOf("<player>", var5.getName()));
-                }
-            }
-            for (Player var14 : var6.getSpectators()) {
-                if (var5 != var14) {
-                    this.plugin.sendMessage(
-                            var14, "surrender-announce", MapUtil.mapOf("<player>", var5.getName()));
-                }
-            }
-            return true;
-        } else {
-            this.plugin.sendMessage(var5, "not-in-fight");
+        Player player = (Player) sender;
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (!(fight != null && fight.hasStarted() && !fight.hasEnded())) {
+            this.plugin.sendMessage(player, "not-in-fight");
             return true;
         }
+
+        if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+            this.plugin.sendMessage(player, "not-in-fight");
+            return true;
+        }
+        if (fight instanceof FFAFight) {
+            AbstractFight.setCurrentFight(player, null);
+            this.plugin.clear(player, true, true);
+            return true;
+        }
+        Party party = Party.getParty(player);
+        if (party != null && party.getOwnerPlayer() != player) {
+            this.plugin.sendMessage(player, "must-own-party");
+            return true;
+        }
+        if (fight instanceof BestOfFight) {
+            BestOfFight bestOfFight = (BestOfFight) fight;
+            bestOfFight.setBestOf(null);
+        }
+        if (fight instanceof BotFight) {
+            fight.getPlayersInFight().forEach(candidatePlayer -> {
+                if (candidatePlayer != null && candidatePlayer.isOnline()) {
+                    fight.handleDeath(candidatePlayer);
+                }
+            });
+            this.plugin.sendMessage(player, "surrender");
+            return true;
+        }
+        if (fight instanceof Duel) {
+            fight.handleDeath(player);
+            this.plugin.practiceUtils.lobby(player);
+            return true;
+        }
+        List opponents = fight.getOpponents(player);
+        Player targetPlayer = opponents.isEmpty() ? null : Bukkit.getPlayer((String) opponents.get(0));
+        if (targetPlayer == null) {
+            this.plugin.sendMessage(player, "not-in-fight");
+            return true;
+        }
+        StrikePractice.getAPI().forceWinRound(targetPlayer);
+        this.plugin.sendMessage(player, "surrender");
+        for (Player currentPlayer : fight.getPlayersInFight()) {
+            if (player != currentPlayer) {
+                this.plugin.sendMessage(currentPlayer, "surrender-announce",
+                        MapUtil.mapOf("<player>", player.getName()));
+            }
+        }
+        for (Player currentPlayer : fight.getSpectators()) {
+            if (player != currentPlayer) {
+                this.plugin.sendMessage(currentPlayer, "surrender-announce",
+                        MapUtil.mapOf("<player>", player.getName()));
+            }
+        }
+        return true;
     }
 }

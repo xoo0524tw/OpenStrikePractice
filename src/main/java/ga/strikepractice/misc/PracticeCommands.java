@@ -14,96 +14,86 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 
 public class PracticeCommands implements CommandExecutor {
-
     private static final String[] COMMANDS =
             new String[] {"night", "day", "sun", "report", "ping", "practicecommands"};
 
     private final StrikePractice plugin;
 
-    public PracticeCommands(StrikePractice var1) {
-        this.plugin = var1;
-        StringBuilder var2 = new StringBuilder("Player practice commands registered: ");
-        String var3 = "";
-        for (String var7 : COMMANDS) {
-            PluginCommand var8 = var1.getCommand(var7);
-            if (var8 != null) {
-                var8.setExecutor(this);
-                var2.append(var3).append(var7);
-                var3 = ", ";
+    public PracticeCommands(StrikePractice plugin) {
+        this.plugin = plugin;
+        StringBuilder builder = new StringBuilder("Player practice commands registered: ");
+        String separator = "";
+        for (String command : COMMANDS) {
+            PluginCommand registeredCommand = plugin.getCommand(command);
+            if (registeredCommand != null) {
+                registeredCommand.setExecutor(this);
+                builder.append(separator).append(command);
+                separator = ", ";
             }
         }
-        Bukkit.getLogger().info(var2.toString());
+        Bukkit.getLogger().info(builder.toString());
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (!(var1 instanceof Player)) {
-            var1.sendMessage("Only players may use these commands.");
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player)) {
+            sender.sendMessage("Only players may use these commands.");
             return false;
         }
-        Player var5 = (Player) var1;
-        switch (var2.getName()) {
+        Player player = (Player) sender;
+        switch (command.getName()) {
             case "practicecommands":
-                var5.sendMessage(this.plugin.getPrefix() + "Practice Player Commands:");
-                StringBuilder var14 = new StringBuilder();
-                String var9 = "";
-                for (String var22 : COMMANDS) {
-                    var14.append(var9 + "/" + var22);
-                    var9 = ", ";
+                player.sendMessage(this.plugin.getPrefix() + "Practice Player Commands:");
+                StringBuilder builder = new StringBuilder();
+                String separator = "";
+                for (String currentCommand : COMMANDS) {
+                    builder.append(separator + "/" + currentCommand);
+                    separator = ", ";
                 }
-                var5.sendMessage(this.plugin.getPrefix() + var14);
+                player.sendMessage(this.plugin.getPrefix() + builder);
                 break;
             case "night":
-                var5.setPlayerTime(18000L, false);
+                player.setPlayerTime(18000L, false);
                 break;
             case "day":
-                var5.setPlayerTime(6000L, false);
+                player.setPlayerTime(6000L, false);
                 break;
             case "sun":
-                var5.setPlayerWeather(WeatherType.CLEAR);
-                var5.setPlayerTime(6000L, false);
+                player.setPlayerWeather(WeatherType.CLEAR);
+                player.setPlayerTime(6000L, false);
                 break;
             case "ping":
-                if (var4.length > 0) {
-                    Player var16 = Bukkit.getPlayer(var4[0]);
-                    if (var16 == null) {
-                        this.plugin.sendMessage(var5, "not-online");
+                if (args.length > 0) {
+                    Player targetPlayer = Bukkit.getPlayer(args[0]);
+                    if (targetPlayer == null) {
+                        this.plugin.sendMessage(player, "not-online");
                     } else {
-                        var5.sendMessage(
-                                String.format(
-                                        String.format(
-                                                "%s%s's ping is %%s ms.",
-                                                this.plugin.getPrefix(), var16.getName()),
-                                        this.plugin.getNMSProvider().getAccess().getPing(var16)));
+                        player.sendMessage(String.format(String.format("%s%s's ping is %%s ms.",
+                                this.plugin.getPrefix(), targetPlayer.getName()),
+                                this.plugin.getNMSProvider().getAccess().getPing(targetPlayer)));
                     }
                 } else {
-                    var5.sendMessage(
-                            String.format(
-                                    String.format(
-                                            "%sYour ping is %%s ms.", this.plugin.getPrefix()),
-                                    this.plugin.getNMSProvider().getAccess().getPing(var5)));
+                    player.sendMessage(String.format(String.format(
+                            "%sYour ping is %%s ms.", this.plugin.getPrefix()),
+                            this.plugin.getNMSProvider().getAccess().getPing(player)));
                 }
                 break;
             case "report":
-                if (var4.length == 0) {
-                    var5.sendMessage(ChatColor.RED + "/report <player/reason>");
+                if (args.length == 0) {
+                    player.sendMessage(ChatColor.RED + "/report <player/reason>");
                     return true;
                 }
-                StringBuilder var8 = new StringBuilder();
-                for (String var13 : var4) {
-                    var8.append(var13).append(" ");
+                StringBuilder aliasBuilder = new StringBuilder();
+                for (String alias : args) {
+                    aliasBuilder.append(alias).append(" ");
                 }
-                String var15 = var8.toString();
-                for (Player var20 : Bukkit.getOnlinePlayers()) {
-                    if (PermissionsManager.hasPermission(var20, Permission.STAFF)) {
-                        var20.sendMessage(
-                                this.plugin.getPrefix()
-                                        + ChatColor.RED
-                                        + var5.getName()
-                                        + " reported: "
-                                        + var15);
+                String aliasesText = aliasBuilder.toString();
+                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                    if (PermissionsManager.hasPermission(onlinePlayer, Permission.STAFF)) {
+                        onlinePlayer.sendMessage(this.plugin.getPrefix() + ChatColor.RED + player.getName()
+                                + " reported: " + aliasesText);
                     }
                 }
-                var5.sendMessage(this.plugin.getPrefix() + "Reported: " + var15);
+                player.sendMessage(this.plugin.getPrefix() + "Reported: " + aliasesText);
         }
         return true;
     }

@@ -4,11 +4,10 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 
 public class BukkitBlockUpdater implements BlockUpdater {
-
     @Override
-    public void setBlock(Location var1, Material var2, byte var3) {
-        var1.getBlock().setType(var2);
-        var1.getBlock().setData(var3);
-        var1.getBlock().getState().update(false);
+    public void setBlock(Location location, Material material, byte data) {
+        location.getBlock().setType(material);
+        location.getBlock().setData(data);
+        location.getBlock().getState().update(false);
     }
 }

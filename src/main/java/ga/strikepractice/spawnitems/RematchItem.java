@@ -21,27 +21,23 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class RematchItem implements Listener {
-
     private final Map<UUID, Long> rematchTimestamps = new ConcurrentHashMap<>();
 
     private final Map<UUID, UUID> lastOpponents = new ConcurrentHashMap<>();
 
     private final long removeAfterMs;
-
     private final ItemStack itemTemplate;
-
     private int slot;
 
-    public RematchItem(StrikePractice var1) {
-        this.removeAfterMs = var1.getConfiguration().getLong("rematch-item.remove-after");
-        this.itemTemplate =
-                (ItemStack) var1.getConfiguration().getAs("rematch-item.item", ItemStack.class);
+    public RematchItem(StrikePractice plugin) {
+        this.removeAfterMs = plugin.getConfiguration().getLong("rematch-item.remove-after");
+        this.itemTemplate = (ItemStack) plugin.getConfiguration().getAs("rematch-item.item", ItemStack.class);
         if (!this.itemTemplate.getItemMeta().hasDisplayName()) {
-            ItemMeta var2 = this.itemTemplate.getItemMeta();
-            var2.setDisplayName(ChatColor.GOLD + "Rematch <opponent>");
-            this.itemTemplate.setItemMeta(var2);
+            ItemMeta meta = this.itemTemplate.getItemMeta();
+            meta.setDisplayName(ChatColor.GOLD + "Rematch <opponent>");
+            this.itemTemplate.setItemMeta(meta);
         }
-        this.slot = var1.getConfiguration().getInt("rematch-item.slot");
+        this.slot = plugin.getConfiguration().getInt("rematch-item.slot");
         if (this.slot > 8) {
             this.slot = 8;
         } else if (this.slot < 0) {
@@ -49,65 +45,70 @@ public class RematchItem implements Listener {
         }
     }
 
-    private void setLastOpponent(Player var1, Player var2) {
-        if (var1 != null && var2 != null) {
-            this.rematchTimestamps.put(var1.getUniqueId(), System.currentTimeMillis());
-            this.lastOpponents.put(var1.getUniqueId(), var2.getUniqueId());
+    private void setLastOpponent(Player player, Player opponent) {
+        if (!(player != null && opponent != null)) {
+            return;
         }
+
+        this.rematchTimestamps.put(player.getUniqueId(), System.currentTimeMillis());
+        this.lastOpponents.put(player.getUniqueId(), opponent.getUniqueId());
     }
 
-    public void clearRematch(UUID var1) {
-        this.rematchTimestamps.remove(var1);
-        this.lastOpponents.remove(var1);
+    public void clearRematch(UUID playerId) {
+        this.rematchTimestamps.remove(playerId);
+        this.lastOpponents.remove(playerId);
     }
 
-    public ItemStack createRematchItem(Player var1) {
-        UUID var2 = this.getLastOpponent(var1);
-        if (var2 != null) {
-            Player var3 = Bukkit.getPlayer(var2);
-            if (var3 != null) {
-                ItemStack var4 = this.itemTemplate.clone();
-                ItemMeta var5 = var4.getItemMeta();
-                var5.setDisplayName(var5.getDisplayName().replace("<opponent>", var3.getName()));
-                var4.setItemMeta(var5);
-                return var4;
+    public ItemStack createRematchItem(Player player) {
+        UUID lastOpponent = this.getLastOpponent(player);
+        if (lastOpponent != null) {
+            Player targetPlayer = Bukkit.getPlayer(lastOpponent);
+            if (targetPlayer != null) {
+                ItemStack item = this.itemTemplate.clone();
+                ItemMeta meta = item.getItemMeta();
+                meta.setDisplayName(meta.getDisplayName().replace("<opponent>", targetPlayer.getName()));
+                item.setItemMeta(meta);
+                return item;
             }
         }
         return null;
     }
 
     @EventHandler
-    public void onDuelEnd(DuelEndEvent var1) {
-        if (BracketsCommand.brackets == null
-                || BracketsCommand.brackets.getCurrentDuel() != var1.getFight()) {
-            if (SumoCommand.sumo == null || SumoCommand.sumo.getCurrentDuel() != var1.getFight()) {
-                this.setLastOpponent(var1.getLoser(), var1.getWinner());
-                this.setLastOpponent(var1.getWinner(), var1.getLoser());
-            }
+    public void onDuelEnd(DuelEndEvent event) {
+        if (!(BracketsCommand.brackets == null || BracketsCommand.brackets.getCurrentDuel() != event.getFight())) {
+            return;
+        }
+
+        if (SumoCommand.sumo == null || SumoCommand.sumo.getCurrentDuel() != event.getFight()) {
+            this.setLastOpponent(event.getLoser(), event.getWinner());
+            this.setLastOpponent(event.getWinner(), event.getLoser());
         }
     }
 
     @EventHandler
-    public void onPartyVsPartyEnd(PartyVsPartyEndEvent var1) {
-        if (var1.getLoser() != null && var1.getWinner() != null) {
-            Player var2 = PlayerUtil.getPlayer(var1.getLoser().getOwner());
-            Player var3 = PlayerUtil.getPlayer(var1.getWinner().getOwner());
-            this.setLastOpponent(var3, var2);
-            this.setLastOpponent(var2, var3);
+    public void onPartyVsPartyEnd(PartyVsPartyEndEvent event) {
+        if (!(event.getLoser() != null && event.getWinner() != null)) {
+            return;
         }
+
+        Player player = PlayerUtil.getPlayer(event.getLoser().getOwner());
+        Player targetPlayer = PlayerUtil.getPlayer(event.getWinner().getOwner());
+        this.setLastOpponent(targetPlayer, player);
+        this.setLastOpponent(player, targetPlayer);
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent var1) {
-        this.clearRematch(var1.getPlayer().getUniqueId());
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        this.clearRematch(event.getPlayer().getUniqueId());
     }
 
-    public long getRematchTimestamp(Player var1) {
-        return this.rematchTimestamps.getOrDefault(var1.getUniqueId(), 0L);
+    public long getRematchTimestamp(Player player) {
+        return this.rematchTimestamps.getOrDefault(player.getUniqueId(), 0L);
     }
 
-    public UUID getLastOpponent(Player var1) {
-        return this.lastOpponents.get(var1.getUniqueId());
+    public UUID getLastOpponent(Player player) {
+        return this.lastOpponents.get(player.getUniqueId());
     }
 
     public Map<UUID, Long> getRematchTimestamps() {

@@ -8,8 +8,8 @@ import org.bukkit.inventory.InventoryHolder;
 public class PartyVsBotsHolder implements InventoryHolder {
     private final Party party;
 
-    public PartyVsBotsHolder(Party var1) {
-        this.party = var1;
+    public PartyVsBotsHolder(Party party) {
+        this.party = party;
     }
 
     public Inventory getInventory() {

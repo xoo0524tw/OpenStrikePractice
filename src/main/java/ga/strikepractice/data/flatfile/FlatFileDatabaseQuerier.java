@@ -21,171 +21,154 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class FlatFileDatabaseQuerier implements DatabaseQuerier {
-
     private final StrikePractice plugin;
 
-    public FlatFileDatabaseQuerier(StrikePractice var1) {
-        this.plugin = var1;
+    public FlatFileDatabaseQuerier(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @Override
-    public LinkedHashMap<String, Double> getTopStats(String var1, int var2) {
-        LinkedHashMap var3 = new LinkedHashMap();
+    public LinkedHashMap<String, Double> getTopStats(String statName, int limit) {
+        LinkedHashMap linkedHashMap = new LinkedHashMap();
         if (!this.plugin.getConfiguration().getBoolean("top-placeholders-require-mysql")) {
-            HashMap var4 = new HashMap();
-            File var5 = new File(this.plugin.getDataFolder(), "playerdata");
-            if (!var5.exists()) {
-                return var3;
+            HashMap scores = new HashMap();
+            File file = new File(this.plugin.getDataFolder(), "playerdata");
+            if (!file.exists()) {
+                return linkedHashMap;
             }
-            for (File var9 : var5.listFiles()) {
+            for (File currentFile : file.listFiles()) {
                 try {
-                    YamlConfiguration var10 = YamlConfiguration.loadConfiguration(var9);
-                    if (var10 != null) {
-                        Object var11 = var10.get("stats." + var1);
-                        String var12 = var10.getString("username");
-                        if (var11 != null && var12 != null) {
-                            if (var11 instanceof Double) {
-                                var4.put(var12, (Double) var11);
-                            } else if (var11 instanceof Integer) {
-                                int var13 = (Integer) var11;
-                                var4.put(var12, (double) var13);
+                    YamlConfiguration config = YamlConfiguration.loadConfiguration(currentFile);
+                    if (config != null) {
+                        Object stats = config.get("stats." + statName);
+                        String username = config.getString("username");
+                        if (stats != null && username != null) {
+                            if (stats instanceof Double) {
+                                scores.put(username, (Double) stats);
+                            } else if (stats instanceof Integer) {
+                                int score = (Integer) stats;
+                                scores.put(username, (double) score);
                             }
                         }
                     }
-                } catch (Exception var14) {
+                } catch (Exception ignored) {
                 }
             }
-            var3 =
-                    ((java.util.Map<String, Integer>) var4)
-                            .entrySet().stream()
-                                    .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-                                    .limit(10L)
-                                    .collect(
-                                            Collectors.toMap(
-                                                    Entry::getKey,
-                                                    Entry::getValue,
-                                                    (var0, var1x) -> var0,
-                                                    LinkedHashMap::new));
+            linkedHashMap = ((java.util.Map<String, Integer>) scores).entrySet().stream()
+                    .sorted(Entry.comparingByValue(Comparator.reverseOrder())).limit(10L).collect(Collectors.toMap(
+                    Entry::getKey, Entry::getValue, (firstScore, secondScore) -> firstScore, LinkedHashMap::new));
         }
-        return var3;
+        return linkedHashMap;
     }
 
     @Override
-    public LinkedHashMap<String, Double> getTopLosses(BattleKit var1, int var2) {
+    public LinkedHashMap<String, Double> getTopLosses(BattleKit kit, int limit) {
         Bukkit.getLogger()
-                .warning(
-                        "The current database in use does not support #getTopStatsLosses (or the placeholders)");
+                .warning("The current database in use does not support #getTopStatsLosses (or the placeholders)");
         return new LinkedHashMap<>();
     }
 
     @Override
-    public LinkedHashMap<String, Double> getTopWins(BattleKit var1, int var2) {
+    public LinkedHashMap<String, Double> getTopWins(BattleKit kit, int limit) {
         Bukkit.getLogger()
-                .warning(
-                        "The current database in use does not support #getTopStatsWins (or the placeholders)");
+                .warning("The current database in use does not support #getTopStatsWins (or the placeholders)");
         return new LinkedHashMap<>();
     }
 
     @Override
-    public int getStat(UUID var1, String var2) {
-        File var3 =
-                new File(
-                        this.plugin.getDataFolder(),
-                        "playerdata" + File.separator + var1.toString() + ".yml");
-        if (var3.exists()) {
-            YamlConfiguration var4 = YamlConfiguration.loadConfiguration(var3);
-            if (var4 != null && var4.get("stats." + var2) != null) {
-                return var4.getInt("stats." + var2);
+    public int getStat(UUID playerId, String statName) {
+        File file = new File(this.plugin.getDataFolder(),
+                "playerdata" + File.separator + playerId.toString() + ".yml");
+        if (file.exists()) {
+            YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+            if (config != null && config.get("stats." + statName) != null) {
+                return config.getInt("stats." + statName);
             }
         }
-        return var2.startsWith("elo_") ? DatabaseManager.startingElo : 0;
+        return statName.startsWith("elo_") ? DatabaseManager.startingElo : 0;
     }
 
     @Override
-    public void loadStats(PlayerStats var1) {
-        File var2 =
-                new File(
-                        this.plugin.getDataFolder(),
-                        "playerdata" + File.separator + var1.getUUID().toString() + ".yml");
-        if (var2.exists()) {
-            YamlConfiguration var3 = YamlConfiguration.loadConfiguration(var2);
-            var1.setBracketsWins(var3.getInt("stats.brackets"));
-            var1.setDeaths(var3.getInt("stats.deaths"));
-            var1.setKills(var3.getInt("stats.kills"));
-            var1.setLmsWins(var3.getInt("stats.lms"));
-            var1.setPartyVsPartyWins(var3.getInt("stats.party_vs_party_wins"));
-            HashMap var4 = new HashMap();
-            for (BattleKit var6 : this.plugin.kits) {
-                if (var6.isElo()) {
-                    String var7 = Stats.eloColumn(var6);
-                    if (var3.get("stats." + var7) != null) {
-                        var4.put(var7, var3.getInt("stats." + var7));
-                    } else {
-                        var4.put(var7, DatabaseManager.startingElo);
-                    }
+    public void loadStats(PlayerStats playerStats) {
+        File file = new File(this.plugin.getDataFolder(),
+                "playerdata" + File.separator + playerStats.getUUID().toString() + ".yml");
+        if (!file.exists()) {
+            return;
+        }
+
+        YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+        playerStats.setBracketsWins(config.getInt("stats.brackets"));
+        playerStats.setDeaths(config.getInt("stats.deaths"));
+        playerStats.setKills(config.getInt("stats.kills"));
+        playerStats.setLmsWins(config.getInt("stats.lms"));
+        playerStats.setPartyVsPartyWins(config.getInt("stats.party_vs_party_wins"));
+        HashMap ratings = new HashMap();
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit.isElo()) {
+                String eloColumn = Stats.eloColumn(kit);
+                if (config.get("stats." + eloColumn) != null) {
+                    ratings.put(eloColumn, config.getInt("stats." + eloColumn));
+                } else {
+                    ratings.put(eloColumn, DatabaseManager.startingElo);
                 }
             }
-            var1.setPlayerElos(var4);
         }
+        playerStats.setPlayerElos(ratings);
     }
 
     @Override
-    public void saveStat(UUID var1, String var2, int var3) {
-        File var4 =
-                new File(
-                        this.plugin.getDataFolder(),
-                        "playerdata" + File.separator + var1.toString() + ".yml");
-        if (var4.exists()) {
-            YamlConfiguration var5 = YamlConfiguration.loadConfiguration(var4);
-            var5.set("stats." + var2, var3);
+    public void saveStat(UUID playerId, String statName, int statValue) {
+        File file = new File(this.plugin.getDataFolder(),
+                "playerdata" + File.separator + playerId.toString() + ".yml");
+        if (file.exists()) {
+            YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+            config.set("stats." + statName, statValue);
             try {
-                var5.save(var4);
-            } catch (IOException var7) {
-                var7.printStackTrace();
+                config.save(file);
+            } catch (IOException ioException) {
+                ioException.printStackTrace();
             }
         } else {
-            PlayerDataFile var8 = new PlayerDataFile(this.plugin, var1);
-            YamlConfiguration var6 = var8.getConfig();
-            var6.set("stats." + var2, var3);
-            var8.save();
+            PlayerDataFile playerDataFile = new PlayerDataFile(this.plugin, playerId);
+            YamlConfiguration config = playerDataFile.getConfig();
+            config.set("stats." + statName, statValue);
+            playerDataFile.save();
         }
     }
 
     @Override
-    public void saveStats(PlayerStats var1) {
-        UUID var2 = var1.getUUID();
-        File var3 =
-                new File(
-                        this.plugin.getDataFolder(),
-                        "playerdata" + File.separator + var2.toString() + ".yml");
-        YamlConfiguration var4;
-        if (!var3.exists()) {
-            PlayerDataFile var5 = new PlayerDataFile(this.plugin, var2);
-            var4 = var5.getConfig();
+    public void saveStats(PlayerStats playerStats) {
+        UUID playerId = playerStats.getUUID();
+        File file = new File(this.plugin.getDataFolder(),
+                "playerdata" + File.separator + playerId.toString() + ".yml");
+        YamlConfiguration config;
+        if (!file.exists()) {
+            PlayerDataFile playerDataFile = new PlayerDataFile(this.plugin, playerId);
+            config = playerDataFile.getConfig();
         } else {
-            var4 = YamlConfiguration.loadConfiguration(var3);
+            config = YamlConfiguration.loadConfiguration(file);
         }
-        var4.set("stats.brackets", var1.getBracketsWins());
-        var4.set("stats.kills", var1.getKills());
-        var4.set("stats.deaths", var1.getDeaths());
-        var4.set("stats.lms", var1.getLMSWins());
-        var4.set("stats.party_vs_party_wins", var1.getPartyVsPartyWins());
-        var4.set("stats.global_elo", var1.getGlobalElo());
-        var4.set("stats.sumo_wins", var1.getSumoWins());
-        var4.set("stats.juggernaut", var1.getJuggernautWins());
-        for (BattleKit var6 : this.plugin.kits) {
-            if (var6.isElo()) {
-                String var7 = Stats.eloColumn(var6);
-                var4.set("stats." + var7, var1.getElo(var6));
+        config.set("stats.brackets", playerStats.getBracketsWins());
+        config.set("stats.kills", playerStats.getKills());
+        config.set("stats.deaths", playerStats.getDeaths());
+        config.set("stats.lms", playerStats.getLMSWins());
+        config.set("stats.party_vs_party_wins", playerStats.getPartyVsPartyWins());
+        config.set("stats.global_elo", playerStats.getGlobalElo());
+        config.set("stats.sumo_wins", playerStats.getSumoWins());
+        config.set("stats.juggernaut", playerStats.getJuggernautWins());
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit.isElo()) {
+                String eloColumn = Stats.eloColumn(kit);
+                config.set("stats." + eloColumn, playerStats.getElo(kit));
             }
         }
         try {
-            var4.save(var3);
-        } catch (IOException var8) {
-            var8.printStackTrace();
+            config.save(file);
+        } catch (IOException ioException) {
+            ioException.printStackTrace();
         }
     }
 
     @Override
-    public void loadPlayer(Player var1) {}
+    public void loadPlayer(Player player) {}
 }

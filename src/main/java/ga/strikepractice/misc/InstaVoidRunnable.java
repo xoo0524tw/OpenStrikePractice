@@ -21,48 +21,46 @@ import java.util.Map;
 import java.util.UUID;
 
 public class InstaVoidRunnable extends BukkitRunnable {
-
     private final StrikePractice plugin;
-
     private final double instaVoidYLevel;
 
     private final Map<UUID, Long> lastTriggerTimestamps = new HashMap<>();
 
     private static final long TRIGGER_COOLDOWN_MS = 2000L;
 
-    public InstaVoidRunnable(StrikePractice var1, boolean var2) {
-        int var3 = 10;
-        this.plugin = var1;
-        this.instaVoidYLevel = var1.getConfiguration().getDouble("insta-void-y-level");
-        if (var2) {
-            this.runTaskTimerAsynchronously(var1, var3, var3);
+    public InstaVoidRunnable(StrikePractice plugin, boolean enabled) {
+        int interval = 10;
+        this.plugin = plugin;
+        this.instaVoidYLevel = plugin.getConfiguration().getDouble("insta-void-y-level");
+        if (enabled) {
+            this.runTaskTimerAsynchronously(plugin, interval, interval);
         } else {
-            this.runTaskTimer(var1, var3, var3);
+            this.runTaskTimer(plugin, interval, interval);
         }
     }
 
     public void run() {
         try {
             this.checkPlayers();
-        } catch (IllegalStateException var2) {
+        } catch (IllegalStateException ignored) {
             this.cancel();
             new InstaVoidRunnable(this.plugin, false);
         }
     }
 
-    private boolean isWater(Location var1) {
-        Material var2 = var1.getBlock().getType();
-        return var2 != null && var2.toString().contains("WATER");
+    private boolean isWater(Location location) {
+        Material type = location.getBlock().getType();
+        return type != null && type.toString().contains("WATER");
     }
 
-    private boolean canTrigger(Player var1) {
-        UUID var2 = var1.getUniqueId();
-        long var3 = System.currentTimeMillis();
-        Long var5 = this.lastTriggerTimestamps.get(var2);
-        if (var5 != null && var3 - var5 < 2000L) {
+    private boolean canTrigger(Player player) {
+        UUID playerId = player.getUniqueId();
+        long now = System.currentTimeMillis();
+        Long lastInteraction = this.lastTriggerTimestamps.get(playerId);
+        if (lastInteraction != null && now - lastInteraction < 2000L) {
             return false;
         }
-        this.lastTriggerTimestamps.put(var2, var3);
+        this.lastTriggerTimestamps.put(playerId, now);
         return true;
     }
 
@@ -70,81 +68,9 @@ public class InstaVoidRunnable extends BukkitRunnable {
         if (StrikePractice.random.nextDouble() < 0.01) {
             this.cleanupTimestamps();
         }
-        for (Fight var2 : AbstractFight.getFights().values()) {
-            if (!var2.hasEnded() && var2.hasStarted() && var2.getKit() != null) {
-                BattleKit var3 = var2.getKit();
-                String var4 = var3.getName();
-                boolean var5 = var3.isBedwars() || var3.isParkour() || var3.isBridges();
-                boolean var6 = false;
-                if (var5
-                        || (var6 = var4.contains("sumo") || var4.contains("spleef"))
-                        || var3.isNoDamage()) {
-                    boolean var7 = var6 || var3.isParkour();
-                    for (Player var9 : var2.getPlayersInFight()) {
-                        if (!this.plugin.getSpectatorHandler().isSpectator(var9)) {
-                            boolean var10 = false;
-                            Location var11 = var9.getLocation();
-                            if (!var9.isDead()
-                                    && (var11.getBlockY() < this.instaVoidYLevel
-                                            || (var10 = var7 && this.isWater(var11)))
-                                    && this.canTrigger(var9)) {
-                                if (var10) {
-                                    if (var3.isParkour()) {
-                                        SPDebugger.debug(
-                                                "Player "
-                                                        + var9.getName()
-                                                        + " considered dead due to insta-void in parkour");
-                                        Location var14 = BedWars.getOwnSpawn(var9, var2);
-                                        Teleporter.teleport(var9, var14);
-                                        continue;
-                                    }
-                                    if (!var6) {
-                                        continue;
-                                    }
-                                }
-                                BestOf var12 = null;
-                                if (var2 instanceof BestOfFight) {
-                                    BestOfFight var13 = (BestOfFight) var2;
-                                    var12 = var13.getBestOf();
-                                    if (var13.isBreakTime()) {
-                                        break;
-                                    }
-                                }
-                                if (var12 != null && !var12.endsNow(var9.getUniqueId())) {
-                                    Scheduler.ensureMainThread(
-                                            () -> {
-                                                SPDebugger.debug(
-                                                        "Player "
-                                                                + var9.getName()
-                                                                + " considered dead in best of fight due to insta-void");
-                                                if (var3.isBedwars()) {
-                                                    BedWars.handleDeathDefault(var9);
-                                                } else if (var3.isBridges()) {
-                                                    BedWars.respawnDefault(var9);
-                                                } else {
-                                                    var2.handleDeath(var9);
-                                                }
-                                            });
-                                } else {
-                                    Scheduler.ensureMainThread(
-                                            () -> {
-                                                SPDebugger.debug(
-                                                        "Player "
-                                                                + var9.getName()
-                                                                + " considered dead due to insta-void");
-                                                if (var3.isBedwars()) {
-                                                    BedWars.handleDeathDefault(var9);
-                                                } else if (var3.isBridges()) {
-                                                    BedWars.respawnDefault(var9);
-                                                } else {
-                                                    var9.setHealth(0.0);
-                                                }
-                                            });
-                                }
-                            }
-                        }
-                    }
-                }
+        for (Fight fight : AbstractFight.getFights().values()) {
+            if (!fight.hasEnded() && fight.hasStarted() && fight.getKit() != null) {
+                checkFight(fight);
             }
         }
     }
@@ -155,8 +81,79 @@ public class InstaVoidRunnable extends BukkitRunnable {
     }
 
     private void cleanupTimestamps() {
-        long var1 = System.currentTimeMillis();
-        long var3 = 60000L;
-        this.lastTriggerTimestamps.entrySet().removeIf(var4 -> var1 - var4.getValue() > var3);
+        long now = System.currentTimeMillis();
+        long expirationMillis = 60000L;
+        this.lastTriggerTimestamps.entrySet().removeIf(entry -> now - entry.getValue() > expirationMillis);
     }
+
+    private void checkFight(Fight fight) {
+        BattleKit kit = fight.getKit();
+        String name = kit.getName();
+        boolean isBridges = kit.isBedwars() || kit.isParkour() || kit.isBridges();
+        boolean sumo = !isBridges && (name.contains("sumo") || name.contains("spleef"));
+        if (!isBridges && !sumo && !kit.isNoDamage()) {
+            return;
+        }
+        boolean isParkour = sumo || kit.isParkour();
+        for (Player player : fight.getPlayersInFight()) {
+            if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                continue;
+            }
+            Location location = player.getLocation();
+            if (player.isDead()) {
+                continue;
+            }
+            boolean belowVoid = location.getBlockY() < this.instaVoidYLevel;
+            boolean inWater = !belowVoid && isParkour && this.isWater(location);
+            if ((!belowVoid && !inWater) || !this.canTrigger(player)) {
+                continue;
+            }
+            if (inWater) {
+                if (kit.isParkour()) {
+                    SPDebugger.debug("Player " + player.getName()
+                            + " considered dead due to insta-void in parkour");
+                    Location ownSpawn = BedWars.getOwnSpawn(player, fight);
+                    Teleporter.teleport(player, ownSpawn);
+                    continue;
+                }
+                if (!sumo) {
+                    continue;
+                }
+            }
+            BestOf bestOf = null;
+            if (fight instanceof BestOfFight) {
+                BestOfFight bestOfFight = (BestOfFight) fight;
+                bestOf = bestOfFight.getBestOf();
+                if (bestOfFight.isBreakTime()) {
+                    break;
+                }
+            }
+            if (bestOf != null && !bestOf.endsNow(player.getUniqueId())) {
+                Scheduler.ensureMainThread(() -> {
+                    SPDebugger.debug("Player " + player.getName()
+                            + " considered dead in best of fight due to insta-void");
+                    if (kit.isBedwars()) {
+                        BedWars.handleDeathDefault(player);
+                    } else if (kit.isBridges()) {
+                        BedWars.respawnDefault(player);
+                    } else {
+                        fight.handleDeath(player);
+                    }
+                });
+            } else {
+                Scheduler.ensureMainThread(() -> {
+                    SPDebugger.debug("Player " + player.getName() + " considered dead due to insta-void");
+                    if (kit.isBedwars()) {
+                        BedWars.handleDeathDefault(player);
+                    } else if (kit.isBridges()) {
+                        BedWars.respawnDefault(player);
+                    } else {
+                        player.setHealth(0.0);
+                    }
+                });
+            }
+        }
+
+    }
+
 }

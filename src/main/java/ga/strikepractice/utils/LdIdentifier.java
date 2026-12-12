@@ -74,11 +74,11 @@ public final class LdIdentifier {
 
         private final String readDevKey() {
             try {
-                InputStream var1 = this.getClass().getResourceAsStream("/dev.key");
-                BufferedReader var2 = new BufferedReader(new InputStreamReader(var1));
-                String var10000 = var2.readLine();
-                return var10000;
-            } catch (Exception var3) {
+                InputStream inputStream = this.getClass().getResourceAsStream("/dev.key");
+                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
+                String line = bufferedReader.readLine();
+                return line;
+            } catch (Exception ignored) {
                 return "none";
             }
         }

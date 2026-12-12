@@ -14,12 +14,10 @@ import java.util.Map.Entry;
 import java.util.Set;
 
 public final class BukkitSerializer implements YamlSerializer {
-
     private static final BukkitSerializer instance = new BukkitSerializer();
 
     private static final Set<Class<?>> supportedParentClasses =
-            Collections.unmodifiableSet(
-                    new HashSet<>(Collections.singletonList(ConfigurationSerializable.class)));
+            Collections.unmodifiableSet(new HashSet<>(Collections.singletonList(ConfigurationSerializable.class)));
 
     private BukkitSerializer() {}
 
@@ -27,38 +25,38 @@ public final class BukkitSerializer implements YamlSerializer {
         return instance;
     }
 
-    public Object deserialize(Map<Object, Object> var1) {
-        Object var2 = var1.get("==");
-        if (var2 == null) {
+    public Object deserialize(Map<Object, Object> map) {
+        Object serializedType = map.get("==");
+        if (serializedType == null) {
             return null;
         }
-        String var3 = String.valueOf(var2);
-        if (ConfigurationSerialization.getClassByAlias(var3) == null) {
+        String typeName = String.valueOf(serializedType);
+        if (ConfigurationSerialization.getClassByAlias(typeName) == null) {
             return null;
         }
-        LinkedHashMap var4 = new LinkedHashMap(var1.size());
-        for (Entry var6 : var1.entrySet()) {
-            var4.put(String.valueOf(var6.getKey()), var6.getValue());
+        LinkedHashMap linkedHashMap = new LinkedHashMap(map.size());
+        for (Entry entry : map.entrySet()) {
+            linkedHashMap.put(String.valueOf(entry.getKey()), entry.getValue());
         }
         try {
-            return ConfigurationSerialization.deserializeObject(var4);
-        } catch (Throwable var7) {
+            return ConfigurationSerialization.deserializeObject(linkedHashMap);
+        } catch (Throwable ignored) {
             return null;
         }
     }
 
-    public <T> Map<Object, Object> serialize(T var1, MapSupplier var2) {
-        if (!(var1 instanceof ConfigurationSerializable)) {
+    public <T> Map<Object, Object> serialize(T input, MapSupplier mapSupplier) {
+        if (!(input instanceof ConfigurationSerializable)) {
             return null;
         }
-        ConfigurationSerializable var3 = (ConfigurationSerializable) var1;
-        Map var4 = var2.supply(4);
-        Map var5 = var3.serialize();
-        if (var5 != null) {
-            var4.putAll(var5);
+        ConfigurationSerializable configurationSerializable = (ConfigurationSerializable) input;
+        Map mapping = mapSupplier.supply(4);
+        Map serializedValues = configurationSerializable.serialize();
+        if (serializedValues != null) {
+            mapping.putAll(serializedValues);
         }
-        var4.putIfAbsent("==", ConfigurationSerialization.getAlias(var3.getClass()));
-        return var4;
+        mapping.putIfAbsent("==", ConfigurationSerialization.getAlias(configurationSerializable.getClass()));
+        return mapping;
     }
 
     public Set<Class<?>> getSupportedClasses() {

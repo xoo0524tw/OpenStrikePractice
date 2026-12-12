@@ -9,28 +9,27 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 
 public class HealthBarListener implements Listener {
-
     @EventHandler(ignoreCancelled = true)
-    public void onEntityDamage(EntityDamageEvent var1) {
-        if (var1.getEntity() instanceof Player && var1.getDamage() > 0.0) {
-            HealthBar.queueHealthUpdate((Player) var1.getEntity());
+    public void onEntityDamage(EntityDamageEvent event) {
+        if (event.getEntity() instanceof Player && event.getDamage() > 0.0) {
+            HealthBar.queueHealthUpdate((Player) event.getEntity());
         }
     }
 
     @EventHandler
-    public void onEntityRegainHealth(EntityRegainHealthEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            HealthBar.queueHealthUpdate((Player) var1.getEntity());
+    public void onEntityRegainHealth(EntityRegainHealthEvent event) {
+        if (event.getEntity() instanceof Player) {
+            HealthBar.queueHealthUpdate((Player) event.getEntity());
         }
     }
 
     @EventHandler
-    public void onPlayerRespawn(PlayerRespawnEvent var1) {
-        HealthBar.queueHealthUpdate(var1.getPlayer());
+    public void onPlayerRespawn(PlayerRespawnEvent event) {
+        HealthBar.queueHealthUpdate(event.getPlayer());
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent var1) {
-        HealthBar.removeHealthBar(var1.getPlayer());
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        HealthBar.removeHealthBar(event.getPlayer());
     }
 }

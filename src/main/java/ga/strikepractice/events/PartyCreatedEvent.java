@@ -11,8 +11,8 @@ public class PartyCreatedEvent extends Event {
     private static final HandlerList handlers = new HandlerList();
     private final Party party;
 
-    public PartyCreatedEvent(Party var1) {
-        this.party = var1;
+    public PartyCreatedEvent(Party party) {
+        this.party = party;
     }
 
     public Party getParty() {

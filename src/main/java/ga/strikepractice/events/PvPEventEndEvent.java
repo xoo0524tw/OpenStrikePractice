@@ -13,17 +13,17 @@ public class PvPEventEndEvent extends Event {
     private PvPEvent event;
     private final Player winner;
 
-    public PvPEventEndEvent(PvPEvent var1, Player var2) {
-        this.event = var1;
-        this.winner = var2;
+    public PvPEventEndEvent(PvPEvent event, Player winner) {
+        this.event = event;
+        this.winner = winner;
     }
 
     public String getPvPEventName() {
         return this.event != null ? this.event.getType().getDisplayName() : null;
     }
 
-    public void setEvent(PvPEvent var1) {
-        this.event = var1;
+    public void setEvent(PvPEvent event) {
+        this.event = event;
     }
 
     public PvPEvent getEvent() {

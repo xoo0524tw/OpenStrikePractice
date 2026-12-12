@@ -26,30 +26,24 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 public class PlayerPlaybackPlayer {
-
     private final StrikePractice plugin;
-
     private final RecordedPlayer player;
-
     private CitizensNPC npc;
-
     private boolean playing;
-
     private Location center;
-
     private final ReplayFight replayFight;
-
     private final int killcamSeconds;
 
     int tick = 0;
 
     int stepSoundCooldown = 5;
 
-    public PlayerPlaybackPlayer(RecordedPlayer var1, CitizensNPC var2, ReplayFight var3, int var4) {
-        this.player = var1;
-        this.npc = var2;
-        this.killcamSeconds = var4;
-        this.replayFight = var3;
+    public PlayerPlaybackPlayer(
+            RecordedPlayer player, CitizensNPC npc, ReplayFight replayFight, int killcamSeconds) {
+        this.player = player;
+        this.npc = npc;
+        this.killcamSeconds = killcamSeconds;
+        this.replayFight = replayFight;
         this.plugin = StrikePractice.getInstance();
     }
 
@@ -61,11 +55,11 @@ public class PlayerPlaybackPlayer {
         }
     }
 
-    private void convertLocationsRelative(Arena var1) {
-        this.center = var1.getCenter().clone();
-        for (Location var3 : this.player.getLocations()) {
-            var3.setWorld(this.center.getWorld());
-            var3.add(this.center);
+    private void convertLocationsRelative(Arena arena) {
+        this.center = arena.getCenter().clone();
+        for (Location location : this.player.getLocations()) {
+            location.setWorld(this.center.getWorld());
+            location.add(this.center);
         }
     }
 
@@ -80,137 +74,90 @@ public class PlayerPlaybackPlayer {
         this.npc = null;
     }
 
-    private void tickPlayback(BukkitRunnable var1) {
+    private void tickPlayback(BukkitRunnable bukkitRunnable) {
         try {
-            if (!this.playing
-                    || this.player == null
-                    || this.npc == null
-                    || this.npc.isDestroyed()
+            if (!this.playing || this.player == null || this.npc == null || this.npc.isDestroyed()
                     || this.tick == this.player.getLocations().size()) {
-                var1.cancel();
+                bukkitRunnable.cancel();
                 this.stop();
                 return;
             }
             if (this.npc.getBukkitEntity() != null) {
                 if (this.tick != 0 && this.player.getDeath() == this.tick) {
-                    this.npc
-                            .getBukkitEntity()
-                            .getInventory()
-                            .setArmorContents(
-                                    new ItemStack[] {
-                                        new ItemStack(Material.AIR),
-                                        new ItemStack(Material.AIR),
-                                        new ItemStack(Material.AIR),
-                                        new ItemStack(Material.AIR)
-                                    });
+                    this.npc.getBukkitEntity().getInventory().setArmorContents(new ItemStack[] {
+                        new ItemStack(Material.AIR), new ItemStack(Material.AIR),
+                                new ItemStack(Material.AIR), new ItemStack(Material.AIR)
+                    });
                     this.npc.getBukkitEntity().getInventory().clear();
                     this.npc.getBukkitEntity().setHealth(0.0);
                     this.npc.destroy();
-                    var1.cancel();
+                    bukkitRunnable.cancel();
                     this.stop();
                 } else if (this.npc.getBukkitEntity() != null) {
                     if (this.player.getLocations().size() > this.tick) {
-                        Location var2 = this.player.getLocations().get(this.tick);
-                        this.npc.teleport(var2);
+                        Location locations = this.player.getLocations().get(this.tick);
+                        this.npc.teleport(locations);
                     }
                     if (this.player.getVelocities().size() > this.tick) {
-                        Vector var11 = this.player.getVelocities().get(this.tick);
-                        this.npc.setVelocity(var11);
+                        Vector velocities = this.player.getVelocities().get(this.tick);
+                        this.npc.setVelocity(velocities);
                     }
                     if (this.player.getBlocksPlaced().containsKey(this.tick)) {
-                        for (Entry var3 : this.player.getBlocksPlaced().get(this.tick).entrySet()) {
-                            Location var4 = ((Location) var3.getKey()).clone();
-                            var4.setWorld(this.center.getWorld());
-                            var4.add(this.center);
-                            Material var5 = ((SimpleItem) var3.getValue()).getMaterial();
+                        for (Entry entry : this.player.getBlocksPlaced().get(this.tick).entrySet()) {
+                            Location location = ((Location) entry.getKey()).clone();
+                            location.setWorld(this.center.getWorld());
+                            location.add(this.center);
+                            Material material = ((SimpleItem) entry.getValue()).getMaterial();
                             if (this.replayFight != null) {
-                                if (!this.replayFight.addBlockChange(
-                                        new DefaultCachedBlockChange(var4, var4.getBlock()))) {
+                                if (!this.replayFight.addBlockChange(new DefaultCachedBlockChange(
+                                        location, location.getBlock()))) {
                                     return;
                                 }
-                                Block var6 = var4.clone().subtract(0.0, 1.0, 0.0).getBlock();
-                                if (RollbackListener.isSoilBlock(var6)
-                                        && !this.replayFight.addBlockChange(
-                                                new DefaultCachedBlockChange(
-                                                        var6.getLocation(), var6))) {
+                                Block block = location.clone().subtract(0.0, 1.0, 0.0).getBlock();
+                                if (RollbackListener.isSoilBlock(block) && !this.replayFight.addBlockChange(
+                                        new DefaultCachedBlockChange(block.getLocation(), block))) {
                                     return;
                                 }
-                                var4.getBlock().setType(var5);
-                                var4.getBlock()
-                                        .setData(
-                                                (byte)
-                                                        ((SimpleItem) var3.getValue())
-                                                                .getDurability());
-                                var4.getBlock().getState().update();
-                                var4.getBlock()
-                                        .setMetadata(
-                                                "StrikePracticePlacedInFight",
-                                                new FixedMetadataValue(
-                                                        this.plugin, this.replayFight));
+                                location.getBlock().setType(material);
+                                location.getBlock().setData((byte) ((SimpleItem) entry.getValue()).getDurability());
+                                location.getBlock().getState().update();
+                                location.getBlock().setMetadata("StrikePracticePlacedInFight",
+                                        new FixedMetadataValue(this.plugin, this.replayFight));
                             }
-                            if (var5 == Material.LAVA
-                                    || var5 == Material.STATIONARY_LAVA
-                                    || var5 == Material.WATER
-                                    || var5 == Material.STATIONARY_WATER) {
-                                Bukkit.getPluginManager()
-                                        .callEvent(
-                                                new PlayerBucketEmptyEvent(
-                                                        this.npc.getBukkitEntity(),
-                                                        var4.getBlock(),
-                                                        var4.getBlock()
-                                                                .getFace(
-                                                                        var4.getBlock()
-                                                                                .getRelative(
-                                                                                        0, 0, 0)),
-                                                        var5,
-                                                        this.npc
-                                                                .getBukkitEntity()
-                                                                .getItemInHand()));
+                            if (material == Material.LAVA || material == Material.STATIONARY_LAVA
+                                    || material == Material.WATER || material == Material.STATIONARY_WATER) {
+                                Bukkit.getPluginManager().callEvent(new PlayerBucketEmptyEvent(
+                                        this.npc.getBukkitEntity(), location.getBlock(),
+                                        location.getBlock().getFace(location.getBlock().getRelative(0, 0, 0)),
+                                        material, this.npc.getBukkitEntity().getItemInHand()));
                             }
-                            for (Entity var7 :
-                                    this.npc
-                                            .getBukkitEntity()
-                                            .getNearbyEntities(32.0, 32.0, 32.0)) {
-                                if (var7 instanceof Player) {
-                                    Player var8 = (Player) var7;
-                                    SoundUtil.playBreakSound(var8, var4, var5);
+                            for (Entity entity : this.npc.getBukkitEntity().getNearbyEntities(32.0, 32.0, 32.0)) {
+                                if (entity instanceof Player) {
+                                    Player player = (Player) entity;
+                                    SoundUtil.playBreakSound(player, location, material);
                                 }
                             }
                         }
                     }
                     if (this.player.getSneaks().containsKey(this.tick)) {
-                        this.npc
-                                .getBukkitEntity()
-                                .setSneaking(this.player.getSneaks().get(this.tick));
+                        this.npc.getBukkitEntity().setSneaking(this.player.getSneaks().get(this.tick));
                     }
                     if (this.player.getSprints().containsKey(this.tick)) {
-                        this.npc
-                                .getBukkitEntity()
-                                .setSprinting(this.player.getSprints().get(this.tick));
+                        this.npc.getBukkitEntity().setSprinting(this.player.getSprints().get(this.tick));
                     }
                     if (!this.player.getSneaks().containsKey(this.tick)
                             && this.npc.getBukkitEntity().isOnGround()) {
                         if (this.stepSoundCooldown == 0) {
-                            for (Entity var15 :
-                                    this.npc
-                                            .getBukkitEntity()
-                                            .getNearbyEntities(32.0, 32.0, 32.0)) {
-                                if (var15 instanceof Player) {
-                                    Player var17 = (Player) var15;
-                                    SoundUtil.playStepSound(
-                                            var17,
-                                            this.npc.getBukkitEntity().getLocation(),
-                                            this.npc
-                                                    .getBukkitEntity()
-                                                    .getLocation()
-                                                    .subtract(0.0, 1.0, 0.0)
-                                                    .getBlock()
-                                                    .getType());
+                            for (Entity entity : this.npc.getBukkitEntity().getNearbyEntities(32.0, 32.0, 32.0)) {
+                                if (entity instanceof Player) {
+                                    Player player = (Player) entity;
+                                    SoundUtil.playStepSound(player, this.npc.getBukkitEntity().getLocation(),
+                                        this.npc.getBukkitEntity().getLocation()
+                                        .subtract(0.0, 1.0, 0.0).getBlock().getType());
                                 }
                             }
                         } else {
-                            this.stepSoundCooldown =
-                                    this.npc.getBukkitEntity().isSprinting() ? 3 : 5;
+                            this.stepSoundCooldown = this.npc.getBukkitEntity().isSprinting() ? 3 : 5;
                         }
                     }
                     if (this.player.getSwung().contains(this.tick)) {
@@ -219,68 +166,64 @@ public class PlayerPlaybackPlayer {
                     if (this.player.getTookDamage().containsKey(this.tick)) {
                         this.npc.hurt(this.player.getTookDamage().get(this.tick));
                     }
-                    ItemStack var14 = this.getLatestItem(this.player.getItemsInHand(), this.tick);
-                    this.npc.getBukkitEntity().setItemInHand(var14);
-                    ItemStack var16 = this.getLatestItem(this.player.getHelmets(), this.tick);
-                    this.npc.getBukkitEntity().getInventory().setHelmet(var16);
-                    ItemStack var18 = this.getLatestItem(this.player.getChestplates(), this.tick);
-                    this.npc.getBukkitEntity().getInventory().setChestplate(var18);
-                    ItemStack var19 = this.getLatestItem(this.player.getLeggings(), this.tick);
-                    this.npc.getBukkitEntity().getInventory().setLeggings(var19);
-                    ItemStack var21 = this.getLatestItem(this.player.getBoots(), this.tick);
-                    this.npc.getBukkitEntity().getInventory().setBoots(var21);
+                    ItemStack item = this.getLatestItem(this.player.getItemsInHand(), this.tick);
+                    this.npc.getBukkitEntity().setItemInHand(item);
+                    ItemStack otherItem = this.getLatestItem(this.player.getHelmets(), this.tick);
+                    this.npc.getBukkitEntity().getInventory().setHelmet(otherItem);
+                    ItemStack currentItem = this.getLatestItem(this.player.getChestplates(), this.tick);
+                    this.npc.getBukkitEntity().getInventory().setChestplate(currentItem);
+                    ItemStack candidateItem = this.getLatestItem(this.player.getLeggings(), this.tick);
+                    this.npc.getBukkitEntity().getInventory().setLeggings(candidateItem);
+                    ItemStack boots = this.getLatestItem(this.player.getBoots(), this.tick);
+                    this.npc.getBukkitEntity().getInventory().setBoots(boots);
                     if (this.player.getProjectiles().containsKey(this.tick)) {
-                        SerializableProjectile var22 = this.player.getProjectiles().get(this.tick);
-                        var22.launch(this.npc.getBukkitEntity());
+                        SerializableProjectile serializableProjectile = this.player.getProjectiles().get(this.tick);
+                        serializableProjectile.launch(this.npc.getBukkitEntity());
                     }
                     if (this.player.getBlocksBroken().containsKey(this.tick)) {
-                        final Entry var23 = this.player.getBlocksBroken().get(this.tick);
-                        Location var24 = ((Location) var23.getKey()).clone();
-                        var24.setWorld(this.center.getWorld());
-                        Block var9 = var24.add(this.center).getBlock();
-                        if (!var9.isLiquid()) {
-                            this.plugin
-                                    .getNMSProvider()
-                                    .getAccess()
-                                    .breakBlockWithAnimation(var9, (Integer) var23.getValue());
+                        final Entry entry = this.player.getBlocksBroken().get(this.tick);
+                        Location location = ((Location) entry.getKey()).clone();
+                        location.setWorld(this.center.getWorld());
+                        Block block = location.add(this.center).getBlock();
+                        if (!block.isLiquid()) {
+                            this.plugin.getNMSProvider().getAccess()
+                                    .breakBlockWithAnimation(block, (Integer) entry.getValue());
                         } else {
-                            var9.setType(Material.AIR);
+                            block.setType(Material.AIR);
                         }
-                        if ((Integer) var23.getValue() > 0) {
+                        if ((Integer) entry.getValue() > 0) {
                             (new BukkitRunnable() {
+                                int counter;
 
-                                        int counter;
-
-                                        public void run() {
-                                            if (PlayerPlaybackPlayer.this.npc != null) {
-                                                PlayerPlaybackPlayer.this.npc.swingMainArm();
-                                            }
-                                            this.counter++;
-                                            if (this.counter >= (Integer) var23.getValue()) {
-                                                this.cancel();
-                                            }
-                                        }
-                                    })
-                                    .runTaskTimer(this.plugin, 0L, 1L);
+                                public void run() {
+                                    if (PlayerPlaybackPlayer.this.npc != null) {
+                                        PlayerPlaybackPlayer.this.npc.swingMainArm();
+                                    }
+                                    this.counter++;
+                                    if (this.counter >= (Integer) entry.getValue()) {
+                                        this.cancel();
+                                    }
+                                }
+                            }).runTaskTimer(this.plugin, 0L, 1L);
                         } else {
                             this.npc.swingMainArm();
                         }
                     }
                 }
             }
-        } catch (Exception var10) {
-            var1.cancel();
+        } catch (Exception failure) {
+            bukkitRunnable.cancel();
             this.stop();
             Bukkit.getLogger().warning("Player playback was stopped because an error occurred!");
-            var10.printStackTrace();
+            failure.printStackTrace();
         }
     }
 
-    private ItemStack getLatestItem(Map<Integer, SimpleItem> var1, int var2) {
-        if (!var1.isEmpty()) {
-            for (int var3 = var2; var3 > 0; var3--) {
-                if (var1.containsKey(var3)) {
-                    return ((SimpleItem) var1.get(var3)).toItemStack();
+    private ItemStack getLatestItem(Map<Integer, SimpleItem> map, int tick) {
+        if (!map.isEmpty()) {
+            for (int index = tick; index > 0; index--) {
+                if (map.containsKey(index)) {
+                    return ((SimpleItem) map.get(index)).toItemStack();
                 }
             }
         }
@@ -300,12 +243,8 @@ public class PlayerPlaybackPlayer {
     }
 
     private class PlaybackTask extends BukkitRunnable {
-
-        int fastForwardUntilTick =
-                PlayerPlaybackPlayer.this.killcamSeconds > 0
-                        ? PlayerPlaybackPlayer.this.player.getDeath()
-                                - PlayerPlaybackPlayer.this.killcamSeconds * 20
-                        : 0;
+        int fastForwardUntilTick = PlayerPlaybackPlayer.this.killcamSeconds > 0
+                ? PlayerPlaybackPlayer.this.player.getDeath() - PlayerPlaybackPlayer.this.killcamSeconds * 20 : 0;
 
         private PlaybackTask() {}
 
@@ -313,12 +252,12 @@ public class PlayerPlaybackPlayer {
             PlayerPlaybackPlayer.this.tickPlayback(this);
             PlayerPlaybackPlayer.this.tick++;
             if (this.fastForwardUntilTick > PlayerPlaybackPlayer.this.tick) {
-                for (int var1 = 0; var1 < 9; var1++) {
+                for (int index = 0; index < 9; index++) {
                     PlayerPlaybackPlayer.this.tickPlayback(this);
                     PlayerPlaybackPlayer.this.tick++;
                 }
             } else if (this.fastForwardUntilTick / 1.5 > PlayerPlaybackPlayer.this.tick) {
-                for (int var2 = 0; var2 < 4; var2++) {
+                for (int index = 0; index < 4; index++) {
                     PlayerPlaybackPlayer.this.tickPlayback(this);
                     PlayerPlaybackPlayer.this.tick++;
                 }

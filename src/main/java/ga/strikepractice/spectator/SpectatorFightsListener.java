@@ -13,60 +13,42 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
 public class SpectatorFightsListener implements Listener {
-
     private final StrikePractice plugin;
 
-    public SpectatorFightsListener(StrikePractice var1) {
-        this.plugin = var1;
+    public SpectatorFightsListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
-    public void onDuelEnd(DuelEndEvent var1) {
-        this.onFightEnd(var1);
+    public void onDuelEnd(DuelEndEvent event) {
+        this.onFightEnd(event);
     }
 
     @EventHandler
-    public void onPartyFFAEnd(PartyFFAEndEvent var1) {
-        this.onFightEnd((FightEndEvent) var1);
+    public void onPartyFFAEnd(PartyFFAEndEvent event) {
+        this.onFightEnd((FightEndEvent) event);
     }
 
     @EventHandler
-    public void onPartySplitEnd(PartySplitEndEvent var1) {
-        this.onFightEnd((FightEndEvent) var1);
+    public void onPartySplitEnd(PartySplitEndEvent event) {
+        this.onFightEnd((FightEndEvent) event);
     }
 
     @EventHandler
-    public void onPartyVsPartyEnd(PartyVsPartyEndEvent var1) {
-        this.onFightEnd((FightEndEvent) var1);
+    public void onPartyVsPartyEnd(PartyVsPartyEndEvent event) {
+        this.onFightEnd((FightEndEvent) event);
     }
 
-    void onFightEnd(FightEndEvent var1) {
-        Bukkit.getScheduler()
-                .scheduleSyncDelayedTask(
-                        this.plugin,
-                        () -> {
-                            for (Player var3 : Bukkit.getOnlinePlayers()) {
-                                if (this.plugin.getSpectatorHandler().isSpectator(var3)
-                                        && this.plugin
-                                                .getSpectatorHandler()
-                                                .getSpectatingMap()
-                                                .containsKey(var3.getUniqueId())
-                                        && var1.getFight()
-                                                .equals(
-                                                        this.plugin
-                                                                .getSpectatorHandler()
-                                                                .getSpectatingMap()
-                                                                .get(var3.getUniqueId()))) {
-                                    this.plugin.getSpectatorHandler().removeSpectator(var3, true);
-                                }
-                            }
-                        },
-                        20L
-                                        * Math.max(
-                                                this.plugin
-                                                        .getConfiguration()
-                                                        .getInt("wait-before-teleport"),
-                                                2)
-                                + 1L);
+    void onFightEnd(FightEndEvent event) {
+        Bukkit.getScheduler().scheduleSyncDelayedTask(this.plugin, () -> {
+            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                if (this.plugin.getSpectatorHandler().isSpectator(onlinePlayer) && this.plugin.getSpectatorHandler()
+                        .getSpectatingMap().containsKey(onlinePlayer.getUniqueId()) && event.getFight().equals(
+                        this.plugin.getSpectatorHandler().getSpectatingMap().get(onlinePlayer.getUniqueId()))) {
+                    this.plugin.getSpectatorHandler().removeSpectator(onlinePlayer, true);
+                }
+            }
+        },
+        20L * Math.max(this.plugin.getConfiguration().getInt("wait-before-teleport"), 2) + 1L);
     }
 }

@@ -18,18 +18,14 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 
 public class DatabaseManager {
-
     public static int startingElo;
-
     private final StrikePractice plugin;
-
     private final DatabaseQuerier querier;
 
-    public DatabaseManager(StrikePractice var1) {
-        this.plugin = var1;
-        startingElo = var1.getConfiguration().getInt("starting-elo");
-        this.querier =
-                var1.isMySQL ? new SQLDatabaseQuerier(var1) : new FlatFileDatabaseQuerier(var1);
+    public DatabaseManager(StrikePractice plugin) {
+        this.plugin = plugin;
+        startingElo = plugin.getConfiguration().getInt("starting-elo");
+        this.querier = plugin.isMySQL ? new SQLDatabaseQuerier(plugin) : new FlatFileDatabaseQuerier(plugin);
         this.querier.initialize();
     }
 
@@ -38,62 +34,61 @@ public class DatabaseManager {
     }
 
     public void warnRestartDatabase() {
-        Bukkit.broadcast(
-                ChatColor.RED + "Restart the server to avoid problems with the database!",
+        Bukkit.broadcast(ChatColor.RED + "Restart the server to avoid problems with the database!",
                 Permission.ADMIN.getNode());
     }
 
-    public void saveStats(PlayerStats var1) {
-        this.querier.saveStats(var1);
+    public void saveStats(PlayerStats playerStats) {
+        this.querier.saveStats(playerStats);
     }
 
-    public void saveStat(UUID var1, String var2, int var3) {
-        this.querier.saveStat(var1, var2, var3);
+    public void saveStat(UUID playerId, String statName, int statValue) {
+        this.querier.saveStat(playerId, statName, statValue);
     }
 
-    public void loadStats(PlayerStats var1) {
-        this.querier.loadStats(var1);
+    public void loadStats(PlayerStats playerStats) {
+        this.querier.loadStats(playerStats);
     }
 
-    public int getStat(UUID var1, String var2) {
-        return this.querier.getStat(var1, var2);
+    public int getStat(UUID playerId, String statName) {
+        return this.querier.getStat(playerId, statName);
     }
 
-    public LinkedHashMap<String, Double> getTopStats(String var1, int var2) {
-        return this.querier.getTopStats(var1, var2);
+    public LinkedHashMap<String, Double> getTopStats(String statName, int limit) {
+        return this.querier.getTopStats(statName, limit);
     }
 
-    public LinkedHashMap<String, Double> getTopWins(BattleKit var1, int var2) {
-        return this.querier.getTopWins(var1, var2);
+    public LinkedHashMap<String, Double> getTopWins(BattleKit kit, int limit) {
+        return this.querier.getTopWins(kit, limit);
     }
 
-    public LinkedHashMap<String, Double> getTopLosses(BattleKit var1, int var2) {
-        return this.querier.getTopLosses(var1, var2);
+    public LinkedHashMap<String, Double> getTopLosses(BattleKit kit, int limit) {
+        return this.querier.getTopLosses(kit, limit);
     }
 
-    public LinkedHashMap<String, Double> getTopWins(int var1) {
-        return this.getTopWins(null, var1);
+    public LinkedHashMap<String, Double> getTopWins(int limit) {
+        return this.getTopWins(null, limit);
     }
 
-    public LinkedHashMap<String, Double> getTopLosses(int var1) {
-        return this.getTopLosses(null, var1);
+    public LinkedHashMap<String, Double> getTopLosses(int limit) {
+        return this.getTopLosses(null, limit);
     }
 
-    public void updatePlayerName(Player var1) {
-        this.querier.loadPlayer(var1);
+    public void updatePlayerName(Player player) {
+        this.querier.loadPlayer(player);
     }
 
-    public void executeQueryAsync(String var1, Object... var2) {
-        Scheduler.runAsync(() -> this.executeQuery(var1, var2));
+    public void executeQueryAsync(String sql, Object... parameters) {
+        Scheduler.runAsync(() -> this.executeQuery(sql, parameters));
     }
 
-    public void executeQuery(String var1, Object... var2) {
+    public void executeQuery(String sql, Object... parameters) {
         try {
-            SPDebugger.debug("query " + var1 + ", args: " + Arrays.toString(var2));
-            this.plugin.mySQL.query(var1, var2);
+            SPDebugger.debug("query " + sql + ", args: " + Arrays.toString(parameters));
+            this.plugin.mySQL.query(sql, parameters);
             SPDebugger.debug("query finish");
-        } catch (Exception var4) {
-            var4.printStackTrace();
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
     }
 }

@@ -18,21 +18,19 @@ public final class SerializableDeserializer implements JsonDeserializer<Configur
 
     private SerializableDeserializer() {}
 
-    public ConfigurationSerializable deserialize(
-            JsonElement el, Type type, JsonDeserializationContext context) {
+    public ConfigurationSerializable deserialize(JsonElement el, Type type, JsonDeserializationContext context) {
         try {
-            Object var10000 = context.deserialize(el, CommonUtilKt.getMAP_TYPE());
-            Map var4 = (Map) var10000;
-            Class var5 = Class.forName(type.getTypeName());
-            Class[] var7 = new Class[] {Map.class};
-            Method var10 = var5.getMethod("deserialize", var7);
-            Object[] var9 = new Object[] {var4};
-            Object var6 = var10.invoke(null, var9);
-            return (ConfigurationSerializable) var6;
-        } catch (Exception var8) {
-            Bukkit.getLogger()
-                    .warning("Failed to deserialize from json: " + type.getTypeName() + ", " + el);
-            var8.printStackTrace();
+            Object rawMap = context.deserialize(el, CommonUtilKt.getMAP_TYPE());
+            Map mapping = (Map) rawMap;
+            Class targetType = Class.forName(type.getTypeName());
+            Class[] classes = new Class[] {Map.class};
+            Method method = targetType.getMethod("deserialize", classes);
+            Object[] arguments = new Object[] {mapping};
+            Object rawConfigurationSerializable = method.invoke(null, arguments);
+            return (ConfigurationSerializable) rawConfigurationSerializable;
+        } catch (Exception failure) {
+            Bukkit.getLogger().warning("Failed to deserialize from json: " + type.getTypeName() + ", " + el);
+            failure.printStackTrace();
             return null;
         }
     }

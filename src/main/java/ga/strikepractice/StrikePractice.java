@@ -191,6 +191,7 @@ import net.kyori.adventure.platform.bukkit.BukkitAudiences;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -230,559 +231,516 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Stream;
 
 public class StrikePractice extends JavaPlugin {
 
     public final String NO_DAMAGE = "StrikePracticeProtected";
-
     public final String META_IN_PARTY = "StrikePracticeParty";
 
     public static long started;
-
     public static long endedEnable;
-
     public static final Random random = new Random();
-
     public static boolean disabling;
-
     public static String stackArenasWorld;
-
     public static long dateFix;
-
     public static boolean performanceMode;
-
     public static boolean hasArenasAndKits;
-
     public static boolean ASYNC_EVERYTHING;
-
     private static final ga.strikepractice.api.StrikePracticeAPI API =
             new DefaultStrikePracticeAPI();
 
     public boolean isMySQL;
-
     public boolean citizens;
-
     public Set<LanguageItem> languageItems = new HashSet<>();
-
     public PracticeUtils practiceUtils = new PracticeUtils(this);
-
     public List<BattleKit> kits = new ArrayList<>();
-
     public List<SpawnItem> spawnItems = new ArrayList<>();
-
     public MySQL mySQL;
 
     private static StrikePractice instance;
-
     private SimpleDateFormat timeFormat;
-
     private BukkitAudiences audiences;
-
     private final PlayerKitsManager playerKitsHandler = new PlayerKitsManager(this);
 
     private ArenasManager arenasManager;
-
     private SpectatorHandler spectatorHandler;
-
     private final FileManager fileManager = new FileManager(this);
-
     private TagManager tagManager;
-
     private BotDuelCommand botDuelCommand;
-
     private EconomyManager economyManager;
-
     private final WorldManager worldManager = new WorldManager();
-
     private NMSProvider nmsProvider;
-
     private RecordedMatchesManager recordedMatchesManager;
-
     private final StrikePracticeCommand spCommand = new StrikePracticeCommand(this);
-
     public Placeholders placeholders;
-
     private final FightInventoryManager fightInventoryManager = new FightInventoryManager(this);
 
     private PlayerHider playerHider;
-
     private KnockbackManager knockbackManager;
-
     private EventGUI eventGUI;
-
     private FFAManager ffaManager;
-
     private RankManager rankManager;
-
     private PearlListener pearlListener;
-
     public QueueManager queueManager;
-
     private PartyQueueManager partyQueueManager;
-
     private RematchItem rematchItem;
-
     private KitEditorGUI kitEditorGUI;
 
     private ClientManager clientManager;
-
     private DatabaseManager databaseManager;
-
     private MenuManager menuManager;
-
     private BotManager botManager;
-
     private ArenaResetSystem arenaResetSystem;
-
     private ArenaEntityTracker arenaEntityTracker;
-
     private ArenaChunkTicketManager arenaChunkTicketManager;
-
     private StrikeConfig configuration;
 
+    @Override
     public void onEnable() {
         started = System.currentTimeMillis();
         instance = this;
-        this.audiences = BukkitAudiences.create(this);
+        audiences = BukkitAudiences.create(this);
+
         try {
-            this.backupConfigFiles();
-        } catch (Exception var1341) {
-            Bukkit.getLogger()
-                    .warning(
-                            "Failed to create a backup of the config files. You can ignore this error.");
-            var1341.printStackTrace();
+            backupConfigFiles();
+        } catch (Exception backupFailure) {
+            String warning =
+                    "Failed to create a backup of the config files. You can ignore this error.";
+            Bukkit.getLogger().warning(warning);
+            backupFailure.printStackTrace();
         }
-        if (!this.getDescription().getName().equals("StrikePractice")) {
+
+        if (!getDescription().getName().equals("StrikePractice")) {
             Bukkit.getLogger().warning("You are not allowed to rename the plugin!");
             Bukkit.getPluginManager().disablePlugin(this);
-        } else {
-            String var1 =
-                    VersionUtil.MAJOR
-                            + "."
-                            + VersionUtil.MINOR
-                            + (VersionUtil.PATCH == 0 ? "" : "." + VersionUtil.PATCH);
-            if (VersionUtil.VERSION_EXACT.equals(var1)) {
-                this.getServer()
-                        .getLogger()
-                        .info(
-                                "Loading StrikePractice on version "
-                                        + VersionUtil.VERSION_EXACT
-                                        + " ("
-                                        + VersionUtil.NMS
-                                        + ", "
-                                        + VersionUtil.IS_13_PLUS
-                                        + ")");
-            } else {
-                this.getServer()
-                        .getLogger()
-                        .severe(
-                                "Exact version is "
-                                        + VersionUtil.VERSION_EXACT
-                                        + ", while numburical version is "
-                                        + var1
-                                        + " (NOT A MATCH)");
+            return;
+        }
+
+        logServerVersion();
+        registerSerializables();
+        migrateRanksConfig();
+        try {
+            File configFile = new File(getDataFolder(), "config.yml");
+            configuration = new StrikeConfig(configFile, getResource("config.yml"), true);
+        } catch (IOException configLoadFailure) {
+            getLogger().log(Level.SEVERE, "Failed to load config.yml", configLoadFailure);
+            Bukkit.getPluginManager().disablePlugin(this);
+            return;
+        }
+
+        deleteLegacyConfig();
+        initializeServerServices();
+        connectDatabase();
+        initializeGameplay();
+        restoreOnlinePlayers();
+        initializeBackgroundTasks();
+        registerListeners();
+        registerCommands();
+        configureMatchRules();
+
+        practiceUtils.updateLobby();
+        Scheduler.runLater(() -> practiceUtils.updateLobby(), 100L);
+        migrateConfigVersion();
+
+        if (performanceMode) {
+            Bukkit.getLogger().info("StrikePractice >> Performance mode enabled!");
+        }
+        ChangeLogFetcher.scheduleCheck();
+        SpigotChecker.startTask();
+        startMetrics();
+
+        endedEnable = System.currentTimeMillis();
+        getLogger().info("StrikePractice was enabled in " + (endedEnable - started) + " ms.");
+    }
+
+    private void logServerVersion() {
+        String version = VersionUtil.MAJOR + "." + VersionUtil.MINOR;
+        if (VersionUtil.PATCH != 0) {
+            version += "." + VersionUtil.PATCH;
+        }
+
+        Logger logger = getServer().getLogger();
+        String exact = VersionUtil.VERSION_EXACT;
+        if (!exact.equals(version)) {
+            String mismatch = "Exact version is " + exact + ", while numburical version is ";
+            logger.severe(mismatch + version + " (NOT A MATCH)");
+            return;
+        }
+
+        String details = VersionUtil.NMS + ", " + VersionUtil.IS_13_PLUS;
+        logger.info("Loading StrikePractice on version " + exact + " (" + details + ")");
+    }
+
+    private void deleteLegacyConfig() {
+        String filename = "default_config_with_comments_do_not_edit.yml";
+        try {
+            Path path = getDataFolder().toPath().resolve(filename);
+            if (Files.deleteIfExists(path)) {
+                getLogger().info("Deleted old " + filename + " file");
             }
-            this.registerSerializables();
-            this.migrateRanksConfig();
-            try {
-                this.configuration =
-                        new StrikeConfig(
-                                new File(this.getDataFolder(), "config.yml"),
-                                this.getResource("config.yml"),
-                                true);
-            } catch (IOException var1340) {
-                this.getLogger().log(Level.SEVERE, "Failed to load config.yml", var1340);
-                Bukkit.getPluginManager().disablePlugin(this);
-                return;
-            }
-            try {
-                Path var1346 =
-                        this.getDataFolder()
-                                .toPath()
-                                .resolve("default_config_with_comments_do_not_edit.yml");
-                if (Files.deleteIfExists(var1346)) {
-                    this.getLogger()
-                            .info("Deleted old default_config_with_comments_do_not_edit.yml file");
-                }
-            } catch (IOException var1339) {
-                this.getLogger()
-                        .warning("Failed to delete old config file: " + var1339.getMessage());
-            }
-            SPDebugger.setDEBUG(this.getConfiguration().getBoolean("debug"));
-            this.getFileManager().createDataFile();
-            performanceMode = this.getConfiguration().getBoolean("performance-mode");
-            if (performanceMode && !this.getConfiguration().getBoolean("no-async")) {
-                ASYNC_EVERYTHING = true;
-            }
-            QueueManager.unrankedQueue.clear();
-            QueueManager.eloQueue.clear();
-            PartyQueueManager.rankedQueue.clear();
-            PartyQueueManager.unrankedQueue.clear();
-            this.tagManager = new TagManager(this);
-            AutomaticEventTask.startTask(this);
-            this.getFileManager().createMiscFile();
-            this.getFileManager().createRanksFile();
-            this.getFileManager().createMessagesFile();
-            this.setupEconomy();
-            this.spectatorHandler = new SpectatorHandler(this);
-            this.nmsProvider = new NMSProvider();
-            this.nmsProvider.setup();
-            this.getFileManager().loadKits();
-            if (this.getConfiguration().getBoolean("database.mysql")) {
-                this.isMySQL = true;
-                String var2 = this.getConfiguration().getString("database.host");
-                int var1350 = this.getConfiguration().getInt("database.port");
-                StrikeConfig var1365 = this.getConfiguration();
-                String var4 = var1365.getString("database.user");
-                String var5 = this.getConfiguration().getString("database.password");
-                String var6 = this.getConfiguration().getString("database.name");
-                this.mySQL = new MySQL(var2, var1350, var4, var5, var6);
-                this.mySQL.connect();
-                this.mySQL.createTables();
-            }
-            this.arenasManager = new ArenasManager(this);
-            this.arenasManager.initialize();
-            this.placeholders = new Placeholders();
-            PartyQueueManager.updateInventoriesLater(this);
-            this.databaseManager = new DatabaseManager(this);
-            new SimpleLagMeter();
-            if (this.getConfiguration().getBoolean("allow-spectating")) {
-                this.spectatorHandler.startTask();
-            }
-            if (this.getConfiguration().getBoolean("enable-practice-commands")) {
-                new PracticeCommands(this);
-            }
-            this.timeFormat =
-                    new SimpleDateFormat(this.getConfiguration().getString("current-time-format"));
-            BattleKit.InventorySlotPair.COMBO_NO_DAMAGE_TICKS =
-                    this.getConfiguration().getInt("combo-hit-delay");
-            BattleKit.InventorySlotPair.DEFAULT_NO_DAMAGE_TICKS =
-                    this.getConfiguration().getInt("default-hit-delay");
-            PlayerRecorder.recordVelocities =
-                    this.getConfiguration().getBoolean("record-velocities");
-            this.recordedMatchesManager = new RecordedMatchesManager();
-            this.getFileManager().loadLanguageItems();
-            this.getFileManager().createFightFile();
-            this.getFileManager().loadSpawnItems();
-            this.clientManager = new ClientManager();
-            this.clientManager.registerClients();
-            ScoreboardManager.loadTeamPrefixes();
-            if (this.fileManager.getScoreboardConfig().getBoolean("scoreboard.enabled")) {
-                new ScoreboardManager(this);
-            }
-            if (this.getConfiguration().getBoolean("elo-ranks.enabled")) {
-                this.rankManager = new RankManager(this);
-                this.rankManager.setup();
-            }
-            this.registerCManager();
-            new TBPacketListener(this);
-            this.registerAllPlayers();
-            for (Player var1351 : Bukkit.getOnlinePlayers()) {
-                PlayerKits var1354 =
-                        this.getPlayerKitsHandler().loadFromFile(var1351.getUniqueId());
-                this.getPlayerKitsHandler().setPlayerKits(var1351, var1354);
-                new PlayerSettings(var1351.getUniqueId());
-                this.practiceUtils.giveSpawnItems(var1351);
-            }
-            this.citizens = false;
-            PluginManager var1366 = Bukkit.getPluginManager();
-            int var1371 = 21 + -10;
-            if (var1366.getPlugin("Citizens") != null
-                    && Bukkit.getPluginManager().getPlugin("Citizens").isEnabled()) {
-                this.botManager = new BotManager();
-            }
-            this.getLogger().info("Preloading recorded matches in async thread...");
-            this.recordedMatchesManager.preloadMatches();
-            new PlayerStatsSaver(this);
-            CompletableFuture.runAsync(TopStatsCache::loadTopStats);
-            if (this.getConfiguration().getBoolean("enderpearl-cooldown.enabled")) {
-                PearlManager.load(this);
-            }
-            if (this.getConfiguration().getBoolean("player-spawn-hider.enabled")) {
-                this.playerHider = new PlayerHider(this);
-            }
-            PlayerSettingsInventory.settingsInventory = new PlayerSettingsInventory(this);
-            new PlaceholderAPIManager(this);
-            new QueueRunner(this);
-            this.arenaResetSystem = new ArenaResetSystem(this);
-            this.arenaEntityTracker = new ArenaEntityTracker();
-            this.arenaChunkTicketManager = new ArenaChunkTicketManager(this);
-            if (this.getConfiguration().getBoolean("keep-arenas-loaded")) {
-                new KeepArenasLoaded();
-            }
-            this.registerListeners();
-            this.registerCommands();
-            dateFix = this.getConfiguration().getInt("date-fix").intValue() * 1000L;
-            PartyActionsManager.getPartyActionsManager().loadIcons(this);
-            DefaultParty.onEnable();
-            DefaultPlayerStats.resettable =
-                    this.getConfiguration().getBoolean("global-elo-ignore-starting-elo");
-            API.setEloCalculator(
-                    EloCalculator.withModifier(
-                            API.getEloCalculator(),
-                            this.getConfiguration().getDouble("elo-change-modifier")));
-            boolean var1349 = this.getConfiguration().getBoolean("limit-rankeds");
-            boolean var1352 = this.getConfiguration().getBoolean("limit-unrankeds");
-            if (var1349 || var1352) {
-                new MatchLimitRunnable(this, var1349, var1352);
-            }
-            if (this.getConfiguration().getBoolean("storm-wall-outside-arenas")) {
-                new ArenaLeaveRunnable(this);
-            }
-            this.practiceUtils.updateLobby();
-            Runnable var1367 = () -> this.practiceUtils.updateLobby();
-            Scheduler.runLater(var1367, 100L);
-            String var4 = this.getConfiguration().getString("version");
-            if (!this.getDescription().getVersion().equals(var4)) {
-                this.getConfiguration().set("version", this.getDescription().getVersion());
-                this.saveConfig();
-                Bukkit.getLogger()
-                        .info(
-                                "StrikePractice >> Loading "
-                                        + this.getDescription().getVersion()
-                                        + " for the first time...");
-                if (!var4.startsWith("3.") && this.getDescription().getVersion().startsWith("3.")) {
-                    Bukkit.getLogger().info("----------------------------------");
-                    Bukkit.getLogger().info("");
-                    Bukkit.getLogger()
-                            .info(
-                                    "StrikePractice kit editor has changed in StrikePractice v3. Upgrading existing kits. This may take a moment and it's not recommended to log in yet. Enabling whitelist for a while");
-                    Bukkit.getLogger().info("");
-                    Bukkit.getLogger().info("----------------------------------");
-                    boolean var1357 = Bukkit.hasWhitelist();
-                    if (!var1357) {
-                        Bukkit.setWhitelist(true);
-                    }
-                    Scheduler.runAsync(
-                            () -> {
-                                File var2x = new File(this.getDataFolder(), "playerdata");
-                                var2x.mkdirs();
-                                File[] var3x = var2x.listFiles();
-                                if (var3x != null && var3x.length != 0) {
-                                    Stream.of(var3x)
-                                            .parallel()
-                                            .forEach(
-                                                    var1xx -> {
-                                                        try {
-                                                            UUID var2xx =
-                                                                    UUID.fromString(
-                                                                            var1xx.getName()
-                                                                                    .replace(
-                                                                                            ".yml",
-                                                                                            ""));
-                                                            PlayerKits var3xx =
-                                                                    this.playerKitsHandler
-                                                                            .loadPlayerKits(
-                                                                                    var2xx,
-                                                                                    new PlayerDataFile(
-                                                                                            this,
-                                                                                            var2xx,
-                                                                                            false));
-                                                            var3xx.getEditedKits()
-                                                                    .forEach(
-                                                                            var0 -> {
-                                                                                if (BattleKit
-                                                                                                .getKit(
-                                                                                                        var0
-                                                                                                                .getName())
-                                                                                        == null) {
-                                                                                    var0.setName(
-                                                                                            var0
-                                                                                                            .getName()
-                                                                                                    + "-1");
-                                                                                    ItemStack
-                                                                                            var1xxx =
-                                                                                                    var0
-                                                                                                            .getIcon();
-                                                                                    ItemMeta
-                                                                                            var2xxx =
-                                                                                                    var1xxx
-                                                                                                            .getItemMeta();
-                                                                                    var2xxx
-                                                                                            .setDisplayName(
-                                                                                                    KitEditorGUI
-                                                                                                            .getKitDisplayName(
-                                                                                                                    var0,
-                                                                                                                    1));
-                                                                                    var1xxx
-                                                                                            .setItemMeta(
-                                                                                                    var2xxx);
-                                                                                }
-                                                                            });
-                                                            var3xx.savePlayerKitsToFile();
-                                                        } catch (Exception var4x) {
-                                                            Bukkit.getLogger()
-                                                                    .warning(
-                                                                            "Failed to upgrade file "
-                                                                                    + var1xx
-                                                                                            .getName());
-                                                        }
-                                                    });
-                                    Bukkit.setWhitelist(var1357);
-                                } else {
-                                    Bukkit.getLogger().info("No data files found...");
-                                }
-                            });
-                }
-                if (this.practiceUtils.getLobby() != null) {
-                    String var5 =
-                            this.getConfiguration().getString("player-spawn-hider.spawn-corner1");
-                    String var6 =
-                            this.getConfiguration().getString("player-spawn-hider.spawn-corner2");
-                    if (var5 == null) {
-                        this.getConfiguration()
-                                .set(
-                                        "player-spawn-hider.spawn-corner1",
-                                        new SerializableLocation(
-                                                        this.practiceUtils
-                                                                .getLobby()
-                                                                .clone()
-                                                                .add(100.0, 100.0, 100.0))
-                                                .toString());
-                        this.saveConfig();
-                    }
-                    if (var6 == null) {
-                        this.getConfiguration()
-                                .set(
-                                        "player-spawn-hider.spawn-corner2",
-                                        new SerializableLocation(
-                                                        this.practiceUtils
-                                                                .getLobby()
-                                                                .clone()
-                                                                .add(-100.0, -100.0, -100.0))
-                                                .toString());
-                        this.saveConfig();
-                    }
-                }
-            }
-            if (performanceMode) {
-                Bukkit.getLogger().info("StrikePractice >> Performance mode enabled!");
-            }
-            ChangeLogFetcher.scheduleCheck();
-            SpigotChecker.startTask();
-            try {
-                Metrics var1359 = new Metrics(this);
-                CustomCharts.getCustomCharts().forEach(var1359::addCustomChart);
-            } catch (Exception var1338) {
-                Bukkit.getLogger().warning("StrikePractice >> Failed to start bStats metrics");
-            }
-            endedEnable = System.currentTimeMillis();
-            this.getLogger()
-                    .info("StrikePractice was enabled in " + (endedEnable - started) + " ms.");
+        } catch (IOException failure) {
+            getLogger().warning("Failed to delete old config file: " + failure.getMessage());
+        }
+    }
+
+    private void initializeServerServices() {
+        SPDebugger.setDEBUG(getConfiguration().getBoolean("debug"));
+        getFileManager().createDataFile();
+        performanceMode = getConfiguration().getBoolean("performance-mode");
+        if (performanceMode && !getConfiguration().getBoolean("no-async")) {
+            ASYNC_EVERYTHING = true;
+        }
+
+        QueueManager.unrankedQueue.clear();
+        QueueManager.eloQueue.clear();
+        PartyQueueManager.rankedQueue.clear();
+        PartyQueueManager.unrankedQueue.clear();
+
+        tagManager = new TagManager(this);
+        AutomaticEventTask.startTask(this);
+        getFileManager().createMiscFile();
+        getFileManager().createRanksFile();
+        getFileManager().createMessagesFile();
+        setupEconomy();
+        spectatorHandler = new SpectatorHandler(this);
+        nmsProvider = new NMSProvider();
+        nmsProvider.setup();
+        getFileManager().loadKits();
+    }
+
+    private void connectDatabase() {
+        StrikeConfig config = getConfiguration();
+        if (!config.getBoolean("database.mysql")) {
+            return;
+        }
+
+        isMySQL = true;
+        String host = config.getString("database.host");
+        int port = config.getInt("database.port");
+        String user = config.getString("database.user");
+        String password = config.getString("database.password");
+        String name = config.getString("database.name");
+        mySQL = new MySQL(host, port, user, password, name);
+        mySQL.connect();
+        mySQL.createTables();
+    }
+
+    private void initializeGameplay() {
+        arenasManager = new ArenasManager(this);
+        arenasManager.initialize();
+        placeholders = new Placeholders();
+        PartyQueueManager.updateInventoriesLater(this);
+        databaseManager = new DatabaseManager(this);
+        new SimpleLagMeter();
+
+        if (getConfiguration().getBoolean("allow-spectating")) {
+            spectatorHandler.startTask();
+        }
+        if (getConfiguration().getBoolean("enable-practice-commands")) {
+            new PracticeCommands(this);
+        }
+
+        timeFormat = new SimpleDateFormat(getConfiguration().getString("current-time-format"));
+        BattleKit.InventorySlotPair.COMBO_NO_DAMAGE_TICKS =
+                getConfiguration().getInt("combo-hit-delay");
+        BattleKit.InventorySlotPair.DEFAULT_NO_DAMAGE_TICKS =
+                getConfiguration().getInt("default-hit-delay");
+        PlayerRecorder.recordVelocities = getConfiguration().getBoolean("record-velocities");
+        recordedMatchesManager = new RecordedMatchesManager();
+
+        getFileManager().loadLanguageItems();
+        getFileManager().createFightFile();
+        getFileManager().loadSpawnItems();
+        clientManager = new ClientManager();
+        clientManager.registerClients();
+
+        ScoreboardManager.loadTeamPrefixes();
+        if (fileManager.getScoreboardConfig().getBoolean("scoreboard.enabled")) {
+            new ScoreboardManager(this);
+        }
+        if (getConfiguration().getBoolean("elo-ranks.enabled")) {
+            rankManager = new RankManager(this);
+            rankManager.setup();
+        }
+        registerCManager();
+        new TBPacketListener(this);
+    }
+
+    private void restoreOnlinePlayers() {
+        registerAllPlayers();
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            PlayerKits playerKits = getPlayerKitsHandler().loadFromFile(onlinePlayer.getUniqueId());
+            getPlayerKitsHandler().setPlayerKits(onlinePlayer, playerKits);
+            new PlayerSettings(onlinePlayer.getUniqueId());
+            practiceUtils.giveSpawnItems(onlinePlayer);
+        }
+    }
+
+    private void initializeBackgroundTasks() {
+        citizens = false;
+        PluginManager pluginManager = Bukkit.getPluginManager();
+        if (pluginManager.getPlugin("Citizens") != null
+                && pluginManager.getPlugin("Citizens").isEnabled()) {
+            botManager = new BotManager();
+        }
+
+        getLogger().info("Preloading recorded matches in async thread...");
+        recordedMatchesManager.preloadMatches();
+        new PlayerStatsSaver(this);
+        CompletableFuture.runAsync(TopStatsCache::loadTopStats);
+
+        if (getConfiguration().getBoolean("enderpearl-cooldown.enabled")) {
+            PearlManager.load(this);
+        }
+        if (getConfiguration().getBoolean("player-spawn-hider.enabled")) {
+            playerHider = new PlayerHider(this);
+        }
+        PlayerSettingsInventory.settingsInventory = new PlayerSettingsInventory(this);
+        new PlaceholderAPIManager(this);
+        new QueueRunner(this);
+
+        arenaResetSystem = new ArenaResetSystem(this);
+        arenaEntityTracker = new ArenaEntityTracker();
+        arenaChunkTicketManager = new ArenaChunkTicketManager(this);
+        if (getConfiguration().getBoolean("keep-arenas-loaded")) {
+            new KeepArenasLoaded();
+        }
+    }
+
+    private void configureMatchRules() {
+        dateFix = getConfiguration().getInt("date-fix").intValue() * 1000L;
+        PartyActionsManager.getPartyActionsManager().loadIcons(this);
+        DefaultParty.onEnable();
+
+        DefaultPlayerStats.resettable =
+                getConfiguration().getBoolean("global-elo-ignore-starting-elo");
+        API.setEloCalculator(
+                EloCalculator.withModifier(
+                        API.getEloCalculator(),
+                        getConfiguration().getDouble("elo-change-modifier")));
+
+        boolean limitRanked = getConfiguration().getBoolean("limit-rankeds");
+        boolean limitUnranked = getConfiguration().getBoolean("limit-unrankeds");
+        if (limitRanked || limitUnranked) {
+            new MatchLimitRunnable(this, limitRanked, limitUnranked);
+        }
+        if (getConfiguration().getBoolean("storm-wall-outside-arenas")) {
+            new ArenaLeaveRunnable(this);
+        }
+    }
+
+    private void migrateConfigVersion() {
+        String previous = getConfiguration().getString("version");
+        String current = getDescription().getVersion();
+        if (current.equals(previous)) {
+            return;
+        }
+
+        getConfiguration().set("version", current);
+        saveConfig();
+        Bukkit.getLogger().info("StrikePractice >> Loading " + current + " for the first time...");
+
+        if (!previous.startsWith("3.") && current.startsWith("3.")) {
+            scheduleKitUpgrade();
+        }
+        initializeSpawnCorners();
+    }
+
+    private void scheduleKitUpgrade() {
+        Logger logger = Bukkit.getLogger();
+        logger.info("----------------------------------");
+        logger.info("");
+        String notice =
+                "StrikePractice kit editor has changed in StrikePractice v3. Upgrading existing kits. "
+                        + "This may take a moment and it's not recommended to log in yet. "
+                        + "Enabling whitelist for a while";
+        logger.info(notice);
+        logger.info("");
+        logger.info("----------------------------------");
+
+        boolean whitelistEnabled = Bukkit.hasWhitelist();
+        if (!whitelistEnabled) {
+            Bukkit.setWhitelist(true);
+        }
+        Scheduler.runAsync(() -> upgradePlayerKits(whitelistEnabled));
+    }
+
+    private void upgradePlayerKits(boolean whitelistEnabled) {
+        File directory = new File(getDataFolder(), "playerdata");
+        directory.mkdirs();
+        File[] files = directory.listFiles();
+        if (files == null || files.length == 0) {
+            Bukkit.getLogger().info("No data files found...");
+            return;
+        }
+
+        Stream.of(files).parallel().forEach(this::upgradePlayerFile);
+        Bukkit.setWhitelist(whitelistEnabled);
+    }
+
+    private void upgradePlayerFile(File file) {
+        try {
+            UUID playerId = UUID.fromString(file.getName().replace(".yml", ""));
+            PlayerDataFile data = new PlayerDataFile(this, playerId, false);
+            PlayerKits kits = playerKitsHandler.loadPlayerKits(playerId, data);
+            kits.getEditedKits().forEach(this::upgradeEditedKit);
+            kits.savePlayerKitsToFile();
+        } catch (Exception failure) {
+            Bukkit.getLogger().warning("Failed to upgrade file " + file.getName());
+        }
+    }
+
+    private void upgradeEditedKit(BattleKit kit) {
+        if (BattleKit.getKit(kit.getName()) != null) {
+            return;
+        }
+        kit.setName(kit.getName() + "-1");
+        ItemStack icon = kit.getIcon();
+        ItemMeta meta = icon.getItemMeta();
+        meta.setDisplayName(KitEditorGUI.getKitDisplayName(kit, 1));
+        icon.setItemMeta(meta);
+    }
+
+    private void initializeSpawnCorners() {
+        Location lobby = practiceUtils.getLobby();
+        if (lobby == null) {
+            return;
+        }
+        String first = "player-spawn-hider.spawn-corner1";
+        String second = "player-spawn-hider.spawn-corner2";
+        boolean missingFirst = getConfiguration().getString(first) == null;
+        boolean missingSecond = getConfiguration().getString(second) == null;
+        if (missingFirst) {
+            saveSpawnCorner(first, lobby, 100.0);
+        }
+        if (missingSecond) {
+            saveSpawnCorner(second, lobby, -100.0);
+        }
+    }
+
+    private void saveSpawnCorner(String key, Location lobby, double offset) {
+        Location corner = lobby.clone().add(offset, offset, offset);
+        getConfiguration().set(key, new SerializableLocation(corner).toString());
+        saveConfig();
+    }
+
+    private void startMetrics() {
+        try {
+            Metrics metrics = new Metrics(this);
+            CustomCharts.getCustomCharts().forEach(metrics::addCustomChart);
+        } catch (Exception metricsFailure) {
+            Bukkit.getLogger().warning("StrikePractice >> Failed to start bStats metrics");
         }
     }
 
     private void backupConfigFiles() throws IOException {
-        if (this.getDataFolder() != null) {
-            SimpleDateFormat var1 = new SimpleDateFormat("MM-dd-HH.mm");
-            String var2 = var1.format(new Date(System.currentTimeMillis()));
-            File var3 =
-                    new File(
-                            String.format(
-                                    "%s%sbackups%s%s",
-                                    this.getDataFolder().getPath(),
-                                    File.separator,
-                                    File.separator,
-                                    var2));
-            if (!var3.exists()) {
-                var3.mkdirs();
+        File dataFolder = getDataFolder();
+        if (dataFolder == null) {
+            return;
+        }
+
+        File backups = new File(dataFolder, "backups");
+        String timestamp = new SimpleDateFormat("MM-dd-HH.mm").format(new Date());
+        File destination = new File(backups, timestamp);
+        if (!destination.exists()) {
+            destination.mkdirs();
+        }
+
+        long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3L);
+        for (File backup : Objects.requireNonNull(backups.listFiles())) {
+            if (backup.lastModified() < cutoff) {
+                FileUtils.deleteRecursively(backup.toPath());
             }
-            long var4 = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(3L);
-            for (File var9 :
-                    Objects.requireNonNull(
-                            new File(
-                                            String.format(
-                                                    "%s%sbackups",
-                                                    this.getDataFolder().getPath(), File.separator))
-                                    .listFiles())) {
-                if (var9.lastModified() < var4) {
-                    FileUtils.deleteRecursively(var9.toPath());
-                }
-            }
-            for (File var14 : Objects.requireNonNull(this.getDataFolder().listFiles())) {
-                if (!var14.isDirectory()) {
-                    File var10 = new File(var3.getPath() + File.separator + var14.getName());
-                    Files.copy(var14.toPath(), var10.toPath());
-                }
+        }
+
+        for (File file : Objects.requireNonNull(dataFolder.listFiles())) {
+            if (!file.isDirectory()) {
+                Files.copy(file.toPath(), destination.toPath().resolve(file.getName()));
             }
         }
     }
 
+    @Override
     public void onDisable() {
-        long var1 = System.currentTimeMillis();
+        long shutdownStart = System.currentTimeMillis();
         disabling = true;
         this.getArenasManager().saveArenas();
         this.getFileManager().saveKits();
         this.getFileManager().saveLanguageItems();
-        for (Arena var4 : this.getArenasManager().getArenas()) {
-            if (var4.isBuild()) {
-                var4.quickRollback();
+        for (Arena arena : this.getArenasManager().getArenas()) {
+            if (arena.isBuild()) {
+                arena.quickRollback();
             }
         }
         this.ffaManager.onDisable();
         if (this.recordedMatchesManager != null && this.recordedMatchesManager.isLoading()) {
             this.recordedMatchesManager.stopPreloading();
         }
-        for (PvPEvent var11 : PvPEvent.getCurrentPvPEvents()) {
-            var11.stop();
+        for (PvPEvent event : PvPEvent.getCurrentPvPEvents()) {
+            event.stop();
         }
         this.unregisterAllPlayers();
-        for (Player var12 : Bukkit.getOnlinePlayers()) {
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
             try {
-                if (var12.getOpenInventory() != null
-                        && var12.getOpenInventory().getTopInventory() != null
-                        && var12.getOpenInventory()
+                if (onlinePlayer.getOpenInventory() != null
+                        && onlinePlayer.getOpenInventory().getTopInventory() != null
+                        && onlinePlayer
+                                .getOpenInventory()
                                 .getTopInventory()
                                 .getType()
                                 .equals(InventoryType.CHEST)) {
-                    var12.closeInventory();
+                    onlinePlayer.closeInventory();
                 }
-                if (KitEditorManager.isEditing(var12)) {
-                    this.clear(var12, true, true);
+                if (KitEditorManager.isEditing(onlinePlayer)) {
+                    this.clear(onlinePlayer, true, true);
                 }
-                PlayerSettings.getPlayerSettings(var12).save();
-                DefaultPlayerStats var5 = DefaultPlayerStats.getStats(var12.getUniqueId(), false);
-                if (var5 != null) {
-                    var5.save();
+                PlayerSettings.getPlayerSettings(onlinePlayer).save();
+                DefaultPlayerStats stats =
+                        DefaultPlayerStats.getStats(onlinePlayer.getUniqueId(), false);
+                if (stats != null) {
+                    stats.save();
                 }
-                if (this.spectatorHandler != null && this.spectatorHandler.isSpectator(var12)) {
-                    this.spectatorHandler.removeSpectator(var12, true);
+                if (this.spectatorHandler != null
+                        && this.spectatorHandler.isSpectator(onlinePlayer)) {
+                    this.spectatorHandler.removeSpectator(onlinePlayer, true);
                 }
-                var12.removeMetadata("StrikePracticeRollbackRateAlerts", this);
-                this.getPlayerKitsHandler().getPlayerKits(var12).savePlayerKitsToFile();
-                if (var12.hasMetadata("StrikePracticeParty")
-                        || AbstractFight.isInFight(var12)
-                        || PvPEvent.isInEvent(var12)) {
-                    Party var6 = Party.getParty(var12);
-                    if (var6 != null) {
-                        var6.disbandParty();
+                onlinePlayer.removeMetadata("StrikePracticeRollbackRateAlerts", this);
+                this.getPlayerKitsHandler().getPlayerKits(onlinePlayer).savePlayerKitsToFile();
+                if (onlinePlayer.hasMetadata("StrikePracticeParty")
+                        || AbstractFight.isInFight(onlinePlayer)
+                        || PvPEvent.isInEvent(onlinePlayer)) {
+                    Party party = Party.getParty(onlinePlayer);
+                    if (party != null) {
+                        party.disbandParty();
                     }
-                    this.practiceUtils.lobby(var12);
-                    this.clear(var12, false, true);
-                    var12.sendMessage(
+                    this.practiceUtils.lobby(onlinePlayer);
+                    this.clear(onlinePlayer, false, true);
+                    onlinePlayer.sendMessage(
                             ChatColor.RED
                                     + "You were teleported to the spawn because the plugin was unloaded and you were in a party, duel or event!");
-                    this.practiceUtils.giveSpawnItems(var12);
+                    this.practiceUtils.giveSpawnItems(onlinePlayer);
                     if (ScoreboardManager.isEnabled()) {
-                        var12.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+                        onlinePlayer.setScoreboard(
+                                Bukkit.getScoreboardManager().getMainScoreboard());
                     }
                 }
-                Fight var13 = AbstractFight.getCurrentFight(var12);
-                if (var13 != null && !var13.hasEnded()) {
-                    var13.forceEnd(
+                Fight currentFight = AbstractFight.getCurrentFight(onlinePlayer);
+                if (currentFight != null && !currentFight.hasEnded()) {
+                    currentFight.forceEnd(
                             ChatColor.RED
                                     + "The fight was forced to end because the plugin was disabled!");
                 }
-                AbstractFight.setCurrentFight(var12, null);
-                var12.removeMetadata("StrikePracticeParty", this);
-                var12.removeMetadata("StrikePracticeCurrentFight", this);
-                var12.removeMetadata("ToppeBattlesLmsWaiting", this);
-                FightRequest.clearAll(var12);
-                var12.removeMetadata("StrikePracticeProtected", this);
-                var12.removeMetadata("StrikePracticeRankedQueue", this);
-                this.tagManager.removeFromTeams(var12);
-            } catch (Exception var7) {
+                AbstractFight.setCurrentFight(onlinePlayer, null);
+                onlinePlayer.removeMetadata("StrikePracticeParty", this);
+                onlinePlayer.removeMetadata("StrikePracticeCurrentFight", this);
+                onlinePlayer.removeMetadata("ToppeBattlesLmsWaiting", this);
+                FightRequest.clearAll(onlinePlayer);
+                onlinePlayer.removeMetadata("StrikePracticeProtected", this);
+                onlinePlayer.removeMetadata("StrikePracticeRankedQueue", this);
+                this.tagManager.removeFromTeams(onlinePlayer);
+            } catch (Exception cleanupFailure) {
             }
         }
         if (stackArenasWorld != null) {
@@ -797,11 +755,12 @@ public class StrikePractice extends JavaPlugin {
         }
         Duel.eloFights.clear();
         this.getArenasManager().getArenaFile().save();
-        long var10 = System.currentTimeMillis();
+        long shutdownEnd = System.currentTimeMillis();
         if (this.botManager != null) {
             this.botManager.shutdown();
         }
-        this.getLogger().info("StrikePractice was disabled in " + (var10 - var1) + " ms.");
+        this.getLogger()
+                .info("StrikePractice was disabled in " + (shutdownEnd - shutdownStart) + " ms.");
     }
 
     private void setupEconomy() {
@@ -809,9 +768,9 @@ public class StrikePractice extends JavaPlugin {
             try {
                 this.economyManager = new EconomyManager();
                 this.economyManager.setupEconomy();
-            } catch (NoClassDefFoundError var2) {
+            } catch (NoClassDefFoundError missingDependency) {
                 if (SPDebugger.getDEBUG()) {
-                    var2.printStackTrace();
+                    missingDependency.printStackTrace();
                 }
                 Bukkit.getLogger()
                         .warning(
@@ -845,31 +804,34 @@ public class StrikePractice extends JavaPlugin {
     }
 
     private void migrateRanksConfig() {
-        File var1 = new File(this.getDataFolder(), "config.yml");
-        if (var1.exists()) {
-            YamlConfiguration var2 = YamlConfiguration.loadConfiguration(var1);
-            if (var2.isConfigurationSection("elo-ranks.ranks")) {
+        File configFile = new File(this.getDataFolder(), "config.yml");
+        if (configFile.exists()) {
+            YamlConfiguration config = YamlConfiguration.loadConfiguration(configFile);
+            if (config.isConfigurationSection("elo-ranks.ranks")) {
                 this.getFileManager().createRanksFile();
-                YamlConfiguration var3 = this.getFileManager().getRanksConfig();
-                if (var3 != null) {
-                    var3.set("ranks", var2.getConfigurationSection("elo-ranks.ranks"));
+                YamlConfiguration ranksConfig = this.getFileManager().getRanksConfig();
+                if (ranksConfig != null) {
+                    ranksConfig.set("ranks", config.getConfigurationSection("elo-ranks.ranks"));
                     try {
-                        var3.save(this.getFileManager().getRanksFile());
+                        ranksConfig.save(this.getFileManager().getRanksFile());
                         this.getLogger()
                                 .info("Migrated elo-ranks.ranks from config.yml to ranks.yml");
-                    } catch (IOException var6) {
+                    } catch (IOException saveFailure) {
                         this.getLogger()
-                                .log(Level.SEVERE, "Failed to save migrated ranks.yml", var6);
+                                .log(
+                                        Level.SEVERE,
+                                        "Failed to save migrated ranks.yml",
+                                        saveFailure);
                     }
-                    var2.set("elo-ranks.ranks", null);
+                    config.set("elo-ranks.ranks", null);
                     try {
-                        var2.save(var1);
-                    } catch (IOException var5) {
+                        config.save(configFile);
+                    } catch (IOException migrationFailure) {
                         this.getLogger()
                                 .log(
                                         Level.WARNING,
                                         "Failed to remove elo-ranks.ranks from config.yml after migration",
-                                        var5);
+                                        migrationFailure);
                     }
                 }
             }
@@ -877,100 +839,102 @@ public class StrikePractice extends JavaPlugin {
     }
 
     private void registerListeners() {
-        PluginManager var1 = Bukkit.getPluginManager();
-        var1.registerEvents(this.spCommand, this);
-        var1.registerEvents(this.menuManager = new MenuManager(this), this);
-        var1.registerEvents(new LanguageListener(this), this);
-        var1.registerEvents(new DuelRequestSender(this), this);
-        var1.registerEvents(this.queueManager = new QueueManager(this), this);
-        var1.registerEvents(this.partyQueueManager = new PartyQueueManager(this), this);
-        var1.registerEvents(new CustomKitListener(this), this);
-        var1.registerEvents(new FightsListener(this), this);
-        var1.registerEvents(new PartyListener(this), this);
-        var1.registerEvents(new PartyRequestSender(this), this);
-        var1.registerEvents(new JAndQListener(this), this);
-        var1.registerEvents(new LMSListener(this), this);
-        var1.registerEvents(new FightInventoryListener(this), this);
-        var1.registerEvents(new MatchListener(this), this);
-        var1.registerEvents(new FireballsListener(this), this);
-        var1.registerEvents(new StatsDeathListener(this), this);
-        var1.registerEvents(new SignStats(this), this);
-        var1.registerEvents(new BracketsListener(this), this);
-        var1.registerEvents(new SumoListener(this), this);
-        var1.registerEvents(new PreviewListener(this), this);
-        var1.registerEvents(new JuggernautListener(this), this);
-        var1.registerEvents(new PartySettingsListener(this), this);
-        var1.registerEvents(new RollbackListener(this), this);
-        var1.registerEvents(new ReplayInventoryListener(), this);
-        var1.registerEvents(new KitEditorListener(this), this);
-        var1.registerEvents(this.botDuelCommand = new BotDuelCommand(this), this);
-        var1.registerEvents(new SpawnItemsListener(this), this);
-        var1.registerEvents(new KOTHListener(), this);
-        var1.registerEvents(new PlayerSettingsInventoryListener(), this);
-        var1.registerEvents(new ReportHook(), this);
-        var1.registerEvents(new DeathListener(this), this);
-        var1.registerEvents(this.ffaManager = new FFAManager(this), this);
-        var1.registerEvents(new DifficultySelector(this), this);
-        var1.registerEvents(new DelayedTeleportListener(this), this);
-        var1.registerEvents(new ClicksPerSecond(this), this);
-        var1.registerEvents(new BedWars(), this);
-        var1.registerEvents(new SignGUI(), this);
-        var1.registerEvents(this.arenaEntityTracker, this);
-        var1.registerEvents(this.arenaChunkTicketManager, this);
-        var1.registerEvents(this.kitEditorGUI = new KitEditorGUI(this), this);
-        var1.registerEvents(new HealthBarListener(), this);
+        PluginManager pluginManager = Bukkit.getPluginManager();
+        pluginManager.registerEvents(this.spCommand, this);
+        pluginManager.registerEvents(this.menuManager = new MenuManager(this), this);
+        pluginManager.registerEvents(new LanguageListener(this), this);
+        pluginManager.registerEvents(new DuelRequestSender(this), this);
+        pluginManager.registerEvents(this.queueManager = new QueueManager(this), this);
+        pluginManager.registerEvents(this.partyQueueManager = new PartyQueueManager(this), this);
+        pluginManager.registerEvents(new CustomKitListener(this), this);
+        pluginManager.registerEvents(new FightsListener(this), this);
+        pluginManager.registerEvents(new PartyListener(this), this);
+        pluginManager.registerEvents(new PartyRequestSender(this), this);
+        pluginManager.registerEvents(new JAndQListener(this), this);
+        pluginManager.registerEvents(new LMSListener(this), this);
+        pluginManager.registerEvents(new FightInventoryListener(this), this);
+        pluginManager.registerEvents(new MatchListener(this), this);
+        pluginManager.registerEvents(new FireballsListener(this), this);
+        pluginManager.registerEvents(new StatsDeathListener(this), this);
+        pluginManager.registerEvents(new SignStats(this), this);
+        pluginManager.registerEvents(new BracketsListener(this), this);
+        pluginManager.registerEvents(new SumoListener(this), this);
+        pluginManager.registerEvents(new PreviewListener(this), this);
+        pluginManager.registerEvents(new JuggernautListener(this), this);
+        pluginManager.registerEvents(new PartySettingsListener(this), this);
+        pluginManager.registerEvents(new RollbackListener(this), this);
+        pluginManager.registerEvents(new ReplayInventoryListener(), this);
+        pluginManager.registerEvents(new KitEditorListener(this), this);
+        pluginManager.registerEvents(this.botDuelCommand = new BotDuelCommand(this), this);
+        pluginManager.registerEvents(new SpawnItemsListener(this), this);
+        pluginManager.registerEvents(new KOTHListener(), this);
+        pluginManager.registerEvents(new PlayerSettingsInventoryListener(), this);
+        pluginManager.registerEvents(new ReportHook(), this);
+        pluginManager.registerEvents(new DeathListener(this), this);
+        pluginManager.registerEvents(this.ffaManager = new FFAManager(this), this);
+        pluginManager.registerEvents(new DifficultySelector(this), this);
+        pluginManager.registerEvents(new DelayedTeleportListener(this), this);
+        pluginManager.registerEvents(new ClicksPerSecond(this), this);
+        pluginManager.registerEvents(new BedWars(), this);
+        pluginManager.registerEvents(new SignGUI(), this);
+        pluginManager.registerEvents(this.arenaEntityTracker, this);
+        pluginManager.registerEvents(this.arenaChunkTicketManager, this);
+        pluginManager.registerEvents(this.kitEditorGUI = new KitEditorGUI(this), this);
+        pluginManager.registerEvents(new HealthBarListener(), this);
         if (!performanceMode) {
-            var1.registerEvents(new LastInteractListener(), this);
+            pluginManager.registerEvents(new LastInteractListener(), this);
         }
-        var1.registerEvents(new BotHitDelayFix(), this);
-        var1.registerEvents(new ToggleSprintFix(), this);
-        var1.registerEvents(this.eventGUI = new EventGUI(this), this);
-        var1.registerEvents(new ParkourListener(), this);
-        var1.registerEvents(new SimpleKitSelector(), this);
-        var1.registerEvents(new JoinMessagesListener(), this);
-        var1.registerEvents(new FightWebhook(this), this);
+        pluginManager.registerEvents(new BotHitDelayFix(), this);
+        pluginManager.registerEvents(new ToggleSprintFix(), this);
+        pluginManager.registerEvents(this.eventGUI = new EventGUI(this), this);
+        pluginManager.registerEvents(new ParkourListener(), this);
+        pluginManager.registerEvents(new SimpleKitSelector(), this);
+        pluginManager.registerEvents(new JoinMessagesListener(), this);
+        pluginManager.registerEvents(new FightWebhook(this), this);
         if (this.rankManager != null) {
-            var1.registerEvents(new RankListener(this), this);
+            pluginManager.registerEvents(new RankListener(this), this);
         }
-        var1.registerEvents(new WinnerCommands(this), this);
+        pluginManager.registerEvents(new WinnerCommands(this), this);
         try {
-            var1.registerEvents(new WinnerCommands.BotFightListener(), this);
-        } catch (NoClassDefFoundError var7) {
+            pluginManager.registerEvents(new WinnerCommands.BotFightListener(), this);
+        } catch (NoClassDefFoundError missingDependency) {
         }
         if (!this.getConfiguration().getStringList("fight-start-commands").isEmpty()
                 || !this.getConfiguration().getStringList("fight-end-commands").isEmpty()) {
-            FightStartEndCommands var2 = new FightStartEndCommands();
-            var1.registerEvents(var2, this);
+            FightStartEndCommands fightCommands = new FightStartEndCommands();
+            pluginManager.registerEvents(fightCommands, this);
             Scheduler.runLater(
                     () -> {
                         try {
-                            var1.registerEvents(new FightStartEndCommands.BotFightListener(), this);
-                        } catch (NoClassDefFoundError var3) {
+                            pluginManager.registerEvents(
+                                    new FightStartEndCommands.BotFightListener(), this);
+                        } catch (NoClassDefFoundError missingCommandDependency) {
                         }
                     },
                     100L);
         }
         if (this.getConfiguration().getBoolean("record-all-fights")
                 || this.getConfiguration().getBoolean("record-elo-fights")) {
-            var1.registerEvents(new PlayerRecorderListener(), this);
+            pluginManager.registerEvents(new PlayerRecorderListener(), this);
         }
         if (this.getSpectatorHandler() != null && this.getSpectatorHandler().isEnabled()) {
-            var1.registerEvents(new SpectatorListener(this), this);
-            SpectatorFightsListener var8 = new SpectatorFightsListener(this);
-            var1.registerEvents(var8, this);
+            pluginManager.registerEvents(new SpectatorListener(this), this);
+            SpectatorFightsListener spectatorListener = new SpectatorFightsListener(this);
+            pluginManager.registerEvents(spectatorListener, this);
             try {
-                var1.registerEvents(new SpectatorBotFightsListener(var8), this);
-            } catch (NoClassDefFoundError var6) {
+                pluginManager.registerEvents(
+                        new SpectatorBotFightsListener(spectatorListener), this);
+            } catch (NoClassDefFoundError missingSpectatorDependency) {
             }
         }
         if (this.getConfiguration().getBoolean("teleport-void-spawn")) {
             new VoidSpawnRunnable(this);
         }
         if (this.getConfiguration().getBoolean("rematch-item.enabled")) {
-            var1.registerEvents(this.rematchItem = new RematchItem(this), this);
+            pluginManager.registerEvents(this.rematchItem = new RematchItem(this), this);
         }
         if (this.getConfiguration().getBoolean("map-chooser.enabled")) {
-            var1.registerEvents(new ArenaSelectorListener(), this);
+            pluginManager.registerEvents(new ArenaSelectorListener(), this);
             ArenaSelector.inventoryTitle =
                     CommonUtil.translateColors(
                             this.getConfiguration().getString("map-chooser.title"));
@@ -979,7 +943,7 @@ public class StrikePractice extends JavaPlugin {
                             this.getConfiguration()
                                     .getAs("map-chooser.random-map-button", ItemStack.class);
         } else if (this.getConfiguration().getBoolean("map-selector.enabled")) {
-            var1.registerEvents(new ArenaSelectorListener(), this);
+            pluginManager.registerEvents(new ArenaSelectorListener(), this);
             ArenaSelector.inventoryTitle =
                     CommonUtil.translateColors(
                             this.getConfiguration().getString("map-selector.title"));
@@ -989,94 +953,95 @@ public class StrikePractice extends JavaPlugin {
                                     .getAs("map-selector.random-map-button", ItemStack.class);
         }
         if (this.getConfiguration().getBoolean("bow-health")) {
-            var1.registerEvents(new BowHealth(this), this);
+            pluginManager.registerEvents(new BowHealth(this), this);
         }
         if (this.getConfiguration().getBoolean("player-spawn-hider.enabled")) {
             Bukkit.getPluginManager().registerEvents(this.playerHider, this);
         }
         if (this.getConfiguration().getBoolean("enderpearl-cooldown.enabled")) {
             this.pearlListener = new PearlListener(this);
-            var1.registerEvents(this.pearlListener, this);
+            pluginManager.registerEvents(this.pearlListener, this);
         }
         if (this.getConfiguration().getBoolean("disable-grass-spread")) {
-            var1.registerEvents(new GrassListener(), this);
+            pluginManager.registerEvents(new GrassListener(), this);
         }
-        var1.registerEvents(new CraftListener(), this);
+        pluginManager.registerEvents(new CraftListener(), this);
         if (this.getConfiguration().getBoolean("no-hunger-in-lobby")) {
-            var1.registerEvents(new HungerListener(this), this);
+            pluginManager.registerEvents(new HungerListener(this), this);
         }
         if (this.getConfiguration().getBoolean("disable-spawn-damage")) {
-            var1.registerEvents(new SpawnDamageListener(this), this);
+            pluginManager.registerEvents(new SpawnDamageListener(this), this);
         }
         if (this.getConfiguration().getBoolean("anti-rain")) {
-            var1.registerEvents(new AntiRainListener(), this);
+            pluginManager.registerEvents(new AntiRainListener(), this);
         }
         if (this.getConfiguration().getBoolean("enderpearl-fix")) {
-            var1.registerEvents(new PearlFix(), this);
+            pluginManager.registerEvents(new PearlFix(), this);
         }
         if (this.getConfiguration().getBoolean("anti-lava-generator")) {
-            var1.registerEvents(new AntiLavaGenerator(), this);
+            pluginManager.registerEvents(new AntiLavaGenerator(), this);
         }
         if (this.getConfiguration().getBoolean("prevent-item-dropping")) {
-            var1.registerEvents(new SpawnDropListener(), this);
+            pluginManager.registerEvents(new SpawnDropListener(), this);
         }
         if (this.getConfiguration().getBoolean("prevent-tool-dropping")) {
-            var1.registerEvents(new ToolDropListener(), this);
+            pluginManager.registerEvents(new ToolDropListener(), this);
         }
         if (this.getConfiguration().getBoolean("disable-building-without-build-kit")) {
-            var1.registerEvents(new BuildListener(), this);
+            pluginManager.registerEvents(new BuildListener(), this);
         }
         if (this.getConfiguration().getBoolean("disable-building-outside-arenas")) {
-            var1.registerEvents(new OutsideArenasBuildListener(), this);
+            pluginManager.registerEvents(new OutsideArenasBuildListener(), this);
         }
         if (this.getConfiguration().getBoolean("disable-regen-with-uhc-kits")) {
-            var1.registerEvents(new RegenListener(), this);
+            pluginManager.registerEvents(new RegenListener(), this);
         }
         if (this.getConfiguration().getBoolean("insta-soup")) {
-            var1.registerEvents(new SoupListener(), this);
+            pluginManager.registerEvents(new SoupListener(), this);
         }
         if (this.getConfiguration().getBoolean("insta-void")) {
             new InstaVoidRunnable(this, true);
         }
         if (this.getConfiguration().getBoolean("anti-fire")) {
-            var1.registerEvents(new AntiFireListener(), this);
+            pluginManager.registerEvents(new AntiFireListener(), this);
         }
         if (this.getConfiguration().getBoolean("remove-arrows")) {
-            var1.registerEvents(new RemoveArrows(), this);
+            pluginManager.registerEvents(new RemoveArrows(), this);
         }
         if (this.getConfiguration().getBoolean("golden-heads")) {
-            var1.registerEvents(new GoldenHeads(this), this);
+            pluginManager.registerEvents(new GoldenHeads(this), this);
         }
         if (!this.getConfiguration()
                 .getSection("elo-rewards")
                 .getRoutesAsStrings(false)
                 .isEmpty()) {
-            var1.registerEvents(new EloReward(this), this);
+            pluginManager.registerEvents(new EloReward(this), this);
         }
         if (this.getConfiguration().getBoolean("remove-bottles")) {
-            var1.registerEvents(new BottleDrop(this), this);
+            pluginManager.registerEvents(new BottleDrop(this), this);
         }
         if (this.getConfiguration().getBoolean("knockback.enabled")) {
             this.knockbackManager = new KnockbackManager(this);
-            var1.registerEvents(new KnockbackListener(this), this);
+            pluginManager.registerEvents(new KnockbackListener(this), this);
         }
         if (!this.getConfiguration().getBoolean("disable-report-replay")) {
             Bukkit.getLogger()
                     .info(
                             "Enabled (experimental) report replays. Disable with disable-report-replay: true");
-            var1.registerEvents(new ReportedFight(), this);
-            if (var1.getPlugin("Citizens") != null && var1.getPlugin("Citizens").isEnabled()) {
+            pluginManager.registerEvents(new ReportedFight(), this);
+            if (pluginManager.getPlugin("Citizens") != null
+                    && pluginManager.getPlugin("Citizens").isEnabled()) {
                 try {
-                    var1.registerEvents(new ReportedFight.BotDuelListener(), this);
-                } catch (Exception var5) {
+                    pluginManager.registerEvents(new ReportedFight.BotDuelListener(), this);
+                } catch (Exception registrationFailure) {
                 }
             }
         }
-        var1.registerEvents(new TeleportListener(), this);
+        pluginManager.registerEvents(new TeleportListener(), this);
         try {
             if (!this.getConfiguration().getBoolean("disable-easter-eggs")
                     && new SimpleDateFormat("MM.dd").format(new Date()).equalsIgnoreCase("04.01")) {
-                var1.registerEvents(new FirstOfApril(), this);
+                pluginManager.registerEvents(new FirstOfApril(), this);
                 System.out.println("        .-¨-.     ");
                 System.out.println("      .'=^=^='.   ");
                 System.out.println("     /=^=^=^=^=\\  ");
@@ -1089,7 +1054,7 @@ public class StrikePractice extends JavaPlugin {
                 System.out.println(
                         "Easter eggs enabled (today only). disable-easter-eggs: true to disable");
             }
-        } catch (Exception var4) {
+        } catch (Exception listenerFailure) {
         }
     }
 
@@ -1131,329 +1096,355 @@ public class StrikePractice extends JavaPlugin {
         }
     }
 
-    private void registerCommand(String var1, CommandExecutor var2) {
-        PluginCommand var3 = this.getCommand(var1);
-        var3.setExecutor(var2);
-        if (var2 instanceof TabCompleter) {
-            var3.setTabCompleter((TabCompleter) var2);
-        } else {
-            CommandCompleter var4 = var2.getClass().getAnnotation(CommandCompleter.class);
-            if (var4 != null) {
-                var3.setTabCompleter(
-                        (var1x, var2x, var3x, var4x) -> {
-                            ArrayList<String> var5 = null;
-                            if (var4x.length == 1) {
-                                if (var4.firstArgument().length > 0) {
-                                    var5 = new ArrayList<>(Arrays.asList(var4.firstArgument()));
-                                    var5.removeIf(
-                                            var1xx ->
-                                                    !var1xx.toLowerCase()
-                                                            .startsWith(var4x[0].toLowerCase()));
-                                }
-                            } else if (var4x.length == 2 && var4.secondArgument().length > 0) {
-                                var5 = new ArrayList<>(Arrays.asList(var4.secondArgument()));
-                                var5.removeIf(
-                                        var1xx ->
-                                                !var1xx.toLowerCase()
-                                                        .startsWith(var4x[1].toLowerCase()));
-                            }
-                            if (var5 != null && !var5.isEmpty()) {
-                                var5.sort(new ContainsComparator(var4x[0]));
-                                return var5;
-                            } else {
-                                return null;
-                            }
-                        });
-            }
+    private void registerCommand(String commandName, CommandExecutor executor) {
+        PluginCommand command = this.getCommand(commandName);
+        command.setExecutor(executor);
+        if (executor instanceof TabCompleter) {
+            command.setTabCompleter((TabCompleter) executor);
+            return;
+        }
+
+        CommandCompleter completer = executor.getClass().getAnnotation(CommandCompleter.class);
+        if (completer != null) {
+            command.setTabCompleter(
+                    (sender, cmd, alias, args) -> completeArguments(completer, args));
         }
     }
 
-    public MetadataValue getMetadata(Metadatable var1, String var2) {
-        List var3 = var1.getMetadata(var2);
-        if (var3 != null && !var3.isEmpty()) {
-            for (MetadataValue var5 : (Iterable<MetadataValue>) (var3)) {
-                if (var5 != null
-                        && var5.getOwningPlugin() != null
-                        && var5.getOwningPlugin() == this) {
-                    return var5;
-                }
-            }
-            return null;
-        } else {
+    private List<String> completeArguments(CommandCompleter completer, String[] args) {
+        if (args.length != 1 && args.length != 2) {
             return null;
         }
+
+        String[] choices =
+                args.length == 1 ? completer.firstArgument() : completer.secondArgument();
+        if (choices.length == 0) {
+            return null;
+        }
+
+        String prefix = args[args.length - 1].toLowerCase();
+        List<String> suggestions = new ArrayList<>(Arrays.asList(choices));
+        suggestions.removeIf(choice -> !choice.toLowerCase().startsWith(prefix));
+        if (suggestions.isEmpty()) {
+            return null;
+        }
+        suggestions.sort(new ContainsComparator(args[0]));
+        return suggestions;
+    }
+
+    public MetadataValue getMetadata(Metadatable target, String key) {
+        List<MetadataValue> metadata = target.getMetadata(key);
+        if (metadata == null) {
+            return null;
+        }
+        for (MetadataValue value : metadata) {
+            if (value != null && value.getOwningPlugin() == this) {
+                return value;
+            }
+        }
+        return null;
     }
 
     public BukkitAudiences getAudiences() {
         return this.audiences;
     }
 
-    public Audience getAudience(CommandSender var1) {
-        return this.audiences.sender(var1);
+    public Audience getAudience(CommandSender sender) {
+        return this.audiences.sender(sender);
     }
 
-    public void sendMessage(CommandSender var1, String var2) {
-        this.sendMessage(var1, var2, true, null);
+    public void sendMessage(CommandSender sender, String messageKey) {
+        this.sendMessage(sender, messageKey, true, null);
     }
 
-    public void sendMessage(CommandSender var1, String var2, boolean var3) {
-        this.sendMessage(var1, var2, var3, null);
-    }
-
-    public void sendMessage(CommandSender var1, String var2, Map<String, Object> var3) {
-        this.sendMessage(var1, var2, true, var3);
+    public void sendMessage(CommandSender sender, String messageKey, boolean includePrefix) {
+        this.sendMessage(sender, messageKey, includePrefix, null);
     }
 
     public void sendMessage(
-            CommandSender var1, String var2, boolean var3, Map<String, Object> var4) {
-        String var5 = this.getRawMessage(var1, var2, true);
-        if (var4 != null) {
-            var5 = this.replaceTokens(var5, var4);
+            CommandSender sender, String messageKey, Map<String, Object> replacements) {
+        this.sendMessage(sender, messageKey, true, replacements);
+    }
+
+    public void sendMessage(
+            CommandSender sender,
+            String messageKey,
+            boolean includePrefix,
+            Map<String, Object> replacements) {
+        String message = this.getRawMessage(sender, messageKey, true);
+        if (replacements != null) {
+            message = this.replaceTokens(message, replacements);
         }
-        if (var1 instanceof Player) {
-            var5 = this.replacePlayerPlaceholders((Player) var1, var5);
+        if (sender instanceof Player) {
+            message = this.replacePlayerPlaceholders((Player) sender, message);
         }
-        var5 = CommonUtil.stringDisplayFunc(var5);
-        if (var5 != null && !"false".equals(var5)) {
-            this.getAudience(var1)
-                    .sendMessage(AdventureUtil.parse(var3 ? this.getPrefix() + var5 : var5));
+        message = CommonUtil.stringDisplayFunc(message);
+        if (message != null && !"false".equals(message)) {
+            this.getAudience(sender)
+                    .sendMessage(
+                            AdventureUtil.parse(
+                                    includePrefix ? this.getPrefix() + message : message));
         }
     }
 
-    public void sendTitle(CommandSender var1, String var2, String var3) {
-        this.sendTitle(var1, var2, var3, null);
+    public void sendTitle(CommandSender sender, String titleKey, String subtitleKey) {
+        this.sendTitle(sender, titleKey, subtitleKey, null);
     }
 
     public void sendTitle(
-            CommandSender var1, String var2, String var3, int var4, int var5, int var6) {
-        this.sendTitle(var1, var2, var3, var4, var5, var6, null);
-    }
-
-    public void sendTitle(CommandSender var1, String var2, String var3, Map<String, Object> var4) {
-        int[] var5 = this.getTitleTimings(var2, var3);
-        this.sendTitle(var1, var2, var3, var5[0], var5[1], var5[2], var4);
+            CommandSender sender,
+            String titleKey,
+            String subtitleKey,
+            int fadeIn,
+            int stay,
+            int fadeOut) {
+        this.sendTitle(sender, titleKey, subtitleKey, fadeIn, stay, fadeOut, null);
     }
 
     public void sendTitle(
-            CommandSender var1,
-            String var2,
-            String var3,
-            int var4,
-            int var5,
-            int var6,
-            Map<String, Object> var7) {
-        String var8 = this.getRawMessage(var1, var2, true);
-        String var9 = this.getRawMessage(var1, var3, true);
-        if (var7 != null) {
-            var8 = this.replaceTokens(var8, var7);
-            var9 = this.replaceTokens(var9, var7);
+            CommandSender sender,
+            String titleKey,
+            String subtitleKey,
+            Map<String, Object> replacements) {
+        int[] timings = this.getTitleTimings(titleKey, subtitleKey);
+        this.sendTitle(
+                sender, titleKey, subtitleKey, timings[0], timings[1], timings[2], replacements);
+    }
+
+    public void sendTitle(
+            CommandSender sender,
+            String titleKey,
+            String subtitleKey,
+            int fadeIn,
+            int stay,
+            int fadeOut,
+            Map<String, Object> replacements) {
+        String title = this.getRawMessage(sender, titleKey, true);
+        String subtitle = this.getRawMessage(sender, subtitleKey, true);
+        if (replacements != null) {
+            title = this.replaceTokens(title, replacements);
+            subtitle = this.replaceTokens(subtitle, replacements);
         }
-        if (var1 instanceof Player) {
-            Player var10 = (Player) var1;
-            var8 = this.replacePlayerPlaceholders(var10, var8);
-            var9 = this.replacePlayerPlaceholders(var10, var9);
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            title = this.replacePlayerPlaceholders(player, title);
+            subtitle = this.replacePlayerPlaceholders(player, subtitle);
         }
-        var8 = CommonUtil.stringDisplayFunc(var8);
-        var9 = CommonUtil.stringDisplayFunc(var9);
-        boolean var14 = true;
-        boolean var11 = true;
-        if (var8 == null || "false".equals(var8)) {
-            var14 = false;
-            var8 = "";
+        title = CommonUtil.stringDisplayFunc(title);
+        subtitle = CommonUtil.stringDisplayFunc(subtitle);
+        boolean hasTitle = true;
+        boolean hasSubtitle = true;
+        if (title == null || "false".equals(title)) {
+            hasTitle = false;
+            title = "";
         }
-        if (var9 == null || "false".equals(var9)) {
-            var11 = false;
-            var9 = "";
+        if (subtitle == null || "false".equals(subtitle)) {
+            hasSubtitle = false;
+            subtitle = "";
         }
-        if (var14 || var11) {
+        if (hasTitle || hasSubtitle) {
             AdventureUtil.sendTitle(
-                    this.getAudience(var1),
-                    AdventureUtil.parse(var8),
-                    AdventureUtil.parse(var9),
-                    var4,
-                    var5,
-                    var6);
+                    this.getAudience(sender),
+                    AdventureUtil.parse(title),
+                    AdventureUtil.parse(subtitle),
+                    fadeIn,
+                    stay,
+                    fadeOut);
         }
     }
 
-    private int[] getTitleTimings(String var1, String var2) {
-        int var3 = 10;
-        int var4 = 70;
-        int var5 = 20;
-        YamlConfiguration var6 = this.getFileManager().getMiscConfig();
-        if (var6 != null) {
-            var3 = var6.getInt("titles.default.fade-in", var3);
-            var4 = var6.getInt("titles.default.stay", var4);
-            var5 = var6.getInt("titles.default.fade-out", var5);
-            String var7 = this.findTitleConfiguration(var6, var1, var2);
-            if (var7 != null) {
-                var3 = var6.getInt("titles." + var7 + ".fade-in", var3);
-                var4 = var6.getInt("titles." + var7 + ".stay", var4);
-                var5 = var6.getInt("titles." + var7 + ".fade-out", var5);
+    private int[] getTitleTimings(String titleKey, String subtitleKey) {
+        int fadeIn = 10;
+        int stay = 70;
+        int fadeOut = 20;
+        YamlConfiguration config = this.getFileManager().getMiscConfig();
+        if (config != null) {
+            fadeIn = config.getInt("titles.default.fade-in", fadeIn);
+            stay = config.getInt("titles.default.stay", stay);
+            fadeOut = config.getInt("titles.default.fade-out", fadeOut);
+            String titleSection = this.findTitleConfiguration(config, titleKey, subtitleKey);
+            if (titleSection != null) {
+                fadeIn = config.getInt("titles." + titleSection + ".fade-in", fadeIn);
+                stay = config.getInt("titles." + titleSection + ".stay", stay);
+                fadeOut = config.getInt("titles." + titleSection + ".fade-out", fadeOut);
             }
         }
-        return new int[] {Math.max(0, var3), Math.max(0, var4), Math.max(0, var5)};
+        return new int[] {Math.max(0, fadeIn), Math.max(0, stay), Math.max(0, fadeOut)};
     }
 
-    private String findTitleConfiguration(YamlConfiguration var1, String var2, String var3) {
-        if (var1.isConfigurationSection("titles." + var2)) {
-            return var2;
-        } else {
-            return var1.isConfigurationSection("titles." + var3) ? var3 : null;
+    private String findTitleConfiguration(
+            YamlConfiguration config, String titleKey, String subtitleKey) {
+        if (config.isConfigurationSection("titles." + titleKey)) {
+            return titleKey;
         }
+        return config.isConfigurationSection("titles." + subtitleKey) ? subtitleKey : null;
     }
 
     public String[] translateMessageLines(
-            CommandSender var1, String var2, boolean var3, Map<String, Object> var4) {
-        String var5 = this.getRawMessage(var1, var2, false);
-        String var6 = var3 ? this.getPrefix() : "";
-        String[] var7;
-        if (var1 instanceof Player) {
-            var7 =
-                    this.replacePlayerPlaceholders((Player) var1, this.replaceTokens(var5, var4))
-                            .split("\\\\n");
-        } else {
-            var7 = this.replaceTokens(var5, var4).split("\\\\n");
+            CommandSender sender,
+            String messageKey,
+            boolean includePrefix,
+            Map<String, Object> replacements) {
+        String message = this.getRawMessage(sender, messageKey, false);
+        String prefix = includePrefix ? this.getPrefix() : "";
+        String translated = replaceTokens(message, replacements);
+        if (sender instanceof Player) {
+            translated = replacePlayerPlaceholders((Player) sender, translated);
         }
-        if (var3) {
-            for (int var8 = 0; var8 < var7.length; var8++) {
-                var7[var8] = var6 + var7[var8];
+        String[] lines = translated.split("\\\\n");
+        if (includePrefix) {
+            for (int lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+                lines[lineIndex] = prefix + lines[lineIndex];
             }
         }
-        for (int var9 = 0; var9 < var7.length; var9++) {
-            var7[var9] = AdventureUtil.toLegacy(AdventureUtil.parse(var7[var9]));
+        for (int lineIndex = 0; lineIndex < lines.length; lineIndex++) {
+            lines[lineIndex] = AdventureUtil.toLegacy(AdventureUtil.parse(lines[lineIndex]));
         }
-        return var7;
+        return lines;
     }
 
-    public String getRawMessage(CommandSender var1, String var2, boolean var3) {
-        return this.getRawMessage(var1, var2, var3, null);
+    public String getRawMessage(CommandSender sender, String messageKey, boolean miniMessage) {
+        return this.getRawMessage(sender, messageKey, miniMessage, null);
     }
 
     public String getRawMessage(
-            CommandSender var1, String var2, boolean var3, Map<String, Object> var4) {
-        String var5 =
+            CommandSender sender,
+            String messageKey,
+            boolean miniMessage,
+            Map<String, Object> replacements) {
+        String defaultLanguage =
                 this.getConfiguration().getString("default-language", "english").toLowerCase();
-        String var6 = var5;
-        if (var1 instanceof Player) {
-            Player var7 = (Player) var1;
-            if (Bukkit.getPlayer(var7.getUniqueId()) != null) {
-                String var8 = PlayerSettings.getPlayerSettings(var7).getLanguage();
-                if (var8 != null && !var8.trim().isEmpty()) {
-                    var6 = var8.toLowerCase();
+        String language = defaultLanguage;
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (Bukkit.getPlayer(player.getUniqueId()) != null) {
+                String playerLanguage = PlayerSettings.getPlayerSettings(player).getLanguage();
+                if (playerLanguage != null && !playerLanguage.trim().isEmpty()) {
+                    language = playerLanguage.toLowerCase();
                 }
             }
         }
-        String var10 = var6 + "." + var2.toLowerCase();
-        Object var11 = this.getFileManager().getMessagesConfig().get(var10);
-        String var9 =
-                var3 ? StringUtil.toMiniMessageLines(var11) : StringUtil.toMultilineString(var11);
-        if (var9 == null) {
-            var9 =
+        String messagePath = language + "." + messageKey.toLowerCase();
+        Object configuredMessage = this.getFileManager().getMessagesConfig().get(messagePath);
+        String message =
+                miniMessage
+                        ? StringUtil.toMiniMessageLines(configuredMessage)
+                        : StringUtil.toMultilineString(configuredMessage);
+        if (message == null) {
+            message =
                     this.getFileManager()
                             .getMessagesConfig()
-                            .getString(var5 + "." + var2.toLowerCase());
-            if (var9 == null && !var5.equals("english")) {
-                var11 =
+                            .getString(defaultLanguage + "." + messageKey.toLowerCase());
+            if (message == null && !defaultLanguage.equals("english")) {
+                configuredMessage =
                         this.getFileManager()
                                 .getMessagesConfig()
-                                .get("english." + var2.toLowerCase());
-                var9 =
-                        var3
-                                ? StringUtil.toMiniMessageLines(var11)
-                                : StringUtil.toMultilineString(var11);
+                                .get("english." + messageKey.toLowerCase());
+                message =
+                        miniMessage
+                                ? StringUtil.toMiniMessageLines(configuredMessage)
+                                : StringUtil.toMultilineString(configuredMessage);
             }
-            if (var9 == null) {
-                var9 = "<missing message \"" + var2 + "\">";
-                this.getLogger().warning("Missing message in messages.yml \"" + var2 + "\"");
+            if (message == null) {
+                message = "<missing message \"" + messageKey + "\">";
+                this.getLogger().warning("Missing message in messages.yml \"" + messageKey + "\"");
             } else {
                 this.getLogger()
                         .warning(
                                 "Missing message in messages.yml \""
-                                        + var2
+                                        + messageKey
                                         + "\" for language "
-                                        + var6
+                                        + language
                                         + ", using english language");
             }
         }
-        if (var4 != null) {
-            var9 = this.replaceTokens(var9, var4);
+        if (replacements != null) {
+            message = this.replaceTokens(message, replacements);
         }
-        return var9;
+        return message;
     }
 
-    public String replaceTokens(String var1, Map<String, Object> var2) {
-        if (var2 == null) {
-            return var1;
+    public String replaceTokens(String message, Map<String, Object> replacements) {
+        if (replacements == null) {
+            return message;
         }
-        String var3 = var1;
-        for (Entry var5 : var2.entrySet()) {
-            var3 = var3.replace((CharSequence) var5.getKey(), var5.getValue().toString());
+        String result = message;
+        for (Entry replacement : replacements.entrySet()) {
+            result =
+                    result.replace(
+                            (CharSequence) replacement.getKey(), replacement.getValue().toString());
         }
-        return var3;
+        return result;
     }
 
-    private String replacePlayerPlaceholders(Player var1, String var2) {
-        return this.placeholders.replacePlaceholders(var1, var2, "", true);
+    private String replacePlayerPlaceholders(Player player, String message) {
+        return this.placeholders.replacePlaceholders(player, message, "", true);
     }
 
     public String getPrefix() {
         return CommonUtil.translateColors(this.getConfiguration().getString("prefix"));
     }
 
-    public void clear(Player var1, boolean var2, boolean var3) {
-        this.resetPlayer(var1, var2, var3, false);
+    public void clear(Player player, boolean returnToLobby, boolean deselectKit) {
+        this.resetPlayer(player, returnToLobby, deselectKit, false);
     }
 
-    public void resetPlayer(Player var1, boolean var2, boolean var3, boolean var4) {
-        if (!var1.isDead() || disabling && Bukkit.isPrimaryThread()) {
-            if (!var1.getActivePotionEffects().isEmpty()) {
-                Scheduler.ensureMainThread(
-                        () -> {
-                            for (PotionEffect var2x : var1.getActivePotionEffects()) {
-                                var1.removePotionEffect(var2x.getType());
-                            }
-                        });
-            }
-            if (var1.getWalkSpeed() != 0.2F) {
-                Scheduler.runSync(() -> var1.setWalkSpeed(0.2F));
-            }
-            PlayerInventory.clearInventoryOnly(var1);
-            var1.setHealth(var1.getMaxHealth());
-            var1.setFoodLevel(20);
-            var1.setSaturation(5.0F);
-            var1.setFireTicks(0);
-            var1.updateInventory();
-            if (var3) {
-                BattleKit.deselectKit(var1);
-            }
-            if (var3) {
-                this.removeEnderPearls(var1.getWorld(), var1);
-            }
-            if (var2) {
-                this.practiceUtils.lobby(var1, var4);
-            }
-            this.getNMSProvider().getAccess().clearArrows(var1);
-        } else {
-            Scheduler.runLater(
-                    () -> {
-                        if (var1.isDead()) {
-                            var1.spigot().respawn();
-                            if (!var1.isDead()) {
-                                this.resetPlayer(var1, var2, var3, var4);
-                            }
-                        }
-                    },
-                    3L);
+    public void resetPlayer(
+            Player player, boolean returnToLobby, boolean deselectKit, boolean teleportToLobby) {
+        if (player.isDead() && !(disabling && Bukkit.isPrimaryThread())) {
+            Runnable retry =
+                    () -> respawnAndReset(player, returnToLobby, deselectKit, teleportToLobby);
+            Scheduler.runLater(retry, 3L);
+            return;
+        }
+
+        if (!player.getActivePotionEffects().isEmpty()) {
+            Scheduler.ensureMainThread(() -> removePotionEffects(player));
+        }
+        if (player.getWalkSpeed() != 0.2F) {
+            Scheduler.runSync(() -> player.setWalkSpeed(0.2F));
+        }
+        PlayerInventory.clearInventoryOnly(player);
+        player.setHealth(player.getMaxHealth());
+        player.setFoodLevel(20);
+        player.setSaturation(5.0F);
+        player.setFireTicks(0);
+        player.updateInventory();
+
+        if (deselectKit) {
+            BattleKit.deselectKit(player);
+            this.removeEnderPearls(player.getWorld(), player);
+        }
+        if (returnToLobby) {
+            this.practiceUtils.lobby(player, teleportToLobby);
+        }
+        this.getNMSProvider().getAccess().clearArrows(player);
+    }
+
+    private void respawnAndReset(
+            Player player, boolean returnToLobby, boolean deselectKit, boolean teleportToLobby) {
+        if (!player.isDead()) {
+            return;
+        }
+        player.spigot().respawn();
+        if (!player.isDead()) {
+            resetPlayer(player, returnToLobby, deselectKit, teleportToLobby);
         }
     }
 
-    public void removeEnderPearls(World var1, Player var2) {
+    private void removePotionEffects(Player player) {
+        for (PotionEffect effect : player.getActivePotionEffects()) {
+            player.removePotionEffect(effect.getType());
+        }
+    }
+
+    public void removeEnderPearls(World world, Player player) {
         Scheduler.ensureMainThread(
                 () -> {
-                    for (EnderPearl var2x : var2.getWorld().getEntitiesByClass(EnderPearl.class)) {
-                        if (var2x.getShooter() == var2) {
-                            var2x.remove();
+                    for (EnderPearl pearl :
+                            player.getWorld().getEntitiesByClass(EnderPearl.class)) {
+                        if (pearl.getShooter() == player) {
+                            pearl.remove();
                         }
                     }
                 });
@@ -1500,8 +1491,8 @@ public class StrikePractice extends JavaPlugin {
         return this.pearlListener;
     }
 
-    public void setSpectatorHandler(SpectatorHandler var1) {
-        this.spectatorHandler = var1;
+    public void setSpectatorHandler(SpectatorHandler spectatorHandler) {
+        this.spectatorHandler = spectatorHandler;
     }
 
     public EconomyManager getEconomyManager() {

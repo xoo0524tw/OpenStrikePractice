@@ -1,20 +1,14 @@
 package ga.strikepractice.packetlistener;
 
 public enum PacketType {
-    aiD("PacketPlayInUpdateSign"),
-    aiE("PacketPlayInClientCommand"),
-    aiF("PacketPlayInCloseWindow"),
-    aiG("PacketPlayInFlying"),
-    aiH("PacketPlayInLook"),
-    aiI("PacketPlayInPosition"),
-    aiJ("PacketPlayInPositionLook"),
-    aiK("PacketPlayInUseEntity"),
-    aiL("PacketPlayOutBlockPlace");
+    aiD("PacketPlayInUpdateSign"), aiE("PacketPlayInClientCommand"), aiF("PacketPlayInCloseWindow"),
+            aiG("PacketPlayInFlying"), aiH("PacketPlayInLook"), aiI("PacketPlayInPosition"),
+            aiJ("PacketPlayInPositionLook"), aiK("PacketPlayInUseEntity"), aiL("PacketPlayOutBlockPlace");
 
     private final String name;
 
-    PacketType(String var3) {
-        this.name = var3;
+    PacketType(String name) {
+        this.name = name;
     }
 
     public String getName() {

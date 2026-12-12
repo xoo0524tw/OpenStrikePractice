@@ -5,46 +5,46 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FieldUtils {
-    public static List<Field> getFieldsByType(Class<?> var0, Class<?> var1) {
-        ArrayList var2 = new ArrayList();
+    public static List<Field> getFieldsByType(Class<?> type, Class<?> fieldType) {
+        ArrayList fields = new ArrayList();
         try {
-            for (Field var6 : var0.getDeclaredFields()) {
-                if (var6.getType().equals(var1)) {
-                    var6.setAccessible(true);
-                    var2.add(var6);
+            for (Field field : type.getDeclaredFields()) {
+                if (field.getType().equals(fieldType)) {
+                    field.setAccessible(true);
+                    fields.add(field);
                 }
             }
-        } catch (IllegalArgumentException | SecurityException var7) {
-            var7.printStackTrace();
+        } catch (IllegalArgumentException | SecurityException runtimeException) {
+            runtimeException.printStackTrace();
         }
-        return var2;
+        return fields;
     }
 
-    public static Object getValue(Field var0, Object var1) {
+    public static Object getValue(Field field, Object target) {
         try {
-            return var0.get(var1);
-        } catch (IllegalArgumentException | IllegalAccessException var3) {
-            var3.printStackTrace();
+            return field.get(target);
+        } catch (IllegalArgumentException | IllegalAccessException failure) {
+            failure.printStackTrace();
             return null;
         }
     }
 
-    public static boolean setValue(Field var0, Object var1, Object var2) {
+    public static boolean setValue(Field field, Object target, Object newValue) {
         try {
-            var0.set(var1, var2);
+            field.set(target, newValue);
             return true;
-        } catch (IllegalArgumentException | IllegalAccessException var4) {
-            var4.printStackTrace();
+        } catch (IllegalArgumentException | IllegalAccessException failure) {
+            failure.printStackTrace();
             return false;
         }
     }
 
-    public static Field getField(Class<?> var0, String var1) {
+    public static Field getField(Class<?> type, String fieldName) {
         try {
-            Field var2 = var0.getDeclaredField(var1);
-            var2.setAccessible(true);
-            return var2;
-        } catch (IllegalArgumentException | NoSuchFieldException | SecurityException var3) {
+            Field field = type.getDeclaredField(fieldName);
+            field.setAccessible(true);
+            return field;
+        } catch (IllegalArgumentException | NoSuchFieldException | SecurityException ignored) {
             return null;
         }
     }

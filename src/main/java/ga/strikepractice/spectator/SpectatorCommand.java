@@ -15,47 +15,43 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 public class SpectatorCommand implements CommandExecutor {
-
     private final StrikePractice plugin;
 
-    public SpectatorCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public SpectatorCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var1 instanceof Player) {
-            Player var5 = (Player) var1;
-            if (PvPEvent.isInEvent(var5) || AbstractFight.isInFight(var5)) {
-                this.plugin.sendMessage(var5, "can-not-do-while-in-match");
-            } else if (Party.getParty(var5) != null) {
-                this.plugin.sendMessage(var5, "can-not-do-while-in-party");
-            } else if (this.plugin.getSpectatorHandler().isSpectator(var5)) {
-                this.plugin.getSpectatorHandler().removeSpectator(var5, true);
-            } else if (var4.length == 0) {
-                var5.openInventory(this.plugin.getSpectatorHandler().getSpecateMatchesInventory());
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (PvPEvent.isInEvent(player) || AbstractFight.isInFight(player)) {
+                this.plugin.sendMessage(player, "can-not-do-while-in-match");
+            } else if (Party.getParty(player) != null) {
+                this.plugin.sendMessage(player, "can-not-do-while-in-party");
+            } else if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                this.plugin.getSpectatorHandler().removeSpectator(player, true);
+            } else if (args.length == 0) {
+                player.openInventory(this.plugin.getSpectatorHandler().getSpecateMatchesInventory());
             } else {
-                Player var6 = Bukkit.getPlayer(var4[0]);
-                if (var6 == null) {
-                    this.plugin.sendMessage(var5, "not-online");
+                Player targetPlayer = Bukkit.getPlayer(args[0]);
+                if (targetPlayer == null) {
+                    this.plugin.sendMessage(player, "not-online");
                     return true;
                 }
-                Fight var7 = AbstractFight.getCurrentFight(var6);
-                if (var7 == null) {
-                    this.plugin.sendMessage(var5, "not-in-fight");
-                } else if (var7.getArena() != null && var7.getArena().getCenter() != null) {
-                    for (Player var9 : Bukkit.getOnlinePlayers()) {
-                        if (AbstractFight.isInFight(var9)) {
-                            var9.hidePlayer(var5);
+                Fight fight = AbstractFight.getCurrentFight(targetPlayer);
+                if (fight == null) {
+                    this.plugin.sendMessage(player, "not-in-fight");
+                } else if (fight.getArena() != null && fight.getArena().getCenter() != null) {
+                    for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                        if (AbstractFight.isInFight(onlinePlayer)) {
+                            onlinePlayer.hidePlayer(player);
                         }
                     }
-                    this.plugin
-                            .getSpectatorHandler()
-                            .getSpectatingMap()
-                            .put(var5.getUniqueId(), var7);
-                    Teleporter.teleport(var5, var7.getArena().getCenter());
-                    this.plugin.getSpectatorHandler().addSpectator(var5, var7);
+                    this.plugin.getSpectatorHandler().getSpectatingMap().put(player.getUniqueId(), fight);
+                    Teleporter.teleport(player, fight.getArena().getCenter());
+                    this.plugin.getSpectatorHandler().addSpectator(player, fight);
                 } else {
-                    var5.sendMessage(ChatColor.RED + "Invalid arena!");
+                    player.sendMessage(ChatColor.RED + "Invalid arena!");
                 }
             }
         }

@@ -10,10 +10,10 @@ public class DuelEndEvent extends FightEndEvent {
     private final Player winner;
     private final Player loser;
 
-    public DuelEndEvent(Duel var1, Player var2, Player var3) {
-        super(var1);
-        this.winner = var2;
-        this.loser = var3;
+    public DuelEndEvent(Duel duel, Player winner, Player loser) {
+        super(duel);
+        this.winner = winner;
+        this.loser = loser;
     }
 
     public Player getLoser() {

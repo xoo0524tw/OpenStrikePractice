@@ -8,9 +8,9 @@ public class EloChange {
     private final BattleKit kit;
     private final int eloChange;
 
-    public EloChange(BattleKit var1, int var2) {
-        this.kit = var1;
-        this.eloChange = var2;
+    public EloChange(BattleKit kit, int eloChange) {
+        this.kit = kit;
+        this.eloChange = eloChange;
     }
 
     public int getEloChange() {

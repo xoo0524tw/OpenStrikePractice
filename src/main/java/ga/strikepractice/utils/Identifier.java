@@ -27,10 +27,10 @@ public class Identifier {
 
         private String readDevKey() {
             try {
-                InputStream var1 = this.getClass().getResourceAsStream("/dev.key");
-                BufferedReader var2 = new BufferedReader(new InputStreamReader(var1));
-                return var2.readLine();
-            } catch (Exception var3) {
+                InputStream inputStream = this.getClass().getResourceAsStream("/dev.key");
+                BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
+                return bufferedReader.readLine();
+            } catch (Exception ignored) {
                 return "none";
             }
         }

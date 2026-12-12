@@ -19,90 +19,76 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class DatabaseReplayCacheService implements ReplayCacheService {
-
     @Override
     public void loadCache(CacheInitContext context) {
-        long var2 = System.currentTimeMillis();
-        MySQL var10000 = context.getPlugin().mySQL;
-        ResultSet var4 =
-                SQLDatabaseQuerierKt.withConnection(
-                        var10000,
-                        (Connection conn) -> {
-                            try {
-                                return conn.prepareStatement("SELECT replay_id, name FROM replays")
-                                        .executeQuery();
-                            } catch (java.sql.SQLException e) {
-                                throw new RuntimeException(e);
-                            }
-                        });
+        long now = System.currentTimeMillis();
+        MySQL mySQL = context.getPlugin().mySQL;
+        ResultSet resultSet = SQLDatabaseQuerierKt.withConnection(mySQL, (Connection conn) -> {
+            try {
+                return conn.prepareStatement("SELECT replay_id, name FROM replays").executeQuery();
+            } catch (java.sql.SQLException e) {
+                throw new RuntimeException(e);
+            }
+        });
         try {
-            while (var4.next() && !context.isStopTask()) {
+            while (resultSet.next() && !context.isStopTask()) {
                 try {
-                    SPDebugger.debug("Loading replay " + var4.getString("name"));
-                    UUID var15 = UUID.fromString(var4.getString("replay_id"));
-                    StrikePractice var10002 = context.getPlugin();
-                    DatabaseStoredReplay var16 = new DatabaseStoredReplay(var10002, "", var15);
-                    Object var17 = var16.getConfig().get("match");
-                    if (var17 != null && var17 instanceof RecordedMatch) {
-                        if (var2 - ((RecordedMatch) var17).getStarted()
-                                > context.getDaysToRemove()) {
-                            deleteReplay(context, var15);
-                            int var19 = context.getRemovedMatches();
-                            context.setRemovedMatches(var19 + 1);
+                    SPDebugger.debug("Loading replay " + resultSet.getString("name"));
+                    UUID playerId = UUID.fromString(resultSet.getString("replay_id"));
+                    StrikePractice plugin = context.getPlugin();
+                    DatabaseStoredReplay databaseStoredReplay = new DatabaseStoredReplay(plugin, "", playerId);
+                    Object match = databaseStoredReplay.getConfig().get("match");
+                    if (match != null && match instanceof RecordedMatch) {
+                        if (now - ((RecordedMatch) match).getStarted() > context.getDaysToRemove()) {
+                            deleteReplay(context, playerId);
+                            int removedMatches = context.getRemovedMatches();
+                            context.setRemovedMatches(removedMatches + 1);
                         } else {
-                            int var8 = context.getLoadedMatches();
-                            context.setLoadedMatches(var8 + 1);
-                            for (UUID var9 : ((RecordedMatch) var17).getPlayers().keySet()) {
-                                Map var21 = context.getRecordedDuels();
-                                List var10 = (List) var21.getOrDefault(var9, new ArrayList());
-                                var10.add(var17);
-                                context.getRecordedDuels().put(var9, var10);
+                            int loadedMatches = context.getLoadedMatches();
+                            context.setLoadedMatches(loadedMatches + 1);
+                            for (UUID currentPlayerId : ((RecordedMatch) match).getPlayers().keySet()) {
+                                Map recordedDuels = context.getRecordedDuels();
+                                List orDefault =
+                                        (List) recordedDuels.getOrDefault(currentPlayerId, new ArrayList());
+                                orDefault.add(match);
+                                context.getRecordedDuels().put(currentPlayerId, orDefault);
                             }
                         }
                     } else {
-                        deleteReplay(context, var15);
-                        Bukkit.getLogger()
-                                .info(
-                                        "Deleted an invalid replay file in replays database: "
-                                                + var4.getString("name"));
+                        deleteReplay(context, playerId);
+                        Bukkit.getLogger().info("Deleted an invalid replay file in replays database: "
+                                + resultSet.getString("name"));
                     }
-                } catch (Exception var14) {
-                    var14.printStackTrace();
+                } catch (Exception failure) {
+                    failure.printStackTrace();
                     try {
-                        Bukkit.getLogger()
-                                .warning(
-                                        "The database replay recorded match could not be loaded: "
-                                                + var4.getString("name"));
+                        Bukkit.getLogger().warning("The database replay recorded match could not be loaded: "
+                                + resultSet.getString("name"));
                     } catch (java.sql.SQLException ignored) {
                     }
                 }
             }
-        } catch (java.sql.SQLException var15) {
-            throw new RuntimeException(var15);
+        } catch (java.sql.SQLException sqlException) {
+            throw new RuntimeException(sqlException);
         }
     }
 
-    private static final void deleteReplay(CacheInitContext var0, final UUID var1) {
-        MySQL var10000 = var0.getPlugin().mySQL;
-        SQLDatabaseQuerierKt.withConnection(
-                var10000,
-                (Function1)
-                        (new Function1<Connection, PreparedStatement>() {
-
-                            public final PreparedStatement invoke(Connection var1x) {
-                                try {
-                                    PreparedStatement var2 =
-                                            var1x.prepareStatement(
-                                                    "DELETE FROM replays WHERE replay_id = ?");
-                                    UUID var3 = var1;
-                                    PreparedStatement var4 = var2;
-                                    var4.setString(1, var3.toString());
-                                    var4.executeUpdate();
-                                    return var2;
-                                } catch (java.sql.SQLException _sqlEx) {
-                                    throw new RuntimeException(_sqlEx);
-                                }
-                            }
-                        }));
+    private static final void deleteReplay(CacheInitContext cacheInitContext, final UUID replayId) {
+        MySQL mySQL = cacheInitContext.getPlugin().mySQL;
+        SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) (new Function1<Connection, PreparedStatement>() {
+            public final PreparedStatement invoke(Connection connection) {
+                try {
+                    PreparedStatement statement =
+                            connection.prepareStatement("DELETE FROM replays WHERE replay_id = ?");
+                    UUID capturedPlayerId = replayId;
+                    PreparedStatement activeStatement = statement;
+                    activeStatement.setString(1, capturedPlayerId.toString());
+                    activeStatement.executeUpdate();
+                    return statement;
+                } catch (java.sql.SQLException _sqlEx) {
+                    throw new RuntimeException(_sqlEx);
+                }
+            }
+        }));
     }
 }

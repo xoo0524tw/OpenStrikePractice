@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
 public class CommandAction extends StrikeAction {
-    public CommandAction(Player var1, String var2, ClickType... var3) {
-        super(() -> var1.performCommand(var2), var3);
+    public CommandAction(Player player, String command, ClickType... clickTypes) {
+        super(() -> player.performCommand(command), clickTypes);
     }
 }

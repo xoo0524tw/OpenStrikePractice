@@ -19,70 +19,45 @@ public class BestOf {
     private final int rounds;
     private final Map<UUID, Integer> wins = new HashMap<>(2);
 
-    public BestOf(int var1) {
-        this.rounds = var1;
+    public BestOf(int rounds) {
+        this.rounds = rounds;
     }
 
     public static int getTicksBeforeNextRound() {
-        StrikePractice var0 = StrikePractice.getInstance();
-        int var1 = 60;
-        if (var0 != null && var0.getConfiguration() != null) {
-            var1 = var0.getConfiguration().getInt("next-round-delay", 60);
+        StrikePractice plugin = StrikePractice.getInstance();
+        int ticks = 60;
+        if (plugin != null && plugin.getConfiguration() != null) {
+            ticks = plugin.getConfiguration().getInt("next-round-delay", 60);
         }
-        return Math.max(1, var1);
+        return Math.max(1, ticks);
     }
 
-    public boolean handleWin(UUID var1) {
-        int var2 = this.wins.getOrDefault(var1, 0) + 1;
-        this.wins.put(var1, var2);
-        int var3 = this.rounds / 2;
+    public boolean handleWin(UUID playerId) {
+        int wins = this.wins.getOrDefault(playerId, 0) + 1;
+        this.wins.put(playerId, wins);
+        int majority = this.rounds / 2;
         this.currentRound++;
-        return var2 > var3;
+        return wins > majority;
     }
 
-    public void message(Player var1, Player var2) {
-        this.sendMessage(var1, var2);
-        this.sendMessage(var2, var1);
+    public void message(Player recipient, Player opponent) {
+        this.sendMessage(recipient, opponent);
+        this.sendMessage(opponent, recipient);
     }
 
-    private void sendMessage(Player var1, Player var2) {
-        StrikePractice.getInstance()
-                .sendMessage(
-                        var1,
-                        "best-of-round",
-                        MapUtil.mapOf(
-                                "<player1>",
-                                var1.getName(),
-                                "<player2>",
-                                var2.getName(),
-                                "<total_rounds>",
-                                this.rounds,
-                                "<round>",
-                                this.currentRound,
-                                "<player1_wins>",
-                                this.wins.getOrDefault(var1.getUniqueId(), 0),
-                                "<player2_wins>",
-                                this.wins.getOrDefault(var2.getUniqueId(), 0)));
+    private void sendMessage(Player recipient, Player opponent) {
+        StrikePractice.getInstance().sendMessage(recipient, "best-of-round",
+                MapUtil.mapOf("<player1>", recipient.getName(), "<player2>",
+                opponent.getName(), "<total_rounds>", this.rounds, "<round>", this.currentRound,
+        "<player1_wins>", this.wins.getOrDefault(recipient.getUniqueId(), 0),
+                "<player2_wins>", this.wins.getOrDefault(opponent.getUniqueId(), 0)));
     }
 
-    public void message(Player var1, UUID var2, String var3) {
-        StrikePractice var4 = StrikePractice.getInstance();
-        var4.sendMessage(
-                var1,
-                "best-of-round",
-                MapUtil.mapOf(
-                        "<player1>",
-                        var1.getName(),
-                        "<player2>",
-                        var3,
-                        "<total_rounds>",
-                        this.rounds,
-                        "<round>",
-                        this.currentRound,
-                        "<player1_wins>",
-                        this.wins.getOrDefault(var1.getUniqueId(), 0),
-                        "<player2_wins>",
-                        this.wins.getOrDefault(var2, 0)));
+    public void message(Player player, UUID playerId, String message) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        plugin.sendMessage(player, "best-of-round", MapUtil.mapOf("<player1>", player.getName(), "<player2>",
+                message, "<total_rounds>", this.rounds, "<round>", this.currentRound, "<player1_wins>",
+        this.wins.getOrDefault(player.getUniqueId(), 0), "<player2_wins>", this.wins.getOrDefault(playerId, 0)));
     }
 
     public int getRounds() {
@@ -102,32 +77,32 @@ public class BestOf {
         return this.wins;
     }
 
-    public int getWins(Player var1) {
-        return this.wins.getOrDefault(var1.getUniqueId(), 0);
+    public int getWins(Player player) {
+        return this.wins.getOrDefault(player.getUniqueId(), 0);
     }
 
-    public int getWins(UUID var1) {
-        return this.wins.getOrDefault(var1, 0);
+    public int getWins(UUID playerId) {
+        return this.wins.getOrDefault(playerId, 0);
     }
 
-    public int getBotWins(Player var1) {
-        for (Entry var3 : this.wins.entrySet()) {
-            if (!var1.getUniqueId().equals(var3.getKey())) {
-                return (Integer) var3.getValue();
+    public int getBotWins(Player player) {
+        for (Entry entry : this.wins.entrySet()) {
+            if (!player.getUniqueId().equals(entry.getKey())) {
+                return (Integer) entry.getValue();
             }
         }
         return 0;
     }
 
-    public boolean endsNow(UUID var1) {
+    public boolean endsNow(UUID playerId) {
         if (this.rounds == 1) {
             return true;
         }
-        for (Entry var3 : this.wins.entrySet()) {
-            if (!((UUID) var3.getKey()).equals(var1)) {
-                int var4 = (Integer) var3.getValue();
-                int var5 = this.rounds / 2;
-                return var4 + 1 > var5;
+        for (Entry entry : this.wins.entrySet()) {
+            if (!((UUID) entry.getKey()).equals(playerId)) {
+                int entryValue = (Integer) entry.getValue();
+                int majority = this.rounds / 2;
+                return entryValue + 1 > majority;
             }
         }
         return false;
@@ -135,12 +110,6 @@ public class BestOf {
 
     @Override
     public String toString() {
-        return "BestOf{currentRound="
-                + this.currentRound
-                + ", rounds="
-                + this.rounds
-                + ", wins="
-                + this.wins
-                + 125;
+        return "BestOf{currentRound=" + this.currentRound + ", rounds=" + this.rounds + ", wins=" + this.wins + 125;
     }
 }

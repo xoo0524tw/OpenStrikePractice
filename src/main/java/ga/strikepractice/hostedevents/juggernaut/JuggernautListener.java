@@ -14,91 +14,76 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
 public class JuggernautListener implements Listener {
-
     private final StrikePractice plugin;
 
-    public JuggernautListener(StrikePractice var1) {
-        this.plugin = var1;
+    public JuggernautListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
-    public void onDamage(EntityDamageByEntityEvent var1) {
-        if (var1.getEntity() instanceof Player && var1.getDamager() instanceof Player) {
-            if (var1.getEntity().hasMetadata("StrikePracticeJuggernaut")
-                    && var1.getDamager().hasMetadata("StrikePracticeJuggernaut")
-                    && JuggernautCommand.juggernaut != null
-                    && !JuggernautCommand.juggernaut
-                            .getJuggernautName()
-                            .equals(var1.getEntity().getName())
-                    && !JuggernautCommand.juggernaut
-                            .getJuggernautName()
-                            .equals(var1.getDamager().getName())) {
-                var1.setCancelled(true);
+    public void onDamage(EntityDamageByEntityEvent event) {
+        if (event.getEntity() instanceof Player && event.getDamager() instanceof Player) {
+            if (event.getEntity().hasMetadata("StrikePracticeJuggernaut")
+                    && event.getDamager().hasMetadata("StrikePracticeJuggernaut")
+                    && JuggernautCommand.juggernaut != null && !JuggernautCommand.juggernaut.getJuggernautName()
+                    .equals(event.getEntity().getName()) && !JuggernautCommand.juggernaut.getJuggernautName()
+                    .equals(event.getDamager().getName())) {
+                event.setCancelled(true);
             }
-        } else if (var1.getEntity() instanceof Player && var1.getDamager() instanceof Projectile) {
-            Projectile var2 = (Projectile) var1.getDamager();
-            if (var2.getShooter() != null
-                    && var2.getShooter() instanceof Player
-                    && ((Player) var2.getShooter()).hasMetadata("StrikePracticeJuggernaut")
-                    && JuggernautCommand.juggernaut != null
-                    && !JuggernautCommand.juggernaut
-                            .getJuggernautName()
-                            .equals(var1.getEntity().getName())
-                    && !JuggernautCommand.juggernaut
-                            .getJuggernautName()
-                            .equals(((Player) var2.getShooter()).getName())) {
-                var1.setCancelled(true);
+        } else if (event.getEntity() instanceof Player && event.getDamager() instanceof Projectile) {
+            Projectile projectile = (Projectile) event.getDamager();
+            if (projectile.getShooter() != null && projectile.getShooter() instanceof Player
+                    && ((Player) projectile.getShooter()).hasMetadata("StrikePracticeJuggernaut")
+                    && JuggernautCommand.juggernaut != null && !JuggernautCommand.juggernaut.getJuggernautName()
+                    .equals(event.getEntity().getName()) && !JuggernautCommand.juggernaut.getJuggernautName()
+                    .equals(((Player) projectile.getShooter()).getName())) {
+                event.setCancelled(true);
             }
         }
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent var1) {
-        if (JuggernautCommand.juggernaut != null) {
-            if (JuggernautCommand.juggernaut
-                    .getJuggernautName()
-                    .equalsIgnoreCase(var1.getPlayer().getName())) {
-                JuggernautCommand.juggernaut.onJuggernautQuit();
-            }
-            if (var1.getPlayer().hasMetadata("StrikePracticeJuggernaut")) {
-                var1.getPlayer().removeMetadata("StrikePracticeJuggernaut", this.plugin);
-                this.plugin.clear(var1.getPlayer(), true, true);
-            }
+    public void onQuit(PlayerQuitEvent event) {
+        if (JuggernautCommand.juggernaut == null) {
+            return;
+        }
+
+        if (JuggernautCommand.juggernaut.getJuggernautName().equalsIgnoreCase(event.getPlayer().getName())) {
+            JuggernautCommand.juggernaut.onJuggernautQuit();
+        }
+        if (event.getPlayer().hasMetadata("StrikePracticeJuggernaut")) {
+            event.getPlayer().removeMetadata("StrikePracticeJuggernaut", this.plugin);
+            this.plugin.clear(event.getPlayer(), true, true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onDeath(PlayerDeathEvent var1) {
-        if (JuggernautCommand.juggernaut != null) {
-            Player var2 = var1.getEntity();
-            if (JuggernautCommand.juggernaut.getJuggernautName() != null
-                    && JuggernautCommand.juggernaut
-                            .getJuggernautName()
-                            .equalsIgnoreCase(var2.getName())) {
-                var1.getDrops().clear();
-                if (var2.getKiller() != null && var2.getKiller() instanceof Player) {
-                    Player var3 = var2.getKiller();
-                    JuggernautCommand.juggernaut.onJuggernautKilled(var3.getName());
-                } else {
-                    JuggernautCommand.juggernaut.onJuggernautKilled("*unknown*");
-                }
-            } else if (var2.hasMetadata("StrikePracticeJuggernaut")) {
-                var2.removeMetadata("StrikePracticeJuggernaut", this.plugin);
-                var1.getDrops().clear();
-                this.plugin.clear(var2, true, true);
-                StrikePractice.getInstance().sendMessage(var1.getEntity(), "juggernaut-join-back");
-                if (StrikePractice.getInstance()
-                        .getConfiguration()
-                        .getBoolean("clickable-messages")) {
-                    ClickableMessage.sendMessage(
-                            var1.getEntity(),
-                            CommonUtil.translateColors(
-                                    StrikePractice.getInstance()
-                                            .getConfiguration()
-                                            .getString("clickable-message")),
-                            "/juggernaut join");
-                }
+    public void onDeath(PlayerDeathEvent event) {
+        if (JuggernautCommand.juggernaut == null) {
+            return;
+        }
+
+        Player entity = event.getEntity();
+        if (JuggernautCommand.juggernaut.getJuggernautName() != null && JuggernautCommand.juggernaut
+                .getJuggernautName().equalsIgnoreCase(entity.getName())) {
+            event.getDrops().clear();
+            if (entity.getKiller() != null && entity.getKiller() instanceof Player) {
+                Player killer = entity.getKiller();
+                JuggernautCommand.juggernaut.onJuggernautKilled(killer.getName());
+            } else {
+                JuggernautCommand.juggernaut.onJuggernautKilled("*unknown*");
             }
+        } else if (entity.hasMetadata("StrikePracticeJuggernaut")) {
+            entity.removeMetadata("StrikePracticeJuggernaut", this.plugin);
+            event.getDrops().clear();
+            this.plugin.clear(entity, true, true);
+            StrikePractice.getInstance().sendMessage(event.getEntity(), "juggernaut-join-back");
+            if (!StrikePractice.getInstance().getConfiguration().getBoolean("clickable-messages")) {
+                return;
+            }
+
+            ClickableMessage.sendMessage(event.getEntity(), CommonUtil.translateColors(StrikePractice.getInstance()
+                    .getConfiguration().getString("clickable-message")), "/juggernaut join");
         }
     }
 }

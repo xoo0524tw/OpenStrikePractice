@@ -7,34 +7,32 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class StaffModeHook {
-
     private static final int MIN_SAMPLE_PLAYERS = 3;
-
     private static final int MAX_SAMPLE_PLAYERS = 5;
 
-    public static StaffModeHook.StaffPlugin checkVanishState(Player var0) {
-        double var1 = 0.0;
-        double var3 = 0.0;
-        for (Player var6 : Bukkit.getOnlinePlayers()) {
-            if (var1 >= 5.0) {
+    public static StaffModeHook.StaffPlugin checkVanishState(Player player) {
+        double examined = 0.0;
+        double vanished = 0.0;
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (examined >= 5.0) {
                 break;
             }
-            if (!PermissionsManager.hasPermission(var6, Permission.STAFF)) {
-                var1++;
-                if (!var6.canSee(var0)) {
-                    var3++;
+            if (!PermissionsManager.hasPermission(onlinePlayer, Permission.STAFF)) {
+                examined++;
+                if (!onlinePlayer.canSee(player)) {
+                    vanished++;
                 }
             }
         }
-        if (var1 < 3.0) {
+        if (examined < 3.0) {
             return StaffModeHook.StaffPlugin.UNKNOWN;
         }
-        if (var1 > 0.0) {
-            double var7 = var3 / var1;
-            if (var7 > 0.6) {
+        if (examined > 0.0) {
+            double ratio = vanished / examined;
+            if (ratio > 0.6) {
                 return StaffModeHook.StaffPlugin.VANISHED;
             }
-            if (var7 < 0.4) {
+            if (ratio < 0.4) {
                 return StaffModeHook.StaffPlugin.VISIBLE;
             }
         }
@@ -42,8 +40,6 @@ public class StaffModeHook {
     }
 
     public enum StaffPlugin {
-        VANISHED,
-        VISIBLE,
-        UNKNOWN
+        VANISHED, VISIBLE, UNKNOWN
     }
 }

@@ -13,8 +13,8 @@ public class KitDeselectEvent extends Event implements Cancellable {
     private final Player player;
     private boolean cancelled;
 
-    public KitDeselectEvent(Player var1) {
-        this.player = var1;
+    public KitDeselectEvent(Player player) {
+        this.player = player;
     }
 
     public Player getPlayer() {
@@ -25,8 +25,8 @@ public class KitDeselectEvent extends Event implements Cancellable {
         return this.cancelled;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public HandlerList getHandlers() {

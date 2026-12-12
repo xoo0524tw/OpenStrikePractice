@@ -11,39 +11,38 @@ import io.netty.channel.ChannelPromise;
 import org.bukkit.entity.Player;
 
 public class CHandlerNewer extends ChannelDuplexHandler {
-
     private final Player player;
 
-    public CHandlerNewer(Player var1) {
-        this.player = var1;
+    public CHandlerNewer(Player player) {
+        this.player = player;
     }
 
-    public void write(ChannelHandlerContext var1, Object var2, ChannelPromise var3)
-            throws Exception {
-        PacketEvent var4 = new PacketEvent(this.player, var2);
+    public void write(ChannelHandlerContext channelHandlerContext, Object packet,
+            ChannelPromise channelPromise) throws Exception {
+        PacketEvent event = new PacketEvent(this.player, packet);
         try {
-            for (PacketListener var6 : PacketListenerManager.listeners) {
-                var6.onPacketOut(var4);
+            for (PacketListener packetListener : PacketListenerManager.listeners) {
+                packetListener.onPacketOut(event);
             }
-        } catch (Exception var7) {
-            var7.printStackTrace();
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
-        if (var2 != null && !var4.isCancelled()) {
-            super.write(var1, var2, var3);
+        if (packet != null && !event.isCancelled()) {
+            super.write(channelHandlerContext, packet, channelPromise);
         }
     }
 
-    public void channelRead(ChannelHandlerContext var1, Object var2) throws Exception {
-        PacketEvent var3 = new PacketEvent(this.player, var2);
+    public void channelRead(ChannelHandlerContext channelHandlerContext, Object packet) throws Exception {
+        PacketEvent event = new PacketEvent(this.player, packet);
         try {
-            for (PacketListener var5 : PacketListenerManager.listeners) {
-                var5.onPacketIn(var3);
+            for (PacketListener packetListener : PacketListenerManager.listeners) {
+                packetListener.onPacketIn(event);
             }
-        } catch (Exception var6) {
-            var6.printStackTrace();
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
-        if (var2 != null && !var3.isCancelled()) {
-            super.channelRead(var1, var2);
+        if (packet != null && !event.isCancelled()) {
+            super.channelRead(channelHandlerContext, packet);
         }
     }
 }

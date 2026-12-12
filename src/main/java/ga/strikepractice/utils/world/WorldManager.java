@@ -33,170 +33,133 @@ public class WorldManager {
     private static final Set<String> IGNORED_FILES =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("uid.dat", "session.dat")));
 
-    public void copyDirectory(final Path var1, final Path var2) throws IOException {
-        Files.walkFileTree(
-                var1,
-                new SimpleFileVisitor<Path>() {
-                    public FileVisitResult preVisitDirectory(Path var1x, BasicFileAttributes var2x)
-                            throws IOException {
-                        if (WorldManager.IGNORED_FILES.contains(var1x.getFileName().toString())) {
-                            return FileVisitResult.SKIP_SUBTREE;
-                        }
-                        Files.createDirectories(var2.resolve(var1.relativize(var1x)));
-                        return FileVisitResult.CONTINUE;
-                    }
+    public void copyDirectory(final Path sourcePath, final Path destinationPath) throws IOException {
+        Files.walkFileTree(sourcePath, new SimpleFileVisitor<Path>() {
+            public FileVisitResult preVisitDirectory(
+                    Path path, BasicFileAttributes basicFileAttributes) throws IOException {
+                if (WorldManager.IGNORED_FILES.contains(path.getFileName().toString())) {
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+                Files.createDirectories(destinationPath.resolve(sourcePath.relativize(path)));
+                return FileVisitResult.CONTINUE;
+            }
 
-                    public FileVisitResult visitFile(Path var1x, BasicFileAttributes var2x)
-                            throws IOException {
-                        if (WorldManager.IGNORED_FILES.contains(var1x.getFileName().toString())) {
-                            return FileVisitResult.CONTINUE;
-                        }
-                        Files.copy(
-                                var1x,
-                                var2.resolve(var1.relativize(var1x)),
-                                StandardCopyOption.REPLACE_EXISTING);
-                        return FileVisitResult.CONTINUE;
-                    }
-                });
+            public FileVisitResult visitFile(
+                    Path path, BasicFileAttributes basicFileAttributes) throws IOException {
+                if (WorldManager.IGNORED_FILES.contains(path.getFileName().toString())) {
+                    return FileVisitResult.CONTINUE;
+                }
+                Files.copy(path, destinationPath.resolve(sourcePath.relativize(path)),
+                        StandardCopyOption.REPLACE_EXISTING);
+                return FileVisitResult.CONTINUE;
+            }
+        });
     }
 
-    public boolean deleteDirectory(Path var1) {
-        if (!Files.exists(var1)) {
+    public boolean deleteDirectory(Path path) {
+        if (!Files.exists(path)) {
             return true;
         }
         try {
-            Stream<Path> var2 = Files.walk(var1);
+            Stream<Path> stream = Files.walk(path);
             try {
-                var2.sorted(Comparator.reverseOrder())
-                        .forEach(
-                                var0 -> {
-                                    try {
-                                        Files.delete(var0);
-                                    } catch (IOException var2x) {
-                                        StrikePractice.getInstance()
-                                                .getLogger()
-                                                .log(
-                                                        Level.WARNING,
-                                                        "Failed to delete " + var0,
-                                                        var2x);
-                                    }
-                                });
-            } catch (Throwable var6) {
-                if (var2 != null) {
+                stream.sorted(Comparator.reverseOrder()).forEach(candidatePath -> {
                     try {
-                        var2.close();
-                    } catch (Throwable var5) {
-                        var6.addSuppressed(var5);
+                        Files.delete(candidatePath);
+                    } catch (IOException ioException) {
+                        StrikePractice.getInstance().getLogger().log(Level.WARNING,
+                                "Failed to delete " + candidatePath, ioException);
+                    }
+                });
+            } catch (Throwable failure) {
+                if (stream != null) {
+                    try {
+                        stream.close();
+                    } catch (Throwable throwable) {
+                        failure.addSuppressed(throwable);
                     }
                 }
-                throw var6;
+                throw failure;
             }
-            if (var2 != null) {
-                var2.close();
+            if (stream != null) {
+                stream.close();
             }
-        } catch (IOException var7) {
-            StrikePractice.getInstance()
-                    .getLogger()
-                    .log(Level.WARNING, "Failed to walk " + var1, var7);
+        } catch (IOException ioException) {
+            StrikePractice.getInstance().getLogger().log(Level.WARNING, "Failed to walk " + path, ioException);
             return false;
         }
-        return !Files.exists(var1);
+        return !Files.exists(path);
     }
 
-    public void copyWorld(World var1, String var2) {
-        long var3 = System.currentTimeMillis();
-        StrikePractice var5 = StrikePractice.getInstance();
-        Path var6 = Bukkit.getWorldContainer().toPath();
-        Path var7 = var6.resolve(var1.getName()).resolve("region");
-        Path var8 = var6.resolve(var2).resolve("region");
-        World var9 = Bukkit.getWorld(var2);
-        if (var9 != null && !Bukkit.unloadWorld(var9, false)) {
-            var5.getLogger()
-                    .warning(
-                            "Could not unload existing world '"
-                                    + var2
-                                    + "' (players still inside?); aborting stack.");
+    public void copyWorld(World world, String name) {
+        long now = System.currentTimeMillis();
+        StrikePractice plugin = StrikePractice.getInstance();
+        Path worldContainer = Bukkit.getWorldContainer().toPath();
+        Path sourceRegion = worldContainer.resolve(world.getName()).resolve("region");
+        Path destinationRegion = worldContainer.resolve(name).resolve("region");
+        World loadedWorld = Bukkit.getWorld(name);
+        if (loadedWorld != null && !Bukkit.unloadWorld(loadedWorld, false)) {
+            plugin.getLogger().warning("Could not unload existing world '"
+                    + name + "' (players still inside?); aborting stack.");
         } else {
-            Path var10 = var6.resolve(var2);
-            if (Files.exists(var10)) {
-                this.deleteDirectory(var10);
+            Path destinationDirectory = worldContainer.resolve(name);
+            if (Files.exists(destinationDirectory)) {
+                this.deleteDirectory(destinationDirectory);
             }
-            if (Files.exists(var7)) {
+            if (Files.exists(sourceRegion)) {
                 try {
-                    this.copyDirectory(var7, var8);
-                } catch (IOException var13) {
-                    var5.getLogger()
-                            .log(
-                                    Level.WARNING,
-                                    "Failed to copy region files for '"
-                                            + var1.getName()
-                                            + "' -> '"
-                                            + var2
-                                            + "'; continuing without them",
-                                    var13);
+                    this.copyDirectory(sourceRegion, destinationRegion);
+                } catch (IOException copyFailure) {
+                    plugin.getLogger().log(Level.WARNING, "Failed to copy region files for '" + world.getName()
+                            + "' -> '" + name + "'; continuing without them", copyFailure);
                 }
             } else {
-                var5.getLogger()
-                        .info(
-                                "No region folder for '"
-                                        + var1.getName()
-                                        + "' yet; creating '"
-                                        + var2
-                                        + "' fresh.");
+                plugin.getLogger().info("No region folder for '" + world.getName()
+                        + "' yet; creating '" + name + "' fresh.");
             }
-            World var11 = this.createCopiedWorld(var2, var1, var5);
-            List var12 = this.copyArenas(var1, var11, var5);
-            var5.getLogger().info("Copied " + var12.size() + " arenas to the new world.");
-            var5.getLogger()
-                    .info(
-                            "Copied the worlds and the arenas in "
-                                    + (System.currentTimeMillis() - var3)
-                                    + " ms.");
+            World copiedWorld = this.createCopiedWorld(name, world, plugin);
+            List entries = this.copyArenas(world, copiedWorld, plugin);
+            plugin.getLogger().info("Copied " + entries.size() + " arenas to the new world.");
+            plugin.getLogger().info("Copied the worlds and the arenas in " + (System.currentTimeMillis() - now)
+                    + " ms.");
         }
     }
 
-    private World createCopiedWorld(String var1, World var2, StrikePractice var3) {
-        WorldCreator var4 =
-                new WorldCreator(var1)
-                        .type(WorldType.FLAT)
-                        .environment(Environment.NORMAL)
-                        .generateStructures(false);
-        if (var3.getConfiguration().getBoolean("empty-arenas-world")) {
-            var4.generator(var3.getArenasManager().getChunkGenerator());
+    private World createCopiedWorld(String name, World world, StrikePractice plugin) {
+        WorldCreator worldCreator = new WorldCreator(name).type(WorldType.FLAT)
+                .environment(Environment.NORMAL).generateStructures(false);
+        if (plugin.getConfiguration().getBoolean("empty-arenas-world")) {
+            worldCreator.generator(plugin.getArenasManager().getChunkGenerator());
         }
-        World var5 = var4.createWorld();
-        var5.setPVP(true);
-        var5.setDifficulty(Difficulty.HARD);
-        for (String var9 : var2.getGameRules()) {
-            var5.setGameRuleValue(var9, var2.getGameRuleValue(var9));
+        World createdWorld = worldCreator.createWorld();
+        createdWorld.setPVP(true);
+        createdWorld.setDifficulty(Difficulty.HARD);
+        for (String rule : world.getGameRules()) {
+            createdWorld.setGameRuleValue(rule, world.getGameRuleValue(rule));
         }
-        var5.setSpawnFlags(
-                var3.getConfiguration().getBoolean("arenas-world-allow-monsters"),
-                var3.getConfiguration().getBoolean("arenas-world-allow-animals"));
-        return var5;
+        createdWorld.setSpawnFlags(plugin.getConfiguration().getBoolean("arenas-world-allow-monsters"),
+                plugin.getConfiguration().getBoolean("arenas-world-allow-animals"));
+        return createdWorld;
     }
 
-    private List<Arena> copyArenas(World var1, World var2, StrikePractice var3) {
-        ArrayList var4 = new ArrayList();
-        String var5 = var1.getName();
-        for (Arena var8 : new ArrayList<>(var3.getArenasManager().getArenas())) {
-            if (!var8.getName().toLowerCase().contains("brackets")) {
-                Location var9 = var8.getCenter();
-                if (var9 != null
-                        && var9.getWorld() != null
-                        && var9.getWorld().getName().equals(var5)) {
-                    Arena var10 =
-                            DefaultArena.copyArena(
-                                    var8, var2, var2.getName() + ":" + var8.getName());
-                    if (var10 != null) {
-                        var4.add(var10);
+    private List<Arena> copyArenas(World sourceWorld, World destinationWorld, StrikePractice plugin) {
+        ArrayList copies = new ArrayList();
+        String name = sourceWorld.getName();
+        for (Arena arena : new ArrayList<>(plugin.getArenasManager().getArenas())) {
+            if (!arena.getName().toLowerCase().contains("brackets")) {
+                Location center = arena.getCenter();
+                if (center != null && center.getWorld() != null && center.getWorld().getName().equals(name)) {
+                    Arena otherArena = DefaultArena.copyArena(arena, destinationWorld,
+                            destinationWorld.getName() + ":" + arena.getName());
+                    if (otherArena != null) {
+                        copies.add(otherArena);
                     }
                 }
             }
         }
-        for (Arena var12 : (Iterable<Arena>) (var4)) {
-            var12.saveForStrikePractice();
+        for (Arena arena : (Iterable<Arena>) (copies)) {
+            arena.saveForStrikePractice();
         }
-        return var4;
+        return copies;
     }
 }

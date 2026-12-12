@@ -21,107 +21,96 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 public final class MenuManager implements Listener {
-
     private final StrikePractice plugin;
 
     private final Map<String, FileConfiguration> menuConfigs = new ConcurrentHashMap<>();
 
-    public MenuManager(StrikePractice var1) {
-        this.plugin = var1;
-        for (String var5 :
-                new String[] {
-                    "unranked-queue.yml",
-                    "ranked-queue.yml",
-                    "premium-queue.yml",
-                    "party2v2-queue.yml",
-                    "party2v2ranked-queue.yml",
-                    "kit-preview.yml",
-                    "duel/kit-selector.yml",
-                    "duel/arena-selector.yml"
-                }) {
-            this.do_(var5);
+    public MenuManager(StrikePractice plugin) {
+        this.plugin = plugin;
+        for (String menuName : new String[] {
+            "unranked-queue.yml", "ranked-queue.yml", "premium-queue.yml",
+                    "party2v2-queue.yml", "party2v2ranked-queue.yml", "kit-preview.yml",
+                    "duel/kit-selector.yml", "duel/arena-selector.yml"
+        }) {
+            this.do_(menuName);
         }
-        var1.getServer()
-                .getScheduler()
-                .runTaskTimerAsynchronously(
-                        var1,
-                        () -> {
-                            for (Player var3 : var1.getServer().getOnlinePlayers()) {
-                                Menu var4 = this.as(var3);
-                                if (var4 != null && var4.refreshable()) {
-                                    var4.refresh();
-                                }
-                            }
-                        },
-                        10L,
-                        10L);
+        plugin.getServer().getScheduler().runTaskTimerAsynchronously(plugin, () -> {
+            for (Player player : plugin.getServer().getOnlinePlayers()) {
+                Menu menu = this.as(player);
+                if (menu != null && menu.refreshable()) {
+                    menu.refresh();
+                }
+            }
+        },
+        10L, 10L);
     }
 
-    public Menu as(Player var1) {
-        InventoryView var2 = var1.getOpenInventory();
-        if (var2 == null) {
+    public Menu as(Player player) {
+        InventoryView inventoryView = player.getOpenInventory();
+        if (inventoryView == null) {
             return null;
         }
-        Inventory var3 = var2.getTopInventory();
-        if (var3 == null) {
+        Inventory topInventory = inventoryView.getTopInventory();
+        if (topInventory == null) {
             return null;
         }
         try {
-            InventoryHolder var4 = var3.getHolder();
-            if (var4 instanceof Menu) {
-                return (Menu) var4;
+            InventoryHolder inventoryHolder = topInventory.getHolder();
+            if (inventoryHolder instanceof Menu) {
+                return (Menu) inventoryHolder;
             }
-        } catch (Throwable var5) {
-            SPDebugger.debug("Failed to get InventoryHolder for " + var1.getName());
+        } catch (Throwable ignored) {
+            SPDebugger.debug("Failed to get InventoryHolder for " + player.getName());
         }
         return null;
     }
 
-    public FileConfiguration do_(String var1) {
-        if (this.menuConfigs.containsKey(var1)) {
-            return this.menuConfigs.get(var1);
+    public FileConfiguration do_(String menuName) {
+        if (this.menuConfigs.containsKey(menuName)) {
+            return this.menuConfigs.get(menuName);
         }
-        String var2 = "menus/" + var1;
-        File var3 = new File(this.plugin.getDataFolder(), var2);
-        if (!var3.exists()) {
-            this.plugin.saveResource(var2, false);
+        String menuPath = "menus/" + menuName;
+        File file = new File(this.plugin.getDataFolder(), menuPath);
+        if (!file.exists()) {
+            this.plugin.saveResource(menuPath, false);
         }
-        this.menuConfigs.put(var1, YamlConfiguration.loadConfiguration(var3));
-        return this.do_(var1);
+        this.menuConfigs.put(menuName, YamlConfiguration.loadConfiguration(file));
+        return this.do_(menuName);
     }
 
     @EventHandler
-    public void onInventoryClick(InventoryClickEvent var1) {
-        Inventory var2 = var1.getClickedInventory();
-        if (var2 != null) {
-            InventoryHolder var3 = var2.getHolder();
-            if (var3 instanceof Menu) {
-                Menu var4 = (Menu) var3;
-                try {
-                    var1.setCancelled(var4.handleClick(var1.getSlot(), var1.getClick()));
-                } catch (Throwable var6) {
-                    var1.setCancelled(true);
-                    this.plugin
-                            .getLogger()
-                            .log(
-                                    Level.SEVERE,
-                                    "An error happened while handling a menu with the title: "
-                                            + var4.getTitle(),
-                                    var6);
-                }
-            }
+    public void onInventoryClick(InventoryClickEvent event) {
+        Inventory clickedInventory = event.getClickedInventory();
+        if (clickedInventory == null) {
+            return;
+        }
+
+        InventoryHolder inventoryHolder = clickedInventory.getHolder();
+        if (!(inventoryHolder instanceof Menu)) {
+            return;
+        }
+
+        Menu menu = (Menu) inventoryHolder;
+        try {
+            event.setCancelled(menu.handleClick(event.getSlot(), event.getClick()));
+        } catch (Throwable failure) {
+            event.setCancelled(true);
+            this.plugin.getLogger().log(Level.SEVERE,
+                    "An error happened while handling a menu with the title: " + menu.getTitle(), failure);
         }
     }
 
     @EventHandler
-    public void onInventoryClose(InventoryCloseEvent var1) {
-        Inventory var2 = var1.getInventory();
-        if (var2 != null) {
-            InventoryHolder var3 = var2.getHolder();
-            if (var3 instanceof Menu) {
-                Menu var4 = (Menu) var3;
-                var4.onClose();
-            }
+    public void onInventoryClose(InventoryCloseEvent event) {
+        Inventory inventory = event.getInventory();
+        if (inventory == null) {
+            return;
+        }
+
+        InventoryHolder inventoryHolder = inventory.getHolder();
+        if (inventoryHolder instanceof Menu) {
+            Menu menu = (Menu) inventoryHolder;
+            menu.onClose();
         }
     }
 }

@@ -28,239 +28,236 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class PearlListener implements Listener {
-
     private final StrikePractice plugin;
-
     private final boolean modifyExpLevel;
-
     private final boolean changeItemName;
 
     private final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();
 
-    public PearlListener(StrikePractice var1) {
-        this.plugin = var1;
-        this.modifyExpLevel =
-                var1.getConfiguration().getBoolean("enderpearl-cooldown.modify-exp-level")
-                        && !PlayerInventory.isInventoryModDisabled();
-        this.changeItemName =
-                var1.getConfiguration().getBoolean("enderpearl-cooldown.change-item-name")
-                        && !PlayerInventory.isInventoryModDisabled();
+    public PearlListener(StrikePractice plugin) {
+        this.plugin = plugin;
+        this.modifyExpLevel = plugin.getConfiguration().getBoolean("enderpearl-cooldown.modify-exp-level")
+                && !PlayerInventory.isInventoryModDisabled();
+        this.changeItemName = plugin.getConfiguration().getBoolean("enderpearl-cooldown.change-item-name")
+                && !PlayerInventory.isInventoryModDisabled();
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent var1) {
-        this.cooldowns.remove(var1.getPlayer().getUniqueId());
-        if (this.changeItemName) {
-            for (ItemStack var5 : var1.getPlayer().getInventory().getContents()) {
-                if (var5 != null && var5.getType() == Material.ENDER_PEARL && var5.hasItemMeta()) {
-                    ItemMeta var6 = var5.getItemMeta();
-                    var6.setDisplayName(null);
-                    var5.setItemMeta(var6);
-                }
+    public void onQuit(PlayerQuitEvent event) {
+        this.cooldowns.remove(event.getPlayer().getUniqueId());
+        if (!this.changeItemName) {
+            return;
+        }
+
+        for (ItemStack item : event.getPlayer().getInventory().getContents()) {
+            if (item != null && item.getType() == Material.ENDER_PEARL && item.hasItemMeta()) {
+                ItemMeta meta = item.getItemMeta();
+                meta.setDisplayName(null);
+                item.setItemMeta(meta);
             }
         }
     }
 
     @EventHandler
-    public void onJoin(PlayerJoinEvent var1) {
+    public void onJoin(PlayerJoinEvent event) {
         if (this.modifyExpLevel) {
-            var1.getPlayer().setLevel(0);
-            var1.getPlayer().setExp(0.0F);
+            event.getPlayer().setLevel(0);
+            event.getPlayer().setExp(0.0F);
         }
     }
 
     @EventHandler
-    public void onLaunch(PlayerInteractEvent var1) {
-        Player var2 = var1.getPlayer();
-        if (var2.hasMetadata("StrikePracticeProtected")
-                && var1.getItem() != null
-                && var1.getItem().getType().equals(Material.ENDER_PEARL)) {
-            var1.setCancelled(true);
+    public void onLaunch(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        if (player.hasMetadata("StrikePracticeProtected") && event.getItem() != null
+                && event.getItem().getType().equals(Material.ENDER_PEARL)) {
+            event.setCancelled(true);
         } else {
-            if (var1.getItem() != null
-                    && var1.getItem().getType() == Material.ENDER_PEARL
-                    && (var1.getAction() == Action.RIGHT_CLICK_AIR
-                            || var1.getAction() == Action.RIGHT_CLICK_BLOCK)) {
-                Long var3 = this.cooldowns.get(var2.getUniqueId());
-                if (var3 != null) {
-                    double var4 = PearlManager.getCooldown(var2) * 1000.0;
-                    double var6 = System.currentTimeMillis();
-                    if (var3.longValue() + var4 > var6) {
-                        var1.setCancelled(true);
-                        double var8 = (var3.longValue() + var4 - var6) / 1000.0;
-                        this.plugin.sendMessage(
-                                var2,
-                                "cooldown-message",
-                                MapUtil.mapOf("<time>", PearlManager.getFormat().format(var8)));
-                    }
-                }
+            if (!(event.getItem() != null && event.getItem().getType() == Material.ENDER_PEARL
+                    && (event.getAction() == Action.RIGHT_CLICK_AIR
+                    || event.getAction() == Action.RIGHT_CLICK_BLOCK))) {
+                return;
             }
+
+            Long lastUse = this.cooldowns.get(player.getUniqueId());
+            if (lastUse == null) {
+                return;
+            }
+
+            double cooldownMillis = PearlManager.getCooldown(player) * 1000.0;
+            double now = System.currentTimeMillis();
+            if (!(lastUse.longValue() + cooldownMillis > now)) {
+                return;
+            }
+
+            event.setCancelled(true);
+            double remainingMillis = (lastUse.longValue() + cooldownMillis - now) / 1000.0;
+            this.plugin.sendMessage(player, "cooldown-message",
+                    MapUtil.mapOf("<time>", PearlManager.getFormat().format(remainingMillis)));
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onProjectileLaunch(ProjectileLaunchEvent var1) {
-        if (var1.getEntity() instanceof EnderPearl
-                && var1.getEntity().getShooter() instanceof Player) {
-            Player var2 = (Player) var1.getEntity().getShooter();
-            this.cooldowns.put(var2.getUniqueId(), System.currentTimeMillis());
-            if (this.changeItemName || this.modifyExpLevel) {
-                new PearlListener.CooldownDisplayTask(var2);
-            }
-            StrikePractice.getInstance()
-                    .getClientManager()
-                    .sendCooldown(
-                            var2,
-                            "Enderpearl",
-                            Material.ENDER_PEARL,
-                            (long) (PearlManager.getCooldown(var2) * 1000.0));
+    public void onProjectileLaunch(ProjectileLaunchEvent event) {
+        if (!(event.getEntity() instanceof EnderPearl && event.getEntity().getShooter() instanceof Player)) {
+            return;
         }
+
+        Player shooter = (Player) event.getEntity().getShooter();
+        this.cooldowns.put(shooter.getUniqueId(), System.currentTimeMillis());
+        if (this.changeItemName || this.modifyExpLevel) {
+            new PearlListener.CooldownDisplayTask(shooter);
+        }
+        StrikePractice.getInstance().getClientManager().sendCooldown(shooter,
+                "Enderpearl", Material.ENDER_PEARL, (long) (PearlManager.getCooldown(shooter) * 1000.0));
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onPickup(PlayerPickupItemEvent var1) {
-        this.updateItem(var1.getItem().getItemStack(), var1.getPlayer());
+    public void onPickup(PlayerPickupItemEvent event) {
+        this.updateItem(event.getItem().getItemStack(), event.getPlayer());
     }
 
     @EventHandler
-    public void onItemHeld(PlayerItemHeldEvent var1) {
-        Player var2 = var1.getPlayer();
-        ItemStack var3 = var2.getInventory().getItem(var1.getNewSlot());
-        if (var3 != null && var3.getType() == Material.ENDER_PEARL) {
-            this.updateItem(var3, var2);
+    public void onItemHeld(PlayerItemHeldEvent event) {
+        Player player = event.getPlayer();
+        ItemStack item = player.getInventory().getItem(event.getNewSlot());
+        if (item != null && item.getType() == Material.ENDER_PEARL) {
+            this.updateItem(item, player);
         }
     }
 
-    private void updateItem(ItemStack var1, Player var2) {
-        if (this.changeItemName) {
-            if (var1.getType() == Material.ENDER_PEARL) {
-                Long var3 = this.cooldowns.get(var2.getUniqueId());
-                if (var3 != null) {
-                    double var4 = PearlManager.getCooldown(var2) * 1000.0;
-                    double var6 = System.currentTimeMillis();
-                    if (var3.longValue() + var4 > var6) {
-                        double var8 = (var3.longValue() + var4 - var6) / 1000.0;
-                        var1.setItemMeta(
-                                this.applyCooldownName(
-                                        var1, PearlManager.getFormat().format(var8)));
-                        var2.updateInventory();
-                        return;
-                    }
-                }
-                ItemMeta var10 = var1.getItemMeta();
-                var10.setDisplayName(null);
-                var1.setItemMeta(var10);
-                var2.updateInventory();
+    private void updateItem(ItemStack item, Player player) {
+        if (!this.changeItemName) {
+            return;
+        }
+
+        if (item.getType() != Material.ENDER_PEARL) {
+            return;
+        }
+
+        Long lastUse = this.cooldowns.get(player.getUniqueId());
+        if (lastUse != null) {
+            double cooldownMillis = PearlManager.getCooldown(player) * 1000.0;
+            double now = System.currentTimeMillis();
+            if (lastUse.longValue() + cooldownMillis > now) {
+                double remainingMillis = (lastUse.longValue() + cooldownMillis - now) / 1000.0;
+                item.setItemMeta(this.applyCooldownName(item, PearlManager.getFormat().format(remainingMillis)));
+                player.updateInventory();
+                return;
             }
         }
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(null);
+        item.setItemMeta(meta);
+        player.updateInventory();
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onClick(InventoryClickEvent var1) {
-        ItemStack var2 = var1.getCurrentItem();
-        if (var2 != null && var2.getType() == Material.ENDER_PEARL && this.changeItemName) {
-            ItemMeta var3 = var2.getItemMeta();
-            var3.setDisplayName(null);
-            var2.setItemMeta(var3);
+    public void onClick(InventoryClickEvent event) {
+        ItemStack clickedItem = event.getCurrentItem();
+        if (clickedItem != null && clickedItem.getType() == Material.ENDER_PEARL && this.changeItemName) {
+            ItemMeta meta = clickedItem.getItemMeta();
+            meta.setDisplayName(null);
+            clickedItem.setItemMeta(meta);
         }
     }
 
-    private ItemMeta applyCooldownName(ItemStack var1, String var2) {
-        String var3 = CommonUtil.translateColors(PearlManager.getPearlName());
-        ItemMeta var4 = var1.getItemMeta();
-        var4.setDisplayName(var3.replace("<time>", var2));
-        return var4;
+    private ItemMeta applyCooldownName(ItemStack item, String name) {
+        String displayName = CommonUtil.translateColors(PearlManager.getPearlName());
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(displayName.replace("<time>", name));
+        return meta;
     }
 
-    public boolean hasCooldown(Player var1) {
-        return this.cooldowns.containsKey(var1.getUniqueId());
+    public boolean hasCooldown(Player player) {
+        return this.cooldowns.containsKey(player.getUniqueId());
     }
 
-    public Long getCooldown(Player var1) {
-        return this.cooldowns.get(var1.getUniqueId());
+    public Long getCooldown(Player player) {
+        return this.cooldowns.get(player.getUniqueId());
     }
 
-    public void removeCooldown(Player var1) {
-        this.cooldowns.remove(var1.getUniqueId());
+    public void removeCooldown(Player player) {
+        this.cooldowns.remove(player.getUniqueId());
     }
 
-    public String getCooldownFormatted(Player var1) {
-        Long var2 = this.cooldowns.get(var1.getUniqueId());
-        if (var2 != null) {
-            double var3 = PearlManager.getCooldown(var1) * 1000.0;
-            double var5 = System.currentTimeMillis();
-            if (var2.longValue() + var3 > var5) {
-                double var7 = (var2.longValue() + var3 - var5) / 1000.0;
-                return PearlManager.getFormat().format(var7);
+    public String getCooldownFormatted(Player player) {
+        Long lastUse = this.cooldowns.get(player.getUniqueId());
+        if (lastUse != null) {
+            double cooldownMillis = PearlManager.getCooldown(player) * 1000.0;
+            double now = System.currentTimeMillis();
+            if (lastUse.longValue() + cooldownMillis > now) {
+                double remainingMillis = (lastUse.longValue() + cooldownMillis - now) / 1000.0;
+                return PearlManager.getFormat().format(remainingMillis);
             }
         }
         return "--";
     }
 
-    private long getCooldownRemainingMs(Player var1) {
-        Long var2 = this.cooldowns.get(var1.getUniqueId());
-        if (var2 != null) {
-            double var3 = PearlManager.getCooldown(var1) * 1000.0;
-            long var5 = System.currentTimeMillis();
-            if (var2.longValue() + var3 > var5) {
-                return (long) (var2.longValue() + var3 - var5);
+    private long getCooldownRemainingMs(Player player) {
+        Long lastUse = this.cooldowns.get(player.getUniqueId());
+        if (lastUse != null) {
+            double cooldownMillis = PearlManager.getCooldown(player) * 1000.0;
+            long now = System.currentTimeMillis();
+            if (lastUse.longValue() + cooldownMillis > now) {
+                return (long) (lastUse.longValue() + cooldownMillis - now);
             }
         }
         return 0L;
     }
 
     private class CooldownDisplayTask extends BukkitRunnable {
-
         private Player player;
-
         private int counter;
 
-        public CooldownDisplayTask(Player var2) {
-            this.player = var2;
+        public CooldownDisplayTask(Player player) {
+            this.player = player;
             this.counter = PearlManager.getInterval();
             this.runTaskTimerAsynchronously(PearlListener.this.plugin, 0L, 1L);
         }
 
         public void run() {
             if (this.player != null && this.player.isOnline()) {
-                long var1 = PearlListener.this.getCooldownRemainingMs(this.player);
+                long cooldownRemainingMs = PearlListener.this.getCooldownRemainingMs(this.player);
                 if (PearlListener.this.modifyExpLevel) {
-                    this.player.setLevel((int) (var1 / 1000L));
-                    double var3 = PearlManager.getCooldown(this.player) * 1000.0;
-                    if (var3 > 0.0) {
-                        this.player.setExp((float) (var1 / var3));
+                    this.player.setLevel((int) (cooldownRemainingMs / 1000L));
+                    double cooldownMillis = PearlManager.getCooldown(this.player) * 1000.0;
+                    if (cooldownMillis > 0.0) {
+                        this.player.setExp((float) (cooldownRemainingMs / cooldownMillis));
                     } else {
                         this.player.setExp(0.0F);
                     }
                 }
                 this.counter--;
-                if (this.counter == 0) {
-                    this.counter = PearlManager.getInterval();
-                    if (this.player.getItemInHand().getType() == Material.ENDER_PEARL) {
-                        Long var11 = PearlListener.this.cooldowns.get(this.player.getUniqueId());
-                        if (var11 != null) {
-                            if (var1 > 0L) {
-                                if (PearlListener.this.changeItemName) {
-                                    double var4 = var1 / 1000L;
-                                    String var6 = PearlManager.getFormat().format(var4);
-                                    for (ItemStack var10 :
-                                            this.player.getInventory().getContents()) {
-                                        if (var10 != null
-                                                && var10.getType() == Material.ENDER_PEARL) {
-                                            var10.setItemMeta(
-                                                    PearlListener.this.applyCooldownName(
-                                                            var10, var6));
-                                        }
-                                    }
-                                }
-                            } else {
-                                PearlListener.this.cooldowns.remove(this.player.getUniqueId());
-                                this.resetPearlNames();
-                            }
-                        } else {
-                            this.cancel();
+                if (this.counter != 0) {
+                    return;
+                }
+
+                this.counter = PearlManager.getInterval();
+                if (this.player.getItemInHand().getType() != Material.ENDER_PEARL) {
+                    return;
+                }
+
+                Long lastUse = PearlListener.this.cooldowns.get(this.player.getUniqueId());
+                if (lastUse != null) {
+                    if (cooldownRemainingMs > 0L) {
+                        if (!PearlListener.this.changeItemName) {
+                            return;
                         }
+
+                        double seconds = cooldownRemainingMs / 1000L;
+                        String format = PearlManager.getFormat().format(seconds);
+                        for (ItemStack item : this.player.getInventory().getContents()) {
+                            if (item != null && item.getType() == Material.ENDER_PEARL) {
+                                item.setItemMeta(PearlListener.this.applyCooldownName(item, format));
+                            }
+                        }
+                    } else {
+                        PearlListener.this.cooldowns.remove(this.player.getUniqueId());
+                        this.resetPearlNames();
                     }
+                } else {
+                    this.cancel();
                 }
             } else {
                 this.cancel();
@@ -268,16 +265,18 @@ public class PearlListener implements Listener {
         }
 
         private void resetPearlNames() {
-            if (PearlListener.this.changeItemName) {
-                for (ItemStack var4 : this.player.getInventory().getContents()) {
-                    if (var4 != null && var4.getType() == Material.ENDER_PEARL) {
-                        ItemMeta var5 = var4.getItemMeta();
-                        var5.setDisplayName(null);
-                        var4.setItemMeta(var5);
-                    }
-                }
-                this.cancel();
+            if (!PearlListener.this.changeItemName) {
+                return;
             }
+
+            for (ItemStack item : this.player.getInventory().getContents()) {
+                if (item != null && item.getType() == Material.ENDER_PEARL) {
+                    ItemMeta meta = item.getItemMeta();
+                    meta.setDisplayName(null);
+                    item.setItemMeta(meta);
+                }
+            }
+            this.cancel();
         }
 
         public synchronized void cancel() {

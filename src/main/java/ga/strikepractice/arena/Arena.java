@@ -12,18 +12,17 @@ import java.util.List;
 
 @APIClass
 public interface Arena extends ConfigurationSerializable {
-
     void saveForStrikePractice();
 
     boolean removeFromStrikePractice();
 
     boolean canRollback();
 
-    void rollbackArena(Fight var1);
+    void rollbackArena(Fight fight);
 
     void quickRollback();
 
-    void setUsing(boolean var1, Fight var2);
+    void setUsing(boolean using, Fight fight);
 
     boolean isUsing();
 
@@ -35,11 +34,11 @@ public interface Arena extends ConfigurationSerializable {
 
     boolean isEventArena();
 
-    void setFFA(boolean var1);
+    void setFFA(boolean ffa);
 
     boolean needsRollback();
 
-    void setBuild(boolean var1);
+    void setBuild(boolean build);
 
     Location getLoc1();
 
@@ -51,11 +50,11 @@ public interface Arena extends ConfigurationSerializable {
 
     List<String> getKits();
 
-    void setUsing(boolean var1);
+    void setUsing(boolean using);
 
-    void setEnabled(boolean var1);
+    void setEnabled(boolean enabled);
 
-    void setKits(List<String> var1);
+    void setKits(List<String> kitNames);
 
     String getName();
 
@@ -67,15 +66,15 @@ public interface Arena extends ConfigurationSerializable {
 
     String getDisplayName();
 
-    void setDisplayName(String var1);
+    void setDisplayName(String displayName);
 
-    void setLoc1(Location var1);
+    void setLoc1(Location location);
 
-    void setLoc2(Location var1);
+    void setLoc2(Location location);
 
-    void setCorner1(Location var1);
+    void setCorner1(Location location);
 
-    void setCorner2(Location var1);
+    void setCorner2(Location location);
 
     Location getCorner1();
 
@@ -83,21 +82,21 @@ public interface Arena extends ConfigurationSerializable {
 
     boolean hasCornersSet();
 
-    void setCurrentFight(Fight var1);
+    void setCurrentFight(Fight fight);
 
-    void setCenter(Location var1);
+    void setCenter(Location location);
 
     Fight getCurrentFight();
 
     int getCustomMaxChangesPerTick();
 
-    void setCustomMaxChangesPerTick(int var1);
+    void setCustomMaxChangesPerTick(int customMaxChangesPerTick);
 
-    void sendPossibleWrongWorldInfo(Player var1);
+    void sendPossibleWrongWorldInfo(Player player);
 
     void removeItems();
 
     ItemStack getIcon();
 
-    void setIcon(ItemStack var1);
+    void setIcon(ItemStack item);
 }

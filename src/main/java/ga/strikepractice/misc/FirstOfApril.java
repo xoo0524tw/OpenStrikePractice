@@ -13,7 +13,6 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 
 public class FirstOfApril implements Listener {
-
     private static boolean active = false;
 
     public FirstOfApril() {
@@ -21,25 +20,24 @@ public class FirstOfApril implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onEntityDamageByEntity(EntityDamageByEntityEvent var1) {
+    public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
         try {
-            if (var1.isCancelled()
-                    && var1.getDamager() instanceof Player
-                    && var1.getEntity() instanceof Player) {
-                Player var2 = (Player) var1.getDamager();
-                Location var3 = var1.getEntity().getLocation().add(0.0, 1.0, 0.0);
-                var2.getWorld().playEffect(var3, Effect.HEART, 0);
-                SoundManager.playSoundAt(var3, "CHICKEN_EGG_POP", 1.0F, 0.65F);
+            if (event.isCancelled() && event.getDamager() instanceof Player
+                    && event.getEntity() instanceof Player) {
+                Player attacker = (Player) event.getDamager();
+                Location location = event.getEntity().getLocation().add(0.0, 1.0, 0.0);
+                attacker.getWorld().playEffect(location, Effect.HEART, 0);
+                SoundManager.playSoundAt(location, "CHICKEN_EGG_POP", 1.0F, 0.65F);
             }
-        } catch (Error var4) {
+        } catch (Error ignored) {
         }
     }
 
-    public static void applyChickenSkin(NPC var0) {
+    public static void applyChickenSkin(NPC npc) {
         if (active) {
             try {
-                var0.data().set("player-skin-name", "Chicken");
-            } catch (Exception var2) {
+                npc.data().set("player-skin-name", "Chicken");
+            } catch (Exception ignored) {
             }
         }
     }

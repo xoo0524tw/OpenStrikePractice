@@ -8,14 +8,14 @@ import org.bukkit.event.weather.WeatherChangeEvent;
 
 public class AntiRainListener implements Listener {
     public AntiRainListener() {
-        for (World var2 : Bukkit.getWorlds()) {
-            var2.setStorm(false);
-            var2.setThundering(false);
+        for (World world : Bukkit.getWorlds()) {
+            world.setStorm(false);
+            world.setThundering(false);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onWeatherChange(WeatherChangeEvent var1) {
-        var1.setCancelled(true);
+    public void onWeatherChange(WeatherChangeEvent event) {
+        event.setCancelled(true);
     }
 }

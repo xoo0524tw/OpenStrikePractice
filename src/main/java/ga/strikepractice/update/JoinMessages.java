@@ -35,48 +35,42 @@ public final class JoinMessages {
         }
 
         public final void broadcastToOnlineAdmins() {
-            Collection var10000 = Bukkit.getOnlinePlayers();
-            Iterable var1 = var10000;
-            for (Object var4 : var1) {
-                Player var5 = (Player) var4;
-                JoinMessages.Companion var7 = JoinMessages.Companion;
-                var7.sendToPlayer(var5);
+            Collection onlinePlayers = Bukkit.getOnlinePlayers();
+            Iterable source = onlinePlayers;
+            for (Object rawPlayer : source) {
+                Player player = (Player) rawPlayer;
+                JoinMessages.Companion companion = JoinMessages.Companion;
+                companion.sendToPlayer(player);
             }
         }
 
         public final void sendToPlayer(Player p) {
-            if (p.isOp()
-                    || PermissionsManager.hasPermission((CommandSender) p, Permission.UPDATE)) {
-                Map var2 = this.getMessages();
-                for (Entry var5 : (Iterable<Entry>) (var2.entrySet())) {
-                    Entry var6 = var5;
-                    JoinMessages.MessageType[] var8 =
-                            new JoinMessages.MessageType[] {
-                                JoinMessages.MessageType.UPDATE_AVAILABLE,
-                                JoinMessages.MessageType.CHANGELOG
-                            };
-                    if (CollectionsKt.listOf(var8).contains(var6.getValue())) {
-                        Boolean var10000 =
-                                StrikePractice.getInstance()
-                                        .getConfiguration()
-                                        .getBoolean("notify-updates");
-                        if (!var10000) {
-                            continue;
-                        }
+            if (!(p.isOp() || PermissionsManager.hasPermission((CommandSender) p, Permission.UPDATE))) {
+                return;
+            }
+
+            Map messages = this.getMessages();
+            for (Entry entry : (Iterable<Entry>) (messages.entrySet())) {
+                Entry otherEntry = entry;
+                JoinMessages.MessageType[] messageTypes = new JoinMessages.MessageType[] {
+                    JoinMessages.MessageType.UPDATE_AVAILABLE, JoinMessages.MessageType.CHANGELOG
+                };
+                if (CollectionsKt.listOf(messageTypes).contains(otherEntry.getValue())) {
+                    Boolean notifyUpdates = StrikePractice.getInstance().getConfiguration()
+                            .getBoolean("notify-updates");
+                    if (!notifyUpdates) {
+                        continue;
                     }
-                    p.sendMessage((String) var6.getKey());
-                    if (var6.getValue() == JoinMessages.MessageType.ONE_TIME) {
-                        JoinMessages.Companion.getMessages().remove(var6.getKey());
-                    }
+                }
+                p.sendMessage((String) otherEntry.getKey());
+                if (otherEntry.getValue() == JoinMessages.MessageType.ONE_TIME) {
+                    JoinMessages.Companion.getMessages().remove(otherEntry.getKey());
                 }
             }
         }
     }
 
     public enum MessageType {
-        UPDATE_AVAILABLE,
-        CHANGELOG,
-        WARNING,
-        ONE_TIME
+        UPDATE_AVAILABLE, CHANGELOG, WARNING, ONE_TIME
     }
 }

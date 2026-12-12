@@ -5,18 +5,17 @@ import ga.strikepractice.party.Party;
 import org.bukkit.inventory.ItemStack;
 
 public abstract class PartyAction {
-
     private final String name;
 
-    public PartyAction(String var1) {
-        this.name = var1;
+    public PartyAction(String name) {
+        this.name = name;
     }
 
     public String getName() {
         return this.name;
     }
 
-    public abstract boolean execute(Party var1);
+    public abstract boolean execute(Party party);
 
     public abstract ItemStack getIcon();
 

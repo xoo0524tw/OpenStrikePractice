@@ -14,19 +14,17 @@ import java.util.UUID;
 
 @APIClass
 public class FightBot extends PracticeBot {
-
     private final BotSettings settings;
 
-    public FightBot(BotSettings var1, Location var2, List<UUID> var3, Fight var4) {
-        this.settings = var1;
-        this.npc = var1.createNPC(var2);
+    public FightBot(BotSettings settings, Location location, List<UUID> playerIds, Fight fight) {
+        this.settings = settings;
+        this.npc = settings.createNPC(location);
         if (this.npc != null) {
             this.npc.setProtected(false);
-            AITrait var5 =
-                    (AITrait) this.npc.getOrAddTrait(CombatVersion.current().getTraitClass());
-            var5.setTargets(var3);
-            AbstractFight.setCurrentFight(var5.getBotPlayer(), var4);
-            NPCUtil.equipKit(this.npc, var4.getKit());
+            AITrait aiTrait = (AITrait) this.npc.getOrAddTrait(CombatVersion.current().getTraitClass());
+            aiTrait.setTargets(playerIds);
+            AbstractFight.setCurrentFight(aiTrait.getBotPlayer(), fight);
+            NPCUtil.equipKit(this.npc, fight.getKit());
         }
     }
 

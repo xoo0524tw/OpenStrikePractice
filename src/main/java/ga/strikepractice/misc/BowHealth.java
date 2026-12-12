@@ -21,58 +21,62 @@ public class BowHealth implements Listener {
     private final StrikePractice plugin;
     private final List<String> kits = new ArrayList<>();
 
-    public BowHealth(StrikePractice var1) {
-        this.plugin = var1;
-        String var2 = var1.getConfiguration().getString("bow-health-kits").replace(" ", "");
-        for (String var6 : var2.split(",")) {
-            if (var6.equals("*")) {
+    public BowHealth(StrikePractice plugin) {
+        this.plugin = plugin;
+        String bowHealthKits = plugin.getConfiguration().getString("bow-health-kits").replace(" ", "");
+        for (String materialName : bowHealthKits.split(",")) {
+            if (materialName.equals("*")) {
                 this.allKits = true;
                 this.kits.clear();
                 return;
             }
-            this.kits.add(var6.toLowerCase());
+            this.kits.add(materialName.toLowerCase());
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void DamageEvent(EntityDamageByEntityEvent var1) {
-        if (var1.getDamager() instanceof Arrow) {
-            Arrow var2 = (Arrow) var1.getDamager();
-            if (var2.getShooter() instanceof Player && var1.getEntity() instanceof Damageable) {
-                var2.getShooter();
-                Player var3 = (Player) var2.getShooter();
-                Damageable var4 = (Damageable) var1.getEntity();
-                if (var4 instanceof Player) {
-                    Player var5 = (Player) var4;
-                    double var6 = var4.getHealth();
-                    double var8 = var1.getFinalDamage();
-                    int var10 = (int) (var6 - var8);
-                    long var11 = Math.round(var10 / 2.0);
-                    if (var10 > 0 && var3 != var5 && this.checkKit(var3)) {
-                        String var13;
-                        if (this.plugin.getBotManager() != null) {
-                            var13 = NPCUtil.getName(var5);
-                        } else {
-                            var13 = var5.getName();
-                        }
-                        this.plugin.sendMessage(
-                                var3,
-                                "bow-health-message",
-                                MapUtil.mapOf("<player>", var13, "<hp>", var10, "<hearts>", var11));
-                    }
-                }
-            }
+    public void DamageEvent(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Arrow)) {
+            return;
         }
+
+        Arrow arrow = (Arrow) event.getDamager();
+        if (!(arrow.getShooter() instanceof Player && event.getEntity() instanceof Damageable)) {
+            return;
+        }
+
+        arrow.getShooter();
+        Player shooter = (Player) arrow.getShooter();
+        Damageable damageable = (Damageable) event.getEntity();
+        if (!(damageable instanceof Player)) {
+            return;
+        }
+
+        Player player = (Player) damageable;
+        double health = damageable.getHealth();
+        double finalDamage = event.getFinalDamage();
+        int damage = (int) (health - finalDamage);
+        long hearts = Math.round(damage / 2.0);
+        if (!(damage > 0 && shooter != player && this.checkKit(shooter))) {
+            return;
+        }
+
+        String attackerName;
+        if (this.plugin.getBotManager() != null) {
+            attackerName = NPCUtil.getName(player);
+        } else {
+            attackerName = player.getName();
+        }
+        this.plugin.sendMessage(shooter, "bow-health-message",
+                MapUtil.mapOf("<player>", attackerName, "<hp>", damage, "<hearts>", hearts));
     }
 
-    private boolean checkKit(Player var1) {
+    private boolean checkKit(Player player) {
         if (this.allKits) {
             return true;
         }
-        BattleKit var2 = BattleKit.getCurrentKit(var1);
-        return var2 != null
-                && (this.kits.contains(var2.getName())
-                        || var2.getMergedEditor() != null
-                                && this.kits.contains(var2.getMergedEditor()));
+        BattleKit currentKit = BattleKit.getCurrentKit(player);
+        return currentKit != null && (this.kits.contains(currentKit.getName())
+                || currentKit.getMergedEditor() != null && this.kits.contains(currentKit.getMergedEditor()));
     }
 }

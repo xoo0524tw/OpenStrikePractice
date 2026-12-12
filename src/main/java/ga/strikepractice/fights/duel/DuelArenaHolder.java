@@ -7,14 +7,12 @@ import org.bukkit.inventory.InventoryHolder;
 import java.util.UUID;
 
 class DuelArenaHolder implements InventoryHolder {
-
     private final Duel duel;
-
     private final UUID playerUuid;
 
-    public DuelArenaHolder(Player var1, Duel var2) {
-        this.duel = var2;
-        this.playerUuid = var1.getUniqueId();
+    public DuelArenaHolder(Player player, Duel duel) {
+        this.duel = duel;
+        this.playerUuid = player.getUniqueId();
     }
 
     public Inventory getInventory() {

@@ -8,8 +8,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 public final class JoinMessagesListener implements Listener {
     @EventHandler
     public final void onPlayerJoin(PlayerJoinEvent event) {
-        JoinMessages.Companion var10000 = JoinMessages.Companion;
-        Player var10001 = event.getPlayer();
-        var10000.sendToPlayer(var10001);
+        JoinMessages.Companion companion = JoinMessages.Companion;
+        Player player = event.getPlayer();
+        companion.sendToPlayer(player);
     }
 }

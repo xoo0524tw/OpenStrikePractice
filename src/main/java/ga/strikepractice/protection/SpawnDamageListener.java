@@ -13,18 +13,20 @@ import org.bukkit.event.entity.EntityDamageEvent;
 public class SpawnDamageListener implements Listener {
     private final StrikePractice plugin;
 
-    public SpawnDamageListener(StrikePractice var1) {
-        this.plugin = var1;
+    public SpawnDamageListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent var1) {
-        Entity var2 = var1.getEntity();
-        if (var2 instanceof Player) {
-            Player var3 = (Player) var2;
-            if (!AbstractFight.isInFight(var3) && !PvPEvent.isInEvent(var3)) {
-                var1.setCancelled(true);
-            }
+    public void onDamage(EntityDamageEvent event) {
+        Entity entity = event.getEntity();
+        if (!(entity instanceof Player)) {
+            return;
+        }
+
+        Player player = (Player) entity;
+        if (!AbstractFight.isInFight(player) && !PvPEvent.isInEvent(player)) {
+            event.setCancelled(true);
         }
     }
 }

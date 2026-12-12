@@ -19,62 +19,62 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ReportedFight implements Listener {
-
     private static final Set<UUID> reportedPlayers = ConcurrentHashMap.newKeySet();
 
     public ReportedFight() {
-        ReportHook.reportListeners.add(var0 -> reportedPlayers.add(var0.getUniqueId()));
+        ReportHook.reportListeners.add(player -> reportedPlayers.add(player.getUniqueId()));
     }
 
     @EventHandler
-    public void onDuelEnd(DuelEndEvent var1) {
-        if (var1.getFight().getRecorder() != null) {
-            RecordedMatch var2 = var1.getFight().getRecorder().getRecordedMatch();
-            if (var2 != null) {
-                if (var1.getWinner() != null) {
-                    notifyStaffIfReported(var1.getWinner(), var2);
-                }
-                if (var1.getLoser() != null) {
-                    notifyStaffIfReported(var1.getLoser(), var2);
-                }
-            }
+    public void onDuelEnd(DuelEndEvent event) {
+        if (event.getFight().getRecorder() == null) {
+            return;
+        }
+
+        RecordedMatch recordedMatch = event.getFight().getRecorder().getRecordedMatch();
+        if (recordedMatch == null) {
+            return;
+        }
+
+        if (event.getWinner() != null) {
+            notifyStaffIfReported(event.getWinner(), recordedMatch);
+        }
+        if (event.getLoser() != null) {
+            notifyStaffIfReported(event.getLoser(), recordedMatch);
         }
     }
 
-    private static void notifyStaffIfReported(Player var0, RecordedMatch var1) {
-        UUID var2 = var0.getUniqueId();
-        if (reportedPlayers.contains(var2)) {
-            reportedPlayers.remove(var2);
-            CompletableFuture.runAsync(
-                    () -> {
-                        for (Player var3 : Bukkit.getOnlinePlayers()) {
-                            if (PermissionsManager.hasPermission(var3, Permission.STAFF)) {
-                                var3.sendMessage(
-                                        ChatColor.RED
-                                                + var0.getName()
-                                                + " was reported in their previous recorded fight.");
-                                ClickableMessage.sendMessage(
-                                        var3,
-                                        ChatColor.GOLD + "Click here to replay the fight.",
-                                        "/replay " + var1.getUUID() + " killcam 0");
-                                var3.sendMessage(
-                                        ChatColor.GRAY
-                                                + "Consider that replays are not accurate before punishing players!");
-                            }
-                        }
-                    });
+    private static void notifyStaffIfReported(Player player, RecordedMatch recordedMatch) {
+        UUID playerId = player.getUniqueId();
+        if (!reportedPlayers.contains(playerId)) {
+            return;
         }
+
+        reportedPlayers.remove(playerId);
+        CompletableFuture.runAsync(() -> {
+            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                if (PermissionsManager.hasPermission(onlinePlayer, Permission.STAFF)) {
+                    onlinePlayer.sendMessage(ChatColor.RED + player.getName()
+                            + " was reported in their previous recorded fight.");
+                    ClickableMessage.sendMessage(onlinePlayer, ChatColor.GOLD + "Click here to replay the fight.",
+                            "/replay " + recordedMatch.getUUID() + " killcam 0");
+                    onlinePlayer.sendMessage(ChatColor.GRAY
+                            + "Consider that replays are not accurate before punishing players!");
+                }
+            }
+        });
     }
 
     public static class BotDuelListener implements Listener {
-
         @EventHandler
-        public void onBotDuelEnd(BotDuelEndEvent var1) {
-            if (var1.getFight().getRecorder() != null) {
-                RecordedMatch var2 = var1.getFight().getRecorder().getRecordedMatch();
-                if (var2 != null) {
-                    ReportedFight.notifyStaffIfReported(var1.getPlayer(), var2);
-                }
+        public void onBotDuelEnd(BotDuelEndEvent event) {
+            if (event.getFight().getRecorder() == null) {
+                return;
+            }
+
+            RecordedMatch recordedMatch = event.getFight().getRecorder().getRecordedMatch();
+            if (recordedMatch != null) {
+                ReportedFight.notifyStaffIfReported(event.getPlayer(), recordedMatch);
             }
         }
     }

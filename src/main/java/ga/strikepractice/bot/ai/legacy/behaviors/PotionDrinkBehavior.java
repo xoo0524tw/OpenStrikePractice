@@ -41,9 +41,9 @@ public class PotionDrinkBehavior implements Behavior {
     private int animCooldown;
     private int animCount;
 
-    public PotionDrinkBehavior(AITrait var1) {
-        this.aiTrait = var1;
-        this.npc = var1.getNPC();
+    public PotionDrinkBehavior(AITrait aiTrait) {
+        this.aiTrait = aiTrait;
+        this.npc = aiTrait.getNPC();
     }
 
     public void reset() {
@@ -53,112 +53,93 @@ public class PotionDrinkBehavior implements Behavior {
     }
 
     public BehaviorStatus run() {
-        Player var1 = this.aiTrait.getTarget();
-        Player var2 = this.aiTrait.getBotPlayer();
-        if (var2 != null && var1 != null) {
-            if (this.done) {
-                return BehaviorStatus.SUCCESS;
-            }
-            if (this.drinking) {
-                if (this.animCount < 6 && --this.animCooldown <= 0) {
-                    PlayerAnimation.EAT_FOOD.play(var2);
-                    SoundManager.playSoundAt(var2.getLocation(), "DRINK", 1.0F, 1.0F);
-                    this.animCooldown = 9;
-                    this.animCount++;
-                }
-                return BehaviorStatus.RUNNING;
-            } else {
-                for (ItemStack var4 : this.buffPotions) {
-                    Potion var5 = Potion.fromItemStack(var4);
-                    for (PotionEffect var7 : var5.getEffects()) {
-                        if (!var2.hasPotionEffect(var7.getType())) {
-                            this.drinking = true;
-                            boolean var8 = var2.getLocation().distance(var1.getLocation()) < 8.0;
-                            if (var8) {
-                                NPCUtil.backOff(this.npc);
-                            } else {
-                                this.npc.getNavigator().setPaused(true);
-                            }
-                            if (var5.isSplash()) {
-                                this.plugin
-                                        .getServer()
-                                        .getScheduler()
-                                        .runTaskLater(
-                                                this.plugin,
-                                                () -> {
-                                                    ((ThrownPotion)
-                                                                    var2.launchProjectile(
-                                                                            ThrownPotion.class,
-                                                                            var2.getVelocity()))
-                                                            .setItem(var4);
-                                                    this.done = true;
-                                                    this.drinking = false;
-                                                },
-                                                var8 ? 10L : 0L);
-                            } else {
-                                Runnable var9 =
-                                        () -> {
-                                            this.savedHandItem =
-                                                    ((Equipment)
-                                                                    this.npc.getOrAddTrait(
-                                                                            Equipment.class))
-                                                            .get(EquipmentSlot.HAND);
-                                            ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                                    .set(EquipmentSlot.HAND, var4);
-                                            this.animCount = 0;
-                                            this.animCooldown = 9;
-                                            Scheduler.runLater(
-                                                    () -> {
-                                                        this.done = true;
-                                                        this.drinking = false;
-                                                        ((Equipment)
-                                                                        this.npc.getOrAddTrait(
-                                                                                Equipment.class))
-                                                                .set(
-                                                                        EquipmentSlot.HAND,
-                                                                        this.savedHandItem);
-                                                        NPCUtil.consumeItem(this.npc, var4);
-                                                        var5.apply(var2);
-                                                    },
-                                                    32L);
-                                        };
-                                if (var8) {
-                                    Scheduler.runLater(var9, 10L);
-                                } else {
-                                    var9.run();
-                                }
-                            }
-                            return BehaviorStatus.RUNNING;
-                        }
-                    }
-                }
-                return BehaviorStatus.FAILURE;
-            }
-        } else {
+        Player target = this.aiTrait.getTarget();
+        Player botPlayer = this.aiTrait.getBotPlayer();
+        if (!(botPlayer != null && target != null)) {
             return BehaviorStatus.FAILURE;
         }
+
+        if (this.done) {
+            return BehaviorStatus.SUCCESS;
+        }
+        if (this.drinking) {
+            if (this.animCount < 6 && --this.animCooldown <= 0) {
+                PlayerAnimation.EAT_FOOD.play(botPlayer);
+                SoundManager.playSoundAt(botPlayer.getLocation(), "DRINK", 1.0F, 1.0F);
+                this.animCooldown = 9;
+                this.animCount++;
+            }
+            return BehaviorStatus.RUNNING;
+        }
+        for (ItemStack item : this.buffPotions) {
+            Potion potion = Potion.fromItemStack(item);
+            for (PotionEffect potionEffect : potion.getEffects()) {
+                if (!botPlayer.hasPotionEffect(potionEffect.getType())) {
+                    this.drinking = true;
+                    boolean withinEightBlocks = botPlayer.getLocation().distance(target.getLocation()) < 8.0;
+                    if (withinEightBlocks) {
+                        NPCUtil.backOff(this.npc);
+                    } else {
+                        this.npc.getNavigator().setPaused(true);
+                    }
+                    if (potion.isSplash()) {
+                        this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> {
+                            ((ThrownPotion) botPlayer.launchProjectile(ThrownPotion.class,
+                                    botPlayer.getVelocity())).setItem(item);
+                            this.done = true;
+                            this.drinking = false;
+                        },
+                        withinEightBlocks ? 10L : 0L);
+                    } else {
+                        Runnable runnable = () -> {
+                            this.savedHandItem = ((Equipment) this.npc.getOrAddTrait(Equipment.class))
+                                    .get(EquipmentSlot.HAND);
+                            ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
+                            this.animCount = 0;
+                            this.animCooldown = 9;
+                            Scheduler.runLater(() -> {
+                                this.done = true;
+                                this.drinking = false;
+                                ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND,
+                                        this.savedHandItem);
+                                NPCUtil.consumeItem(this.npc, item);
+                                potion.apply(botPlayer);
+                            },
+                            32L);
+                        };
+                        if (withinEightBlocks) {
+                            Scheduler.runLater(runnable, 10L);
+                        } else {
+                            runnable.run();
+                        }
+                    }
+                    return BehaviorStatus.RUNNING;
+                }
+            }
+        }
+        return BehaviorStatus.FAILURE;
     }
 
     public List<ItemStack> findBuffPotions() {
-        if (this.npc != null && this.npc.isSpawned()) {
-            Player var1 = (Player) this.npc.getEntity();
-            PlayerInventory var2 = var1.getInventory();
-            ArrayList var3 = new ArrayList();
-            for (ItemStack var7 : var2.getContents()) {
-                if (var7 != null && var7.getType() == Material.POTION) {
-                    Potion var8 = Potion.fromItemStack(var7);
-                    for (PotionEffect var10 : var8.getEffects()) {
-                        PotionEffectType var11 = var10.getType();
-                        if (BUFF_EFFECTS.contains(var11)) {
-                            var3.add(var7);
-                        }
+        if (!(this.npc != null && this.npc.isSpawned())) {
+            return null;
+        }
+
+        Player entity = (Player) this.npc.getEntity();
+        PlayerInventory inventory = entity.getInventory();
+        ArrayList potions = new ArrayList();
+        for (ItemStack item : inventory.getContents()) {
+            if (item != null && item.getType() == Material.POTION) {
+                Potion potion = Potion.fromItemStack(item);
+                for (PotionEffect potionEffect : potion.getEffects()) {
+                    PotionEffectType potionEffectType = potionEffect.getType();
+                    if (BUFF_EFFECTS.contains(potionEffectType)) {
+                        potions.add(item);
                     }
                 }
             }
-            return var3;
-        } else {
-            return null;
         }
+        return potions;
     }
 
     public boolean shouldExecute() {
@@ -166,14 +147,14 @@ public class PotionDrinkBehavior implements Behavior {
         if (this.buffPotions.isEmpty()) {
             return false;
         }
-        Player var1 = this.aiTrait.getBotPlayer();
-        if (var1 == null) {
+        Player botPlayer = this.aiTrait.getBotPlayer();
+        if (botPlayer == null) {
             return false;
         }
-        for (ItemStack var3 : this.buffPotions) {
-            Potion var4 = Potion.fromItemStack(var3);
-            for (PotionEffect var6 : var4.getEffects()) {
-                if (!var1.hasPotionEffect(var6.getType())) {
+        for (ItemStack item : this.buffPotions) {
+            Potion potion = Potion.fromItemStack(item);
+            for (PotionEffect potionEffect : potion.getEffects()) {
+                if (!botPlayer.hasPotionEffect(potionEffect.getType())) {
                     return true;
                 }
             }

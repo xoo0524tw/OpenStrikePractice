@@ -11,24 +11,18 @@ import ga.strikepractice.stats.PlayerStats;
 import org.bukkit.entity.Player;
 
 public class PlaceholderContext {
-
     private final PvPEvent event;
-
     private final Fight fight;
-
     private final Player player;
-
     private final PlayerStats stats;
-
     private final Party party;
 
-    public PlaceholderContext(
-            Player var1, PvPEvent var2, Fight var3, PlayerStats var4, Party var5) {
-        this.player = var1;
-        this.event = var2;
-        this.fight = var3;
-        this.stats = var4;
-        this.party = var5;
+    public PlaceholderContext(Player player, PvPEvent event, Fight fight, PlayerStats stats, Party party) {
+        this.player = player;
+        this.event = event;
+        this.fight = fight;
+        this.stats = stats;
+        this.party = party;
     }
 
     public Party getParty() {
@@ -55,18 +49,14 @@ public class PlaceholderContext {
         return this.party != null;
     }
 
-    public static PlaceholderContext of(Player var0) {
-        DefaultPlayerStats var1 = DefaultPlayerStats.getStats(var0.getUniqueId());
-        PvPEvent var2 = PvPEvent.getEvent(var0);
-        Fight var3 = AbstractFight.getCurrentFight(var0);
-        Party var4 = Party.getParty(var0);
-        if (var3 == null) {
-            var3 =
-                    StrikePractice.getInstance()
-                            .getSpectatorHandler()
-                            .getSpectatingMap()
-                            .get(var0.getUniqueId());
+    public static PlaceholderContext of(Player player) {
+        DefaultPlayerStats stats = DefaultPlayerStats.getStats(player.getUniqueId());
+        PvPEvent event = PvPEvent.getEvent(player);
+        Fight fight = AbstractFight.getCurrentFight(player);
+        Party party = Party.getParty(player);
+        if (fight == null) {
+            fight = StrikePractice.getInstance().getSpectatorHandler().getSpectatingMap().get(player.getUniqueId());
         }
-        return new PlaceholderContext(var0, var2, var3, var1, var4);
+        return new PlaceholderContext(player, event, fight, stats, party);
     }
 }

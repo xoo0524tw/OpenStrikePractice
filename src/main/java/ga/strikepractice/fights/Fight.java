@@ -26,20 +26,19 @@ import java.util.stream.Collectors;
 
 @APIClass
 public interface Fight {
-
     void start();
 
     boolean allowSpectating();
 
     Arena getArena();
 
-    void setArena(Arena var1);
+    void setArena(Arena arena);
 
-    void setKit(BattleKit var1);
+    void setKit(BattleKit kit);
 
-    FightStatistics getStatistics(UUID var1);
+    FightStatistics getStatistics(UUID playerId);
 
-    FightStatistics getStatistics(Player var1);
+    FightStatistics getStatistics(Player player);
 
     @Deprecated
     HashMap<UUID, FightStatistics> getStatistics();
@@ -49,8 +48,8 @@ public interface Fight {
     }
 
     @Nullable
-    default FightStatistics getFightStatistics(Player var1) {
-        return this.getFightStatistics().get(var1.getUniqueId());
+    default FightStatistics getFightStatistics(Player player) {
+        return this.getFightStatistics().get(player.getUniqueId());
     }
 
     boolean hasEnded();
@@ -61,12 +60,12 @@ public interface Fight {
 
     boolean canStart();
 
-    void handleDeath(Player var1);
+    void handleDeath(Player player);
 
-    void forceEnd(String var1);
+    void forceEnd(String reason);
 
-    default void forceEndDelayed(String var1) {
-        Scheduler.runLater(() -> this.forceEnd(var1), 5L);
+    default void forceEndDelayed(String reason) {
+        Scheduler.runLater(() -> this.forceEnd(reason), 5L);
     }
 
     BattleKit getKit();
@@ -90,61 +89,52 @@ public interface Fight {
 
     MatchDurationLimit getDurationLimit();
 
-    boolean addBlockChange(DefaultCachedBlockChange var1);
+    boolean addBlockChange(DefaultCachedBlockChange defaultCachedBlockChange);
 
     default void clearBlockChanges() {
         this.getBlockChanges().clear();
     }
 
     @Deprecated
-    default LegacySavedFight saveFight(
-            List<UUID> var1,
-            List<UUID> var2,
-            List<FightInventory> var3,
-            List<FightInventory> var4,
-            UUID var5) {
+    default LegacySavedFight saveFight(List<UUID> winnerIds, List<UUID> loserIds,
+            List<FightInventory> winnerInventories, List<FightInventory> loserInventories, UUID playbackId) {
         return null;
     }
 
     default List<Player> getPlayersInFight() {
-        ArrayList var1 = new ArrayList(2);
-        for (Player var3 : Bukkit.getOnlinePlayers()) {
-            if (AbstractFight.getCurrentFight(var3) == this) {
-                var1.add(var3);
+        ArrayList players = new ArrayList(2);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (AbstractFight.getCurrentFight(onlinePlayer) == this) {
+                players.add(onlinePlayer);
             }
         }
-        return var1;
+        return players;
     }
 
     default List<String> getPlayerNames() {
-        return this.getPlayersInFight().stream()
-                .<String>map(OfflinePlayer::getName)
-                .collect(Collectors.toList());
+        return this.getPlayersInFight().stream().<String>map(OfflinePlayer::getName).collect(Collectors.toList());
     }
 
-    List<String> getTeammates(Player var1);
+    List<String> getTeammates(Player player);
 
-    List<String> getOpponents(Player var1);
+    List<String> getOpponents(Player player);
 
-    default boolean playersAreTeammates(Player var1, Player var2) {
-        return this.getTeammates(var1).contains(var2.getName());
+    default boolean playersAreTeammates(Player firstPlayer, Player secondPlayer) {
+        return this.getTeammates(firstPlayer).contains(secondPlayer.getName());
     }
 
-    default boolean playersAreOpponents(Player var1, Player var2) {
-        return this.getOpponents(var1).contains(var2.getName());
+    default boolean playersAreOpponents(Player firstPlayer, Player secondPlayer) {
+        return this.getOpponents(firstPlayer).contains(secondPlayer.getName());
     }
 
-    default boolean isActiveFighter(Player var1) {
-        return var1 != null
-                && !StrikePractice.getInstance().getSpectatorHandler().isSpectator(var1)
-                && this.getPlayersInFight().stream()
-                        .anyMatch(var1x -> var1x.getUniqueId().equals(var1.getUniqueId()));
+    default boolean isActiveFighter(Player player) {
+        return player != null && !StrikePractice.getInstance().getSpectatorHandler().isSpectator(player)
+                && this.getPlayersInFight().stream().anyMatch(candidatePlayer ->
+                candidatePlayer.getUniqueId().equals(player.getUniqueId()));
     }
 
     default List<Player> getSpectators() {
         return StrikePractice.getInstance().getSpectatorHandler().getSpectating(this).stream()
-                .<Player>map(Bukkit::getPlayer)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toList());
+                .<Player>map(Bukkit::getPlayer).filter(Objects::nonNull).collect(Collectors.toList());
     }
 }

@@ -17,89 +17,68 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.Iterator;
 
 public class LegacyArenaResetStrategy implements ArenaResetStrategy {
-
     private final StrikePractice plugin;
 
-    public LegacyArenaResetStrategy(StrikePractice var1) {
-        this.plugin = var1;
+    public LegacyArenaResetStrategy(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @Override
-    public void resetArena(
-            Arena var1, Iterator<? extends CachedBlockChange> var2, int var3, Runnable var4) {
-        boolean var5 =
-                var1.getName().equals("brackets")
-                        || var1.isFFA()
-                        || var1.getCurrentFight() instanceof BestOfFight
-                                && ((BestOfFight) var1.getCurrentFight()).isBreakTime();
-        BukkitTask[] var6 = new BukkitTask[1];
-        var6[0] =
-                Bukkit.getScheduler()
-                        .runTaskTimer(
-                                this.plugin,
-                                () -> this.resetChunked(var1, var2, var3, var5, var4, var6[0]),
-                                1L,
-                                1L);
+    public void resetArena(Arena arena, Iterator<? extends CachedBlockChange> iterator,
+            int blocksPerTick, Runnable runnable) {
+        boolean isBestOfFight = arena.getName().equals("brackets")
+                || arena.isFFA() || arena.getCurrentFight() instanceof BestOfFight
+                && ((BestOfFight) arena.getCurrentFight()).isBreakTime();
+        BukkitTask[] bukkitTasks = new BukkitTask[1];
+        bukkitTasks[0] = Bukkit.getScheduler().runTaskTimer(this.plugin, () -> this.resetChunked(arena,
+                iterator, blocksPerTick, isBestOfFight, runnable, bukkitTasks[0]), 1L,
+        1L);
     }
 
-    private void resetChunked(
-            Arena var1,
-            Iterator<? extends CachedBlockChange> var2,
-            int var3,
-            boolean var4,
-            Runnable var5,
-            BukkitTask var6) {
+    private void resetChunked(Arena arena, Iterator<? extends CachedBlockChange> iterator,
+            int blocksPerTick, boolean useBukkit, Runnable runnable, BukkitTask bukkitTask) {
         try {
-            int var7 = 0;
-            while (var2.hasNext()) {
-                if (var7 >= var3) {
+            int count = 0;
+            while (iterator.hasNext()) {
+                if (count >= blocksPerTick) {
                     return;
                 }
-                CachedBlockChange var13 = (CachedBlockChange) var2.next();
-                if (var13 != null) {
-                    var7++;
-                    var13.reset(var4);
-                    Block var9 = var13.getLocation().getBlock();
-                    var9.removeMetadata("StrikePracticePlacedInFight", this.plugin);
-                    var9.removeMetadata(
-                            "StrikePracticePlacedInFightNonBreakableBlock", this.plugin);
+                CachedBlockChange cachedBlockChange = (CachedBlockChange) iterator.next();
+                if (cachedBlockChange != null) {
+                    count++;
+                    cachedBlockChange.reset(useBukkit);
+                    Block block = cachedBlockChange.getLocation().getBlock();
+                    block.removeMetadata("StrikePracticePlacedInFight", this.plugin);
+                    block.removeMetadata("StrikePracticePlacedInFightNonBreakableBlock", this.plugin);
                 }
             }
-            var5.run();
-            if (var6 != null) {
-                var6.cancel();
+            runnable.run();
+            if (bukkitTask != null) {
+                bukkitTask.cancel();
             }
-        } catch (Exception var12) {
-            Bukkit.getLogger()
-                    .warning(
-                            "An error occurred while resetting "
-                                    + var1.getName()
-                                    + " arena. Resetting all at once, expect a little lag.");
-            ErrorLogger.log("Legacy arena reset failed for " + var1.getName(), var12);
-            long var8 = System.currentTimeMillis();
-            var1.quickRollback();
-            Bukkit.getLogger()
-                    .warning(
-                            "Quick reset (see above) took "
-                                    + (System.currentTimeMillis() - var8)
-                                    + " ms");
-            for (Player var11 : Bukkit.getOnlinePlayers()) {
-                if (PermissionsManager.hasPermission(var11, Permission.ADMIN)) {
-                    var11.sendMessage(
-                            ChatColor.RED
-                                    + "Seems like something went wrong and failed to reset arena '"
-                                    + var1.getName()
-                                    + "'. Check console for errors.");
+        } catch (Exception failure) {
+            Bukkit.getLogger().warning("An error occurred while resetting " + arena.getName()
+                    + " arena. Resetting all at once, expect a little lag.");
+            ErrorLogger.log("Legacy arena reset failed for " + arena.getName(), failure);
+            long now = System.currentTimeMillis();
+            arena.quickRollback();
+            Bukkit.getLogger().warning("Quick reset (see above) took " + (System.currentTimeMillis() - now)
+                    + " ms");
+            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                if (PermissionsManager.hasPermission(onlinePlayer, Permission.ADMIN)) {
+                    onlinePlayer.sendMessage(ChatColor.RED
+                            + "Seems like something went wrong and failed to reset arena '" + arena.getName()
+                            + "'. Check console for errors.");
                 }
             }
-            var12.printStackTrace();
-            var5.run();
-            if (var6 != null) {
-                var6.cancel();
+            failure.printStackTrace();
+            runnable.run();
+            if (bukkitTask != null) {
+                bukkitTask.cancel();
             }
         }
     }
 
     @Override
-    public void onFightStart(Arena var1) {}
+    public void onFightStart(Arena arena) {}
 }

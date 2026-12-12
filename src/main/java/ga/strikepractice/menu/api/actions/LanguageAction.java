@@ -7,7 +7,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
 public class LanguageAction extends StrikeAction {
-    public LanguageAction(StrikePractice var1, Player var2, String var3, ClickType... var4) {
-        super(() -> var1.sendMessage(var2, var3), var4);
+    public LanguageAction(StrikePractice plugin, Player player, String messageKey, ClickType... clickTypes) {
+        super(() -> plugin.sendMessage(player, messageKey), clickTypes);
     }
 }

@@ -30,156 +30,145 @@ public final class EventGUI implements CommandExecutor, Listener {
     private final List<EventGUIItem> items;
     private final String title;
 
-    public EventGUI(StrikePractice var1) {
-        this.plugin = var1;
-        List var10001 = this.plugin.getConfiguration().getList("events-gui.items");
-        Iterable var2 = var10001;
-        EventGUI var20 = this;
-        Iterable var4 = var2;
-        ArrayList var5 = new ArrayList();
-        Iterable var7 = var4;
-        for (Object var10 : var7) {
-            Object var11 = var10;
-            Object var13 = var11;
-            EventGUIItem var10000;
-            if (var13 instanceof EventGUIItem) {
-                Object var15 = var13;
-                EventGUIItem var16 = (EventGUIItem) var15;
-                ItemFlagUtil.hideAllFlags(((EventGUIItem) var13).getItem());
-                var10000 = (EventGUIItem) var15;
+    public EventGUI(StrikePractice plugin) {
+        this.plugin = plugin;
+        List eventsGuiItems = this.plugin.getConfiguration().getList("events-gui.items");
+        Iterable source = eventsGuiItems;
+        EventGUI eventGUI = this;
+        Iterable itemSource = source;
+        ArrayList items = new ArrayList();
+        Iterable configuredItems = itemSource;
+        for (Object element : configuredItems) {
+            Object eventName = element;
+            Object rawEventGUIItem = eventName;
+            EventGUIItem eventGUIItem;
+            if (rawEventGUIItem instanceof EventGUIItem) {
+                Object rawCandidate = rawEventGUIItem;
+                EventGUIItem candidateItem = (EventGUIItem) rawCandidate;
+                ItemFlagUtil.hideAllFlags(((EventGUIItem) rawEventGUIItem).getItem());
+                eventGUIItem = (EventGUIItem) rawCandidate;
             } else {
-                var10000 = null;
+                eventGUIItem = null;
             }
-            if (var10000 != null) {
-                EventGUIItem var18 = var10000;
-                var5.add(var18);
+            if (eventGUIItem != null) {
+                EventGUIItem selectedItem = eventGUIItem;
+                items.add(selectedItem);
             }
         }
-        this.items = var5;
-        String var21 = this.plugin.getConfiguration().getString("events-gui.title");
-        this.title = CommonUtilKt.translateColors(var21);
+        this.items = items;
+        String eventsGuiTitle = this.plugin.getConfiguration().getString("events-gui.title");
+        this.title = CommonUtilKt.translateColors(eventsGuiTitle);
     }
 
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (sender instanceof Player) {
-            CommandSender var5 = sender;
-            Integer var10001 = this.plugin.getConfiguration().getInt("events-gui.size");
-            Inventory var6 = Bukkit.createInventory(null, var10001.intValue(), this.title);
-            for (EventGUIItem var8 : this.items) {
-                ItemStack var10000 = var8.getItem();
-                ItemStack var9 = var10000 != null ? var10000.clone() : null;
-                if (ItemStackUtil.isValid(var9)) {
-                    Intrinsics.checkNotNull(var9);
-                    ItemMeta var10 = var9.getItemMeta();
-                    var10.setDisplayName(
-                            this.plugin
-                                    .getPlaceholders()
-                                    .replacePlaceholders(
-                                            (Player) var5, var10.getDisplayName(), "", true));
-                    if (var10.hasLore()) {
-                        List var43 = var10.getLore();
-                        Iterable var11 = var43;
-                        ItemMeta var20 = var10;
-                        boolean var12 = false;
-                        Iterable var13 = var11;
-                        ArrayList var14 =
-                                new ArrayList(CollectionsKt.collectionSizeOrDefault(var11, 10));
-                        boolean var15 = false;
-                        for (Object var17 : var13) {
-                            String var18 = (String) var17;
-                            ArrayList var21 = var14;
-                            var21.add(
-                                    this.plugin
-                                            .getPlaceholders()
-                                            .replacePlaceholders((Player) var5, var18, "", true));
+            CommandSender commandSender = sender;
+            Integer eventsGuiSize = this.plugin.getConfiguration().getInt("events-gui.size");
+            Inventory inventory = Bukkit.createInventory(null, eventsGuiSize.intValue(), this.title);
+            for (EventGUIItem eventGUIItem : this.items) {
+                ItemStack item = eventGUIItem.getItem();
+                ItemStack otherItem = item != null ? item.clone() : null;
+                if (ItemStackUtil.isValid(otherItem)) {
+                    Intrinsics.checkNotNull(otherItem);
+                    ItemMeta meta = otherItem.getItemMeta();
+                    meta.setDisplayName(this.plugin.getPlaceholders().replacePlaceholders((Player) commandSender,
+                            meta.getDisplayName(), "", true));
+                    if (meta.hasLore()) {
+                        List lore = meta.getLore();
+                        Iterable source = lore;
+                        ItemMeta displayMeta = meta;
+                        boolean loopFlag = false;
+                        Iterable loreSource = source;
+                        ArrayList resolvedLore = new ArrayList(CollectionsKt.collectionSizeOrDefault(source, 10));
+                        boolean filterFlag = false;
+                        for (Object rawString : loreSource) {
+                            String option = (String) rawString;
+                            ArrayList results = resolvedLore;
+                            results.add(this.plugin.getPlaceholders()
+                                    .replacePlaceholders((Player) commandSender, option, "", true));
                         }
-                        var11 = var14;
-                        var20 = var20;
-                        var12 = false;
-                        var13 = var11;
-                        var14 = new ArrayList();
-                        var15 = false;
-                        for (Object var34 : var13) {
-                            String var36 = (String) var34;
-                            if (!StringsKt.contains(var36, "[display=false]", false)
-                                    && !StringsKt.contains(var36, "[display=!true]", false)) {
-                                var14.add(var34);
+                        source = resolvedLore;
+                        displayMeta = displayMeta;
+                        loopFlag = false;
+                        loreSource = source;
+                        resolvedLore = new ArrayList();
+                        filterFlag = false;
+                        for (Object rawString : loreSource) {
+                            String name = (String) rawString;
+                            if (!StringsKt.contains(name, "[display=false]", false)
+                                    && !StringsKt.contains(name, "[display=!true]", false)) {
+                                resolvedLore.add(rawString);
                             }
                         }
-                        var11 = var14;
-                        var20 = var20;
-                        var12 = false;
-                        var13 = var11;
-                        var14 = new ArrayList(CollectionsKt.collectionSizeOrDefault(var11, 10));
-                        var15 = false;
-                        for (Object var35 : var13) {
-                            String var37 = (String) var35;
-                            ArrayList var42 = var14;
-                            var42.add(
-                                    StringsKt.replace(
-                                            StringsKt.replace(var37, "[display=true]", "", false),
-                                            "[display=!false]",
-                                            "",
-                                            false));
+                        source = resolvedLore;
+                        displayMeta = displayMeta;
+                        loopFlag = false;
+                        loreSource = source;
+                        resolvedLore = new ArrayList(CollectionsKt.collectionSizeOrDefault(source, 10));
+                        filterFlag = false;
+                        for (Object rawString : loreSource) {
+                            String text = (String) rawString;
+                            ArrayList results = resolvedLore;
+                            results.add(StringsKt.replace(StringsKt.replace(text, "[display=true]", "", false),
+                                    "[display=!false]", "", false));
                         }
-                        var20.setLore(var14);
+                        displayMeta.setLore(resolvedLore);
                     }
-                    var9.setItemMeta(var10);
-                    var6.setItem(var8.getSlot(), var9);
+                    otherItem.setItemMeta(meta);
+                    inventory.setItem(eventGUIItem.getSlot(), otherItem);
                 }
             }
-            ((Player) var5).openInventory(var6);
+            ((Player) commandSender).openInventory(inventory);
         }
         return true;
     }
 
     @EventHandler
     public final void onClick(InventoryClickEvent e) {
-        if (e.getWhoClicked() instanceof Player) {
-            String var9;
-            label43:
-            {
-                ItemStack var10000 = e.getCurrentItem();
-                if (var10000 != null) {
-                    ItemMeta var8 = var10000.getItemMeta();
-                    if (var8 != null) {
-                        var9 = var8.getDisplayName();
-                        break label43;
-                    }
+        if (!(e.getWhoClicked() instanceof Player)) {
+            return;
+        }
+
+        String displayName;
+        label43: {
+            ItemStack clickedItem = e.getCurrentItem();
+            if (clickedItem != null) {
+                ItemMeta meta = clickedItem.getItemMeta();
+                if (meta != null) {
+                    displayName = meta.getDisplayName();
+                    break label43;
                 }
-                var9 = null;
             }
-            if (var9 != null
-                    && e.getInventory() != null
-                    && Intrinsics.areEqual(e.getView().getTitle(), this.title)) {
-                e.setCancelled(true);
-                Iterable var2 = this.items;
-                for (Object var5 : var2) {
-                    EventGUIItem var6;
-                    label29:
-                    {
-                        var6 = (EventGUIItem) var5;
-                        ItemStack var10 = var6.getItem();
-                        if (var10 != null) {
-                            ItemMeta var11 = var10.getItemMeta();
-                            if (var11 != null) {
-                                var9 = var11.getDisplayName();
-                                break label29;
-                            }
-                        }
-                        var9 = null;
-                    }
-                    if (Intrinsics.areEqual(
-                            var9, e.getCurrentItem().getItemMeta().getDisplayName())) {
-                        e.getWhoClicked().closeInventory();
-                        HumanEntity var10001 = e.getWhoClicked();
-                        Intrinsics.checkNotNull(
-                                var10001,
-                                "null cannot be cast to non-null type org.bukkit.entity.Player");
-                        var6.execute((Player) var10001);
-                        return;
+            displayName = null;
+        }
+        if (!(displayName != null && e.getInventory() != null
+                && Intrinsics.areEqual(e.getView().getTitle(), this.title))) {
+            return;
+        }
+
+        e.setCancelled(true);
+        Iterable items = this.items;
+        for (Object rawEventGUIItem : items) {
+            EventGUIItem eventGUIItem;
+            label29: {
+                eventGUIItem = (EventGUIItem) rawEventGUIItem;
+                ItemStack item = eventGUIItem.getItem();
+                if (item != null) {
+                    ItemMeta meta = item.getItemMeta();
+                    if (meta != null) {
+                        displayName = meta.getDisplayName();
+                        break label29;
                     }
                 }
+                displayName = null;
+            }
+            if (Intrinsics.areEqual(displayName, e.getCurrentItem().getItemMeta().getDisplayName())) {
+                e.getWhoClicked().closeInventory();
+                HumanEntity humanEntity = e.getWhoClicked();
+                Intrinsics.checkNotNull(humanEntity,
+                        "null cannot be cast to non-null type org.bukkit.entity.Player");
+                eventGUIItem.execute((Player) humanEntity);
+                return;
             }
         }
     }

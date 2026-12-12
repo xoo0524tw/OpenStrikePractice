@@ -15,215 +15,184 @@ import java.util.List;
 import java.util.UUID;
 
 public final class FightsMigration_v3_3_0 {
-
-    public void migrate(StrikePractice var1, Connection var2) {
-        if (var1.getConfiguration().getBoolean("legacy-fight-format")) {
-            Bukkit.getLogger()
-                    .warning(
-                            "legacy-fight-format is enabled. Not migrating the fights database table. Some new placeholders may not work.");
+    public void migrate(StrikePractice plugin, Connection connection) {
+        if (plugin.getConfiguration().getBoolean("legacy-fight-format")) {
+            Bukkit.getLogger().warning(
+                    "legacy-fight-format is enabled. Not migrating the fights database table. Some new placeholders may not work.");
             try {
-                if (var2 != null
-                        && !var2.isClosed()
-                        && (var1.getConfiguration().getBoolean("save-elo-fights")
-                                || var1.getConfiguration().getBoolean("save-all-fights"))) {
-                    ResultSet var16 =
-                            var2.getMetaData()
-                                    .getTables(null, null, "fights", new String[] {"TABLE"});
-                    if (!var16.next()) {
-                        String var17 =
+                if (connection != null && !connection.isClosed()
+                        && (plugin.getConfiguration().getBoolean("save-elo-fights")
+                        || plugin.getConfiguration().getBoolean("save-all-fights"))) {
+                    ResultSet resultSet = connection.getMetaData()
+                            .getTables(null, null, "fights", new String[] {"TABLE"});
+                    if (!resultSet.next()) {
+                        String warning =
                                 "SQL database tables don't seem to exist (or are old/broken). You may need to set 'legacy-fight-format: false' to create them correctly.";
                         Bukkit.getLogger().warning("--------------");
                         Bukkit.getLogger().warning("");
-                        Bukkit.getLogger().warning(var17);
+                        Bukkit.getLogger().warning(warning);
                         Bukkit.getLogger().warning("");
                         Bukkit.getLogger().warning("--------------");
-                        JoinMessages.getMessages().put(var17, JoinMessages.MessageType.WARNING);
+                        JoinMessages.getMessages().put(warning, JoinMessages.MessageType.WARNING);
                     }
                 }
-            } catch (Exception var13) {
+            } catch (Exception failure) {
                 Bukkit.getLogger().warning("You can (probably) ignore this error:");
-                var13.printStackTrace();
+                failure.printStackTrace();
             }
         } else {
-            String var3 = "database-migration.fights-v3_3_0";
-            if (!var1.getFileManager().getDataConfig().getBoolean(var3)) {
-                boolean var4 = false;
+            String migrationKey = "database-migration.fights-v3_3_0";
+            if (plugin.getFileManager().getDataConfig().getBoolean(migrationKey)) {
+                return;
+            }
+
+            boolean columnExists = false;
+            try {
+                columnExists = connection.getMetaData().getColumns(null, null, "fights", "hits").next();
+            } catch (Exception failure) {
+                failure.printStackTrace();
+            }
+            if (!columnExists) {
+                Bukkit.getLogger().info("New fights table detected. No need to migrate...");
+                plugin.getConfiguration().set("legacy-fight-format", false);
+                plugin.saveConfig();
+                Bukkit.getLogger().info("Automatically disabled legacy-fight-format");
+            } else {
+                Bukkit.getLogger().warning("Migrating SQL database (" + migrationKey
+                        + "). This may take a while...");
+                Bukkit.getLogger().warning("Be sure you have the latest web-addon or otherwise it will break.");
+                Bukkit.getLogger().info("Copying 'fights' table to 'fights_old' as a backup.");
                 try {
-                    var4 = var2.getMetaData().getColumns(null, null, "fights", "hits").next();
-                } catch (Exception var10) {
-                    var10.printStackTrace();
-                }
-                if (!var4) {
-                    Bukkit.getLogger().info("New fights table detected. No need to migrate...");
-                    var1.getConfiguration().set("legacy-fight-format", false);
-                    var1.saveConfig();
-                    Bukkit.getLogger().info("Automatically disabled legacy-fight-format");
-                } else {
-                    Bukkit.getLogger()
-                            .warning(
-                                    "Migrating SQL database ("
-                                            + var3
-                                            + "). This may take a while...");
-                    Bukkit.getLogger()
-                            .warning(
-                                    "Be sure you have the latest web-addon or otherwise it will break.");
-                    Bukkit.getLogger().info("Copying 'fights' table to 'fights_old' as a backup.");
+                    PreparedStatement statement =
+                            connection.prepareStatement("CREATE TABLE fights_old AS SELECT * FROM fights");
                     try {
-                        PreparedStatement var5 =
-                                var2.prepareStatement(
-                                        "CREATE TABLE fights_old AS SELECT * FROM fights");
-                        try {
-                            var5.execute();
-                        } catch (Throwable var12) {
-                            if (var5 != null) {
-                                try {
-                                    var5.close();
-                                } catch (Throwable var9) {
-                                    var12.addSuppressed(var9);
-                                }
+                        statement.execute();
+                    } catch (Throwable failure) {
+                        if (statement != null) {
+                            try {
+                                statement.close();
+                            } catch (Throwable throwable) {
+                                failure.addSuppressed(throwable);
                             }
-                            throw var12;
                         }
-                        if (var5 != null) {
-                            var5.close();
-                        }
-                    } catch (Exception var15) {
-                        Bukkit.getLogger().warning("Backup failed. Aborting. ");
-                        var15.printStackTrace();
-                        Bukkit.getPluginManager().disablePlugin(var1);
-                        return;
+                        throw failure;
                     }
-                    Bukkit.getLogger().warning("Dropping current fights table");
-                    try {
-                        PreparedStatement var18 = var2.prepareStatement("DROP TABLE fights");
-                        try {
-                            var18.execute();
-                        } catch (Throwable var11) {
-                            if (var18 != null) {
-                                try {
-                                    var18.close();
-                                } catch (Throwable var8) {
-                                    var11.addSuppressed(var8);
-                                }
-                            }
-                            throw var11;
-                        }
-                        if (var18 != null) {
-                            var18.close();
-                        }
-                    } catch (Exception var14) {
-                        var14.printStackTrace();
-                        Bukkit.getLogger().warning("Something went wrong");
-                        return;
+                    if (statement != null) {
+                        statement.close();
                     }
-                    Bukkit.getLogger().warning("Table dropped! Creating a new one");
-                    var1.mySQL.createTables();
-                    Scheduler.runAsync(
-                            () -> {
-                                Bukkit.getLogger()
-                                        .info(
-                                                "Converting old fights asynchronously. OK to join now.");
-                                List var1x = this.getQueries();
-                                Bukkit.getLogger()
-                                        .info(
-                                                "Found "
-                                                        + var1x.size()
-                                                        + " matches in fights_old. Converting...");
-                                int var2x = 0;
-                                for (String[] var4x : (Iterable<String[]>) (var1x)) {
-                                    try {
-                                        LegacySavedFight var5x =
-                                                LegacySavedFight.fromArray(
-                                                        var4x, UUID.fromString(var4x[16]));
-                                        var5x.toSavedFight().saveToDatabase();
-                                        if (++var2x % 50 == 0) {
-                                            Bukkit.getLogger()
-                                                    .info(
-                                                            "Converting fights progress: "
-                                                                    + var2x
-                                                                    + "/"
-                                                                    + var1x.size());
-                                        }
-                                    } catch (Exception var6) {
-                                        Bukkit.getLogger()
-                                                .warning("Failed to migrate fight: " + var4x[16]);
-                                        var6.printStackTrace();
-                                    }
-                                }
-                                Bukkit.getLogger()
-                                        .info(
-                                                "Migration completed! Hopefully successfully! (May still be saving, please wait a few minutes)");
-                            });
-                    var1.getFileManager().getDataConfig().set(var3, true);
-                    var1.getFileManager().saveDataFile();
-                    var1.saveConfig();
-                    Bukkit.getLogger().info("Automatically disabled legacy-fight-format.");
+                } catch (Exception failure) {
+                    Bukkit.getLogger().warning("Backup failed. Aborting. ");
+                    failure.printStackTrace();
+                    Bukkit.getPluginManager().disablePlugin(plugin);
+                    return;
                 }
+                Bukkit.getLogger().warning("Dropping current fights table");
+                try {
+                    PreparedStatement statement = connection.prepareStatement("DROP TABLE fights");
+                    try {
+                        statement.execute();
+                    } catch (Throwable failure) {
+                        if (statement != null) {
+                            try {
+                                statement.close();
+                            } catch (Throwable throwable) {
+                                failure.addSuppressed(throwable);
+                            }
+                        }
+                        throw failure;
+                    }
+                    if (statement != null) {
+                        statement.close();
+                    }
+                } catch (Exception failure) {
+                    failure.printStackTrace();
+                    Bukkit.getLogger().warning("Something went wrong");
+                    return;
+                }
+                Bukkit.getLogger().warning("Table dropped! Creating a new one");
+                plugin.mySQL.createTables();
+                Scheduler.runAsync(() -> {
+                    Bukkit.getLogger().info("Converting old fights asynchronously. OK to join now.");
+                    List queries = this.getQueries();
+                    Bukkit.getLogger().info("Found " + queries.size() + " matches in fights_old. Converting...");
+                    int count = 0;
+                    for (String[] parts : (Iterable<String[]>) (queries)) {
+                        try {
+                            LegacySavedFight legacySavedFight =
+                                    LegacySavedFight.fromArray(parts, UUID.fromString(parts[16]));
+                            legacySavedFight.toSavedFight().saveToDatabase();
+                            if (++count % 50 == 0) {
+                                Bukkit.getLogger().info("Converting fights progress: "
+                                        + count + "/" + queries.size());
+                            }
+                        } catch (Exception failure) {
+                            Bukkit.getLogger().warning("Failed to migrate fight: " + parts[16]);
+                            failure.printStackTrace();
+                        }
+                    }
+                    Bukkit.getLogger().info(
+                            "Migration completed! Hopefully successfully! (May still be saving, please wait a few minutes)");
+                });
+                plugin.getFileManager().getDataConfig().set(migrationKey, true);
+                plugin.getFileManager().saveDataFile();
+                plugin.saveConfig();
+                Bukkit.getLogger().info("Automatically disabled legacy-fight-format.");
             }
         }
     }
 
     private List<String[]> getQueries() {
-        ArrayList var1 = new ArrayList();
+        ArrayList queries = new ArrayList();
         try {
-            Connection var2 = StrikePractice.getInstance().mySQL.getConnection();
+            Connection connection = StrikePractice.getInstance().mySQL.getConnection();
             try {
-                PreparedStatement var3 = var2.prepareStatement("SELECT * FROM fights_old");
+                PreparedStatement statement = connection.prepareStatement("SELECT * FROM fights_old");
                 try {
-                    ResultSet var4 = var3.executeQuery();
-                    while (var4.next()) {
-                        String[] var5 =
-                                new String[] {
-                                    var4.getString("winners"),
-                                    var4.getString("losers"),
-                                    var4.getString("kit_info"),
-                                    var4.getString("arena"),
-                                    var4.getString("started"),
-                                    var4.getString("ended"),
-                                    var4.getString("winners_old_elos"),
-                                    var4.getString("losers_old_elos"),
-                                    var4.getString("winners_new_elos"),
-                                    var4.getString("losers_new_elos"),
-                                    var4.getString("inventories"),
-                                    var4.getString("hits"),
-                                    var4.getString("longest_combo"),
-                                    var4.getString("potions_thrown"),
-                                    var4.getString("potions_missed"),
-                                    var4.getString("potion_accuracy"),
-                                    var4.getString("playback")
-                                };
-                        var1.add(var5);
+                    ResultSet resultSet = statement.executeQuery();
+                    while (resultSet.next()) {
+                        String[] parts = new String[] {
+                            resultSet.getString("winners"), resultSet.getString("losers"),
+                                    resultSet.getString("kit_info"), resultSet.getString("arena"),
+                                    resultSet.getString("started"), resultSet.getString("ended"),
+                                    resultSet.getString("winners_old_elos"),
+                                    resultSet.getString("losers_old_elos"), resultSet.getString("winners_new_elos"),
+                                    resultSet.getString("losers_new_elos"), resultSet.getString("inventories"),
+                                    resultSet.getString("hits"), resultSet.getString("longest_combo"),
+                            resultSet.getString("potions_thrown"), resultSet.getString("potions_missed"),
+                                    resultSet.getString("potion_accuracy"), resultSet.getString("playback")
+                        };
+                        queries.add(parts);
                     }
-                    var4.close();
-                } catch (Throwable var8) {
-                    if (var3 != null) {
+                    resultSet.close();
+                } catch (Throwable failure) {
+                    if (statement != null) {
                         try {
-                            var3.close();
-                        } catch (Throwable var7) {
-                            var8.addSuppressed(var7);
+                            statement.close();
+                        } catch (Throwable throwable) {
+                            failure.addSuppressed(throwable);
                         }
                     }
-                    throw var8;
+                    throw failure;
                 }
-                if (var3 != null) {
-                    var3.close();
+                if (statement != null) {
+                    statement.close();
                 }
-            } catch (Throwable var9) {
-                if (var2 != null) {
+            } catch (Throwable failure) {
+                if (connection != null) {
                     try {
-                        var2.close();
-                    } catch (Throwable var6) {
-                        var9.addSuppressed(var6);
+                        connection.close();
+                    } catch (Throwable throwable) {
+                        failure.addSuppressed(throwable);
                     }
                 }
-                throw var9;
+                throw failure;
             }
-            if (var2 != null) {
-                var2.close();
+            if (connection != null) {
+                connection.close();
             }
-        } catch (Exception var10) {
-            var10.printStackTrace();
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
-        return var1;
+        return queries;
     }
 }

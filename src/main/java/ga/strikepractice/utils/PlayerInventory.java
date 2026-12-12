@@ -23,87 +23,85 @@ import java.util.List;
 
 public final class PlayerInventory {
     public static final PlayerInventory.Companion Companion = new PlayerInventory.Companion();
-    private static final Lazy<Boolean> disableInventoryModLazy =
-            LazyKt.lazy(
-                    () ->
-                            StrikePractice.getInstance()
-                                    .getConfiguration()
-                                    .getBoolean("disable-inventory-modifications"));
+    private static final Lazy<Boolean> disableInventoryModLazy = LazyKt.lazy(() ->
+            StrikePractice.getInstance().getConfiguration().getBoolean("disable-inventory-modifications"));
 
     public static final boolean isInventoryModDisabled() {
         return Companion.isInventoryModDisabled();
     }
 
-    public static final void clearInventory(Player var0, boolean var1) {
-        Companion.clearInventory(var0, var1);
+    public static final void clearInventory(Player player, boolean clearArmor) {
+        Companion.clearInventory(player, clearArmor);
     }
 
-    public static final void setContents(Player var0, ItemStack[] var1) {
-        Companion.setContents(var0, var1);
+    public static final void setContents(Player player, ItemStack[] items) {
+        Companion.setContents(player, items);
     }
 
-    public static final void runIfModEnabled(Runnable var0) {
-        Companion.runIfModEnabled(var0);
+    public static final void runIfModEnabled(Runnable runnable) {
+        Companion.runIfModEnabled(runnable);
     }
 
-    public static final void closeInventorySafe(Player var0) {
-        Companion.closeInventorySafe(var0);
+    public static final void closeInventorySafe(Player player) {
+        Companion.closeInventorySafe(player);
     }
 
-    public static final void dropItems(Entity var0, List<ItemStack> var1, int var2) {
-        Companion.dropItems(var0, var1, var2);
+    public static final void dropItems(Entity entity, List<ItemStack> items, int pickupDelay) {
+        Companion.dropItems(entity, items, pickupDelay);
     }
 
-    public static final void dropInventory(Player var0, int var1) {
-        Companion.dropInventory(var0, var1);
+    public static final void dropInventory(Player player, int pickupDelay) {
+        Companion.dropInventory(player, pickupDelay);
     }
 
-    public static final boolean hasTotem(Player var0) {
-        return Companion.hasTotem(var0);
+    public static final boolean hasTotem(Player player) {
+        return Companion.hasTotem(player);
     }
 
-    public static final void clearInventoryOnly(Player var0) {
-        Companion.clearInventoryOnly(var0);
+    public static final void clearInventoryOnly(Player player) {
+        Companion.clearInventoryOnly(player);
     }
 
     public static final class Companion {
         private Companion() {}
 
         private final boolean getDisableInventoryMod() {
-            Lazy var1 = PlayerInventory.disableInventoryModLazy;
-            Object var10000 = var1.getValue();
-            return (Boolean) var10000;
+            Lazy disableInventoryModLazy = PlayerInventory.disableInventoryModLazy;
+            Object entryValue = disableInventoryModLazy.getValue();
+            return (Boolean) entryValue;
         }
 
         public final boolean isInventoryModDisabled() {
             return this.getDisableInventoryMod();
         }
 
-        public final void clearInventory(Player p, boolean var2) {
-            if (!this.isInventoryModDisabled()) {
-                p.getInventory().clear();
-                if (var2) {
-                    p.getInventory().setArmorContents(new ItemStack[4]);
-                }
-                InventoryView var10000 = p.getOpenInventory();
-                if (var10000 != null) {
-                    Inventory var6 = var10000.getTopInventory();
-                    if (var6 != null) {
-                        Inventory var3 = var6;
-                        Inventory var4 = var3;
-                        if (var4.getType() == InventoryType.CRAFTING) {
-                            PlayerInventory.Companion.setItemSafe(var4, 0, null);
-                            PlayerInventory.Companion.setItemSafe(var4, 1, null);
-                            PlayerInventory.Companion.setItemSafe(var4, 2, null);
-                            PlayerInventory.Companion.setItemSafe(var4, 3, null);
-                            PlayerInventory.Companion.setItemSafe(var4, 4, null);
-                        }
+        public final void clearInventory(Player p, boolean clearArmor) {
+            if (this.isInventoryModDisabled()) {
+                return;
+            }
+
+            p.getInventory().clear();
+            if (clearArmor) {
+                p.getInventory().setArmorContents(new ItemStack[4]);
+            }
+            InventoryView inventoryView = p.getOpenInventory();
+            if (inventoryView != null) {
+                Inventory topInventory = inventoryView.getTopInventory();
+                if (topInventory != null) {
+                    Inventory inventory = topInventory;
+                    Inventory playerInventory = inventory;
+                    if (playerInventory.getType() == InventoryType.CRAFTING) {
+                        PlayerInventory.Companion.setItemSafe(playerInventory, 0, null);
+                        PlayerInventory.Companion.setItemSafe(playerInventory, 1, null);
+                        PlayerInventory.Companion.setItemSafe(playerInventory, 2, null);
+                        PlayerInventory.Companion.setItemSafe(playerInventory, 3, null);
+                        PlayerInventory.Companion.setItemSafe(playerInventory, 4, null);
                     }
                 }
-                org.bukkit.inventory.PlayerInventory var10001 = p.getInventory();
-                this.setItemSafe((Inventory) var10001, 40, null);
-                p.setItemOnCursor(null);
             }
+            org.bukkit.inventory.PlayerInventory inventory = p.getInventory();
+            this.setItemSafe((Inventory) inventory, 40, null);
+            p.setItemOnCursor(null);
         }
 
         public final void setContents(Player p, ItemStack[] contents) {
@@ -122,72 +120,59 @@ public final class PlayerInventory {
             this.closeInventorySafe((HumanEntity) p);
         }
 
-        public final void dropItems(Entity p, List<ItemStack> items, int var3) {
-            ArrayList var4 = new ArrayList();
-            for (ItemStack var6 : items) {
-                if (ItemStackUtil.isValid(var6)) {
-                    Item var7 = p.getWorld().dropItemNaturally(p.getLocation(), var6);
-                    var7.setMetadata(
-                            "StrikePracticeItemDrop",
-                            (MetadataValue)
-                                    (new FixedMetadataValue(
-                                            (Plugin) StrikePractice.getInstance(), true)));
-                    var4.add(var7);
+        public final void dropItems(Entity p, List<ItemStack> items, int pickupDelay) {
+            ArrayList droppedItems = new ArrayList();
+            for (ItemStack item : items) {
+                if (ItemStackUtil.isValid(item)) {
+                    Item otherItem = p.getWorld().dropItemNaturally(p.getLocation(), item);
+                    otherItem.setMetadata("StrikePracticeItemDrop",
+                            (MetadataValue) (new FixedMetadataValue((Plugin) StrikePractice.getInstance(), true)));
+                    droppedItems.add(otherItem);
                 }
             }
             items.clear();
-            Scheduler.runLater(() -> PlayerInventory.Companion.removeDroppedItems(var4), var3);
+            Scheduler.runLater(() -> PlayerInventory.Companion.removeDroppedItems(droppedItems), pickupDelay);
         }
 
-        public final void dropInventory(Player p, int var2) {
-            ArrayList var3 = new ArrayList();
-            for (ItemStack var5 : p.getInventory()) {
-                if (ItemStackUtil.isValid(var5)) {
-                    Item var6 = p.getWorld().dropItemNaturally(p.getLocation(), var5);
-                    var6.setMetadata(
-                            "StrikePracticeItemDrop",
-                            (MetadataValue)
-                                    (new FixedMetadataValue(
-                                            (Plugin) StrikePractice.getInstance(), true)));
-                    var3.add(var6);
+        public final void dropInventory(Player p, int pickupDelay) {
+            ArrayList items = new ArrayList();
+            for (ItemStack item : p.getInventory()) {
+                if (ItemStackUtil.isValid(item)) {
+                    Item otherItem = p.getWorld().dropItemNaturally(p.getLocation(), item);
+                    otherItem.setMetadata("StrikePracticeItemDrop",
+                            (MetadataValue) (new FixedMetadataValue((Plugin) StrikePractice.getInstance(), true)));
+                    items.add(otherItem);
                 }
             }
-            Scheduler.runLater(() -> PlayerInventory.Companion.runIfModEnabled(var3), var2);
+            Scheduler.runLater(() -> PlayerInventory.Companion.runIfModEnabled(items), pickupDelay);
         }
 
-        private final void setItemSafe(Inventory var1, int var2, ItemStack var3) {
+        private final void setItemSafe(Inventory inventory, int slot, ItemStack item) {
             try {
-                var1.setItem(var2, var3);
-            } catch (Exception var5) {
-                SPDebugger.Companion.debug("Failed to set item in slot " + var2 + ": " + var3);
+                inventory.setItem(slot, item);
+            } catch (Exception failure) {
+                SPDebugger.Companion.debug("Failed to set item in slot " + slot + ": " + item);
                 if (SPDebugger.Companion.getTRACE()) {
-                    var5.printStackTrace();
+                    failure.printStackTrace();
                 }
             }
         }
 
-        public final void closeInventorySafe(HumanEntity var1) {
-            Scheduler.runSync(() -> PlayerInventory.Companion.closeInventory(var1));
+        public final void closeInventorySafe(HumanEntity humanEntity) {
+            Scheduler.runSync(() -> PlayerInventory.Companion.closeInventory(humanEntity));
         }
 
         public final boolean hasTotem(Player p) {
             if (!StrikePractice.getInstance().getNMSProvider().isOver188) {
                 return false;
-            } else {
-                return this.isTotem(p.getItemInHand())
-                        ? true
-                        : this.isTotem(
-                                StrikePractice.getInstance()
-                                        .getNMSProvider()
-                                        .getAccess()
-                                        .getItemInOffHand(p));
             }
+            return this.isTotem(p.getItemInHand()) ? true : this.isTotem(StrikePractice.getInstance()
+                    .getNMSProvider().getAccess().getItemInOffHand(p));
         }
 
-        private final boolean isTotem(ItemStack var1) {
-            return var1 != null
-                    && var1.getType() != null
-                    && StringsKt.contains(var1.getType().toString(), "TOTEM", false);
+        private final boolean isTotem(ItemStack item) {
+            return item != null && item.getType() != null
+                    && StringsKt.contains(item.getType().toString(), "TOTEM", false);
         }
 
         public final void clearInventoryOnly(Player p) {
@@ -195,15 +180,15 @@ public final class PlayerInventory {
         }
 
         private static final void removeDroppedItems(ArrayList $entities) {
-            for (Item var2 : (Iterable<Item>) ($entities)) {
-                var2.remove();
+            for (Item item : (Iterable<Item>) ($entities)) {
+                item.remove();
             }
             $entities.clear();
         }
 
         private static final void runIfModEnabled(ArrayList $entities) {
-            for (Item var2 : (Iterable<Item>) ($entities)) {
-                var2.remove();
+            for (Item item : (Iterable<Item>) ($entities)) {
+                item.remove();
             }
             $entities.clear();
         }

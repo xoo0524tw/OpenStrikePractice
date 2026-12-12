@@ -17,12 +17,12 @@ public class RoundEndEvent extends Event {
     private final Collection<Player> winners;
     private final Collection<Player> losers;
 
-    public RoundEndEvent(
-            BestOfFight var1, boolean var2, Collection<Player> var3, Collection<Player> var4) {
-        this.fight = var1;
-        this.endingNow = var2;
-        this.winners = var3;
-        this.losers = var4;
+    public RoundEndEvent(BestOfFight fight, boolean endingNow, Collection<Player> winners,
+            Collection<Player> losers) {
+        this.fight = fight;
+        this.endingNow = endingNow;
+        this.winners = winners;
+        this.losers = losers;
     }
 
     public boolean isEndingNow() {

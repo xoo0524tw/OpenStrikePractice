@@ -18,48 +18,43 @@ import java.util.Objects;
 
 @APIClass
 public final class StrikeConfig extends YamlDocument {
-
     private static final Formatter<ScalarStyle, String> CONFIG_FORMATTER =
-            (var0, var1, var2, var3) -> var3;
+            (tag, ignoredKey, nodeRole, scalarStyle) -> scalarStyle;
 
-    public StrikeConfig(File var1, InputStream var2) throws IOException {
-        this(var1, var2, true);
+    public StrikeConfig(File file, InputStream inputStream) throws IOException {
+        this(file, inputStream, true);
     }
 
-    public StrikeConfig(File var1, InputStream var2, boolean var3) throws IOException {
-        super(
-                var1,
-                var2,
-                new Settings[] {
-                    GeneralSettings.builder().setSerializer(BukkitSerializer.getInstance()).build(),
-                    LoaderSettings.builder().setAutoUpdate(var3).build(),
+    public StrikeConfig(File file, InputStream inputStream, boolean autoUpdate) throws IOException {
+        super(file, inputStream, new Settings[] {
+            GeneralSettings.builder().setSerializer(BukkitSerializer.getInstance()).build(),
+                    LoaderSettings.builder().setAutoUpdate(autoUpdate).build(),
                     DumperSettings.builder().setScalarFormatter(CONFIG_FORMATTER).build(),
-                    UpdaterSettings.builder().setAutoSave(var3).build()
-                });
+                    UpdaterSettings.builder().setAutoSave(autoUpdate).build()
+        });
     }
 
     public boolean save() {
         return this.save("Undefined Message");
     }
 
-    public boolean save(String var1) {
+    public boolean save(String errorMessage) {
         try {
             return super.save();
-        } catch (IOException var3) {
-            throw new RuntimeException(var1, var3);
+        } catch (IOException ioException) {
+            throw new RuntimeException(errorMessage, ioException);
         }
     }
 
     public boolean reload() {
-        return this.reload(
-                "Failed while reloading file: " + Objects.requireNonNull(this.getFile()).getPath());
+        return this.reload("Failed while reloading file: " + Objects.requireNonNull(this.getFile()).getPath());
     }
 
-    public boolean reload(String var1) {
+    public boolean reload(String errorMessage) {
         try {
             return super.reload();
-        } catch (IOException var3) {
-            throw new RuntimeException(var1, var3);
+        } catch (IOException ioException) {
+            throw new RuntimeException(errorMessage, ioException);
         }
     }
 }

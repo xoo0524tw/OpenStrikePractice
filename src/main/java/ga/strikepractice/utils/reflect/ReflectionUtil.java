@@ -3,22 +3,22 @@ package ga.strikepractice.utils.reflect;
 public final class ReflectionUtil {
     public static final ReflectionUtil.Companion Companion = new ReflectionUtil.Companion();
 
-    public static final boolean anyClassExists(String... var0) {
-        return Companion.anyClassExists(var0);
+    public static final boolean anyClassExists(String... classNames) {
+        return Companion.anyClassExists(classNames);
     }
 
-    public static final Class<?> getClassOrNull(String var0) {
-        return Companion.getClassOrNull(var0);
+    public static final Class<?> getClassOrNull(String className) {
+        return Companion.getClassOrNull(className);
     }
 
     public static final class Companion {
         private Companion() {}
 
         public final boolean anyClassExists(String... paths) {
-            int var2 = 0;
-            for (int var3 = paths.length; var2 < var3; var2++) {
-                String var4 = paths[var2];
-                if (this.getClassOrNull(var4) != null) {
+            int index = 0;
+            for (int i = paths.length; index < i; index++) {
+                String className = paths[index];
+                if (this.getClassOrNull(className) != null) {
                     return true;
                 }
             }
@@ -26,13 +26,13 @@ public final class ReflectionUtil {
         }
 
         public final Class<?> getClassOrNull(String path) {
-            Class var2;
+            Class type;
             try {
-                var2 = Class.forName(path);
-            } catch (Exception var4) {
-                var2 = null;
+                type = Class.forName(path);
+            } catch (Exception ignored) {
+                type = null;
             }
-            return var2;
+            return type;
         }
     }
 }

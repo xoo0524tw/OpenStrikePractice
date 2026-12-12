@@ -14,9 +14,9 @@ public class LanguageSelectEvent extends Event implements Cancellable {
     private String language;
     private boolean cancelled;
 
-    public LanguageSelectEvent(Player var1, String var2) {
-        this.player = var1;
-        this.language = var2;
+    public LanguageSelectEvent(Player player, String language) {
+        this.player = player;
+        this.language = language;
     }
 
     public String getLanguage() {
@@ -27,16 +27,16 @@ public class LanguageSelectEvent extends Event implements Cancellable {
         return this.player;
     }
 
-    public void setLanguage(String var1) {
-        this.language = var1;
+    public void setLanguage(String language) {
+        this.language = language;
     }
 
     public boolean isCancelled() {
         return this.cancelled;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public HandlerList getHandlers() {

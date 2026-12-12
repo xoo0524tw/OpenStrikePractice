@@ -36,461 +36,427 @@ import java.util.Map.Entry;
 public final class ItemStackUtil {
     public static final ItemStackUtil INSTANCE = new ItemStackUtil();
 
-    private static final Lazy getItemTypeMethodDelegate =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            return ItemStack.class.getMethod("getType");
-                        } catch (NoSuchMethodException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+    private static final Lazy getItemTypeMethodDelegate = LazyKt.lazy(() -> {
+        try {
+            return ItemStack.class.getMethod("getType");
+        } catch (NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        }
+    });
 
-    private static final Lazy getBlockTypeMethodDelegate =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            return Block.class.getMethod("getType");
-                        } catch (NoSuchMethodException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+    private static final Lazy getBlockTypeMethodDelegate = LazyKt.lazy(() -> {
+        try {
+            return Block.class.getMethod("getType");
+        } catch (NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        }
+    });
 
     private static final Lazy ALLOW_BED_EXPLOSION_DELEGATE =
             LazyKt.lazy(() -> StrikePractice.getInstance().getArenaResetSystem().isUseFawe());
 
-    private static final Lazy MATERIAL_CLASS_DELEGATE =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            return Class.forName("org.bukkit.Material");
-                        } catch (Throwable var3) {
-                            var3.printStackTrace();
-                            return null;
-                        }
-                    });
+    private static final Lazy MATERIAL_CLASS_DELEGATE = LazyKt.lazy(() -> {
+        try {
+            return Class.forName("org.bukkit.Material");
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            return null;
+        }
+    });
 
-    private static final Lazy MATERIAL_BYNAME_METHOD_DELEGATE =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            Class<?> var10000 = INSTANCE.getMATERIAL_CLASS();
-                            return var10000 != null
-                                    ? var10000.getMethod("getMaterial", String.class, boolean.class)
-                                    : null;
-                        } catch (Throwable var3) {
-                            var3.printStackTrace();
-                            return null;
-                        }
-                    });
+    private static final Lazy MATERIAL_BYNAME_METHOD_DELEGATE = LazyKt.lazy(() -> {
+        try {
+            Class<?> type = INSTANCE.getMATERIAL_CLASS();
+            return type != null ? type.getMethod("getMaterial", String.class, boolean.class) : null;
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            return null;
+        }
+    });
 
-    private static final Lazy SET_TYPE_METHOD_DELEGATE =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            Class<?> var10000 = INSTANCE.getMATERIAL_CLASS();
-                            return var10000 != null
-                                    ? ItemStack.class.getMethod("setType", var10000)
-                                    : null;
-                        } catch (Throwable var6) {
-                            var6.printStackTrace();
-                            return null;
-                        }
-                    });
+    private static final Lazy SET_TYPE_METHOD_DELEGATE = LazyKt.lazy(() -> {
+        try {
+            Class<?> type = INSTANCE.getMATERIAL_CLASS();
+            return type != null ? ItemStack.class.getMethod("setType", type) : null;
+        } catch (Throwable failure) {
+            failure.printStackTrace();
+            return null;
+        }
+    });
 
     private ItemStackUtil() {}
 
     private final Method getGetItemTypeMethod() {
-        Lazy var1 = getItemTypeMethodDelegate;
-        return (Method) var1.getValue();
+        Lazy lazy = getItemTypeMethodDelegate;
+        return (Method) lazy.getValue();
     }
 
     private final Method getGetBlockTypeMethod() {
-        Lazy var1 = getBlockTypeMethodDelegate;
-        return (Method) var1.getValue();
+        Lazy lazy = getBlockTypeMethodDelegate;
+        return (Method) lazy.getValue();
     }
 
     public final boolean getALLOW_BED_EXPLOSION() {
-        Lazy var1 = ALLOW_BED_EXPLOSION_DELEGATE;
-        return (Boolean) var1.getValue();
+        Lazy lazy = ALLOW_BED_EXPLOSION_DELEGATE;
+        return (Boolean) lazy.getValue();
     }
 
     private final Class<?> getMATERIAL_CLASS() {
-        Lazy var1 = MATERIAL_CLASS_DELEGATE;
-        return (Class<?>) var1.getValue();
+        Lazy lazy = MATERIAL_CLASS_DELEGATE;
+        return (Class<?>) lazy.getValue();
     }
 
     private final Method getMATERIAL_BYNAME_METHOD() {
-        Lazy var1 = MATERIAL_BYNAME_METHOD_DELEGATE;
-        return (Method) var1.getValue();
+        Lazy lazy = MATERIAL_BYNAME_METHOD_DELEGATE;
+        return (Method) lazy.getValue();
     }
 
     private final Method getSET_TYPE_METHOD() {
-        Lazy var1 = SET_TYPE_METHOD_DELEGATE;
-        return (Method) var1.getValue();
+        Lazy lazy = SET_TYPE_METHOD_DELEGATE;
+        return (Method) lazy.getValue();
     }
 
     public static final boolean getAllowBedExplosion() {
         return INSTANCE.getALLOW_BED_EXPLOSION();
     }
 
-    public static final ItemStack createItem(Material material, String var1) {
-        ItemStack var2 = new ItemStack(material);
+    public static final ItemStack createItem(Material material, String materialName) {
+        ItemStack item = new ItemStack(material);
         if (material == Material.AIR) {
-            return var2;
+            return item;
         }
-        ItemMeta var3 = var2.getItemMeta();
-        var3.setDisplayName(var1);
-        var2.setItemMeta(var3);
-        return var2;
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(materialName);
+        item.setItemMeta(meta);
+        return item;
     }
 
-    public static final ItemStack createItem(Material material, String var1, byte var2) {
-        ItemStack var3 = new ItemStack(material);
+    public static final ItemStack createItem(Material material, String materialName, byte data) {
+        ItemStack item = new ItemStack(material);
         if (material == Material.AIR) {
-            return var3;
+            return item;
         }
-        if (var1 != null) {
-            ItemMeta var4 = var3.getItemMeta();
-            var4.setDisplayName(var1);
-            var3.setItemMeta(var4);
+        if (materialName != null) {
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(materialName);
+            item.setItemMeta(meta);
         }
-        var3.setDurability(var2);
-        return var3;
+        item.setDurability(data);
+        return item;
     }
 
-    public static final ItemStack createItem(
-            Material material, String var1, byte var2, String... lore) {
-        ItemStack var4 = createItem(material, var1, var2);
-        if (lore.length != 0 && var4.getType() != Material.AIR) {
-            ItemMeta var5 = var4.getItemMeta();
-            var5.setLore(ArraysKt.toList(lore));
-            var4.setItemMeta(var5);
+    public static final ItemStack createItem(Material material, String materialName, byte data, String... lore) {
+        ItemStack item = createItem(material, materialName, data);
+        if (lore.length != 0 && item.getType() != Material.AIR) {
+            ItemMeta meta = item.getItemMeta();
+            meta.setLore(ArraysKt.toList(lore));
+            item.setItemMeta(meta);
         }
-        return var4;
+        return item;
     }
 
-    public static final ItemStack createItem(
-            Material material, String var1, byte var2, List<String> lore) {
-        ItemStack var4 = createItem(material, var1, var2);
-        if (!lore.isEmpty() && var4.getType() != Material.AIR) {
-            ItemMeta var5 = var4.getItemMeta();
-            var5.setLore(lore);
-            var4.setItemMeta(var5);
+    public static final ItemStack createItem(Material material, String materialName, byte data, List<String> lore) {
+        ItemStack item = createItem(material, materialName, data);
+        if (!lore.isEmpty() && item.getType() != Material.AIR) {
+            ItemMeta meta = item.getItemMeta();
+            meta.setLore(lore);
+            item.setItemMeta(meta);
         }
-        return var4;
+        return item;
     }
 
-    public static final boolean removeItems(Inventory inventory, ItemStack itemStack, int var2) {
-        int var3 = var2;
-        int var4 = inventory.getSize();
-        for (int var5 = 0; var5 < var4; var5++) {
-            ItemStack var6 = inventory.getItem(var5);
-            if (var6 != null
-                    && itemStack.getType() == var6.getType()
-                    && itemStack.getDurability() == var6.getDurability()) {
-                int var7 = var6.getAmount() - var3;
-                if (var7 > 0) {
-                    var6.setAmount(var7);
+    public static final boolean removeItems(Inventory inventory, ItemStack itemStack, int amount) {
+        int remaining = amount;
+        int size = inventory.getSize();
+        for (int index = 0; index < size; index++) {
+            ItemStack item = inventory.getItem(index);
+            if (item != null && itemStack.getType() == item.getType()
+                    && itemStack.getDurability() == item.getDurability()) {
+                int amountLeft = item.getAmount() - remaining;
+                if (amountLeft > 0) {
+                    item.setAmount(amountLeft);
                     return true;
                 }
-                inventory.setItem(var5, new ItemStack(Material.AIR));
-                var3 = -var7;
-                if (var3 == 0) {
+                inventory.setItem(index, new ItemStack(Material.AIR));
+                remaining = -amountLeft;
+                if (remaining == 0) {
                     return true;
                 }
             }
         }
-        return var3 <= 0;
+        return remaining <= 0;
     }
 
-    public static final ItemStack createPlayerSkull(String var0) {
-        ItemStack var1 = new ItemStack(Material.SKULL_ITEM, 1, (short) 3);
-        ItemMeta var10000 = var1.getItemMeta();
-        Intrinsics.checkNotNull(
-                var10000,
-                "null cannot be cast to non-null type org.bukkit.inventory.meta.SkullMeta");
-        SkullMeta var2 = (SkullMeta) var10000;
+    public static final ItemStack createPlayerSkull(String playerName) {
+        ItemStack item = new ItemStack(Material.SKULL_ITEM, 1, (short) 3);
+        ItemMeta meta = item.getItemMeta();
+        Intrinsics.checkNotNull(meta, "null cannot be cast to non-null type org.bukkit.inventory.meta.SkullMeta");
+        SkullMeta skullMeta = (SkullMeta) meta;
         if (!StrikePractice.getInstance().getConfiguration().getBoolean("disable-skull-owners")) {
-            var2.setOwner(ChatColor.stripColor(var0));
+            skullMeta.setOwner(ChatColor.stripColor(playerName));
         }
-        var2.setDisplayName(var0);
-        var1.setItemMeta((ItemMeta) var2);
-        return var1;
+        skullMeta.setDisplayName(playerName);
+        item.setItemMeta((ItemMeta) skullMeta);
+        return item;
     }
 
-    public static final String serializeItem(ItemStack var0) {
-        ItemStack var1 = var0;
-        if (var1 == null) {
-            var1 = new ItemStack(Material.AIR);
+    public static final String serializeItem(ItemStack item) {
+        ItemStack otherItem = item;
+        if (otherItem == null) {
+            otherItem = new ItemStack(Material.AIR);
         }
-        StringBuilder var2 = new StringBuilder();
-        String var3 = "";
-        Map var10000 = var1.getEnchantments();
-        for (Entry var5 : (Iterable<Entry>) (var10000.entrySet())) {
-            Enchantment var6 = (Enchantment) var5.getKey();
-            Integer var7 = (Integer) var5.getValue();
-            var2.append(var3);
-            StringBuilder var8 = var2.append(var6.getName()).append("-");
-            var8.append(var7.intValue());
-            var3 = ";";
+        StringBuilder builder = new StringBuilder();
+        String separator = "";
+        Map enchantments = otherItem.getEnchantments();
+        for (Entry entry : (Iterable<Entry>) (enchantments.entrySet())) {
+            Enchantment key = (Enchantment) entry.getKey();
+            Integer entryValue = (Integer) entry.getValue();
+            builder.append(separator);
+            StringBuilder enchantmentBuilder = builder.append(key.getName()).append("-");
+            enchantmentBuilder.append(entryValue.intValue());
+            separator = ";";
         }
-        return !Intrinsics.areEqual(var2.toString(), "")
-                ? ""
-                        + var1.getType()
-                        + 47
-                        + var1.getDurability()
-                        + 47
-                        + var1.getAmount()
-                        + 47
-                        + var2
-                : "" + var1.getType() + 47 + var1.getDurability() + 47 + var1.getAmount();
+        return !Intrinsics.areEqual(builder.toString(), "") ? "" + otherItem.getType()
+                + 47 + otherItem.getDurability() + 47 + otherItem.getAmount() + 47 + builder
+                : "" + otherItem.getType() + 47 + otherItem.getDurability() + 47 + otherItem.getAmount();
     }
 
-    public static final ItemStack fromString(String var0) {
+    public static final ItemStack fromString(String serialized) {
         try {
-            List var10000;
-            label90:
-            {
-                Intrinsics.checkNotNull(var0);
-                CharSequence var2 = var0;
-                Regex var3 = new Regex("/");
-                int var4 = 0;
-                List var14 = var3.split(var2, var4);
-                if (!var14.isEmpty()) {
-                    ListIterator var20 = var14.listIterator(var14.size());
-                    while (var20.hasPrevious()) {
-                        String var5 = (String) var20.previous();
-                        if (var5.length() != 0) {
-                            var10000 = CollectionsKt.take(var14, var20.nextIndex() + 1);
+            List entries;
+            label90: {
+                Intrinsics.checkNotNull(serialized);
+                CharSequence charSequence = serialized;
+                Regex regex = new Regex("/");
+                int splitLimit = 0;
+                List itemFields = regex.split(charSequence, splitLimit);
+                if (!itemFields.isEmpty()) {
+                    ListIterator listIterator = itemFields.listIterator(itemFields.size());
+                    while (listIterator.hasPrevious()) {
+                        String part = (String) listIterator.previous();
+                        if (part.length() != 0) {
+                            entries = CollectionsKt.take(itemFields, listIterator.nextIndex() + 1);
                             break label90;
                         }
                     }
                 }
-                var10000 = CollectionsKt.emptyList();
+                entries = CollectionsKt.emptyList();
             }
-            Collection var15 = var10000;
-            Collection var21 = var15;
-            String[] var1 = (String[]) var21.toArray(new String[0]);
-            if (var1.length < 3) {
+            Collection elements = entries;
+            Collection fieldList = elements;
+            String[] parts = (String[]) fieldList.toArray(new String[0]);
+            if (parts.length < 3) {
                 return new ItemStack(Material.AIR);
             }
-            ItemStack var16 = new ItemStack(Material.getMaterial(var1[0]));
-            var16.setDurability(Short.parseShort(var1[1]));
-            var16.setAmount(Integer.parseInt(var1[2]));
-            if (var1.length > 3) {
-                label76:
-                {
-                    CharSequence var22 = var1[3];
-                    Regex var26 = new Regex(";");
-                    int var30 = 0;
-                    List var21List = var26.split(var22, var30);
-                    var21 = var21List;
+            ItemStack item = new ItemStack(Material.getMaterial(parts[0]));
+            item.setDurability(Short.parseShort(parts[1]));
+            item.setAmount(Integer.parseInt(parts[2]));
+            if (parts.length > 3) {
+                label76: {
+                    CharSequence charSequence = parts[3];
+                    Regex regex = new Regex(";");
+                    int splitLimit = 0;
+                    List var21List = regex.split(charSequence, splitLimit);
+                    fieldList = var21List;
                     if (!var21List.isEmpty()) {
-                        ListIterator var31 = var21List.listIterator(var21List.size());
-                        while (var31.hasPrevious()) {
-                            String var7 = (String) var31.previous();
-                            if (var7.length() != 0) {
-                                var10000 = CollectionsKt.take(var21, var31.nextIndex() + 1);
+                        ListIterator listIterator = var21List.listIterator(var21List.size());
+                        while (listIterator.hasPrevious()) {
+                            String part = (String) listIterator.previous();
+                            if (part.length() != 0) {
+                                entries = CollectionsKt.take(fieldList, listIterator.nextIndex() + 1);
                                 break label76;
                             }
                         }
                     }
-                    var10000 = CollectionsKt.emptyList();
+                    entries = CollectionsKt.emptyList();
                 }
-                var21 = var10000;
-                Collection var32 = var21;
-                String[] var19 = (String[]) var32.toArray(new String[0]);
-                int var25 = 0;
-                for (int var29 = var19.length; var25 < var29; var25++) {
-                    label62:
-                    {
-                        String var33 = var19[var25];
-                        CharSequence var35 = var33;
-                        Regex var9 = new Regex("-");
-                        int var10 = 0;
-                        List var36 = var9.split(var35, var10);
-                        if (!var36.isEmpty()) {
-                            ListIterator var40 = var36.listIterator(var36.size());
-                            while (var40.hasPrevious()) {
-                                String var11 = (String) var40.previous();
-                                if (var11.length() != 0) {
-                                    var10000 = CollectionsKt.take(var36, var40.nextIndex() + 1);
+                fieldList = entries;
+                Collection fields = fieldList;
+                String[] itemParts = (String[]) fields.toArray(new String[0]);
+                int index = 0;
+                for (int i = itemParts.length; index < i; index++) {
+                    label62: {
+                        String entry = itemParts[index];
+                        CharSequence charSequence = entry;
+                        Regex regex = new Regex("-");
+                        int splitLimit = 0;
+                        List enchantmentFields = regex.split(charSequence, splitLimit);
+                        if (!enchantmentFields.isEmpty()) {
+                            ListIterator listIterator = enchantmentFields.listIterator(enchantmentFields.size());
+                            while (listIterator.hasPrevious()) {
+                                String part = (String) listIterator.previous();
+                                if (part.length() != 0) {
+                                    entries = CollectionsKt.take(enchantmentFields, listIterator.nextIndex() + 1);
                                     break label62;
                                 }
                             }
                         }
-                        var10000 = CollectionsKt.emptyList();
+                        entries = CollectionsKt.emptyList();
                     }
-                    Collection var37 = var10000;
-                    Collection var41 = var37;
-                    String[] var34 = (String[]) var41.toArray(new String[0]);
-                    var16.addUnsafeEnchantment(
-                            Enchantment.getByName(var34[0]), Integer.parseInt(var34[1]));
+                    Collection splitFields = entries;
+                    Collection enchantmentPartsList = splitFields;
+                    String[] enchantmentParts = (String[]) enchantmentPartsList.toArray(new String[0]);
+                    item.addUnsafeEnchantment(Enchantment.getByName(enchantmentParts[0]),
+                            Integer.parseInt(enchantmentParts[1]));
                 }
             }
-            return var16;
-        } catch (Exception var13) {
+            return item;
+        } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
-                var13.printStackTrace();
+                failure.printStackTrace();
             }
             return new ItemStack(Material.AIR);
         }
     }
 
     public static final ItemStack[] getContents(Player p) {
-        int var1 = 0;
-        for (int var2 = p.getInventory().getSize(); var1 < var2; var1++) {
-            if (p.getInventory().getItem(var1) == null) {
-                p.getInventory().setItem(var1, new ItemStack(Material.AIR));
+        int index = 0;
+        for (int i = p.getInventory().getSize(); index < i; index++) {
+            if (p.getInventory().getItem(index) == null) {
+                p.getInventory().setItem(index, new ItemStack(Material.AIR));
             }
         }
-        ItemStack[] var10000 = p.getInventory().getContents();
-        return var10000;
+        ItemStack[] items = p.getInventory().getContents();
+        return items;
     }
 
-    public static final boolean isValid(ItemStack var0) {
-        if (var0 == null) {
+    public static final boolean isValid(ItemStack item) {
+        if (item == null) {
             return false;
-        } else {
-            return VersionUtil.IS_13_PLUS
-                    ? !Intrinsics.areEqual(getItemTypeName(var0), "AIR")
-                    : var0.getType() != Material.AIR;
         }
+        return VersionUtil.IS_13_PLUS ? !Intrinsics.areEqual(getItemTypeName(item), "AIR")
+                : item.getType() != Material.AIR;
     }
 
     public static final ItemStack createItemOrNull(String itemName) {
-        ItemStack var1;
+        ItemStack item;
         try {
-            Class<Material> var10 = Material.class;
-            Field var2 = var10.getField(itemName);
-            Object var12 = var2.get(null);
-            Intrinsics.checkNotNull(
-                    var12, "null cannot be cast to non-null type org.bukkit.Material");
-            Material var11 = (Material) var12;
-            var1 = new ItemStack(var11);
-        } catch (Exception var9) {
+            Class<Material> type = Material.class;
+            Field field = type.getField(itemName);
+            Object rawMaterial = field.get(null);
+            Intrinsics.checkNotNull(rawMaterial, "null cannot be cast to non-null type org.bukkit.Material");
+            Material material = (Material) rawMaterial;
+            item = new ItemStack(material);
+        } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
                 SPDebugger.debug("Could not find item with material: " + itemName);
-                var9.printStackTrace();
+                failure.printStackTrace();
             }
-            var1 = null;
+            item = null;
         }
-        return var1;
+        return item;
     }
 
-    public static final String getItemTypeName(ItemStack var0) {
-        Object var1;
+    public static final String getItemTypeName(ItemStack item) {
+        Object itemType;
         try {
-            var1 = INSTANCE.getGetItemTypeMethod().invoke(var0);
-        } catch (Exception var3) {
+            itemType = INSTANCE.getGetItemTypeMethod().invoke(item);
+        } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
-                var3.printStackTrace();
+                failure.printStackTrace();
             }
-            Material var10000;
-            label18:
-            {
-                if (var0 != null) {
-                    var10000 = var0.getType();
-                    if (var10000 != null) {
+            Material material;
+            label18: {
+                if (item != null) {
+                    material = item.getType();
+                    if (material != null) {
                         break label18;
                     }
                 }
-                var10000 = Material.AIR;
+                material = Material.AIR;
             }
-            var1 = var10000;
+            itemType = material;
         }
-        return var1.toString();
+        return itemType.toString();
     }
 
-    public static final String getBlockTypeName(Block var0) {
-        Object var1;
+    public static final String getBlockTypeName(Block block) {
+        Object blockType;
         try {
-            var1 = INSTANCE.getGetBlockTypeMethod().invoke(var0);
-        } catch (Exception var3) {
+            blockType = INSTANCE.getGetBlockTypeMethod().invoke(block);
+        } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
-                var3.printStackTrace();
+                failure.printStackTrace();
             }
-            Material var10000;
-            label18:
-            {
-                if (var0 != null) {
-                    var10000 = var0.getType();
-                    if (var10000 != null) {
+            Material material;
+            label18: {
+                if (block != null) {
+                    material = block.getType();
+                    if (material != null) {
                         break label18;
                     }
                 }
-                var10000 = Material.AIR;
+                material = Material.AIR;
             }
-            var1 = var10000;
+            blockType = material;
         }
-        return var1.toString();
+        return blockType.toString();
     }
 
     public static final void setType(ItemStack item, String material) {
         try {
-            Method var10000 = INSTANCE.getMATERIAL_BYNAME_METHOD();
-            Object var6;
-            if (var10000 != null) {
-                Object[] var3 = new Object[] {material, false};
-                var6 = (Method) var10000.invoke(null, var3);
+            Method method = INSTANCE.getMATERIAL_BYNAME_METHOD();
+            Object setter;
+            if (method != null) {
+                Object[] arguments = new Object[] {material, false};
+                setter = (Method) method.invoke(null, arguments);
             } else {
-                var6 = null;
+                setter = null;
             }
-            Object var2 = var6;
+            Object targetMaterial = setter;
             Method var6m = INSTANCE.getSET_TYPE_METHOD();
             if (var6m != null) {
-                Object[] var5 = new Object[] {var2};
-                var6m.invoke(item, var5);
+                Object[] arguments = new Object[] {targetMaterial};
+                var6m.invoke(item, arguments);
             }
-        } catch (Throwable var4) {
-            var4.printStackTrace();
+        } catch (Throwable failure) {
+            failure.printStackTrace();
         }
     }
 
     public static final boolean isValid(Block block) {
-        if (block.getType() == Material.AIR && VersionUtil.IS_13_PLUS) {
-            String var2 = getBlockTypeName(block);
-            String var3 = var2;
-            SPDebugger.trace("Block actual material name: " + var3);
-            String var1 = var2;
-            return !Intrinsics.areEqual(var1, "AIR");
-        } else {
+        if (!(block.getType() == Material.AIR && VersionUtil.IS_13_PLUS)) {
             return false;
         }
+
+        String blockTypeName = getBlockTypeName(block);
+        String actualType = blockTypeName;
+        SPDebugger.trace("Block actual material name: " + actualType);
+        String expectedType = blockTypeName;
+        return !Intrinsics.areEqual(expectedType, "AIR");
     }
 
     public static final ItemStack itemOrAir(String itemName) {
-        ItemStack var10000 = createItemOrNull(itemName);
-        if (var10000 == null) {
-            var10000 = new ItemStack(Material.AIR);
+        ItemStack itemOrNull = createItemOrNull(itemName);
+        if (itemOrNull == null) {
+            itemOrNull = new ItemStack(Material.AIR);
         }
-        return var10000;
+        return itemOrNull;
     }
 
-    public static final boolean isBed(Block var0) {
-        return var0 == null ? false : INSTANCE.isBed(getBlockTypeName(var0));
+    public static final boolean isBed(Block block) {
+        return block == null ? false : INSTANCE.isBed(getBlockTypeName(block));
     }
 
-    public static final boolean isBed(ItemStack var0) {
-        return var0 == null ? false : INSTANCE.isBed(getItemTypeName(var0));
+    public static final boolean isBed(ItemStack item) {
+        return item == null ? false : INSTANCE.isBed(getItemTypeName(item));
     }
 
-    private final boolean isBed(String var1) {
-        return Intrinsics.areEqual(var1, "BED") || StringsKt.endsWith(var1, "_BED", false);
+    private final boolean isBed(String materialName) {
+        return Intrinsics.areEqual(materialName, "BED") || StringsKt.endsWith(materialName, "_BED", false);
     }
 
     public static final boolean removePlacedBed(Block block, Fight fight) {
-        ItemStackUtil.WrappedBed var2 = new ItemStackUtil.WrappedBed(block);
-        if (var2.isValid()) {
-            Block var3 = var2.getHeadPart();
-            Block var4 = var2.getFootPart();
-            if (fight.getBlockChangesMap().containsKey(var3.getLocation())
-                    || fight.getBlockChangesMap().containsKey(var4.getLocation())
-                    || var3.hasMetadata("StrikePracticePlacedInFight")
-                    || var4.hasMetadata("StrikePracticePlacedInFight")) {
-                var3.setType(Material.AIR);
-                var4.setType(Material.AIR);
+        ItemStackUtil.WrappedBed wrappedBed = new ItemStackUtil.WrappedBed(block);
+        if (wrappedBed.isValid()) {
+            Block headPart = wrappedBed.getHeadPart();
+            Block footPart = wrappedBed.getFootPart();
+            if (fight.getBlockChangesMap().containsKey(headPart.getLocation())
+                    || fight.getBlockChangesMap().containsKey(footPart.getLocation())
+                    || headPart.hasMetadata("StrikePracticePlacedInFight")
+                    || footPart.hasMetadata("StrikePracticePlacedInFight")) {
+                headPart.setType(Material.AIR);
+                footPart.setType(Material.AIR);
                 return true;
             }
         }
@@ -513,8 +479,8 @@ public final class ItemStackUtil {
             return null;
         }
 
-        public final void setHeadPart(Block var1) {
-            this.headPart = var1;
+        public final void setHeadPart(Block headPart) {
+            this.headPart = headPart;
         }
 
         public final Block getFootPart() {
@@ -525,38 +491,40 @@ public final class ItemStackUtil {
             return null;
         }
 
-        public final void setFootPart(Block var1) {
-            this.footPart = var1;
+        public final void setFootPart(Block footPart) {
+            this.footPart = footPart;
         }
 
-        private final void init(Block var1) {
+        private final void init(Block block) {
             if (VersionUtil.IS_13_PLUS) {
-                Pair var10000 = BlockTools.getBedParts(var1);
-                if (var10000 == null) {
+                Pair pair = BlockTools.getBedParts(block);
+                if (pair == null) {
                     return;
                 }
-                Pair var2 = var10000;
-                Object var10001 = var2.getFirst();
-                this.setHeadPart((Block) var10001);
-                var10001 = var2.getSecond();
-                this.setFootPart((Block) var10001);
+                Pair materialPair = pair;
+                Object first = materialPair.getFirst();
+                this.setHeadPart((Block) first);
+                first = materialPair.getSecond();
+                this.setFootPart((Block) first);
             } else {
-                MaterialData var3 = var1.getState().getData();
-                if (var3 instanceof Bed) {
-                    Block var5;
-                    if (((Bed) var3).isHeadOfBed()) {
-                        var5 = var1;
-                    } else {
-                        var5 = var1.getRelative(((Bed) var3).getFacing());
-                    }
-                    this.setHeadPart(var5);
-                    if (((Bed) var3).isHeadOfBed()) {
-                        var5 = var1.getRelative(((Bed) var3).getFacing().getOppositeFace());
-                    } else {
-                        var5 = var1;
-                    }
-                    this.setFootPart(var5);
+                MaterialData materialData = block.getState().getData();
+                if (!(materialData instanceof Bed)) {
+                    return;
                 }
+
+                Block resolvedBlock;
+                if (((Bed) materialData).isHeadOfBed()) {
+                    resolvedBlock = block;
+                } else {
+                    resolvedBlock = block.getRelative(((Bed) materialData).getFacing());
+                }
+                this.setHeadPart(resolvedBlock);
+                if (((Bed) materialData).isHeadOfBed()) {
+                    resolvedBlock = block.getRelative(((Bed) materialData).getFacing().getOppositeFace());
+                } else {
+                    resolvedBlock = block;
+                }
+                this.setFootPart(resolvedBlock);
             }
         }
 

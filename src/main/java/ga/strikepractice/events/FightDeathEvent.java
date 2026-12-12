@@ -15,11 +15,11 @@ public class FightDeathEvent extends Event {
     private final Fight fight;
     private final boolean finalRound;
 
-    public FightDeathEvent(Player var1, Player var2, Fight var3, boolean var4) {
-        this.player = var1;
-        this.killer = var2;
-        this.fight = var3;
-        this.finalRound = var4;
+    public FightDeathEvent(Player player, Player killer, Fight fight, boolean finalRound) {
+        this.player = player;
+        this.killer = killer;
+        this.fight = fight;
+        this.finalRound = finalRound;
     }
 
     public Player getPlayer() {

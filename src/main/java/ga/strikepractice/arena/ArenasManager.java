@@ -32,9 +32,7 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class ArenasManager {
-
     private final StrikePractice plugin;
-
     private final ChunkGenerator chunkGenerator;
 
     private final Set<Arena> arenas = new HashSet<>();
@@ -42,12 +40,11 @@ public class ArenasManager {
     private final Set<String> kitsWithArenas = new HashSet<>();
 
     private final ArenaFile arenaFile;
-
     private BattleKit lastMissingKit;
 
-    public ArenasManager(StrikePractice var1) {
-        this.plugin = var1;
-        this.arenaFile = new ArenaFile(var1);
+    public ArenasManager(StrikePractice plugin) {
+        this.plugin = plugin;
+        this.arenaFile = new ArenaFile(plugin);
         if (VersionUtil.IS_13_PLUS) {
             this.chunkGenerator = new EmptyChunkGeneratorNewer();
             Bukkit.getLogger().info("Using newer empty world generator!");
@@ -57,75 +54,66 @@ public class ArenasManager {
         }
     }
 
-    public void addArena(Arena var1) {
-        this.arenas.add(var1);
+    public void addArena(Arena arena) {
+        this.arenas.add(arena);
         this.refreshKitsWithArenas();
     }
 
-    public boolean removeArena(Arena var1) {
-        boolean var2 = this.arenas.remove(var1);
-        if (var2) {
+    public boolean removeArena(Arena arena) {
+        boolean removed = this.arenas.remove(arena);
+        if (removed) {
             this.refreshKitsWithArenas();
         }
-        return var2;
+        return removed;
     }
 
     public void initialize() {
         this.plugin.getLogger().info("Creating the arenas world...");
-        WorldCreator var1 =
-                new WorldCreator(this.plugin.getConfiguration().getString("arenas-world"))
-                        .type(WorldType.FLAT)
-                        .environment(Environment.NORMAL)
-                        .generateStructures(false);
+        WorldCreator worldCreator = new WorldCreator(this.plugin.getConfiguration().getString("arenas-world"))
+                .type(WorldType.FLAT).environment(Environment.NORMAL).generateStructures(false);
         if (this.plugin.getConfiguration().getBoolean("empty-arenas-world")) {
-            this.plugin
-                    .getLogger()
-                    .warning(
-                            "If you get an error like 'No key layers in MapLike...', set 'empty-arenas-world: false' (especially on 1.17+)");
+            this.plugin.getLogger().warning(
+                    "If you get an error like 'No key layers in MapLike...', set 'empty-arenas-world: false' (especially on 1.17+)");
             try {
-                var1.generator(this.chunkGenerator);
-            } catch (Throwable var7) {
-                this.plugin
-                        .getLogger()
-                        .warning("Couldn't use empty chunk generator to generate arenas world:");
-                var7.printStackTrace();
+                worldCreator.generator(this.chunkGenerator);
+            } catch (Throwable failure) {
+                this.plugin.getLogger().warning("Couldn't use empty chunk generator to generate arenas world:");
+                failure.printStackTrace();
             }
         }
-        World var2 = var1.createWorld();
-        var2.setAutoSave(true);
-        var2.setPVP(true);
-        var2.setDifficulty(Difficulty.HARD);
-        var2.setSpawnFlags(
-                this.plugin.getConfiguration().getBoolean("arenas-world-allow-monsters"),
+        World world = worldCreator.createWorld();
+        world.setAutoSave(true);
+        world.setPVP(true);
+        world.setDifficulty(Difficulty.HARD);
+        world.setSpawnFlags(this.plugin.getConfiguration().getBoolean("arenas-world-allow-monsters"),
                 this.plugin.getConfiguration().getBoolean("arenas-world-allow-animals"));
-        StrikePractice.stackArenasWorld = var2.getName();
+        StrikePractice.stackArenasWorld = world.getName();
         DefaultArena.loadConfiguration(this.plugin);
         this.arenaFile.create();
         this.loadArenas();
         if (this.plugin.getConfiguration().getBoolean("remove-all-drops-on-startup")) {
             this.plugin.getLogger().info("Removing all drops from arenas...");
-            for (Item var4 : var2.getEntitiesByClass(Item.class)) {
-                var4.remove();
+            for (Item item : world.getEntitiesByClass(Item.class)) {
+                item.remove();
             }
             DefaultArena.removeArenaItems(this.arenas);
         }
         this.plugin.getLogger().info("Stacking arenas world...");
-        int var8 = 0;
-        int var9 = this.plugin.getConfiguration().getInt("autostack-arenas-on-enable");
-        for (int var5 = 0; var5 < var9; var5++) {
-            String var6 = var2.getName() + "_" + ++var8;
-            this.plugin.getWorldManager().copyWorld(var2, var6);
+        int count = 0;
+        int autostackArenasOnEnable = this.plugin.getConfiguration().getInt("autostack-arenas-on-enable");
+        for (int index = 0; index < autostackArenasOnEnable; index++) {
+            String copyName = world.getName() + "_" + ++count;
+            this.plugin.getWorldManager().copyWorld(world, copyName);
         }
         if (!this.plugin.getConfiguration().getBoolean("build-fights-in-main-arenas-world")) {
             this.plugin.getLogger().info("Disabling main arenas world for build fights...");
-            if (var8 > 0) {
-                for (Arena var11 : DefaultArena.getArenasInWorld(var2, true)) {
-                    var11.setUsing(true);
+            if (count > 0) {
+                for (Arena arena : DefaultArena.getArenasInWorld(world, true)) {
+                    arena.setUsing(true);
                 }
             } else {
                 Bukkit.getLogger()
-                        .warning(
-                                "Arenas-stacking is not enabled. Build arenas in main arenas world are used.");
+                        .warning("Arenas-stacking is not enabled. Build arenas in main arenas world are used.");
             }
         }
         this.refreshKitsWithArenas();
@@ -139,17 +127,16 @@ public class ArenasManager {
         this.plugin.getLogger().info("Loading arenas...");
         if (this.arenaFile.getConfig() == null) {
             Bukkit.getLogger()
-                    .warning(
-                            "StrikePractice >> Could not load arenas because arena file or config was null.");
+                    .warning("StrikePractice >> Could not load arenas because arena file or config was null.");
         } else {
             this.arenas.clear();
-            List var1 = this.arenaFile.getConfig().getList("arenas");
-            if (var1 != null) {
-                for (Object var3 : var1) {
-                    if (var3 instanceof Arena) {
-                        DefaultArena var4 = (DefaultArena) var3;
-                        if (!var4.getName().contains(":")) {
-                            this.arenas.add(var4);
+            List configuredArenas = this.arenaFile.getConfig().getList("arenas");
+            if (configuredArenas != null) {
+                for (Object rawDefaultArena : configuredArenas) {
+                    if (rawDefaultArena instanceof Arena) {
+                        DefaultArena defaultArena = (DefaultArena) rawDefaultArena;
+                        if (!defaultArena.getName().contains(":")) {
+                            this.arenas.add(defaultArena);
                         }
                     }
                 }
@@ -163,156 +150,132 @@ public class ArenasManager {
     }
 
     private void warnMissingCorners() {
-        List var1 =
-                this.arenas.stream()
-                        .filter(var0 -> !var0.isCopy() && !var0.hasCornersSet())
-                        .map(Arena::getName)
-                        .collect(Collectors.toList());
-        if (!var1.isEmpty()) {
-            String var2 = String.join(", ", var1);
-            Bukkit.getLogger()
-                    .warning(
-                            "⚠ StrikePractice >> Arenas missing corners: "
-                                    + var2
-                                    + ".\nPlease set arena corners so they fully function and to improve performance.\n⚠ WARNING: Arenas without corners might get forcibly DISABLED in future versions!");
+        List missingCorners = this.arenas.stream().filter(arena -> !arena.isCopy() && !arena.hasCornersSet())
+                .map(Arena::getName).collect(Collectors.toList());
+        if (missingCorners.isEmpty()) {
+            return;
         }
+
+        String arenaNames = String.join(", ", missingCorners);
+        Bukkit.getLogger().warning("⚠ StrikePractice >> Arenas missing corners: " + arenaNames
+                + ".\nPlease set arena corners so they fully function and to improve performance.\n⚠ WARNING: Arenas without corners might get forcibly DISABLED in future versions!");
     }
 
     private void warnOverlappingChunks() {
-        HashMap var1 = new HashMap();
-        for (Arena var3 : this.arenas) {
-            if (var3 instanceof DefaultArena) {
-                Set var4 = ((DefaultArena) var3).getChunkKeys();
-                if (var4 != null && !var4.isEmpty()) {
-                    var1.put(var3, var4);
+        HashMap chunksByArena = new HashMap();
+        for (Arena arena : this.arenas) {
+            if (arena instanceof DefaultArena) {
+                Set chunks = ((DefaultArena) arena).getChunkKeys();
+                if (chunks != null && !chunks.isEmpty()) {
+                    chunksByArena.put(arena, chunks);
                 }
             }
         }
-        ArrayList var12 = new ArrayList();
-        ArrayList var13 = new ArrayList(var1.keySet());
-        for (int var14 = 0; var14 < var13.size(); var14++) {
-            for (int var5 = var14 + 1; var5 < var13.size(); var5++) {
-                Arena var6 = (Arena) var13.get(var14);
-                Arena var7 = (Arena) var13.get(var5);
-                Set var8 = (Set) var1.get(var6);
-                Set var9 = (Set) var1.get(var7);
-                if (var8 != null && var9 != null) {
-                    for (ChunkKey var11 : (Iterable<ChunkKey>) (var8)) {
-                        if (var9.contains(var11)) {
-                            var12.add(var6.getName() + " & " + var7.getName());
+        ArrayList overlaps = new ArrayList();
+        ArrayList arenas = new ArrayList(chunksByArena.keySet());
+        for (int index = 0; index < arenas.size(); index++) {
+            for (int i = index + 1; i < arenas.size(); i++) {
+                Arena arena = (Arena) arenas.get(index);
+                Arena otherArena = (Arena) arenas.get(i);
+                Set members = (Set) chunksByArena.get(arena);
+                Set otherChunks = (Set) chunksByArena.get(otherArena);
+                if (members != null && otherChunks != null) {
+                    for (ChunkKey chunkKey : (Iterable<ChunkKey>) (members)) {
+                        if (otherChunks.contains(chunkKey)) {
+                            overlaps.add(arena.getName() + " & " + otherArena.getName());
                             break;
                         }
                     }
                 }
             }
         }
-        if (!var12.isEmpty()) {
-            String var15 = String.join(", ", var12);
-            Bukkit.getLogger()
-                    .warning(
-                            "⚠ StrikePractice >> Arenas share chunks: "
-                                    + var15
-                                    + ". Please separate the arenas or adjust corners to avoid tracking mistakes.");
+        if (!overlaps.isEmpty()) {
+            String arenaNames = String.join(", ", overlaps);
+            Bukkit.getLogger().warning("⚠ StrikePractice >> Arenas share chunks: " + arenaNames
+                    + ". Please separate the arenas or adjust corners to avoid tracking mistakes.");
         }
-        var1.clear();
-        var12.clear();
+        chunksByArena.clear();
+        overlaps.clear();
     }
 
-    public Arena getArena(String var1) {
-        return this.arenas.stream()
-                .filter(var1x -> var1x.getName().equalsIgnoreCase(var1))
-                .findFirst()
-                .orElse(null);
+    public Arena getArena(String arenaName) {
+        return this.arenas.stream().filter(arena -> arena.getName().equalsIgnoreCase(arenaName))
+                .findFirst().orElse(null);
     }
 
-    public Arena getRandomArena(String var1) {
-        return MapUtil.randomElement(this.getArenasByName(var1));
+    public Arena getRandomArena(String arenaName) {
+        return MapUtil.randomElement(this.getArenasByName(arenaName));
     }
 
-    public Set<Arena> getArenasByName(String var1) {
-        return this.findArenas(var1x -> var1x.withName(var1));
+    public Set<Arena> getArenasByName(String arenaName) {
+        return this.findArenas(builder -> builder.withName(arenaName));
     }
 
-    public Arena getRandomArenaForKit(Player var1, BattleKit var2) {
-        return MapUtil.randomElement(this.getArenasForKit(var1, var2));
+    public Arena getRandomArenaForKit(Player player, BattleKit kit) {
+        return MapUtil.randomElement(this.getArenasForKit(player, kit));
     }
 
-    public Set<Arena> getArenasForKit(Player var1, BattleKit var2) {
-        return this.findArenas(var2x -> var2x.kitForPlayer(var2, var1));
+    public Set<Arena> getArenasForKit(Player player, BattleKit kit) {
+        return this.findArenas(builder -> builder.kitForPlayer(kit, player));
     }
 
-    public Set<Arena> findArenas(Consumer<ArenasFilter.Builder> var1) {
-        ArenasFilter.Builder var2 = ArenasFilter.builder();
-        var1.accept(var2);
-        return this.findArenas(var2);
+    public Set<Arena> findArenas(Consumer<ArenasFilter.Builder> consumer) {
+        ArenasFilter.Builder builder = ArenasFilter.builder();
+        consumer.accept(builder);
+        return this.findArenas(builder);
     }
 
-    public Set<Arena> findArenas(ArenasFilter.Builder var1) {
-        return this.findArenas(var1.buildFilter());
+    public Set<Arena> findArenas(ArenasFilter.Builder builder) {
+        return this.findArenas(builder.buildFilter());
     }
 
-    public Set<Arena> findArenas(ArenasFilter var1) {
-        if (var1 == null) {
+    public Set<Arena> findArenas(ArenasFilter arenasFilter) {
+        if (arenasFilter == null) {
             return Collections.emptySet();
         }
-        BattleKit var2 = var1.getKit();
-        boolean var3 =
-                var2 != null
-                        && this.kitsWithArenas.contains(var2.getName().toLowerCase(Locale.ROOT));
-        Set var4 =
-                this.arenas.stream()
-                        .filter(var2x -> var1.matches(var2x, var3))
-                        .collect(Collectors.toSet());
-        if (var4.isEmpty() && var1.getKit() != null) {
-            this.lastMissingKit = var1.getKit();
+        BattleKit kit = arenasFilter.getKit();
+        boolean hasKitArenas = kit != null && this.kitsWithArenas.contains(kit.getName().toLowerCase(Locale.ROOT));
+        Set members = this.arenas.stream().filter(arena -> arenasFilter.matches(arena, hasKitArenas))
+                .collect(Collectors.toSet());
+        if (members.isEmpty() && arenasFilter.getKit() != null) {
+            this.lastMissingKit = arenasFilter.getKit();
         }
-        if (var1.getDebugPlayer() != null) {
-            var1.getDebugPlayer()
-                    .sendMessage(
-                            ChatColor.GREEN
-                                    + "Found "
-                                    + var4.size()
-                                    + " arenas matching the filter.");
+        if (arenasFilter.getDebugPlayer() != null) {
+            arenasFilter.getDebugPlayer().sendMessage(ChatColor.GREEN + "Found " + members.size()
+                    + " arenas matching the filter.");
         }
-        return var4;
+        return members;
     }
 
     public void saveArenas() {
         SPDebugger.debug(() -> "Saving arenas");
-        if (!this.arenas.isEmpty() || StrikePractice.hasArenasAndKits) {
-            ArrayList var1 = new ArrayList();
-            for (Arena var3 : this.arenas) {
-                if (var3.getCenter() == null && var3.getLoc1() != null && var3.getLoc2() != null) {
-                    var3.setCenter(
-                            new Location(
-                                    var3.getLoc1().getWorld(),
-                                    (var3.getLoc1().getBlockX() + var3.getLoc2().getBlockX()) / 2.0,
-                                    (var3.getLoc1().getBlockY() + var3.getLoc2().getBlockY() + 5)
-                                            / 2.0,
-                                    (var3.getLoc1().getBlockZ() + var3.getLoc2().getBlockZ())
-                                            / 2.0));
-                }
-                if (var3.getLoc1() != null
-                        && var3.getLoc2() != null
-                        && var3.getCenter() != null
-                        && var3.getCenter().getWorld() != null
-                        && !var3.getName().contains(":")) {
-                    var1.add(var3);
-                }
-            }
-            this.arenaFile.getConfig().set("arenas", var1);
-            this.arenaFile.save();
+        if (!(!this.arenas.isEmpty() || StrikePractice.hasArenasAndKits)) {
+            return;
         }
+
+        ArrayList serializedArenas = new ArrayList();
+        for (Arena arena : this.arenas) {
+            if (arena.getCenter() == null && arena.getLoc1() != null && arena.getLoc2() != null) {
+                arena.setCenter(new Location(arena.getLoc1().getWorld(),
+                        (arena.getLoc1().getBlockX() + arena.getLoc2().getBlockX()) / 2.0,
+                        (arena.getLoc1().getBlockY() + arena.getLoc2().getBlockY() + 5) / 2.0,
+                        (arena.getLoc1().getBlockZ() + arena.getLoc2().getBlockZ()) / 2.0));
+            }
+            if (arena.getLoc1() != null && arena.getLoc2() != null && arena.getCenter() != null
+                    && arena.getCenter().getWorld() != null && !arena.getName().contains(":")) {
+                serializedArenas.add(arena);
+            }
+        }
+        this.arenaFile.getConfig().set("arenas", serializedArenas);
+        this.arenaFile.save();
     }
 
     public void refreshKitsWithArenas() {
         this.kitsWithArenas.clear();
-        this.arenas.stream()
-                .filter(var0 -> var0.getKits() != null)
-                .filter(var0 -> !var0.isFFA() && !var0.isEventArena())
-                .flatMap(var0 -> var0.getKits().stream())
-                .map(var0 -> var0.toLowerCase(Locale.ROOT))
-                .forEach(this.kitsWithArenas::add);
+        this.arenas.stream().filter(arena -> arena.getKits() != null)
+                .filter(candidateArena -> !candidateArena.isFFA() && !candidateArena.isEventArena())
+                .flatMap(otherArena -> otherArena.getKits().stream())
+                .map(kitName -> kitName.toLowerCase(Locale.ROOT)).forEach(this.kitsWithArenas::add);
     }
 
     public ArenaFile getArenaFile() {

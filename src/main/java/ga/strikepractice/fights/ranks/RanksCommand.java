@@ -10,53 +10,31 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 public class RanksCommand implements CommandExecutor {
-
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var4.length > 0) {
-            Player var5 = Bukkit.getPlayer(var4[0]);
-            if (var5 != null) {
-                var1.sendMessage(
-                        var5.getName()
-                                + "'s rank is "
-                                + StrikePractice.getInstance()
-                                        .getRankManager()
-                                        .getRank(var5)
-                                        .getName());
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length > 0) {
+            Player player = Bukkit.getPlayer(args[0]);
+            if (player != null) {
+                sender.sendMessage(player.getName() + "'s rank is " + StrikePractice.getInstance()
+                        .getRankManager().getRank(player).getName());
                 return true;
             }
         }
-        var1.sendMessage(StrikePractice.getInstance().getPrefix() + ChatColor.GREEN + "All ranks:");
-        var1.sendMessage("");
-        Rank var8 =
-                var1 instanceof Player
-                        ? StrikePractice.getInstance().getRankManager().getRank((Player) var1)
-                        : null;
-        for (Rank var7 : StrikePractice.getInstance().getRankManager().getRanks()) {
-            if (var8 == var7) {
-                var1.sendMessage(
-                        ChatColor.BOLD
-                                + var7.getName()
-                                + ChatColor.GRAY
-                                + ChatColor.BOLD
-                                + " ("
-                                + var7.getMinElo()
-                                + "-"
-                                + var7.getMaxElo()
-                                + ")");
+        sender.sendMessage(StrikePractice.getInstance().getPrefix() + ChatColor.GREEN + "All ranks:");
+        sender.sendMessage("");
+        Rank rank = sender instanceof Player
+                ? StrikePractice.getInstance().getRankManager().getRank((Player) sender) : null;
+        for (Rank currentRank : StrikePractice.getInstance().getRankManager().getRanks()) {
+            if (rank == currentRank) {
+                sender.sendMessage(ChatColor.BOLD + currentRank.getName() + ChatColor.GRAY + ChatColor.BOLD
+                        + " (" + currentRank.getMinElo() + "-" + currentRank.getMaxElo() + ")");
             } else {
-                var1.sendMessage(
-                        var7.getName()
-                                + ChatColor.GRAY
-                                + " ("
-                                + var7.getMinElo()
-                                + "-"
-                                + var7.getMaxElo()
-                                + ")");
+                sender.sendMessage(currentRank.getName() + ChatColor.GRAY + " (" + currentRank.getMinElo()
+                        + "-" + currentRank.getMaxElo() + ")");
             }
         }
-        if (var1 instanceof Player) {
-            var1.sendMessage("");
-            StrikePractice.getInstance().getRankManager().sendMessage((Player) var1);
+        if (sender instanceof Player) {
+            sender.sendMessage("");
+            StrikePractice.getInstance().getRankManager().sendMessage((Player) sender);
         }
         return true;
     }

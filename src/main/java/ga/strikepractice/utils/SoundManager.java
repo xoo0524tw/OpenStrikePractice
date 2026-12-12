@@ -19,87 +19,68 @@ public final class SoundManager {
 
     private SoundManager() {}
 
-    public static void playSound(Player var0, String var1) {
-        if (var1 != null) {
-            StrikePractice var2 = StrikePractice.getInstance();
-            YamlConfiguration var3 = var2.getFileManager().getMiscConfig();
-            ConfigurationSection var4 = var3.getConfigurationSection("sounds." + var1);
-            if (var4 != null) {
-                String var5 = var4.getString("sound");
-                if ("false".equalsIgnoreCase(var5)) {
-                    SPDebugger.debug(
-                            "Sound '"
-                                    + var1
-                                    + "' is set to 'false', skipping sound playback for player '"
-                                    + var0.getName()
-                                    + "'.");
-                    return;
-                }
-                float var6 = (float) var4.getDouble("volume", 1.0);
-                float var7 = (float) var4.getDouble("pitch", 1.0);
-                playSoundForPlayer(var0, var0.getLocation(), var5, var6, var7);
-            } else {
-                Bukkit.getLogger()
-                        .warning(
-                                "StrikePractice >> Sound configuration for '"
-                                        + var1
-                                        + "' not found in misc.yml.");
+    public static void playSound(Player player, String sound) {
+        if (sound == null) {
+            return;
+        }
+
+        StrikePractice plugin = StrikePractice.getInstance();
+        YamlConfiguration config = plugin.getFileManager().getMiscConfig();
+        ConfigurationSection sounds = config.getConfigurationSection("sounds." + sound);
+        if (sounds != null) {
+            String soundName = sounds.getString("sound");
+            if ("false".equalsIgnoreCase(soundName)) {
+                SPDebugger.debug("Sound '" + sound + "' is set to 'false', skipping sound playback for player '"
+                        + player.getName() + "'.");
+                return;
             }
+            float volume = (float) sounds.getDouble("volume", 1.0);
+            float pitch = (float) sounds.getDouble("pitch", 1.0);
+            playSoundForPlayer(player, player.getLocation(), soundName, volume, pitch);
+        } else {
+            Bukkit.getLogger().warning("StrikePractice >> Sound configuration for '"
+                    + sound + "' not found in misc.yml.");
         }
     }
 
-    public static void playSoundAt(Location var0, String var1) {
-        if (var1 != null) {
-            StrikePractice var2 = StrikePractice.getInstance();
-            YamlConfiguration var3 = var2.getFileManager().getMiscConfig();
-            ConfigurationSection var4 = var3.getConfigurationSection("sounds." + var1);
-            if (var4 != null) {
-                String var5 = var4.getString("sound");
-                float var6 = (float) var4.getDouble("volume", 1.0);
-                float var7 = (float) var4.getDouble("pitch", 1.0);
-                playSoundAt(var0, var5, var6, var7);
-            } else {
-                Bukkit.getLogger()
-                        .warning(
-                                "StrikePractice >> Sound configuration for '"
-                                        + var1
-                                        + "' not found in misc.yml.");
-            }
+    public static void playSoundAt(Location location, String sound) {
+        if (sound == null) {
+            return;
+        }
+
+        StrikePractice plugin = StrikePractice.getInstance();
+        YamlConfiguration config = plugin.getFileManager().getMiscConfig();
+        ConfigurationSection sounds = config.getConfigurationSection("sounds." + sound);
+        if (sounds != null) {
+            String soundName = sounds.getString("sound");
+            float volume = (float) sounds.getDouble("volume", 1.0);
+            float pitch = (float) sounds.getDouble("pitch", 1.0);
+            playSoundAt(location, soundName, volume, pitch);
+        } else {
+            Bukkit.getLogger().warning("StrikePractice >> Sound configuration for '"
+                    + sound + "' not found in misc.yml.");
         }
     }
 
-    public static void playSoundAt(Location var0, String var1, float var2, float var3) {
-        if (var1 != null && !var1.equalsIgnoreCase("false")) {
-            Record var4 = getCachedSound(var1);
-            if (var4 != null) {
+    public static void playSoundAt(Location location, String sound, float volume, float pitch) {
+        if (sound != null && !sound.equalsIgnoreCase("false")) {
+            Record record = getCachedSound(sound);
+            if (record != null) {
                 try {
-                    var4.withVolume(var2).withPitch(var3).soundPlayer().atLocation(var0).play();
-                    SPDebugger.debug(
-                            "Played sound '"
-                                    + var1
-                                    + "' at location "
-                                    + var0.toString()
-                                    + " with volume "
-                                    + var2
-                                    + " and pitch "
-                                    + var3
-                                    + ".");
-                } catch (Exception var7) {
-                    String var6 =
-                            "StrikePractice >> Error playing sound '"
-                                    + var1
-                                    + "' at location: "
-                                    + var7.getMessage();
-                    Bukkit.getLogger().warning(var6);
-                    SPDebugger.debug(var6);
+                    record.withVolume(volume).withPitch(pitch).soundPlayer().atLocation(location).play();
+                    SPDebugger.debug("Played sound '" + sound + "' at location " + location.toString()
+                            + " with volume " + volume + " and pitch " + pitch + ".");
+                } catch (Exception failure) {
+                    String message = "StrikePractice >> Error playing sound '"
+                            + sound + "' at location: " + failure.getMessage();
+                    Bukkit.getLogger().warning(message);
+                    SPDebugger.debug(message);
                 }
             } else {
-                String var5 =
-                        "StrikePractice >> Sound '"
-                                + var1
-                                + "' could not be played because it was not found.";
-                Bukkit.getLogger().warning(var5);
-                SPDebugger.debug(var5);
+                String warning = "StrikePractice >> Sound '" + sound
+                        + "' could not be played because it was not found.";
+                Bukkit.getLogger().warning(warning);
+                SPDebugger.debug(warning);
             }
         } else {
             SPDebugger.debug("Sound is null or set to 'false', skipping sound playback.");
@@ -107,95 +88,61 @@ public final class SoundManager {
     }
 
     public static void playSoundForPlayer(
-            Player var0, Location var1, String var2, float var3, float var4) {
-        if (var2 != null && !var2.equalsIgnoreCase("false")) {
-            Record var5 = getCachedSound(var2);
-            if (var5 != null) {
+            Player player, Location location, String sound, float volume, float pitch) {
+        if (sound != null && !sound.equalsIgnoreCase("false")) {
+            Record record = getCachedSound(sound);
+            if (record != null) {
                 try {
-                    var5.withVolume(var3)
-                            .withPitch(var4)
-                            .soundPlayer()
-                            .forPlayers(new Player[] {var0})
+                    record.withVolume(volume).withPitch(pitch).soundPlayer().forPlayers(new Player[] {player})
                             .play();
-                    SPDebugger.debug(
-                            "Played sound '"
-                                    + var2
-                                    + "' for player '"
-                                    + var0.getName()
-                                    + "' at location "
-                                    + var1.toString()
-                                    + " with volume "
-                                    + var3
-                                    + " and pitch "
-                                    + var4
-                                    + ".");
-                } catch (Exception var7) {
-                    Bukkit.getLogger()
-                            .warning(
-                                    "StrikePractice >> Error playing sound '"
-                                            + var2
-                                            + "' for player '"
-                                            + var0.getName()
-                                            + "': "
-                                            + var7.getMessage());
+                    SPDebugger.debug("Played sound '" + sound + "' for player '" + player.getName()
+                            + "' at location " + location.toString()
+                            + " with volume " + volume + " and pitch " + pitch + ".");
+                } catch (Exception failure) {
+                    Bukkit.getLogger().warning("StrikePractice >> Error playing sound '"
+                            + sound + "' for player '" + player.getName() + "': " + failure.getMessage());
                     if (SPDebugger.getDEBUG()) {
-                        var7.printStackTrace();
+                        failure.printStackTrace();
                     }
                 }
             } else {
-                Bukkit.getLogger()
-                        .warning(
-                                "StrikePractice >> Sound '"
-                                        + var2
-                                        + "' could not be played for player '"
-                                        + var0.getName()
-                                        + "' because it was not found.");
+                Bukkit.getLogger().warning("StrikePractice >> Sound '" + sound
+                        + "' could not be played for player '" + player.getName() + "' because it was not found.");
             }
         } else {
-            SPDebugger.debug(
-                    "Sound is null or set to 'false', skipping sound playback for player '"
-                            + var0.getName()
-                            + "'.");
+            SPDebugger.debug("Sound is null or set to 'false', skipping sound playback for player '"
+                    + player.getName() + "'.");
         }
     }
 
-    private static Record getCachedSound(String var0) {
-        Record var1 = soundCache.get(var0);
-        if (var1 != null) {
-            SPDebugger.trace("Retrieved cached sound '" + var0 + "'.");
-            return var1.clone();
+    private static Record getCachedSound(String name) {
+        Record record = soundCache.get(name);
+        if (record != null) {
+            SPDebugger.trace("Retrieved cached sound '" + name + "'.");
+            return record.clone();
         }
         try {
-            Record var2 = XSound.parse(var0);
-            if (var2 != null) {
-                soundCache.put(var0, var2);
-                SPDebugger.trace("Parsed and cached sound '" + var0 + "'.");
-                return var2.clone();
-            } else {
-                Bukkit.getLogger()
-                        .warning(
-                                "StrikePractice >> Couldn't parse sound '"
-                                        + var0
-                                        + "'. Make sure the sound name is correct.");
-                return null;
+            Record parsedSound = XSound.parse(name);
+            if (parsedSound != null) {
+                soundCache.put(name, parsedSound);
+                SPDebugger.trace("Parsed and cached sound '" + name + "'.");
+                return parsedSound.clone();
             }
-        } catch (IllegalArgumentException var3) {
-            Bukkit.getLogger()
-                    .warning(
-                            "StrikePractice >> Invalid sound '" + var0 + "': " + var3.getMessage());
+            Bukkit.getLogger().warning("StrikePractice >> Couldn't parse sound '"
+                    + name + "'. Make sure the sound name is correct.");
+            return null;
+        } catch (IllegalArgumentException illegalArgumentException) {
+            Bukkit.getLogger().warning("StrikePractice >> Invalid sound '"
+                    + name + "': " + illegalArgumentException.getMessage());
             if (SPDebugger.getDEBUG()) {
-                var3.printStackTrace();
+                illegalArgumentException.printStackTrace();
             }
             return null;
-        } catch (Exception var4) {
-            Bukkit.getLogger()
-                    .warning(
-                            "StrikePractice >> Unexpected error parsing sound '"
-                                    + var0
-                                    + "': "
-                                    + var4.getMessage());
+        } catch (Exception failure) {
+            Bukkit.getLogger().warning("StrikePractice >> Unexpected error parsing sound '"
+                    + name + "': " + failure.getMessage());
             if (SPDebugger.getDEBUG()) {
-                var4.printStackTrace();
+                failure.printStackTrace();
             }
             return null;
         }

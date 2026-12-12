@@ -5,22 +5,21 @@ import ga.strikepractice.battlekit.BattleKit;
 
 @APIClass
 public interface QueueRunnable extends Runnable {
-
     int getCurrentElo();
 
     int getRange();
 
     BattleKit getKit();
 
-    void setRange(int var1);
+    void setRange(int range);
 
     boolean isAnyone();
 
-    void setAnyone(boolean var1);
+    void setAnyone(boolean anyone);
 
     int getCounter();
 
-    void setCounter(int var1);
+    void setCounter(int counter);
 
     boolean isValidQueue();
 

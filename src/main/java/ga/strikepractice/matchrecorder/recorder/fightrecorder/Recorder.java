@@ -14,11 +14,11 @@ public abstract class Recorder {
         return this.recordedMatch;
     }
 
-    public void setRecordedMatch(RecordedMatch var1) {
-        this.recordedMatch = var1;
+    public void setRecordedMatch(RecordedMatch recordedMatch) {
+        this.recordedMatch = recordedMatch;
     }
 
     public abstract void startRecording();
 
-    public abstract RecordedMatch stopRecording(List<FightInventory> var1);
+    public abstract RecordedMatch stopRecording(List<FightInventory> fightInventories);
 }

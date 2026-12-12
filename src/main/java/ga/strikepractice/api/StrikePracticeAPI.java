@@ -25,120 +25,120 @@ import java.util.UUID;
 @APIClass
 public interface StrikePracticeAPI {
     @Nullable
-    UUID getCurrentFightsPlaybackUUID(Player var1);
+    UUID getCurrentFightsPlaybackUUID(Player player);
 
-    boolean startPlayback(Player var1, UUID var2);
+    boolean startPlayback(Player player, UUID replayId);
 
     @Nullable
-    Party getParty(Player var1);
+    Party getParty(Player player);
 
-    Party createParty(Player var1);
+    Party createParty(Player player);
 
-    void spawnBot(
-            Location var1, String var2, String var3, List<UUID> var4, String var5, Fight var6);
+    void spawnBot(Location location, String name, String skinName, List<UUID> targets,
+            String difficulty, Fight fight);
 
     @Deprecated
-    void forceWin(Player var1);
+    void forceWin(Player player);
 
-    void forceWinFight(Player var1);
+    void forceWinFight(Player player);
 
-    void forceWinRound(Player var1);
+    void forceWinRound(Player player);
 
-    boolean isEditingKit(Player var1);
-
-    @Nullable
-    BattleKit getEditingKit(Player var1);
-
-    void startEditing(Player var1, BattleKit var2);
-
-    void joinQueue(Player var1, BattleKit var2, boolean var3);
-
-    void joinQueue(Player var1, BattleKit var2);
-
-    void joinPremiumQueue(Player var1, BattleKit var2);
-
-    void cancelFight(Player var1, String var2);
-
-    PlayerStats getPlayerStats(Player var1);
+    boolean isEditingKit(Player player);
 
     @Nullable
-    PlayerStats getPlayerStats(UUID var1, boolean var2, boolean var3);
+    BattleKit getEditingKit(Player player);
 
-    void clear(Player var1, boolean var2, boolean var3);
+    void startEditing(Player player, BattleKit kit);
+
+    void joinQueue(Player player, BattleKit kit, boolean premium);
+
+    void joinQueue(Player player, BattleKit kit);
+
+    void joinPremiumQueue(Player player, BattleKit kit);
+
+    void cancelFight(Player player, String reason);
+
+    PlayerStats getPlayerStats(Player player);
+
+    @Nullable
+    PlayerStats getPlayerStats(UUID playerId, boolean createIfMissing, boolean loadAsync);
+
+    void clear(Player player, boolean returnToLobby, boolean deselectKit);
 
     Location getSpawnLocation();
 
-    boolean isSpectator(Player var1);
+    boolean isSpectator(Player player);
 
     @Nullable
-    Fight getSpectating(Player var1);
+    Fight getSpectating(Player player);
 
-    void addSpectator(Player var1);
+    void addSpectator(Player player);
 
-    void addSpectator(Player var1, Player var2);
+    void addSpectator(Player spectator, Player target);
 
-    void removeSpectator(Player var1, boolean var2);
+    void removeSpectator(Player player, boolean resetPlayer);
 
-    boolean isInFight(Player var1);
+    boolean isInFight(Player player);
 
-    boolean isInEvent(Player var1);
+    boolean isInEvent(Player player);
 
-    String getLanguage(Player var1);
+    String getLanguage(Player player);
 
-    boolean isRanked(Player var1);
+    boolean isRanked(Player player);
 
     Map<BattleKit, String> getUnrankedQueue();
 
     Map<BattleKit, Collection<DuelQueueRunnable>> getRankedQueue();
 
     @Nullable
-    BattleKit getQueuedKit(Player var1);
+    BattleKit getQueuedKit(Player player);
 
-    boolean isInQueue(Player var1);
+    boolean isInQueue(Player player);
 
-    void setLanguage(Player var1, String var2, boolean var3);
-
-    @Nullable
-    Fight getFight(Player var1);
+    void setLanguage(Player player, String language, boolean notifyPlayer);
 
     @Nullable
-    BattleKit getKit(Player var1);
+    Fight getFight(Player player);
+
+    @Nullable
+    BattleKit getKit(Player player);
 
     JavaPlugin getStrikePractice();
 
     @Nullable
-    Player getDuelOpponent(Player var1);
+    Player getDuelOpponent(Player player);
 
     @Nullable
-    Arena getArena(String var1);
+    Arena getArena(String arenaName);
 
     List<Arena> getArenas();
 
     @Nullable
-    BattleKit getKit(String var1);
+    BattleKit getKit(String kitName);
 
     @Nullable
-    List<BattleKit> getKits(ItemStack var1);
+    List<BattleKit> getKits(ItemStack item);
 
     List<BattleKit> getKits();
 
     EloCalculator getEloCalculator();
 
-    void setEloCalculator(EloCalculator var1);
+    void setEloCalculator(EloCalculator eloCalculator);
 
-    PlayerSettings getPlayerSettings(Player var1);
+    PlayerSettings getPlayerSettings(Player player);
 
-    PlayerKits loadPlayerKits(UUID var1);
+    PlayerKits loadPlayerKits(UUID playerId);
 
-    PlayerKits getPlayerKits(Player var1);
+    PlayerKits getPlayerKits(Player player);
 
-    Duel sendDuelRequest(Player var1, Player var2, BattleKit var3, Arena var4, boolean var5);
+    Duel sendDuelRequest(Player challenger, Player opponent, BattleKit kit, Arena arena, boolean silent);
 
-    Duel sendDuelRequest(
-            Player var1, Player var2, BattleKit var3, Arena var4, int var5, boolean var6);
+    Duel sendDuelRequest(Player challenger, Player opponent, BattleKit kit,
+            Arena arena, int bestOf, boolean silent);
 
     @Nullable
-    BattleKit getLastSelectedEditedKit(Player var1);
+    BattleKit getLastSelectedEditedKit(Player player);
 
-    void respawnInFight(Player var1);
+    void respawnInFight(Player player);
 }

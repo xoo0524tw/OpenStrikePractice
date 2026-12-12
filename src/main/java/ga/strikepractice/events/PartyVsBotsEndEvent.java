@@ -9,10 +9,10 @@ public class PartyVsBotsEndEvent extends FightEndEvent {
     private final Party party;
     private final PartyVsBotsEndEvent.Winners winners;
 
-    public PartyVsBotsEndEvent(PartyVsBots var1, Party var2, PartyVsBotsEndEvent.Winners var3) {
-        super(var1);
-        this.winners = var3;
-        this.party = var2;
+    public PartyVsBotsEndEvent(PartyVsBots partyVsBots, Party party, PartyVsBotsEndEvent.Winners winners) {
+        super(partyVsBots);
+        this.winners = winners;
+        this.party = party;
     }
 
     public Party getParty() {
@@ -28,8 +28,6 @@ public class PartyVsBotsEndEvent extends FightEndEvent {
     }
 
     public enum Winners {
-        tY,
-        tZ,
-        ua
+        tY, tZ, ua
     }
 }

@@ -13,26 +13,26 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.Collection;
 
 public class PotionEffectUtil {
-    public static Collection<PotionEffect> getPotionEffects(ItemStack var0) {
-        if (var0 == null) {
+    public static Collection<PotionEffect> getPotionEffects(ItemStack item) {
+        if (item == null) {
             return null;
         }
-        if (VersionUtil.isOrOver(1, 21, 4)) {
-            ItemMeta var1 = var0.getItemMeta();
-            if (!(var1 instanceof PotionMeta)) {
-                return null;
-            }
-            PotionMeta var2 = (PotionMeta) var1;
-            return PotionTools.getPotionEffects(var2);
-        } else {
-            return Potion.fromItemStack(var0).getEffects();
+        if (!VersionUtil.isOrOver(1, 21, 4)) {
+            return Potion.fromItemStack(item).getEffects();
         }
+
+        ItemMeta meta = item.getItemMeta();
+        if (!(meta instanceof PotionMeta)) {
+            return null;
+        }
+        PotionMeta potionMeta = (PotionMeta) meta;
+        return PotionTools.getPotionEffects(potionMeta);
     }
 
-    public static int getPotionEffectDurability(Player var0, PotionEffectType var1) {
-        for (PotionEffect var3 : var0.getActivePotionEffects()) {
-            if (var3.getType() == var1) {
-                return var3.getDuration();
+    public static int getPotionEffectDurability(Player player, PotionEffectType potionEffectType) {
+        for (PotionEffect potionEffect : player.getActivePotionEffects()) {
+            if (potionEffect.getType() == potionEffectType) {
+                return potionEffect.getDuration();
             }
         }
         return 0;

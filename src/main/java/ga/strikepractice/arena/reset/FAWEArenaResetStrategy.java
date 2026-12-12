@@ -35,211 +35,149 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class FAWEArenaResetStrategy implements ArenaResetStrategy {
     private final Map<Arena, Clipboard> cachedClipboards = new ConcurrentHashMap<>();
     private final ArenaResetStrategy fallbackStrategy;
-    private final FAWEArenaResetStrategy.RollbackQueue rollbackQueue =
-            new FAWEArenaResetStrategy.RollbackQueue();
+    private final FAWEArenaResetStrategy.RollbackQueue rollbackQueue = new FAWEArenaResetStrategy.RollbackQueue();
 
-    public FAWEArenaResetStrategy(ArenaResetStrategy var1) {
-        this.fallbackStrategy = var1;
+    public FAWEArenaResetStrategy(ArenaResetStrategy fallbackStrategy) {
+        this.fallbackStrategy = fallbackStrategy;
     }
 
     @Override
-    public void resetArena(
-            Arena var1, Iterator<? extends CachedBlockChange> var2, int var3, Runnable var4) {
-        SPDebugger.debug("FAWE reset for arena " + var1.getName());
-        Location var5 = var1.getCorner1();
-        Location var6 = var1.getCorner2();
-        StrikePractice var7 = StrikePractice.getInstance();
-        if (var5 != null && var6 != null) {
-            Clipboard var8 = this.cachedClipboards.get(var1);
-            if (var8 == null) {
-                Bukkit.getLogger()
-                        .warning(
-                                "FAWE arena reset failed: no cached copy found for arena "
-                                        + var1.getName());
-                ErrorLogger.log(
-                        "FAWE arena reset failed: no cached copy found for arena "
-                                + var1.getName());
-                this.fallbackStrategy.resetArena(var1, var2, var3, var4);
-            } else if (var7.getConfiguration().getBoolean("experimental-fawe-reset")) {
-                Fight var9 = var1.getCurrentFight();
-                long var10 = 2L;
-                int var12 =
-                        var9 instanceof BestOfFight && ((BestOfFight) var9).isBreakTime()
-                                ? BestOf.getTicksBeforeNextRound()
-                                : Math.max(BestOf.getTicksBeforeNextRound() * 2, 100);
-                Scheduler.runAsync(
-                        () ->
-                                FAWEUtils.createSlicedPasteTask(
-                                                this.toWorldEditWorld(var1.getCenter()),
-                                                var8,
-                                                var8.getMinimumPoint(),
-                                                Math.toIntExact(var12 / 2L),
-                                                var3xx -> {
-                                                    SPDebugger.debug(
-                                                            () ->
-                                                                    "Ticking FAWE reset for arena "
-                                                                            + var1.getName()
-                                                                            + " ("
-                                                                            + var3xx
-                                                                                    .getPastedLayers()
-                                                                            + "/"
-                                                                            + var3xx
-                                                                                    .getTotalLayers()
-                                                                            + " layers, rate: "
-                                                                            + var3
-                                                                            + " tick)");
-                                                    if (var3xx.isDone()) {
-                                                        SPDebugger.debug(
-                                                                "FAWE reset done for arena "
-                                                                        + var1.getName());
-                                                        Scheduler.runSync(var4);
-                                                    }
-                                                })
-                                        .runTaskTimer(StrikePractice.getInstance(), 0L, 2L));
+    public void resetArena(Arena arena, Iterator<? extends CachedBlockChange> iterator,
+            int blocksPerTick, Runnable runnable) {
+        SPDebugger.debug("FAWE reset for arena " + arena.getName());
+        Location corner1 = arena.getCorner1();
+        Location corner2 = arena.getCorner2();
+        StrikePractice plugin = StrikePractice.getInstance();
+        if (corner1 != null && corner2 != null) {
+            Clipboard clipboard = this.cachedClipboards.get(arena);
+            if (clipboard == null) {
+                Bukkit.getLogger().warning("FAWE arena reset failed: no cached copy found for arena "
+                        + arena.getName());
+                ErrorLogger.log("FAWE arena reset failed: no cached copy found for arena " + arena.getName());
+                this.fallbackStrategy.resetArena(arena, iterator, blocksPerTick, runnable);
+            } else if (plugin.getConfiguration().getBoolean("experimental-fawe-reset")) {
+                Fight fight = arena.getCurrentFight();
+                long unusedDelay = 2L;
+                int resetTicks = fight instanceof BestOfFight && ((BestOfFight) fight).isBreakTime()
+                        ? BestOf.getTicksBeforeNextRound() : Math.max(BestOf.getTicksBeforeNextRound() * 2, 100);
+                Scheduler.runAsync(() -> FAWEUtils.createSlicedPasteTask(this.toWorldEditWorld(arena.getCenter()),
+                        clipboard, clipboard.getMinimumPoint(), Math.toIntExact(resetTicks / 2L), regionBounds -> {
+                    SPDebugger.debug(() -> "Ticking FAWE reset for arena " + arena.getName()
+                            + " (" + regionBounds.getPastedLayers() + "/" + regionBounds.getTotalLayers()
+                            + " layers, rate: " + blocksPerTick + " tick)");
+                    if (regionBounds.isDone()) {
+                        SPDebugger.debug("FAWE reset done for arena " + arena.getName());
+                        Scheduler.runSync(runnable);
+                    }
+                }).runTaskTimer(StrikePractice.getInstance(), 0L, 2L));
             } else {
-                Fight var13 = var1.getCurrentFight();
-                boolean var14 = var13 instanceof BestOfFight && ((BestOfFight) var13).isBreakTime();
-                if (!var14 && !var7.getConfiguration().getBoolean("fawe-reset-no-queue")) {
-                    this.rollbackQueue.enqueue(
-                            var1,
-                            var4,
-                            () -> this.fallbackStrategy.resetArena(var1, var2, var3, var4));
+                Fight fight = arena.getCurrentFight();
+                boolean isBestOfFight = fight instanceof BestOfFight && ((BestOfFight) fight).isBreakTime();
+                if (!isBestOfFight && !plugin.getConfiguration().getBoolean("fawe-reset-no-queue")) {
+                    this.rollbackQueue.enqueue(arena, runnable, () ->
+                            this.fallbackStrategy.resetArena(arena, iterator, blocksPerTick, runnable));
                 } else {
-                    Scheduler.runAsync(
-                            () -> {
-                                try {
-                                    EditSession var6x = this.createEditSession(var1);
+                    Scheduler.runAsync(() -> {
+                        try {
+                            EditSession editSession = this.createEditSession(arena);
+                            try {
+                                clipboard.paste(editSession, clipboard.getMinimumPoint(), true);
+                            } catch (Throwable failure) {
+                                if (editSession != null) {
                                     try {
-                                        var8.paste(var6x, var8.getMinimumPoint(), true);
-                                    } catch (Throwable var10x) {
-                                        if (var6x != null) {
-                                            try {
-                                                var6x.close();
-                                            } catch (Throwable var9x) {
-                                                var10x.addSuppressed(var9x);
-                                            }
-                                        }
-                                        throw var10x;
+                                        editSession.close();
+                                    } catch (Throwable throwable) {
+                                        failure.addSuppressed(throwable);
                                     }
-                                    if (var6x != null) {
-                                        var6x.close();
-                                    }
-                                } catch (Exception var11) {
-                                    Bukkit.getLogger()
-                                            .warning(
-                                                    "Failed to reset arena "
-                                                            + var1.getName()
-                                                            + " with FAWE");
-                                    var11.printStackTrace();
-                                    ErrorLogger.log(
-                                            "Failed to reset arena "
-                                                    + var1.getName()
-                                                    + " with FAWE",
-                                            var11);
-                                    Scheduler.runSync(
-                                            () ->
-                                                    this.fallbackStrategy.resetArena(
-                                                            var1, var2, var3, var4));
-                                    return;
                                 }
-                                SPDebugger.debug("FAWE reset done for arena " + var1.getName());
-                                Scheduler.runSync(var4);
-                            });
+                                throw failure;
+                            }
+                            if (editSession != null) {
+                                editSession.close();
+                            }
+                        } catch (Exception failure) {
+                            Bukkit.getLogger().warning("Failed to reset arena " + arena.getName() + " with FAWE");
+                            failure.printStackTrace();
+                            ErrorLogger.log("Failed to reset arena " + arena.getName() + " with FAWE", failure);
+                            Scheduler.runSync(() -> this.fallbackStrategy.resetArena(arena,
+                                    iterator, blocksPerTick, runnable));
+                            return;
+                        }
+                        SPDebugger.debug("FAWE reset done for arena " + arena.getName());
+                        Scheduler.runSync(runnable);
+                    });
                 }
             }
         } else {
-            Bukkit.getLogger()
-                    .warning(
-                            "FAWE arena reset failed: corners not set for arena " + var1.getName());
-            ErrorLogger.log("FAWE arena reset failed: corners not set for arena " + var1.getName());
-            this.fallbackStrategy.resetArena(var1, var2, var3, var4);
+            Bukkit.getLogger().warning("FAWE arena reset failed: corners not set for arena " + arena.getName());
+            ErrorLogger.log("FAWE arena reset failed: corners not set for arena " + arena.getName());
+            this.fallbackStrategy.resetArena(arena, iterator, blocksPerTick, runnable);
         }
     }
 
     @Override
-    public void onFightStart(Arena var1) {
-        SPDebugger.debug("FAWE onFightStart for arena " + var1.getName());
-        Location var2 = var1.getCorner1();
-        Location var3 = var1.getCorner2();
-        if (var2 == null || var3 == null) {
-            Bukkit.getLogger()
-                    .warning(
-                            "FAWE arena reset failed: corners not set for arena " + var1.getName());
-            ErrorLogger.log(
-                    "FAWE arena reset failed on fight start: corners not set for arena "
-                            + var1.getName());
-            this.fallbackStrategy.onFightStart(var1);
-        } else if (this.cachedClipboards.containsKey(var1)) {
-            SPDebugger.debug("Already have cached FAWE copy of arena " + var1.getName());
+    public void onFightStart(Arena arena) {
+        SPDebugger.debug("FAWE onFightStart for arena " + arena.getName());
+        Location corner1 = arena.getCorner1();
+        Location corner2 = arena.getCorner2();
+        if (corner1 == null || corner2 == null) {
+            Bukkit.getLogger().warning("FAWE arena reset failed: corners not set for arena " + arena.getName());
+            ErrorLogger.log("FAWE arena reset failed on fight start: corners not set for arena " + arena.getName());
+            this.fallbackStrategy.onFightStart(arena);
+        } else if (this.cachedClipboards.containsKey(arena)) {
+            SPDebugger.debug("Already have cached FAWE copy of arena " + arena.getName());
         } else {
-            World var4 = this.toWorldEditWorld(var1.getCenter());
-            CuboidRegion var5 =
-                    new CuboidRegion(var4, this.toBlockVector(var2), this.toBlockVector(var3));
-            Scheduler.runAsync(
-                    () -> {
-                        try {
-                            EditSession var4x = this.createEditSession(var4);
+            World world = this.toWorldEditWorld(arena.getCenter());
+            CuboidRegion cuboidRegion =
+                    new CuboidRegion(world, this.toBlockVector(corner1), this.toBlockVector(corner2));
+            Scheduler.runAsync(() -> {
+                try {
+                    EditSession editSession = this.createEditSession(world);
+                    try {
+                        BlockArrayClipboard blockArrayClipboard = new BlockArrayClipboard(cuboidRegion);
+                        ForwardExtentCopy forwardExtentCopy = new ForwardExtentCopy(editSession,
+                                cuboidRegion, blockArrayClipboard, cuboidRegion.getMinimumPoint());
+                        Operations.complete(forwardExtentCopy);
+                        this.cachedClipboards.put(arena, blockArrayClipboard);
+                        SPDebugger.debug("Cached copy of arena " + arena.getName() + " for FAWE reset");
+                    } catch (Throwable failure) {
+                        if (editSession != null) {
                             try {
-                                BlockArrayClipboard var5x = new BlockArrayClipboard(var5);
-                                ForwardExtentCopy var6 =
-                                        new ForwardExtentCopy(
-                                                var4x, var5, var5x, var5.getMinimumPoint());
-                                Operations.complete(var6);
-                                this.cachedClipboards.put(var1, var5x);
-                                SPDebugger.debug(
-                                        "Cached copy of arena "
-                                                + var1.getName()
-                                                + " for FAWE reset");
-                            } catch (Throwable var8) {
-                                if (var4x != null) {
-                                    try {
-                                        var4x.close();
-                                    } catch (Throwable var7) {
-                                        var8.addSuppressed(var7);
-                                    }
-                                }
-                                throw var8;
+                                editSession.close();
+                            } catch (Throwable throwable) {
+                                failure.addSuppressed(throwable);
                             }
-                            if (var4x != null) {
-                                var4x.close();
-                            }
-                        } catch (Exception var9) {
-                            Bukkit.getLogger()
-                                    .warning(
-                                            "Failed to copy arena "
-                                                    + var1.getName()
-                                                    + " for FAWE reset");
-                            var9.printStackTrace();
-                            ErrorLogger.log(
-                                    "Failed to copy arena " + var1.getName() + " for FAWE reset",
-                                    var9);
-                            this.fallbackStrategy.onFightStart(var1);
                         }
-                    });
+                        throw failure;
+                    }
+                    if (editSession != null) {
+                        editSession.close();
+                    }
+                } catch (Exception failure) {
+                    Bukkit.getLogger().warning("Failed to copy arena " + arena.getName() + " for FAWE reset");
+                    failure.printStackTrace();
+                    ErrorLogger.log("Failed to copy arena " + arena.getName() + " for FAWE reset", failure);
+                    this.fallbackStrategy.onFightStart(arena);
+                }
+            });
         }
     }
 
-    private EditSession createEditSession(Arena var1) {
-        return this.createEditSession(this.toWorldEditWorld(var1.getCenter()));
+    private EditSession createEditSession(Arena arena) {
+        return this.createEditSession(this.toWorldEditWorld(arena.getCenter()));
     }
 
-    private EditSession createEditSession(World var1) {
-        return WorldEdit.getInstance()
-                .newEditSessionBuilder()
-                .world(var1)
-                .allowedRegionsEverywhere()
-                .fastMode(true)
-                .changeSetNull()
-                .limitUnlimited()
-                .build();
+    private EditSession createEditSession(World world) {
+        return WorldEdit.getInstance().newEditSessionBuilder().world(world)
+                .allowedRegionsEverywhere().fastMode(true).changeSetNull().limitUnlimited().build();
     }
 
-    private World toWorldEditWorld(Location var1) {
-        return new BukkitWorld(var1.getWorld());
+    private World toWorldEditWorld(Location location) {
+        return new BukkitWorld(location.getWorld());
     }
 
-    private BlockVector3 toBlockVector(Location var1) {
-        return BlockVector3.at(var1.getBlockX(), var1.getBlockY(), var1.getBlockZ());
+    private BlockVector3 toBlockVector(Location location) {
+        return BlockVector3.at(location.getBlockX(), location.getBlockY(), location.getBlockZ());
     }
 
     private class RollbackQueue {
@@ -250,9 +188,8 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
 
         private RollbackQueue() {}
 
-        public void enqueue(Arena var1, Runnable var2, Runnable var3) {
-            this.queue.add(
-                    new FAWEArenaResetStrategy.RollbackQueue.RollbackRequest(var1, var2, var3));
+        public void enqueue(Arena arena, Runnable runnable, Runnable callback) {
+            this.queue.add(new FAWEArenaResetStrategy.RollbackQueue.RollbackRequest(arena, runnable, callback));
             this.startProcessing();
         }
 
@@ -263,88 +200,62 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
         }
 
         private void processNext() {
-            FAWEArenaResetStrategy.RollbackQueue.RollbackRequest var1 = this.queue.poll();
-            if (var1 == null) {
+            FAWEArenaResetStrategy.RollbackQueue.RollbackRequest rollbackRequest = this.queue.poll();
+            if (rollbackRequest == null) {
                 this.processing.set(false);
             } else {
-                SPDebugger.debug(
-                        "FAWEResetQueue processing arena "
-                                + var1.arena.getName()
-                                + " ("
-                                + this.queue.size()
-                                + " remaining)");
-                Clipboard var2 = FAWEArenaResetStrategy.this.cachedClipboards.get(var1.arena);
-                if (var2 == null) {
-                    Bukkit.getLogger()
-                            .warning(
-                                    "FAWEResetQueue: no cached clipboard for arena "
-                                            + var1.arena.getName()
-                                            + ", falling back");
-                    ErrorLogger.log(
-                            "FAWEResetQueue: no cached clipboard for arena "
-                                    + var1.arena.getName());
-                    Scheduler.runSync(
-                            () -> {
-                                var1.onFallback.run();
+                SPDebugger.debug("FAWEResetQueue processing arena " + rollbackRequest.arena.getName()
+                        + " (" + this.queue.size() + " remaining)");
+                Clipboard clipboard = FAWEArenaResetStrategy.this.cachedClipboards.get(rollbackRequest.arena);
+                if (clipboard == null) {
+                    Bukkit.getLogger().warning("FAWEResetQueue: no cached clipboard for arena "
+                            + rollbackRequest.arena.getName() + ", falling back");
+                    ErrorLogger.log("FAWEResetQueue: no cached clipboard for arena "
+                            + rollbackRequest.arena.getName());
+                    Scheduler.runSync(() -> {
+                        rollbackRequest.onFallback.run();
+                        this.scheduleNext();
+                    });
+                } else {
+                    Scheduler.runAsync(() -> {
+                        try {
+                            EditSession editSession = WorldEdit.getInstance().newEditSessionBuilder()
+                                    .world(new BukkitWorld(rollbackRequest.arena.getCenter()
+                                    .getWorld())).allowedRegionsEverywhere()
+                                    .fastMode(true).changeSetNull().limitUnlimited().build();
+                            try {
+                                clipboard.paste(editSession, clipboard.getMinimumPoint(), true);
+                            } catch (Throwable failure) {
+                                if (editSession != null) {
+                                    try {
+                                        editSession.close();
+                                    } catch (Throwable throwable) {
+                                        failure.addSuppressed(throwable);
+                                    }
+                                }
+                                throw failure;
+                            }
+                            if (editSession != null) {
+                                editSession.close();
+                            }
+                        } catch (Exception failure) {
+                            Bukkit.getLogger().warning("FAWEResetQueue failed to reset arena "
+                                    + rollbackRequest.arena.getName());
+                            failure.printStackTrace();
+                            ErrorLogger.log("FAWEResetQueue failed to reset arena "
+                                    + rollbackRequest.arena.getName(), failure);
+                            Scheduler.runSync(() -> {
+                                rollbackRequest.onFallback.run();
                                 this.scheduleNext();
                             });
-                } else {
-                    Scheduler.runAsync(
-                            () -> {
-                                try {
-                                    EditSession var3 =
-                                            WorldEdit.getInstance()
-                                                    .newEditSessionBuilder()
-                                                    .world(
-                                                            new BukkitWorld(
-                                                                    var1.arena
-                                                                            .getCenter()
-                                                                            .getWorld()))
-                                                    .allowedRegionsEverywhere()
-                                                    .fastMode(true)
-                                                    .changeSetNull()
-                                                    .limitUnlimited()
-                                                    .build();
-                                    try {
-                                        var2.paste(var3, var2.getMinimumPoint(), true);
-                                    } catch (Throwable var7) {
-                                        if (var3 != null) {
-                                            try {
-                                                var3.close();
-                                            } catch (Throwable var6) {
-                                                var7.addSuppressed(var6);
-                                            }
-                                        }
-                                        throw var7;
-                                    }
-                                    if (var3 != null) {
-                                        var3.close();
-                                    }
-                                } catch (Exception var8) {
-                                    Bukkit.getLogger()
-                                            .warning(
-                                                    "FAWEResetQueue failed to reset arena "
-                                                            + var1.arena.getName());
-                                    var8.printStackTrace();
-                                    ErrorLogger.log(
-                                            "FAWEResetQueue failed to reset arena "
-                                                    + var1.arena.getName(),
-                                            var8);
-                                    Scheduler.runSync(
-                                            () -> {
-                                                var1.onFallback.run();
-                                                this.scheduleNext();
-                                            });
-                                    return;
-                                }
-                                SPDebugger.debug(
-                                        "FAWEResetQueue done for arena " + var1.arena.getName());
-                                Scheduler.runSync(
-                                        () -> {
-                                            var1.onComplete.run();
-                                            this.scheduleNext();
-                                        });
-                            });
+                            return;
+                        }
+                        SPDebugger.debug("FAWEResetQueue done for arena " + rollbackRequest.arena.getName());
+                        Scheduler.runSync(() -> {
+                            rollbackRequest.onComplete.run();
+                            this.scheduleNext();
+                        });
+                    });
                 }
             }
         }
@@ -362,10 +273,10 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
             final Runnable onComplete;
             final Runnable onFallback;
 
-            RollbackRequest(Arena var2, Runnable var3, Runnable var4) {
-                this.arena = var2;
-                this.onComplete = var3;
-                this.onFallback = var4;
+            RollbackRequest(Arena arena, Runnable onComplete, Runnable onFallback) {
+                this.arena = arena;
+                this.onComplete = onComplete;
+                this.onFallback = onFallback;
             }
         }
     }

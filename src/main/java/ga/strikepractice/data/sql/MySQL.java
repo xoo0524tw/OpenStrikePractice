@@ -28,169 +28,149 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 public class MySQL {
-
     private final String host;
-
     private final int port;
-
     private final String username;
-
     private final String password;
-
     private final String database;
-
     public boolean connected;
-
     public static final String STATS_TABLE = "stats";
-
     public static final String FIGHTS_TABLE = "fights";
-
     public static final String FIGHT_PLAYERS_TABLE = "fight_players";
-
     public SavedFightDatabase savedFightDatabase;
-
     public boolean shouldSaveFights;
-
     private HikariDataSource dataSource;
 
-    public MySQL(String var1, int var2, String var3, String var4, String var5) {
-        this.host = var1;
-        this.port = var2;
-        this.username = var3;
-        this.password = var4;
-        this.database = var5;
+    public MySQL(String host, int port, String username, String password, String database) {
+        this.host = host;
+        this.port = port;
+        this.username = username;
+        this.password = password;
+        this.database = database;
         this.savedFightDatabase = new SavedFightDatabase(StrikePractice.getInstance());
-        StrikePractice var6 = StrikePractice.getInstance();
-        this.shouldSaveFights =
-                var6.getConfiguration().getBoolean("save-elo-fights")
-                        || var6.getConfiguration().getBoolean("save-all-fights");
+        StrikePractice plugin = StrikePractice.getInstance();
+        this.shouldSaveFights = plugin.getConfiguration().getBoolean("save-elo-fights")
+                || plugin.getConfiguration().getBoolean("save-all-fights");
     }
 
     public void connect() {
         try {
-            HikariConfig var1 = new HikariConfig();
-            String var2 =
-                    StrikePractice.getInstance()
-                            .getConfiguration()
-                            .getString("database.override-connection-url");
-            if (var2 == null) {
-                var2 = "jdbc:mysql://" + this.host + ":" + this.port + "/" + this.database;
-                if (!var2.contains("?")) {
-                    var2 = var2 + "?";
+            HikariConfig hikariConfig = new HikariConfig();
+            String databaseOverrideConnectionUrl = StrikePractice.getInstance()
+                    .getConfiguration().getString("database.override-connection-url");
+            if (databaseOverrideConnectionUrl == null) {
+                databaseOverrideConnectionUrl = "jdbc:mysql://" + this.host + ":" + this.port + "/" + this.database;
+                if (!databaseOverrideConnectionUrl.contains("?")) {
+                    databaseOverrideConnectionUrl = databaseOverrideConnectionUrl + "?";
                 }
-                var2 = var2 + "&autoReconnect=true";
+                databaseOverrideConnectionUrl = databaseOverrideConnectionUrl + "&autoReconnect=true";
             } else {
-                Bukkit.getLogger()
-                        .warning(
-                                "Using database.override-connection-url and ignoring some database.* values (host, port, db)");
+                Bukkit.getLogger().warning(
+                        "Using database.override-connection-url and ignoring some database.* values (host, port, db)");
             }
-            var1.setJdbcUrl(var2);
-            var1.setUsername(this.username);
-            var1.setPassword(this.password);
-            var1.setPoolName("StrikePracticePool");
-            var1.setMaximumPoolSize(10);
-            var1.setMinimumIdle(2);
-            var1.setIdleTimeout(300000L);
-            var1.setMaxLifetime(600000L);
-            var1.setConnectionTimeout(10000L);
-            var1.setConnectionTestQuery("SELECT 1");
-            var1.addDataSourceProperty("cachePrepStmts", "true");
-            var1.addDataSourceProperty("prepStmtCacheSize", "250");
-            var1.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
-            var1.addDataSourceProperty("useServerPrepStmts", "true");
-            this.dataSource = new HikariDataSource(var1);
+            hikariConfig.setJdbcUrl(databaseOverrideConnectionUrl);
+            hikariConfig.setUsername(this.username);
+            hikariConfig.setPassword(this.password);
+            hikariConfig.setPoolName("StrikePracticePool");
+            hikariConfig.setMaximumPoolSize(10);
+            hikariConfig.setMinimumIdle(2);
+            hikariConfig.setIdleTimeout(300000L);
+            hikariConfig.setMaxLifetime(600000L);
+            hikariConfig.setConnectionTimeout(10000L);
+            hikariConfig.setConnectionTestQuery("SELECT 1");
+            hikariConfig.addDataSourceProperty("cachePrepStmts", "true");
+            hikariConfig.addDataSourceProperty("prepStmtCacheSize", "250");
+            hikariConfig.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
+            hikariConfig.addDataSourceProperty("useServerPrepStmts", "true");
+            this.dataSource = new HikariDataSource(hikariConfig);
             this.connected = true;
             this.getConnection().close();
             Bukkit.getLogger().info("------------------------------------------");
             Bukkit.getLogger().info("Connected to the StrikePractice database");
             Bukkit.getLogger().info("------------------------------------------");
-        } catch (Exception var3) {
+        } catch (Exception failure) {
             Bukkit.getLogger().warning("There was an error while connecting to the MySQL...");
-            var3.printStackTrace();
+            failure.printStackTrace();
         }
     }
 
     public void createTables() {
-        StrikePractice var1 = StrikePractice.getInstance();
+        StrikePractice plugin = StrikePractice.getInstance();
         try {
-            Connection var2 = this.getConnection();
+            Connection connection = this.getConnection();
             try {
                 this.query(
                         "CREATE TABLE IF NOT EXISTS stats (uuid VARCHAR(36) NOT NULL UNIQUE PRIMARY KEY,username VARCHAR(16) NOT NULL, global_elo int NOT NULL, kills int NOT NULL, deaths int NOT NULL, lms int NOT NULL, brackets int NOT NULL, party_vs_party_wins int NOT NULL,INDEX username_index (username))");
-                for (BattleKit var4 : var1.kits) {
-                    if (var4.isElo()) {
-                        this.addKitColumn(var4);
+                for (BattleKit kit : plugin.kits) {
+                    if (kit.isElo()) {
+                        this.addKitColumn(kit);
                     }
                 }
-                new FightsMigration_v3_3_0().migrate(var1, var2);
+                new FightsMigration_v3_3_0().migrate(plugin, connection);
                 this.query(
                         "CREATE TABLE IF NOT EXISTS fights(id INT NOT NULL AUTO_INCREMENT PRIMARY KEY, started  BIGINT NOT NULL UNIQUE,ended BIGINT NOT NULL UNIQUE,replay_id VARCHAR(36),arena VARCHAR(36),kit VARCHAR(36),mode VARCHAR(36),fight_data TEXT,INDEX f_started_index (started),INDEX f_ended_index (ended),INDEX f_replay_id_index (replay_id),INDEX f_mode_index (mode),INDEX f_kit_index (kit))");
                 this.query(
                         "CREATE TABLE IF NOT EXISTS fight_players(uuid VARCHAR(36) NOT NULL,fight VARCHAR(16) NOT NULL,username VARCHAR(16) NOT NULL,is_winner BOOLEAN, player_data TEXT,INDEX fp_uuid_index(uuid),INDEX fp_fight_id_index(fight),INDEX fp_is_winner_index(is_winner))");
                 this.query(
                         "CREATE TABLE IF NOT EXISTS replays (replay_id VARCHAR(36) PRIMARY KEY,name VARCHAR(512) NOT NULL,replay_data MEDIUMTEXT NOT NULL)");
-                new FightPlayersMigration_v3_3_1().perform(var1, var2);
-                new FightsReplaceMigration_v3_3_2().perform(var1, var2);
-                new ReplayDataMigration_v3_6_4().perform(var1, var2);
-                new StatsMigration_v3_8_1().migrate(var1, var2);
-            } catch (Throwable var6) {
-                if (var2 != null) {
+                new FightPlayersMigration_v3_3_1().perform(plugin, connection);
+                new FightsReplaceMigration_v3_3_2().perform(plugin, connection);
+                new ReplayDataMigration_v3_6_4().perform(plugin, connection);
+                new StatsMigration_v3_8_1().migrate(plugin, connection);
+            } catch (Throwable failure) {
+                if (connection != null) {
                     try {
-                        var2.close();
-                    } catch (Throwable var5) {
-                        var6.addSuppressed(var5);
+                        connection.close();
+                    } catch (Throwable throwable) {
+                        failure.addSuppressed(throwable);
                     }
                 }
-                throw var6;
+                throw failure;
             }
-            if (var2 != null) {
-                var2.close();
+            if (connection != null) {
+                connection.close();
             }
-        } catch (SQLException var7) {
-            var7.printStackTrace();
+        } catch (SQLException sqlException) {
+            sqlException.printStackTrace();
         }
     }
 
-    public void addKitColumn(BattleKit var1) {
-        String var2 = Stats.eloColumn(var1);
+    public void addKitColumn(BattleKit kit) {
+        String eloColumn = Stats.eloColumn(kit);
         try {
-            Connection var3 = this.getConnection();
+            Connection connection = this.getConnection();
             try {
-                PreparedStatement var4 =
-                        var3.prepareStatement(
-                                "ALTER TABLE stats ADD "
-                                        + var2
-                                        + " int NOT NULL DEFAULT "
-                                        + DatabaseManager.startingElo);
+                PreparedStatement statement = connection.prepareStatement("ALTER TABLE stats ADD "
+                        + eloColumn + " int NOT NULL DEFAULT " + DatabaseManager.startingElo);
                 try {
-                    var4.execute();
-                } catch (Throwable var9) {
-                    if (var4 != null) {
+                    statement.execute();
+                } catch (Throwable failure) {
+                    if (statement != null) {
                         try {
-                            var4.close();
-                        } catch (Throwable var8) {
-                            var9.addSuppressed(var8);
+                            statement.close();
+                        } catch (Throwable throwable) {
+                            failure.addSuppressed(throwable);
                         }
                     }
-                    throw var9;
+                    throw failure;
                 }
-                if (var4 != null) {
-                    var4.close();
+                if (statement != null) {
+                    statement.close();
                 }
-            } catch (Throwable var10) {
-                if (var3 != null) {
+            } catch (Throwable failure) {
+                if (connection != null) {
                     try {
-                        var3.close();
-                    } catch (Throwable var7) {
-                        var10.addSuppressed(var7);
+                        connection.close();
+                    } catch (Throwable throwable) {
+                        failure.addSuppressed(throwable);
                     }
                 }
-                throw var10;
+                throw failure;
             }
-            if (var3 != null) {
-                var3.close();
+            if (connection != null) {
+                connection.close();
             }
-        } catch (Exception var11) {
+        } catch (Exception ignored) {
         }
     }
 
@@ -204,121 +184,113 @@ public class MySQL {
     public Connection getConnection() {
         try {
             return this.dataSource.getConnection();
-        } catch (SQLException var2) {
-            throw new RuntimeException(var2);
+        } catch (SQLException sqlException) {
+            throw new RuntimeException(sqlException);
         }
     }
 
-    public void query(String var1, Object... var2) {
+    public void query(String sql, Object... parameters) {
         try {
-            Connection var3 = this.getConnection();
+            Connection connection = this.getConnection();
             try {
-                PreparedStatement var4 = var3.prepareStatement(var1);
+                PreparedStatement statement = connection.prepareStatement(sql);
                 try {
-                    for (int var5 = 0; var5 < var2.length; var5++) {
-                        Object var6 = var2[var5];
-                        if (var6 instanceof Integer) {
-                            var4.setInt(var5 + 1, (Integer) var6);
-                        } else if (var6 instanceof Boolean) {
-                            var4.setBoolean(var5 + 1, (Boolean) var6);
+                    for (int index = 0; index < parameters.length; index++) {
+                        Object rawInteger = parameters[index];
+                        if (rawInteger instanceof Integer) {
+                            statement.setInt(index + 1, (Integer) rawInteger);
+                        } else if (rawInteger instanceof Boolean) {
+                            statement.setBoolean(index + 1, (Boolean) rawInteger);
                         } else {
-                            var4.setString(var5 + 1, var6 == null ? null : var6.toString());
+                            statement.setString(index + 1, rawInteger == null ? null : rawInteger.toString());
                         }
                     }
-                    var4.execute();
-                } catch (Throwable var9) {
-                    if (var4 != null) {
+                    statement.execute();
+                } catch (Throwable failure) {
+                    if (statement != null) {
                         try {
-                            var4.close();
-                        } catch (Throwable var8) {
-                            var9.addSuppressed(var8);
+                            statement.close();
+                        } catch (Throwable throwable) {
+                            failure.addSuppressed(throwable);
                         }
                     }
-                    throw var9;
+                    throw failure;
                 }
-                if (var4 != null) {
-                    var4.close();
+                if (statement != null) {
+                    statement.close();
                 }
-            } catch (Throwable var10) {
-                if (var3 != null) {
+            } catch (Throwable failure) {
+                if (connection != null) {
                     try {
-                        var3.close();
-                    } catch (Throwable var7) {
-                        var10.addSuppressed(var7);
+                        connection.close();
+                    } catch (Throwable throwable) {
+                        failure.addSuppressed(throwable);
                     }
                 }
-                throw var10;
+                throw failure;
             }
-            if (var3 != null) {
-                var3.close();
+            if (connection != null) {
+                connection.close();
             }
-        } catch (SQLException var11) {
-            var11.printStackTrace();
-            Scheduler.runSync(
-                    () -> {
-                        for (Player var2x : Bukkit.getOnlinePlayers()) {
-                            if (PermissionsManager.hasPermission(var2x, Permission.ADMIN)) {
-                                var2x.sendMessage(
-                                        ChatColor.RED
-                                                + "Failed to update data. Be sure you restart the server after editing kits etc! (Query: "
-                                                + var1
-                                                + ")");
-                            }
-                        }
-                    });
+        } catch (SQLException sqlException) {
+            sqlException.printStackTrace();
+            Scheduler.runSync(() -> {
+                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                    if (PermissionsManager.hasPermission(onlinePlayer, Permission.ADMIN)) {
+                        onlinePlayer.sendMessage(ChatColor.RED
+                                + "Failed to update data. Be sure you restart the server after editing kits etc! (Query: "
+                                + sql + ")");
+                    }
+                }
+            });
         }
     }
 
     @Deprecated
-    public ResultSet getResult(String var1) {
+    public ResultSet getResult(String sql) {
         try {
-            Connection var2 = this.getConnection();
-            ResultSet var4;
+            Connection connection = this.getConnection();
+            ResultSet resultSet;
             try {
-                Statement var3 = var2.createStatement();
+                Statement statement = connection.createStatement();
                 try {
-                    var4 = var3.executeQuery(var1);
-                } catch (Throwable var8) {
-                    if (var3 != null) {
+                    resultSet = statement.executeQuery(sql);
+                } catch (Throwable failure) {
+                    if (statement != null) {
                         try {
-                            var3.close();
-                        } catch (Throwable var7) {
-                            var8.addSuppressed(var7);
+                            statement.close();
+                        } catch (Throwable throwable) {
+                            failure.addSuppressed(throwable);
                         }
                     }
-                    throw var8;
+                    throw failure;
                 }
-                if (var3 != null) {
-                    var3.close();
+                if (statement != null) {
+                    statement.close();
                 }
-            } catch (Throwable var9) {
-                if (var2 != null) {
+            } catch (Throwable failure) {
+                if (connection != null) {
                     try {
-                        var2.close();
-                    } catch (Throwable var6) {
-                        var9.addSuppressed(var6);
+                        connection.close();
+                    } catch (Throwable throwable) {
+                        failure.addSuppressed(throwable);
                     }
                 }
-                throw var9;
+                throw failure;
             }
-            if (var2 != null) {
-                var2.close();
+            if (connection != null) {
+                connection.close();
             }
-            return var4;
-        } catch (SQLException var10) {
-            var10.printStackTrace();
-            Scheduler.runSync(
-                    () -> {
-                        for (Player var2x : Bukkit.getOnlinePlayers()) {
-                            if (PermissionsManager.hasPermission(var2x, Permission.ADMIN)) {
-                                var2x.sendMessage(
-                                        ChatColor.RED
-                                                + "Failed to collect data (Query: "
-                                                + var1
-                                                + ")");
-                            }
-                        }
-                    });
+            return resultSet;
+        } catch (SQLException sqlException) {
+            sqlException.printStackTrace();
+            Scheduler.runSync(() -> {
+                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                    if (PermissionsManager.hasPermission(onlinePlayer, Permission.ADMIN)) {
+                        onlinePlayer.sendMessage(ChatColor.RED + "Failed to collect data (Query: " + sql + ")");
+                    }
+                }
+            });
             return null;
         }
     }

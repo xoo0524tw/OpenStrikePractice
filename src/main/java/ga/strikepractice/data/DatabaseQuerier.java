@@ -10,41 +10,36 @@ import java.util.LinkedHashMap;
 import java.util.UUID;
 
 public interface DatabaseQuerier {
+    LinkedHashMap<String, Double> getTopStats(String statName, int limit);
 
-    LinkedHashMap<String, Double> getTopStats(String var1, int var2);
+    LinkedHashMap<String, Double> getTopWins(BattleKit kit, int limit);
 
-    LinkedHashMap<String, Double> getTopWins(BattleKit var1, int var2);
+    LinkedHashMap<String, Double> getTopLosses(BattleKit kit, int limit);
 
-    LinkedHashMap<String, Double> getTopLosses(BattleKit var1, int var2);
+    int getStat(UUID playerId, String statName);
 
-    int getStat(UUID var1, String var2);
+    void loadStats(PlayerStats playerStats);
 
-    void loadStats(PlayerStats var1);
+    void saveStat(UUID playerId, String statName, int statValue);
 
-    void saveStat(UUID var1, String var2, int var3);
+    void saveStats(PlayerStats playerStats);
 
-    void saveStats(PlayerStats var1);
+    void loadPlayer(Player player);
 
-    void loadPlayer(Player var1);
-
-    default int countWins(UUID var1, BattleKit var2) {
-        Bukkit.getLogger()
-                .warning(
-                        "The current database in use does not support #countWins (or the placeholders)");
+    default int countWins(UUID playerId, BattleKit kit) {
+        Bukkit.getLogger().warning("The current database in use does not support #countWins (or the placeholders)");
         return 0;
     }
 
-    default int countLosses(UUID var1, BattleKit var2) {
+    default int countLosses(UUID playerId, BattleKit kit) {
         Bukkit.getLogger()
-                .warning(
-                        "The current database in use does not support #countLosses (or the placeholders)");
+                .warning("The current database in use does not support #countLosses (or the placeholders)");
         return 0;
     }
 
-    default int countWinStreak(UUID var1, BattleKit var2) {
+    default int countWinStreak(UUID playerId, BattleKit kit) {
         Bukkit.getLogger()
-                .warning(
-                        "The current database in use does not support #countWinStreak (or the placeholders)");
+                .warning("The current database in use does not support #countWinStreak (or the placeholders)");
         return 0;
     }
 

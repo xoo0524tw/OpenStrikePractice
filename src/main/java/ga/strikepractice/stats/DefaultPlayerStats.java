@@ -25,65 +25,37 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 public class DefaultPlayerStats implements PlayerStats {
-
     public static boolean resettable = false;
 
-    public static final String[] COOLDOWN_EVENTS =
-            new String[] {"brackets", "sumo", "lms", "juggernaut", "koth"};
+    public static final String[] COOLDOWN_EVENTS = new String[] {"brackets", "sumo", "lms", "juggernaut", "koth"};
 
     private static final Map<UUID, DefaultPlayerStats> stats = new ConcurrentHashMap<>();
 
     private final Map<String, Long> playerCooldowns = new HashMap<>();
 
     private int kills;
-
     private int deaths;
-
     private int bracketsWins;
-
     private int partyVsPartyWins;
-
     private int lmsWins;
-
     private int rankedsLeft;
-
     private int unrankedsLeft;
-
     private int premiumMatches;
-
     private int sumoWins;
-
     private int juggernautWins;
-
     public boolean loaded;
-
     private UUID uuid;
-
     private long limitsUpdatedAt;
 
-    private final PlayerStats.CachedStatistic<Integer> wins =
-            new PlayerStats.CachedStatistic<Integer>(
-                    () ->
-                            StrikePractice.getInstance()
-                                    .getDatabaseManager()
-                                    .getQuerier()
-                                    .countWins(this.uuid, (BattleKit) null)) {};
+    private final PlayerStats.CachedStatistic<Integer> wins = new PlayerStats.CachedStatistic<Integer>(() ->
+            StrikePractice.getInstance().getDatabaseManager().getQuerier()
+            .countWins(this.uuid, (BattleKit) null)) {};
 
-    private final PlayerStats.CachedStatistic<Integer> losses =
-            new PlayerStats.CachedStatistic<Integer>(
-                    () ->
-                            StrikePractice.getInstance()
-                                    .getDatabaseManager()
-                                    .getQuerier()
-                                    .countLosses(this.uuid, null)) {};
+    private final PlayerStats.CachedStatistic<Integer> losses = new PlayerStats.CachedStatistic<Integer>(() ->
+            StrikePractice.getInstance().getDatabaseManager().getQuerier().countLosses(this.uuid, null)) {};
 
-    private final PlayerStats.CachedStatistic<Integer> winStreak =
-            new PlayerStats.CachedStatistic<Integer>(
-                    () ->
-                            StrikePractice.getInstance()
-                                    .getDatabaseManager()
-                                    .getQuerier()
-                                    .countWinStreak(this.uuid, null)) {};
+    private final PlayerStats.CachedStatistic<Integer> winStreak = new PlayerStats.CachedStatistic<Integer>(() ->
+            StrikePractice.getInstance().getDatabaseManager().getQuerier().countWinStreak(this.uuid, null)) {};
 
     private final Map<BattleKit, PlayerStats.CachedStatistic<Integer>> winsByKit =
             Collections.synchronizedMap(new HashMap<>(0));
@@ -98,10 +70,10 @@ public class DefaultPlayerStats implements PlayerStats {
 
     private int lastSavedHash = 0;
 
-    public DefaultPlayerStats(UUID var1, boolean var2) {
-        this.uuid = var1;
-        stats.put(var1, this);
-        if (var2) {
+    public DefaultPlayerStats(UUID uuid, boolean loadAsync) {
+        this.uuid = uuid;
+        stats.put(uuid, this);
+        if (loadAsync) {
             Scheduler.runAsync(this::load);
         } else {
             this.load();
@@ -112,17 +84,17 @@ public class DefaultPlayerStats implements PlayerStats {
         return stats;
     }
 
-    public static DefaultPlayerStats getStats(UUID var0, boolean var1) {
-        return getStats(var0, var1, true);
+    public static DefaultPlayerStats getStats(UUID playerId, boolean createIfMissing) {
+        return getStats(playerId, createIfMissing, true);
     }
 
-    public static DefaultPlayerStats getStats(UUID var0, boolean var1, boolean var2) {
-        DefaultPlayerStats var3 = stats.get(var0);
-        return var3 == null && var1 ? new DefaultPlayerStats(var0, var2) : var3;
+    public static DefaultPlayerStats getStats(UUID playerId, boolean createIfMissing, boolean loadAsync) {
+        DefaultPlayerStats cachedStats = stats.get(playerId);
+        return cachedStats == null && createIfMissing ? new DefaultPlayerStats(playerId, loadAsync) : cachedStats;
     }
 
-    public static DefaultPlayerStats getStats(UUID var0) {
-        return getStats(var0, true);
+    public static DefaultPlayerStats getStats(UUID playerId) {
+        return getStats(playerId, true);
     }
 
     @Deprecated
@@ -135,106 +107,104 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     private void load() {
-        StrikePractice var1 = StrikePractice.getInstance();
-        var1.getDatabaseManager().loadStats(this);
-        PlayerDataFile var2 = new PlayerDataFile(var1, this.uuid);
-        YamlConfiguration var3 = var2.getConfig();
-        this.limitsUpdatedAt = var3.getLong("limits-updated");
-        this.rankedsLeft = var3.getInt("rankeds-left");
-        this.unrankedsLeft = var3.getInt("unrankeds-left");
-        this.premiumMatches = var3.getInt("premium-matches");
-        for (String var5 : var3.getStringList("cooldowns")) {
-            String[] var6 = var5.split(":");
-            if (var6.length == 2) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        plugin.getDatabaseManager().loadStats(this);
+        PlayerDataFile playerDataFile = new PlayerDataFile(plugin, this.uuid);
+        YamlConfiguration config = playerDataFile.getConfig();
+        this.limitsUpdatedAt = config.getLong("limits-updated");
+        this.rankedsLeft = config.getInt("rankeds-left");
+        this.unrankedsLeft = config.getInt("unrankeds-left");
+        this.premiumMatches = config.getInt("premium-matches");
+        for (String cooldown : config.getStringList("cooldowns")) {
+            String[] parts = cooldown.split(":");
+            if (parts.length == 2) {
                 try {
-                    long var7 = Long.parseLong(var6[1]);
-                    this.playerCooldowns.put(var6[0], var7);
-                } catch (Exception var9) {
+                    long expiresAt = Long.parseLong(parts[1]);
+                    this.playerCooldowns.put(parts[0], expiresAt);
+                } catch (Exception ignored) {
                 }
             }
         }
-        this.checkMatchLimitUpdate(
-                var1.getConfiguration().getBoolean("limit-rankeds"),
-                var1.getConfiguration().getBoolean("limit-unrankeds"));
+        this.checkMatchLimitUpdate(plugin.getConfiguration().getBoolean("limit-rankeds"),
+                plugin.getConfiguration().getBoolean("limit-unrankeds"));
         this.loaded = true;
         this.updateWinsLosses();
-        if (var1.getConfiguration().getBoolean("elo-is-global-elo")) {
-            Optional var10 = var1.kits.stream().filter(BattleKit::isElo).findFirst();
-            if (var10.isPresent()) {
-                int var11 = this.getElo((BattleKit) var10.get());
-                var1.kits.forEach(
-                        var2x -> {
-                            if (var2x.isElo()) {
-                                this.getPlayerElos().put(Stats.eloColumn(var2x), var11);
-                            }
-                        });
-            }
+        if (!plugin.getConfiguration().getBoolean("elo-is-global-elo")) {
+            return;
         }
+
+        Optional optional = plugin.kits.stream().filter(BattleKit::isElo).findFirst();
+        if (!optional.isPresent()) {
+            return;
+        }
+
+        int elo = this.getElo((BattleKit) optional.get());
+        plugin.kits.forEach(kit -> {
+            if (kit.isElo()) {
+                this.getPlayerElos().put(Stats.eloColumn(kit), elo);
+            }
+        });
     }
 
     @Override
-    public void checkMatchLimitUpdate(boolean var1, boolean var2) {
-        long var3 = 86400000L;
-        if (System.currentTimeMillis() - this.limitsUpdatedAt > var3) {
-            Player var5 = Bukkit.getPlayer(this.getUUID());
-            if (var5 != null) {
-                this.calculateRankedsAndUnrankeds(var5, var1, var2);
-            }
+    public void checkMatchLimitUpdate(boolean limitRanked, boolean limitUnranked) {
+        long dayMillis = 86400000L;
+        if (!(System.currentTimeMillis() - this.limitsUpdatedAt > dayMillis)) {
+            return;
+        }
+
+        Player player = Bukkit.getPlayer(this.getUUID());
+        if (player != null) {
+            this.calculateRankedsAndUnrankeds(player, limitRanked, limitUnranked);
         }
     }
 
     @Override
     public void checkAndResetNow() {
-        Player var1 = Bukkit.getPlayer(this.getUUID());
-        if (var1 != null) {
-            this.calculateRankedsAndUnrankeds(var1, true, true);
+        Player player = Bukkit.getPlayer(this.getUUID());
+        if (player != null) {
+            this.calculateRankedsAndUnrankeds(player, true, true);
         }
     }
 
-    private void calculateRankedsAndUnrankeds(Player var1, boolean var2, boolean var3) {
-        int var4 = StrikePractice.getInstance().getConfiguration().getInt("rankeds-per-day");
-        int var5 = StrikePractice.getInstance().getConfiguration().getInt("unrankeds-per-day");
-        if (var1 != null) {
-            int var6 = 0;
-            int var7 = 0;
-            for (PermissionAttachmentInfo var9 : var1.getEffectivePermissions()) {
-                if (var9.getPermission().toLowerCase().startsWith("strikepractice.extrarankeds.")) {
+    private void calculateRankedsAndUnrankeds(Player player, boolean limitRanked, boolean limitUnranked) {
+        int rankedsLeft = StrikePractice.getInstance().getConfiguration().getInt("rankeds-per-day");
+        int unrankedsLeft = StrikePractice.getInstance().getConfiguration().getInt("unrankeds-per-day");
+        if (player != null) {
+            int rankedLimit = 0;
+            int unrankedLimit = 0;
+            for (PermissionAttachmentInfo permissionAttachmentInfo : player.getEffectivePermissions()) {
+                if (permissionAttachmentInfo.getPermission().toLowerCase()
+                        .startsWith("strikepractice.extrarankeds.")) {
                     try {
-                        int var10 =
-                                Integer.parseInt(
-                                        var9.getPermission()
-                                                .toLowerCase()
-                                                .replace("strikepractice.extrarankeds.", ""));
-                        if (var10 > var6) {
-                            var6 = var10;
+                        int rankedPermission = Integer.parseInt(permissionAttachmentInfo.getPermission()
+                                .toLowerCase().replace("strikepractice.extrarankeds.", ""));
+                        if (rankedPermission > rankedLimit) {
+                            rankedLimit = rankedPermission;
                         }
-                    } catch (NumberFormatException var12) {
+                    } catch (NumberFormatException ignored) {
                     }
-                } else if (var9.getPermission()
-                        .toLowerCase()
+                } else if (permissionAttachmentInfo.getPermission().toLowerCase()
                         .startsWith("strikepractice.extraunrankeds.")) {
                     try {
-                        int var13 =
-                                Integer.parseInt(
-                                        var9.getPermission()
-                                                .toLowerCase()
-                                                .replace("strikepractice.extraunrankeds.", ""));
-                        if (var13 > var7) {
-                            var7 = var13;
+                        int unrankedPermission = Integer.parseInt(permissionAttachmentInfo.getPermission()
+                                .toLowerCase().replace("strikepractice.extraunrankeds.", ""));
+                        if (unrankedPermission > unrankedLimit) {
+                            unrankedLimit = unrankedPermission;
                         }
-                    } catch (NumberFormatException var11) {
+                    } catch (NumberFormatException ignored) {
                     }
                 }
             }
-            var5 += var7;
-            var4 += var6;
+            unrankedsLeft += unrankedLimit;
+            rankedsLeft += rankedLimit;
         }
         this.limitsUpdatedAt = System.currentTimeMillis();
-        if (var4 > this.rankedsLeft && var2) {
-            this.rankedsLeft = var4;
+        if (rankedsLeft > this.rankedsLeft && limitRanked) {
+            this.rankedsLeft = rankedsLeft;
         }
-        if (var5 > this.unrankedsLeft && var3) {
-            this.unrankedsLeft = var5;
+        if (unrankedsLeft > this.unrankedsLeft && limitUnranked) {
+            this.unrankedsLeft = unrankedsLeft;
         }
     }
 
@@ -255,8 +225,8 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setUnrankedsLeft(int var1) {
-        this.unrankedsLeft = var1;
+    public void setUnrankedsLeft(int unrankedsLeft) {
+        this.unrankedsLeft = unrankedsLeft;
     }
 
     @Override
@@ -264,9 +234,8 @@ public class DefaultPlayerStats implements PlayerStats {
         if (this.rankedsLeft > 0) {
             this.rankedsLeft--;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override
@@ -274,9 +243,8 @@ public class DefaultPlayerStats implements PlayerStats {
         if (this.unrankedsLeft > 0) {
             this.unrankedsLeft--;
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override
@@ -285,8 +253,8 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setKills(int var1) {
-        this.kills = var1;
+    public void setKills(int kills) {
+        this.kills = kills;
         this.updateWinsLosses();
     }
 
@@ -296,8 +264,8 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setDeaths(int var1) {
-        this.deaths = var1;
+    public void setDeaths(int deaths) {
+        this.deaths = deaths;
         this.updateWinsLosses();
     }
 
@@ -307,8 +275,8 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setBracketsWins(int var1) {
-        this.bracketsWins = var1;
+    public void setBracketsWins(int bracketsWins) {
+        this.bracketsWins = bracketsWins;
     }
 
     @Override
@@ -317,8 +285,8 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setPartyVsPartyWins(int var1) {
-        this.partyVsPartyWins = var1;
+    public void setPartyVsPartyWins(int partyVsPartyWins) {
+        this.partyVsPartyWins = partyVsPartyWins;
     }
 
     @Override
@@ -327,24 +295,24 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setLmsWins(int var1) {
-        this.lmsWins = var1;
+    public void setLmsWins(int lmsWins) {
+        this.lmsWins = lmsWins;
     }
 
     @Override
     public int getGlobalElo() {
-        int var1 = 0;
-        int var2 = 0;
-        for (BattleKit var4 : StrikePractice.getInstance().kits) {
-            if (var4.isElo()) {
-                int var5 = this.getElo(var4);
-                if (!resettable || var5 != DatabaseManager.startingElo) {
-                    var1 += var5;
-                    var2++;
+        int totalElo = 0;
+        int count = 0;
+        for (BattleKit kit : StrikePractice.getInstance().kits) {
+            if (kit.isElo()) {
+                int elo = this.getElo(kit);
+                if (!resettable || elo != DatabaseManager.startingElo) {
+                    totalElo += elo;
+                    count++;
                 }
             }
         }
-        return var2 == 0 ? DatabaseManager.startingElo : var1 / var2;
+        return count == 0 ? DatabaseManager.startingElo : totalElo / count;
     }
 
     @Override
@@ -353,8 +321,8 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setPremiumMatches(int var1) {
-        this.premiumMatches = var1;
+    public void setPremiumMatches(int premiumMatches) {
+        this.premiumMatches = premiumMatches;
     }
 
     @Deprecated
@@ -369,13 +337,13 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setElos(HashMap<String, Integer> var1) {
-        this.playerElos = var1;
+    public void setElos(HashMap<String, Integer> playerElos) {
+        this.playerElos = playerElos;
     }
 
     @Override
-    public void setPlayerElos(Map<String, Integer> var1) {
-        this.playerElos = var1;
+    public void setPlayerElos(Map<String, Integer> playerElos) {
+        this.playerElos = playerElos;
     }
 
     @Override
@@ -384,8 +352,8 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setSumoWins(int var1) {
-        this.sumoWins = var1;
+    public void setSumoWins(int sumoWins) {
+        this.sumoWins = sumoWins;
     }
 
     @Override
@@ -394,64 +362,64 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setJuggernautWins(int var1) {
-        this.juggernautWins = var1;
+    public void setJuggernautWins(int juggernautWins) {
+        this.juggernautWins = juggernautWins;
     }
 
     @Override
-    public boolean isOnCooldown(String var1) {
-        return this.playerCooldowns.containsKey(var1)
-                && this.playerCooldowns.get(var1) > System.currentTimeMillis();
+    public boolean isOnCooldown(String cooldownKey) {
+        return this.playerCooldowns.containsKey(cooldownKey)
+                && this.playerCooldowns.get(cooldownKey) > System.currentTimeMillis();
     }
 
     @Override
-    public boolean isOnCooldown(String var1, boolean var2) {
-        boolean var3 = this.isOnCooldown(var1);
-        if (var3 && var2) {
-            Player var4 = Bukkit.getPlayer(this.getUUID());
-            if (var4 != null) {
-                StrikePractice var5 = StrikePractice.getInstance();
-                long var6 = this.playerCooldowns.get(var1) - System.currentTimeMillis();
-                var5.sendMessage(
-                        var4, "cooldown-message", MapUtil.mapOf("<time>", this.formatMillis(var6)));
+    public boolean isOnCooldown(String cooldownKey, boolean notifyPlayer) {
+        boolean isOnCooldown = this.isOnCooldown(cooldownKey);
+        if (isOnCooldown && notifyPlayer) {
+            Player player = Bukkit.getPlayer(this.getUUID());
+            if (player != null) {
+                StrikePractice plugin = StrikePractice.getInstance();
+                long remainingMillis = this.playerCooldowns.get(cooldownKey) - System.currentTimeMillis();
+                plugin.sendMessage(player, "cooldown-message",
+                        MapUtil.mapOf("<time>", this.formatMillis(remainingMillis)));
             }
         }
-        return var3;
+        return isOnCooldown;
     }
 
     @Override
-    public String getCooldownString(String var1) {
-        if (this.isOnCooldown(var1)) {
-            Player var2 = Bukkit.getPlayer(this.getUUID());
-            if (var2 != null) {
-                long var3 = this.playerCooldowns.get(var1) - System.currentTimeMillis();
-                return this.formatMillis(var3);
+    public String getCooldownString(String name) {
+        if (this.isOnCooldown(name)) {
+            Player player = Bukkit.getPlayer(this.getUUID());
+            if (player != null) {
+                long remainingMillis = this.playerCooldowns.get(name) - System.currentTimeMillis();
+                return this.formatMillis(remainingMillis);
             }
         }
         return this.formatMillis(0L);
     }
 
     @Override
-    public void putOnCooldown(String var1, long var2) {
-        this.playerCooldowns.put(var1, var2);
+    public void putOnCooldown(String name, long duration) {
+        this.playerCooldowns.put(name, duration);
     }
 
     @Override
-    public int getElo(String var1) {
-        return this.playerElos.getOrDefault(Stats.eloColumn(var1), DatabaseManager.startingElo);
+    public int getElo(String kitName) {
+        return this.playerElos.getOrDefault(Stats.eloColumn(kitName), DatabaseManager.startingElo);
     }
 
     @Override
-    public int getElo(BattleKit var1) {
-        return this.getElo(var1.getName());
+    public int getElo(BattleKit kit) {
+        return this.getElo(kit.getName());
     }
 
     @Override
     public UUID getUUID() {
         if (this.uuid == null) {
-            for (Entry var2 : stats.entrySet()) {
-                if (((DefaultPlayerStats) var2.getValue()).equals(this)) {
-                    this.uuid = (UUID) var2.getKey();
+            for (Entry entry : stats.entrySet()) {
+                if (((DefaultPlayerStats) entry.getValue()).equals(this)) {
+                    this.uuid = (UUID) entry.getKey();
                 }
             }
         }
@@ -461,30 +429,32 @@ public class DefaultPlayerStats implements PlayerStats {
     @Override
     public void save() {
         this.lastSavedHash = this.hashCode();
-        UUID var1 = this.getUUID();
+        UUID playerId = this.getUUID();
         this.checkMatchLimitUpdate(true, true);
-        if (var1 == null) {
+        if (playerId == null) {
             Bukkit.getLogger().warning("Failed to save stats: uuid not found");
         } else {
-            if (this.loaded) {
-                StrikePractice var2 = StrikePractice.getInstance();
-                var2.getDatabaseManager().saveStats(this);
-                PlayerDataFile var3 = new PlayerDataFile(var2, var1);
-                YamlConfiguration var4 = var3.getConfig();
-                var4.set("limits-updated", this.limitsUpdatedAt);
-                var4.set("rankeds-left", this.rankedsLeft);
-                var4.set("unrankeds-left", this.unrankedsLeft);
-                var4.set("premium-matches", this.premiumMatches);
-                ArrayList var5 = new ArrayList(this.playerCooldowns.size());
-                for (Entry var7 : this.playerCooldowns.entrySet()) {
-                    if (this.isOnCooldown((String) var7.getKey())) {
-                        var5.add((String) var7.getKey() + ":" + var7.getValue());
-                    }
-                }
-                var4.set("cooldowns", var5);
-                var3.save();
-                TopStatsCache.updatePlayerStats(this);
+            if (!this.loaded) {
+                return;
             }
+
+            StrikePractice plugin = StrikePractice.getInstance();
+            plugin.getDatabaseManager().saveStats(this);
+            PlayerDataFile playerDataFile = new PlayerDataFile(plugin, playerId);
+            YamlConfiguration config = playerDataFile.getConfig();
+            config.set("limits-updated", this.limitsUpdatedAt);
+            config.set("rankeds-left", this.rankedsLeft);
+            config.set("unrankeds-left", this.unrankedsLeft);
+            config.set("premium-matches", this.premiumMatches);
+            ArrayList cooldowns = new ArrayList(this.playerCooldowns.size());
+            for (Entry entry : this.playerCooldowns.entrySet()) {
+                if (this.isOnCooldown((String) entry.getKey())) {
+                    cooldowns.add((String) entry.getKey() + ":" + entry.getValue());
+                }
+            }
+            config.set("cooldowns", cooldowns);
+            playerDataFile.save();
+            TopStatsCache.updatePlayerStats(this);
         }
     }
 
@@ -515,29 +485,17 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public PlayerStats.CachedStatistic<Integer> getWins(BattleKit var1) {
-        return this.winsByKit.computeIfAbsent(
-                var1,
-                var1x ->
-                        new PlayerStats.CachedStatistic<Integer>(
-                                () ->
-                                        StrikePractice.getInstance()
-                                                .getDatabaseManager()
-                                                .getQuerier()
-                                                .countWins(this.uuid, var1x)) {});
+    public PlayerStats.CachedStatistic<Integer> getWins(BattleKit kit) {
+        return this.winsByKit.computeIfAbsent(kit, candidateKit ->
+                new PlayerStats.CachedStatistic<Integer>(() -> StrikePractice.getInstance()
+                .getDatabaseManager().getQuerier().countWins(this.uuid, candidateKit)) {});
     }
 
     @Override
-    public PlayerStats.CachedStatistic<Integer> getLosses(BattleKit var1) {
-        return this.lossesByKit.computeIfAbsent(
-                var1,
-                var1x ->
-                        new PlayerStats.CachedStatistic<Integer>(
-                                () ->
-                                        StrikePractice.getInstance()
-                                                .getDatabaseManager()
-                                                .getQuerier()
-                                                .countLosses(this.uuid, var1x)) {});
+    public PlayerStats.CachedStatistic<Integer> getLosses(BattleKit kit) {
+        return this.lossesByKit.computeIfAbsent(kit, candidateKit ->
+                new PlayerStats.CachedStatistic<Integer>(() -> StrikePractice.getInstance()
+                .getDatabaseManager().getQuerier().countLosses(this.uuid, candidateKit)) {});
     }
 
     @Override
@@ -546,21 +504,15 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public PlayerStats.CachedStatistic<Integer> getWinStreak(BattleKit var1) {
-        return this.winStreaksByKit.computeIfAbsent(
-                var1,
-                var1x ->
-                        new PlayerStats.CachedStatistic<Integer>(
-                                () ->
-                                        StrikePractice.getInstance()
-                                                .getDatabaseManager()
-                                                .getQuerier()
-                                                .countWinStreak(this.uuid, var1x)) {});
+    public PlayerStats.CachedStatistic<Integer> getWinStreak(BattleKit kit) {
+        return this.winStreaksByKit.computeIfAbsent(kit, candidateKit ->
+                new PlayerStats.CachedStatistic<Integer>(() -> StrikePractice.getInstance()
+                .getDatabaseManager().getQuerier().countWinStreak(this.uuid, candidateKit)) {});
     }
 
     @Override
-    public void save(boolean var1) {
-        if (var1) {
+    public void save(boolean async) {
+        if (async) {
             Scheduler.runAsync(this::save);
         } else {
             this.save();
@@ -568,78 +520,57 @@ public class DefaultPlayerStats implements PlayerStats {
     }
 
     @Override
-    public void setRankedsLeft(int var1) {
-        this.rankedsLeft = var1;
+    public void setRankedsLeft(int rankedsLeft) {
+        this.rankedsLeft = rankedsLeft;
     }
 
-    private String formatMillis(long var1) {
-        return String.format(
-                "%02d:%02d:%02d",
-                TimeUnit.MILLISECONDS.toHours(var1),
-                TimeUnit.MILLISECONDS.toMinutes(var1)
-                        - TimeUnit.HOURS.toMinutes(TimeUnit.MILLISECONDS.toHours(var1)),
-                TimeUnit.MILLISECONDS.toSeconds(var1)
-                        - TimeUnit.MINUTES.toSeconds(TimeUnit.MILLISECONDS.toMinutes(var1)));
+    private String formatMillis(long millis) {
+        return String.format("%02d:%02d:%02d", TimeUnit.MILLISECONDS.toHours(millis),
+                TimeUnit.MILLISECONDS.toMinutes(millis)
+                - TimeUnit.HOURS.toMinutes(TimeUnit.MILLISECONDS.toHours(millis)),
+                TimeUnit.MILLISECONDS.toSeconds(millis)
+                - TimeUnit.MINUTES.toSeconds(TimeUnit.MILLISECONDS.toMinutes(millis)));
     }
 
     private void updateWinsLosses() {
-        Scheduler.runTaskLaterAsynchronously(
-                () -> {
-                    this.getWins().requestUpdate(null, 0L);
-                    this.getLosses().requestUpdate(null, 0L);
-                    this.getWinStreak().requestUpdate(null, 0L);
-                    for (BattleKit var2 : StrikePractice.getInstance().kits) {
-                        this.getWins(var2).requestUpdate(null, 0L);
-                        this.getLosses(var2).requestUpdate(null, 0L);
-                        this.getWinStreak(var2).requestUpdate(null, 0L);
-                    }
-                },
-                80L);
+        Scheduler.runTaskLaterAsynchronously(() -> {
+            this.getWins().requestUpdate(null, 0L);
+            this.getLosses().requestUpdate(null, 0L);
+            this.getWinStreak().requestUpdate(null, 0L);
+            for (BattleKit kit : StrikePractice.getInstance().kits) {
+                this.getWins(kit).requestUpdate(null, 0L);
+                this.getLosses(kit).requestUpdate(null, 0L);
+                this.getWinStreak(kit).requestUpdate(null, 0L);
+            }
+        },
+        80L);
     }
 
     @Override
-    public boolean equals(Object var1) {
-        if (this == var1) {
+    public boolean equals(Object other) {
+        if (this == other) {
             return true;
-        } else if (var1 != null && this.getClass() == var1.getClass()) {
-            DefaultPlayerStats var2 = (DefaultPlayerStats) var1;
-            return this.kills == var2.kills
-                    && this.deaths == var2.deaths
-                    && this.bracketsWins == var2.bracketsWins
-                    && this.partyVsPartyWins == var2.partyVsPartyWins
-                    && this.lmsWins == var2.lmsWins
-                    && this.rankedsLeft == var2.rankedsLeft
-                    && this.unrankedsLeft == var2.unrankedsLeft
-                    && this.premiumMatches == var2.premiumMatches
-                    && this.loaded == var2.loaded
-                    && this.limitsUpdatedAt == var2.limitsUpdatedAt
-                    && this.playerCooldowns.equals(var2.playerCooldowns)
-                    && this.uuid.equals(var2.uuid)
-                    && this.sumoWins == var2.sumoWins
-                    && this.juggernautWins == var2.juggernautWins
-                    && this.playerElos.equals(var2.playerElos);
-        } else {
+        }
+        if (!(other != null && this.getClass() == other.getClass())) {
             return false;
         }
+
+        DefaultPlayerStats stats = (DefaultPlayerStats) other;
+        return this.kills == stats.kills && this.deaths == stats.deaths
+                && this.bracketsWins == stats.bracketsWins && this.partyVsPartyWins == stats.partyVsPartyWins
+                && this.lmsWins == stats.lmsWins && this.rankedsLeft == stats.rankedsLeft
+                && this.unrankedsLeft == stats.unrankedsLeft && this.premiumMatches == stats.premiumMatches
+                && this.loaded == stats.loaded && this.limitsUpdatedAt == stats.limitsUpdatedAt
+                && this.playerCooldowns.equals(stats.playerCooldowns) && this.uuid.equals(stats.uuid)
+                && this.sumoWins == stats.sumoWins && this.juggernautWins == stats.juggernautWins
+                && this.playerElos.equals(stats.playerElos);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(
-                this.playerCooldowns,
-                this.kills,
-                this.deaths,
-                this.bracketsWins,
-                this.partyVsPartyWins,
-                this.lmsWins,
-                this.rankedsLeft,
-                this.unrankedsLeft,
-                this.premiumMatches,
-                this.loaded,
-                this.uuid,
-                this.limitsUpdatedAt,
-                this.playerElos,
-                this.juggernautWins,
-                this.sumoWins);
+        return Objects.hash(this.playerCooldowns, this.kills, this.deaths,
+                this.bracketsWins, this.partyVsPartyWins, this.lmsWins, this.rankedsLeft,
+                this.unrankedsLeft, this.premiumMatches, this.loaded, this.uuid, this.limitsUpdatedAt,
+        this.playerElos, this.juggernautWins, this.sumoWins);
     }
 }

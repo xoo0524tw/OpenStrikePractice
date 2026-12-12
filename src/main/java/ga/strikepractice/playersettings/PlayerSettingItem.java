@@ -4,10 +4,9 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 public interface PlayerSettingItem {
+    void onClick(Player player);
 
-    void onClick(Player var1);
-
-    ItemStack getItem(Player var1);
+    ItemStack getItem(Player player);
 
     int getSlot();
 

@@ -12,7 +12,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class ReportHook implements Listener {
-
     public static String lastReport;
 
     private static final Collection<String> reportAliases = new HashSet<>();
@@ -22,23 +21,23 @@ public class ReportHook implements Listener {
     public ReportHook() {
         reportAliases.add("report");
         if (Bukkit.getCommandAliases().containsKey("report")) {
-            for (String var4 : (String[]) Bukkit.getCommandAliases().get("report")) {
-                reportAliases.add(var4.toLowerCase());
+            for (String command : (String[]) Bukkit.getCommandAliases().get("report")) {
+                reportAliases.add(command.toLowerCase());
             }
         }
     }
 
     @EventHandler
-    public void onCommand(PlayerCommandPreprocessEvent var1) {
-        String var2 = var1.getMessage().toLowerCase();
-        for (String var4 : reportAliases) {
-            if (var2.startsWith("/" + var4)) {
-                String[] var5 = var1.getMessage().split(" ");
-                if (var5.length > 1) {
-                    Player var6 = Bukkit.getPlayer(var5[1]);
-                    if (var6 != null) {
-                        lastReport = var6.getName();
-                        reportListeners.forEach(var1x -> var1x.accept(var6));
+    public void onCommand(PlayerCommandPreprocessEvent sender) {
+        String lowerCase = sender.getMessage().toLowerCase();
+        for (String alias : reportAliases) {
+            if (lowerCase.startsWith("/" + alias)) {
+                String[] parts = sender.getMessage().split(" ");
+                if (parts.length > 1) {
+                    Player player = Bukkit.getPlayer(parts[1]);
+                    if (player != null) {
+                        lastReport = player.getName();
+                        reportListeners.forEach(consumer -> consumer.accept(player));
                     }
                 }
                 return;

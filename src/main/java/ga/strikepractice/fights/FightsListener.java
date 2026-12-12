@@ -63,566 +63,513 @@ import java.util.Objects;
 import java.util.UUID;
 
 public class FightsListener implements Listener {
-
     public static final String ITEM_DROP_META = "StrikePracticeItemDrop";
-
     private static final String NEXT_RESPAWN_LOCATION_META = "SP_nextRespawnLocation";
-
     public static final String DEAD_OVERRIDE_META = "StrikePracticeFightInventoryDeadOverride";
-
     private final StrikePractice plugin;
-
     private final boolean fixBotDamage;
-
     private final int buildLimit;
-
     private final boolean allowRodBoosting;
 
     private final Map<UUID, FightsListener.DamageRecord> lastDamagers = new HashMap<>();
 
     private final Map<FightsListener.BlockPos, UUID> placedBlocks = new HashMap<>();
 
-    public FightsListener(StrikePractice var1) {
-        this.plugin = var1;
-        this.allowRodBoosting = var1.getConfiguration().getBoolean("party.allow-rod-boosting");
-        this.buildLimit = var1.getConfiguration().getInt("build-limit");
-        this.fixBotDamage =
-                var1.getConfiguration().getBoolean("fix-bot-damage")
-                        && var1.getBotManager() != null
-                        && !var1.getBotManager().isModernBotsEnabled();
+    public FightsListener(StrikePractice plugin) {
+        this.plugin = plugin;
+        this.allowRodBoosting = plugin.getConfiguration().getBoolean("party.allow-rod-boosting");
+        this.buildLimit = plugin.getConfiguration().getInt("build-limit");
+        this.fixBotDamage = plugin.getConfiguration().getBoolean("fix-bot-damage")
+                && plugin.getBotManager() != null && !plugin.getBotManager().isModernBotsEnabled();
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onDamage(EntityDamageByEntityEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            if (var1.getDamager() instanceof Player) {
-                Player var7 = (Player) var1.getDamager();
-                Player var9 = (Player) var1.getEntity();
-                if (var7 != var9) {
-                    Party var10 = Party.getParty(var7);
-                    Party var11 = Party.getParty(var9);
-                    if (var10 != null && var11 != null) {
-                        Fight var12 = AbstractFight.getCurrentFight(var7);
-                        if (var10.getOwner().equals(var11.getOwner())
-                                && (var12 instanceof PartyVsParty
-                                        || var12 instanceof PartyVsBots
-                                        || this.isSameTeam(
-                                                var7, var9, AbstractFight.getCurrentFight(var7)))) {
-                            var1.setCancelled(true);
-                        }
-                    }
-                }
-            } else if (var1.getDamager() instanceof Projectile
-                    && ((Projectile) var1.getDamager()).getShooter() instanceof Player) {
-                if (var1.getDamager() instanceof FishHook && this.allowRodBoosting) {
-                    return;
-                }
-                Player var2 = (Player) ((Projectile) var1.getDamager()).getShooter();
-                Player var3 = (Player) var1.getEntity();
-                if (var2 != var3) {
-                    Party var4 = Party.getParty(var2);
-                    Party var5 = Party.getParty(var3);
-                    if (var4 != null && var5 != null) {
-                        Fight var6 = AbstractFight.getCurrentFight(var2);
-                        if (var4.getOwner().equals(var5.getOwner())
-                                && (var6 instanceof PartyVsParty
-                                        || var6 instanceof PartyVsBots
-                                        || this.isSameTeam(
-                                                var2, var3, AbstractFight.getCurrentFight(var2)))) {
-                            var1.setCancelled(true);
-                        }
+    public void onDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        if (event.getDamager() instanceof Player) {
+            Player attacker = (Player) event.getDamager();
+            Player entity = (Player) event.getEntity();
+            if (attacker != entity) {
+                Party party = Party.getParty(attacker);
+                Party otherParty = Party.getParty(entity);
+                if (party != null && otherParty != null) {
+                    Fight fight = AbstractFight.getCurrentFight(attacker);
+                    if (party.getOwner().equals(otherParty.getOwner()) && (fight instanceof PartyVsParty
+                            || fight instanceof PartyVsBots || this.isSameTeam(attacker,
+                            entity, AbstractFight.getCurrentFight(attacker)))) {
+                        event.setCancelled(true);
                     }
                 }
             }
-            if (this.fixBotDamage && var1.getDamager() instanceof HumanEntity) {
-                Fight var8 = AbstractFight.getCurrentFight(var1.getDamager().getUniqueId());
-                if (var8 instanceof BotFight
-                        && Bukkit.getPlayer(var1.getDamager().getUniqueId()) == null) {
-                    var1.setDamage(
-                            var1.getDamage()
-                                    + CitizensNPC.getDamage(
-                                            ((HumanEntity) var1.getDamager())
-                                                    .getInventory()
-                                                    .getItemInHand()));
+        } else if (event.getDamager() instanceof Projectile
+                && ((Projectile) event.getDamager()).getShooter() instanceof Player) {
+            if (event.getDamager() instanceof FishHook && this.allowRodBoosting) {
+                return;
+            }
+            Player attacker = (Player) ((Projectile) event.getDamager()).getShooter();
+            Player entity = (Player) event.getEntity();
+            if (attacker != entity) {
+                Party party = Party.getParty(attacker);
+                Party otherParty = Party.getParty(entity);
+                if (party != null && otherParty != null) {
+                    Fight fight = AbstractFight.getCurrentFight(attacker);
+                    if (party.getOwner().equals(otherParty.getOwner()) && (fight instanceof PartyVsParty
+                            || fight instanceof PartyVsBots || this.isSameTeam(attacker,
+                            entity, AbstractFight.getCurrentFight(attacker)))) {
+                        event.setCancelled(true);
+                    }
                 }
             }
         }
+        if (!(this.fixBotDamage && event.getDamager() instanceof HumanEntity)) {
+            return;
+        }
+
+        Fight fight = AbstractFight.getCurrentFight(event.getDamager().getUniqueId());
+        if (!(fight instanceof BotFight && Bukkit.getPlayer(event.getDamager().getUniqueId()) == null)) {
+            return;
+        }
+
+        event.setDamage(event.getDamage()
+                + CitizensNPC.getDamage(((HumanEntity) event.getDamager()).getInventory().getItemInHand()));
     }
 
-    private boolean isSameTeam(Player var1, Player var2, Fight var3) {
-        if (!(var3 instanceof PartySplit)) {
+    private boolean isSameTeam(Player firstPlayer, Player secondPlayer, Fight fight) {
+        if (!(fight instanceof PartySplit)) {
             return false;
         }
-        PartySplit var4 = (PartySplit) var3;
-        return var4.alive.contains(var1.getName()) && var4.alive.contains(var2.getName())
-                || var4.alive2.contains(var1.getName()) && var4.alive2.contains(var2.getName());
+        PartySplit partySplit = (PartySplit) fight;
+        return partySplit.alive.contains(firstPlayer.getName()) && partySplit.alive.contains(secondPlayer.getName())
+                || partySplit.alive2.contains(firstPlayer.getName())
+                && partySplit.alive2.contains(secondPlayer.getName());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onQuit(PlayerQuitEvent var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1.getPlayer());
-        if (var2 != null) {
-            if (var2 instanceof BestOfFight) {
-                ((BestOfFight) var2).setBestOf(null);
+    public void onQuit(PlayerQuitEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
+        if (fight != null) {
+            if (fight instanceof BestOfFight) {
+                ((BestOfFight) fight).setBestOf(null);
             }
-            var2.handleDeath(var1.getPlayer());
+            fight.handleDeath(event.getPlayer());
         }
         if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-            this.plugin.getTagManager().removeFromTeams(var1.getPlayer());
+            this.plugin.getTagManager().removeFromTeams(event.getPlayer());
         }
-        this.lastDamagers.remove(var1.getPlayer().getUniqueId());
-        var1.getPlayer().removeMetadata("SP_nextRespawnLocation", this.plugin);
+        this.lastDamagers.remove(event.getPlayer().getUniqueId());
+        event.getPlayer().removeMetadata("SP_nextRespawnLocation", this.plugin);
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent var1) {
-        if (var1.getPlayer().hasMetadata("StrikePracticeProtected")) {
-            var1.setCancelled(true);
+    public void onBreak(BlockBreakEvent event) {
+        if (event.getPlayer().hasMetadata("StrikePracticeProtected")) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
-    public void onPlayerPickupItem(PlayerPickupItemEvent var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1.getPlayer());
-        if (var2 != null && var2.hasEnded() && !PlayerInventory.isInventoryModDisabled()) {
-            var1.setCancelled(true);
+    public void onPlayerPickupItem(PlayerPickupItemEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
+        if (fight != null && fight.hasEnded() && !PlayerInventory.isInventoryModDisabled()) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1.getPlayer());
-        if (var2 != null && var2.getKit() != null && var2.getKit().isBuild()) {
-            int var3 = var1.getBlock().getY() - var2.getArena().getCenter().getBlockY();
-            if (var3 > this.buildLimit) {
-                var1.setCancelled(true);
-            }
+    public void onPlace(BlockPlaceEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
+        if (!(fight != null && fight.getKit() != null && fight.getKit().isBuild())) {
+            return;
+        }
+
+        int blockY = event.getBlock().getY() - fight.getArena().getCenter().getBlockY();
+        if (blockY > this.buildLimit) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onWaterPlace(PlayerBucketEmptyEvent var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1.getPlayer());
-        if (var2 != null && var2.getKit() != null && var2.getKit().isBuild()) {
-            int var3 = var1.getBlockClicked().getY() - var2.getArena().getCenter().getBlockY();
-            if (var3 > this.buildLimit) {
-                var1.setCancelled(true);
-            }
+    public void onWaterPlace(PlayerBucketEmptyEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
+        if (!(fight != null && fight.getKit() != null && fight.getKit().isBuild())) {
+            return;
+        }
+
+        int blockY = event.getBlockClicked().getY() - fight.getArena().getCenter().getBlockY();
+        if (blockY > this.buildLimit) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onFoodLevelChange(FoodLevelChangeEvent var1) {
-        if (var1.getEntity() instanceof Player && var1.getFoodLevel() < 20) {
-            BattleKit var2 = BattleKit.getCurrentKit(var1.getEntity());
-            if (var2 != null && var2.isNoHunger()) {
-                var1.setFoodLevel(20);
-            }
+    public void onFoodLevelChange(FoodLevelChangeEvent event) {
+        if (!(event.getEntity() instanceof Player && event.getFoodLevel() < 20)) {
+            return;
+        }
+
+        BattleKit kit = BattleKit.getCurrentKit(event.getEntity());
+        if (kit != null && kit.isNoHunger()) {
+            event.setFoodLevel(20);
         }
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
-    public void onPlayerDamage(EntityDamageEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            Player var2 = (Player) var1.getEntity();
-            Fight var3 = AbstractFight.getCurrentFight(var2);
-            if (var3 != null) {
-                if (var3.hasEnded()) {
-                    var1.setCancelled(true);
-                } else if (var3 instanceof BestOfFight && ((BestOfFight) var3).isBreakTime()) {
-                    var1.setCancelled(true);
-                } else {
-                    Player var4 = this.resolveDamager(var1);
-                    if (var4 != null) {
-                        this.lastDamagers.put(
-                                var2.getUniqueId(),
-                                new FightsListener.DamageRecord(
-                                        var4.getUniqueId(), System.currentTimeMillis() + 8000L));
+    public void onPlayerDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player entity = (Player) event.getEntity();
+        Fight fight = AbstractFight.getCurrentFight(entity);
+        if (fight == null) {
+            return;
+        }
+
+        if (fight.hasEnded()) {
+            event.setCancelled(true);
+        } else if (fight instanceof BestOfFight && ((BestOfFight) fight).isBreakTime()) {
+            event.setCancelled(true);
+        } else {
+            Player damager = this.resolveDamager(event);
+            if (damager != null) {
+                this.lastDamagers.put(entity.getUniqueId(),
+                        new FightsListener.DamageRecord(damager.getUniqueId(), System.currentTimeMillis() + 8000L));
+            }
+            if (!(entity.getHealth() - event.getFinalDamage() <= 0.0)) {
+                return;
+            }
+
+            if (fight.getKit() != null && fight.getKit().isBoxing()) {
+                return;
+            }
+            boolean hasTotem = PlayerInventory.hasTotem(entity);
+            SPDebugger.debug("Took more damage than health, has totem: " + hasTotem);
+            BestOf bestOf = fight instanceof BestOfFight ? ((BestOfFight) fight).getBestOf() : null;
+            boolean multiRound = bestOf != null && bestOf.getRounds() > 1
+                    && !this.endsBestOfNow(fight, entity, bestOf);
+            boolean legacyDeathTransition = this.plugin.getConfiguration().getBoolean("legacy-death-transition");
+            if (!hasTotem && (!legacyDeathTransition || multiRound)) {
+                event.setDamage(0.0);
+                entity.setMetadata("StrikePracticeFightInventoryDeadOverride",
+                        new FixedMetadataValue(this.plugin, true));
+                try {
+                    if (!(fight instanceof Duel) && !(fight instanceof BotDuel)) {
+                        PlayerInventory.dropInventory(
+                                entity, this.plugin.getConfiguration().getInt("remove-drops") * 20);
                     }
-                    if (var2.getHealth() - var1.getFinalDamage() <= 0.0) {
-                        if (var3.getKit() != null && var3.getKit().isBoxing()) {
-                            return;
-                        }
-                        boolean var5 = PlayerInventory.hasTotem(var2);
-                        SPDebugger.debug("Took more damage than health, has totem: " + var5);
-                        BestOf var6 =
-                                var3 instanceof BestOfFight
-                                        ? ((BestOfFight) var3).getBestOf()
-                                        : null;
-                        boolean var7 =
-                                var6 != null
-                                        && var6.getRounds() > 1
-                                        && !this.endsBestOfNow(var3, var2, var6);
-                        boolean var8 =
-                                this.plugin
-                                        .getConfiguration()
-                                        .getBoolean("legacy-death-transition");
-                        if (!var5 && (!var8 || var7)) {
-                            var1.setDamage(0.0);
-                            var2.setMetadata(
-                                    "StrikePracticeFightInventoryDeadOverride",
-                                    new FixedMetadataValue(this.plugin, true));
-                            try {
-                                if (!(var3 instanceof Duel) && !(var3 instanceof BotDuel)) {
-                                    PlayerInventory.dropInventory(
-                                            var2,
-                                            this.plugin.getConfiguration().getInt("remove-drops")
-                                                    * 20);
+                    if (fight instanceof BotFight && Bukkit.getPlayer(entity.getUniqueId()) == null) {
+                        ((BotFight) fight).handleBotDeath(entity);
+                    } else {
+                        fight.handleDeath(entity);
+                    }
+                    Player player = damager == null ? this.getRecentDamager(entity) : damager;
+                    this.lastDamagers.remove(entity.getUniqueId());
+                    if (player != null && player.getUniqueId().equals(entity.getUniqueId())) {
+                        player = null;
+                    }
+                    Bukkit.getPluginManager().callEvent(new FightDeathEvent(entity, player, fight, !multiRound));
+                    if (!multiRound) {
+                        this.handlePostDeath(entity, fight, false);
+                    }
+                    if (player == null || player.getUniqueId().equals(entity.getUniqueId())) {
+                        return;
+                    }
+                    Player targetPlayer = player;
+                    BattleKit kit = fight.getKit();
+                    if (kit != null && kit.isKillRegen()) {
+                        Scheduler.runLater(() -> {
+                            if (!targetPlayer.isDead() && fight.isActiveFighter(targetPlayer)) {
+                                targetPlayer.setHealth(targetPlayer.getMaxHealth());
+                                KitEditorGUI.KitEditorSession kitEditorSession =
+                                        KitEditorGUI.selectedKits.get(targetPlayer.getUniqueId());
+                                Fight currentFight = AbstractFight.getCurrentFight(targetPlayer);
+                                BattleKit selectedKit = null;
+                                if ((kit.isEditable() || kit.getMergedEditor() != null) && kitEditorSession != null
+                                        && kitEditorSession.getFight() == currentFight) {
+                                    selectedKit = this.plugin.getPlayerKitsHandler().getPlayerKits(targetPlayer)
+                                        .getEditedKit(kitEditorSession.getKitName());
                                 }
-                                if (var3 instanceof BotFight
-                                        && Bukkit.getPlayer(var2.getUniqueId()) == null) {
-                                    ((BotFight) var3).handleBotDeath(var2);
-                                } else {
-                                    var3.handleDeath(var2);
+                                if (selectedKit == null) {
+                                    selectedKit = kit;
                                 }
-                                Player var9 = var4 == null ? this.getRecentDamager(var2) : var4;
-                                this.lastDamagers.remove(var2.getUniqueId());
-                                if (var9 != null && var9.getUniqueId().equals(var2.getUniqueId())) {
-                                    var9 = null;
-                                }
-                                Bukkit.getPluginManager()
-                                        .callEvent(new FightDeathEvent(var2, var9, var3, !var7));
-                                if (!var7) {
-                                    this.handlePostDeath(var2, var3, false);
-                                }
-                                if (var9 == null || var9.getUniqueId().equals(var2.getUniqueId())) {
-                                    return;
-                                }
-                                Player var10 = var9;
-                                BattleKit var11 = var3.getKit();
-                                if (var11 != null && var11.isKillRegen()) {
-                                    Scheduler.runLater(
-                                            () -> {
-                                                if (!var10.isDead()
-                                                        && var3.isActiveFighter(var10)) {
-                                                    var10.setHealth(var10.getMaxHealth());
-                                                    KitEditorGUI.KitEditorSession var5x =
-                                                            KitEditorGUI.selectedKits.get(
-                                                                    var10.getUniqueId());
-                                                    Fight var6x =
-                                                            AbstractFight.getCurrentFight(var10);
-                                                    BattleKit var7x = null;
-                                                    if ((var11.isEditable()
-                                                                    || var11.getMergedEditor()
-                                                                            != null)
-                                                            && var5x != null
-                                                            && var5x.getFight() == var6x) {
-                                                        var7x =
-                                                                this.plugin
-                                                                        .getPlayerKitsHandler()
-                                                                        .getPlayerKits(var10)
-                                                                        .getEditedKit(
-                                                                                var5x.getKitName());
-                                                    }
-                                                    if (var7x == null) {
-                                                        var7x = var11;
-                                                    }
-                                                    var11.giveKitStuff(var10, var7x);
-                                                    SPDebugger.debug(
-                                                            "Applied killregen for "
-                                                                    + var10.getName()
-                                                                    + "("
-                                                                    + var7x.getName()
-                                                                    + ") after killing "
-                                                                    + var2.getName());
-                                                }
-                                            },
-                                            2L);
-                                    return;
-                                }
-                            } finally {
-                                var2.removeMetadata(
-                                        "StrikePracticeFightInventoryDeadOverride", this.plugin);
+                                kit.giveKitStuff(targetPlayer, selectedKit);
+                                SPDebugger.debug("Applied killregen for " + targetPlayer.getName()
+                                        + "(" + selectedKit.getName() + ") after killing " + entity.getName());
                             }
-                            return;
-                        }
+                        },
+                        2L);
+                        return;
                     }
+                } finally {
+                    entity.removeMetadata("StrikePracticeFightInventoryDeadOverride", this.plugin);
                 }
+                return;
             }
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onInteract(PlayerInteractEvent var1) {
-        if (var1.getPlayer().hasMetadata("StrikePracticeProtected")
-                && var1.getPlayer().getItemInHand() != null) {
-            int var2 = var1.getPlayer().getItemInHand().getDurability();
-            if (var2 == 16421 || var2 == 16389 || var2 == 2586) {
-                var1.setCancelled(true);
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getPlayer().hasMetadata("StrikePracticeProtected") && event.getPlayer().getItemInHand() != null) {
+            int durability = event.getPlayer().getItemInHand().getDurability();
+            if (durability == 16421 || durability == 16389 || durability == 2586) {
+                event.setCancelled(true);
             }
         }
-        if (var1.getAction() == Action.RIGHT_CLICK_BLOCK) {
-            Block var5 = var1.getClickedBlock();
-            if (var5 != null
-                    && VersionUtil.isOrOver(1, 21, 0)
-                    && BlockTools.isAnchorExploding(var5)) {
-                Location var3 = var5.getLocation();
-                FightsListener.BlockPos var4 = FightsListener.BlockPos.fromLocation(var3);
-                this.placedBlocks.put(var4, var1.getPlayer().getUniqueId());
-                Scheduler.runLater(() -> this.placedBlocks.remove(var4), 10L);
-            }
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
         }
+
+        Block clickedBlock = event.getClickedBlock();
+        if (!(clickedBlock != null && VersionUtil.isOrOver(1, 21, 0)
+                && BlockTools.isAnchorExploding(clickedBlock))) {
+            return;
+        }
+
+        Location location = clickedBlock.getLocation();
+        FightsListener.BlockPos blockPos = FightsListener.BlockPos.fromLocation(location);
+        this.placedBlocks.put(blockPos, event.getPlayer().getUniqueId());
+        Scheduler.runLater(() -> this.placedBlocks.remove(blockPos), 10L);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
-    public void onChunkLoad(ChunkLoadEvent var1) {
-        if (!var1.isNewChunk()) {
-            for (Entity var5 : var1.getChunk().getEntities()) {
-                if (var5 instanceof Item && var5.hasMetadata("StrikePracticeItemDrop")) {
-                    var5.remove();
-                }
+    public void onChunkLoad(ChunkLoadEvent event) {
+        if (event.isNewChunk()) {
+            return;
+        }
+
+        for (Entity entity : event.getChunk().getEntities()) {
+            if (entity instanceof Item && entity.hasMetadata("StrikePracticeItemDrop")) {
+                entity.remove();
             }
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onDrop(PlayerDropItemEvent var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1.getPlayer());
-        if (var2 != null && var2.hasEnded()) {
-            var1.setCancelled(true);
-        } else if (var1.getPlayer().hasMetadata("StrikePracticeProtected")) {
-            var1.setCancelled(true);
-        } else if (var2 != null) {
-            Item var3 = var1.getItemDrop();
-            var3.setMetadata("StrikePracticeItemDrop", new FixedMetadataValue(this.plugin, true));
-            Scheduler.runLater(
-                    () -> {
-                        if (!var3.isDead()) {
-                            var3.remove();
-                        }
-                    },
-                    this.plugin.getConfiguration().getInt("remove-drops").intValue() * 20L);
+    public void onDrop(PlayerDropItemEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
+        if (fight != null && fight.hasEnded()) {
+            event.setCancelled(true);
+        } else if (event.getPlayer().hasMetadata("StrikePracticeProtected")) {
+            event.setCancelled(true);
+        } else if (fight != null) {
+            Item item = event.getItemDrop();
+            item.setMetadata("StrikePracticeItemDrop", new FixedMetadataValue(this.plugin, true));
+            Scheduler.runLater(() -> {
+                if (!item.isDead()) {
+                    item.remove();
+                }
+            },
+            this.plugin.getConfiguration().getInt("remove-drops").intValue() * 20L);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH)
-    public void onDeath(final EntityDeathEvent var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1.getEntity().getUniqueId());
-        if (var2 != null && var1.getDrops() != null) {
-            int var3 = this.plugin.getConfiguration().getInt("remove-drops") * 20;
-            if (!StrikePractice.disabling) {
-                PlayerInventory.dropItems(var1.getEntity(), var1.getDrops(), var3);
-            }
-            if (var2 instanceof BotFight
-                    && Bukkit.getPlayer(var1.getEntity().getUniqueId()) == null) {
-                if (var2 instanceof BotDuel
-                        && ((BotDuel) var2).getBestOf() != null
-                        && !((BotDuel) var2).getBestOf().endsNow(var1.getEntity().getUniqueId())) {
-                    var1.getDrops().clear();
-                }
-                ((BotFight) var2).handleBotDeath(var1.getEntity());
-                final LivingEntity var5 = var1.getEntity();
-                (new BukkitRunnable() {
+    public void onDeath(final EntityDeathEvent event) {
+        Fight fight = AbstractFight.getCurrentFight(event.getEntity().getUniqueId());
+        if (!(fight != null && event.getDrops() != null)) {
+            return;
+        }
 
-                            public void run() {
-                                if (var5 != null) {
-                                    var5.teleport(
-                                            var1.getEntity()
-                                                    .getLocation()
-                                                    .subtract(0.0, 10.0, 0.0));
-                                }
-                            }
-                        })
-                        .runTaskLater(this.plugin, 10L);
-            } else if (var1.getEntity() instanceof Player) {
-                Player var4 = (Player) var1.getEntity();
-                this.lastDamagers.remove(var4.getUniqueId());
-                if (var2.getArena() == null || var2.getArena().getCenter() == null) {
-                    return;
-                }
-                var2.handleDeath(var4);
-                Bukkit.getPluginManager()
-                        .callEvent(new FightDeathEvent(var4, var4.getKiller(), var2, true));
-                this.handlePostDeath(var4, var2, true);
+        int removeDrops = this.plugin.getConfiguration().getInt("remove-drops") * 20;
+        if (!StrikePractice.disabling) {
+            PlayerInventory.dropItems(event.getEntity(), event.getDrops(), removeDrops);
+        }
+        if (fight instanceof BotFight && Bukkit.getPlayer(event.getEntity().getUniqueId()) == null) {
+            if (fight instanceof BotDuel && ((BotDuel) fight).getBestOf() != null
+                    && !((BotDuel) fight).getBestOf().endsNow(event.getEntity().getUniqueId())) {
+                event.getDrops().clear();
             }
+            ((BotFight) fight).handleBotDeath(event.getEntity());
+            final LivingEntity livingEntity = event.getEntity();
+            (new BukkitRunnable() {
+                public void run() {
+                    if (livingEntity == null) {
+                        return;
+                    }
+
+                    livingEntity.teleport(event.getEntity().getLocation().subtract(0.0, 10.0, 0.0));
+                }
+            }).runTaskLater(this.plugin, 10L);
+        } else if (event.getEntity() instanceof Player) {
+            Player entity = (Player) event.getEntity();
+            this.lastDamagers.remove(entity.getUniqueId());
+            if (fight.getArena() == null || fight.getArena().getCenter() == null) {
+                return;
+            }
+            fight.handleDeath(entity);
+            Bukkit.getPluginManager().callEvent(new FightDeathEvent(entity, entity.getKiller(), fight, true));
+            this.handlePostDeath(entity, fight, true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onPlayerRespawn(PlayerRespawnEvent var1) {
-        SPDebugger.debug("Handling respawn location for " + var1.getPlayer().getName());
-        if (var1.getPlayer().hasMetadata("SP_nextRespawnLocation")
-                && this.plugin.getConfiguration().getBoolean("death.respawn-in-arena")) {
-            MetadataValue var2 =
-                    this.plugin.getMetadata(var1.getPlayer(), "SP_nextRespawnLocation");
-            if (var2 != null) {
-                if (var2.value() != null && var2.value() instanceof Location) {
-                    var1.setRespawnLocation((Location) var2.value());
-                } else {
-                    Bukkit.getLogger().info("Respawn location was invalid: " + var2);
-                }
-            }
-            var1.getPlayer().removeMetadata("SP_nextRespawnLocation", this.plugin);
+    public void onPlayerRespawn(PlayerRespawnEvent event) {
+        SPDebugger.debug("Handling respawn location for " + event.getPlayer().getName());
+        if (!(event.getPlayer().hasMetadata("SP_nextRespawnLocation")
+                && this.plugin.getConfiguration().getBoolean("death.respawn-in-arena"))) {
+            return;
         }
+
+        MetadataValue metadataValue = this.plugin.getMetadata(event.getPlayer(), "SP_nextRespawnLocation");
+        if (metadataValue != null) {
+            if (metadataValue.value() != null && metadataValue.value() instanceof Location) {
+                event.setRespawnLocation((Location) metadataValue.value());
+            } else {
+                Bukkit.getLogger().info("Respawn location was invalid: " + metadataValue);
+            }
+        }
+        event.getPlayer().removeMetadata("SP_nextRespawnLocation", this.plugin);
     }
 
     @EventHandler
-    public void onSignChange(SignChangeEvent var1) {
-        Player var2 = var1.getPlayer();
-        Fight var3 = AbstractFight.getCurrentFight(var2);
-        if (var3 != null && var3.hasStarted() && !var3.hasEnded()) {
-            var1.setCancelled(true);
+    public void onSignChange(SignChangeEvent event) {
+        Player player = event.getPlayer();
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight != null && fight.hasStarted() && !fight.hasEnded()) {
+            event.setCancelled(true);
         }
     }
 
-    private void setRespawnLocation(Player var1, Location var2) {
-        SPDebugger.debug("Setting respawn location for " + var1.getName() + " to " + var2);
-        var1.setMetadata("SP_nextRespawnLocation", new FixedMetadataValue(this.plugin, var2));
+    private void setRespawnLocation(Player player, Location location) {
+        SPDebugger.debug("Setting respawn location for " + player.getName() + " to " + location);
+        player.setMetadata("SP_nextRespawnLocation", new FixedMetadataValue(this.plugin, location));
     }
 
-    private void handlePostDeath(final Player var1, final Fight var2, boolean var3) {
+    private void handlePostDeath(final Player player, final Fight fight, boolean respawn) {
         QueueManager.updateInventories();
-        if (var2.getArena() != null && var2.getArena().getCenter() != null) {
-            final Location var4 = var1.getLocation().add(0.0, 2.0, 0.0);
-            if (var2.allowSpectating()) {
-                if (var3 && !PvPEvent.isInEvent(var1)) {
-                    this.setRespawnLocation(var1, var4);
-                }
-                if (var3) {
-                    int var5 =
-                            Math.max(
-                                    2,
-                                    this.plugin.getConfiguration().getInt("wait-before-spectator")
-                                            + 2);
-                    (new BukkitRunnable() {
+        if (!(fight.getArena() != null && fight.getArena().getCenter() != null)) {
+            return;
+        }
 
-                                public void run() {
-                                    FightsListener.this
-                                            .plugin
-                                            .getSpectatorHandler()
-                                            .addSpectator(var1, var2);
-                                    Teleporter.teleport(var1, var4);
-                                }
-                            })
-                            .runTaskLater(this.plugin, var5);
-                } else {
-                    Scheduler.runSync(
-                            () -> this.plugin.getSpectatorHandler().addSpectator(var1, var2));
-                }
-            } else {
+        final Location location = player.getLocation().add(0.0, 2.0, 0.0);
+        if (fight.allowSpectating()) {
+            if (respawn && !PvPEvent.isInEvent(player)) {
+                this.setRespawnLocation(player, location);
+            }
+            if (respawn) {
+                int waitBeforeSpectator = Math.max(2,
+                        this.plugin.getConfiguration().getInt("wait-before-spectator") + 2);
                 (new BukkitRunnable() {
-
-                            public void run() {
-                                FightsListener.this.plugin.practiceUtils.lobby(var1);
-                            }
-                        })
-                        .runTaskLater(this.plugin, 1L);
+                    public void run() {
+                        FightsListener.this.plugin.getSpectatorHandler().addSpectator(player, fight);
+                        Teleporter.teleport(player, location);
+                    }
+                }).runTaskLater(this.plugin, waitBeforeSpectator);
+            } else {
+                Scheduler.runSync(() -> this.plugin.getSpectatorHandler().addSpectator(player, fight));
             }
+        } else {
+            (new BukkitRunnable() {
+                public void run() {
+                    FightsListener.this.plugin.practiceUtils.lobby(player);
+                }
+            }).runTaskLater(this.plugin, 1L);
         }
     }
 
-    private boolean endsBestOfNow(Fight var1, Player var2, BestOf var3) {
-        if (var1 instanceof PartySplit) {
-            PartySplit var4 = (PartySplit) var1;
-            if (var4.getTeam1() != null && var4.getTeam1().contains(var2.getName())) {
-                return var4.getAlive1().size() <= 1 && var3.endsNow(var4.getTeam1BestOfId());
+    private boolean endsBestOfNow(Fight fight, Player player, BestOf bestOf) {
+        if (fight instanceof PartySplit) {
+            PartySplit partySplit = (PartySplit) fight;
+            if (partySplit.getTeam1() != null && partySplit.getTeam1().contains(player.getName())) {
+                return partySplit.getAlive1().size() <= 1 && bestOf.endsNow(partySplit.getTeam1BestOfId());
             }
-            if (var4.getTeam2() != null && var4.getTeam2().contains(var2.getName())) {
-                return var4.getAlive2().size() <= 1 && var3.endsNow(var4.getTeam2BestOfId());
+            if (partySplit.getTeam2() != null && partySplit.getTeam2().contains(player.getName())) {
+                return partySplit.getAlive2().size() <= 1 && bestOf.endsNow(partySplit.getTeam2BestOfId());
             }
-        } else if (var1 instanceof PartyVsBots) {
-            PartyVsBots var5 = (PartyVsBots) var1;
-            return var5.getAlivePlayers().size() <= 1 && var3.endsNow(var5.getPartyBestOfId());
+        } else if (fight instanceof PartyVsBots) {
+            PartyVsBots partyVsBots = (PartyVsBots) fight;
+            return partyVsBots.getAlivePlayers().size() <= 1 && bestOf.endsNow(partyVsBots.getPartyBestOfId());
         }
-        return var3.endsNow(var2.getUniqueId());
+        return bestOf.endsNow(player.getUniqueId());
     }
 
-    private Player resolveDamager(EntityDamageEvent var1) {
+    private Player resolveDamager(EntityDamageEvent event) {
         if (VersionUtil.isOrOver(1, 20, 4)) {
-            Player var2 = EventTools.getDamageCauser(var1);
-            if (var2 != null) {
-                return var2;
+            Player damageCauser = EventTools.getDamageCauser(event);
+            if (damageCauser != null) {
+                return damageCauser;
             }
         }
-        if (var1 instanceof EntityDamageByEntityEvent) {
-            EntityDamageByEntityEvent var8 = (EntityDamageByEntityEvent) var1;
-            Entity var9 = var8.getDamager();
-            return this.resolvePlayerFromEntity(var9);
+        if (event instanceof EntityDamageByEntityEvent) {
+            EntityDamageByEntityEvent otherEvent = (EntityDamageByEntityEvent) event;
+            Entity entity = otherEvent.getDamager();
+            return this.resolvePlayerFromEntity(entity);
         }
-        if (var1 instanceof EntityDamageByBlockEvent) {
-            EntityDamageByBlockEvent var7 = (EntityDamageByBlockEvent) var1;
-            Block var3 = var7.getDamager();
-            Location var4 = EventTools.getDamageLocation(var7);
-            Location var5 =
-                    var3 != null ? var3.getLocation() : (var4 != null ? var4.clone() : null);
-            if (var5 != null) {
-                var5.setWorld(var1.getEntity().getWorld());
-                UUID var6 = this.placedBlocks.get(FightsListener.BlockPos.fromLocation(var5));
-                if (var6 != null) {
-                    return Bukkit.getPlayer(var6);
+        if (event instanceof EntityDamageByBlockEvent) {
+            EntityDamageByBlockEvent otherEvent = (EntityDamageByBlockEvent) event;
+            Block damager = otherEvent.getDamager();
+            Location damageLocation = EventTools.getDamageLocation(otherEvent);
+            Location location = damager != null ? damager.getLocation()
+                    : (damageLocation != null ? damageLocation.clone() : null);
+            if (location != null) {
+                location.setWorld(event.getEntity().getWorld());
+                UUID playerId = this.placedBlocks.get(FightsListener.BlockPos.fromLocation(location));
+                if (playerId != null) {
+                    return Bukkit.getPlayer(playerId);
                 }
             }
         }
         return null;
     }
 
-    private Player resolvePlayerFromEntity(Entity var1) {
-        if (var1 instanceof Player) {
-            return (Player) var1;
+    private Player resolvePlayerFromEntity(Entity entity) {
+        if (entity instanceof Player) {
+            return (Player) entity;
         }
-        if (var1 instanceof Projectile) {
-            Projectile var2 = (Projectile) var1;
-            if (var2.getShooter() instanceof Player) {
-                return (Player) var2.getShooter();
+        if (entity instanceof Projectile) {
+            Projectile projectile = (Projectile) entity;
+            if (projectile.getShooter() instanceof Player) {
+                return (Player) projectile.getShooter();
             }
         }
         return null;
     }
 
-    private Player getRecentDamager(Player var1) {
-        FightsListener.DamageRecord var2 = this.lastDamagers.get(var1.getUniqueId());
-        if (var2 != null && var2.isValid()) {
-            return Bukkit.getPlayer(var2.getDamagerUuid());
+    private Player getRecentDamager(Player player) {
+        FightsListener.DamageRecord damageRecord = this.lastDamagers.get(player.getUniqueId());
+        if (damageRecord != null && damageRecord.isValid()) {
+            return Bukkit.getPlayer(damageRecord.getDamagerUuid());
         }
-        this.lastDamagers.remove(var1.getUniqueId());
+        this.lastDamagers.remove(player.getUniqueId());
         return null;
     }
 
     private static final class BlockPos {
-
         private final int x;
-
         private final int y;
-
         private final int z;
-
         private final World world;
 
-        private BlockPos(int var1, int var2, int var3, World var4) {
-            this.x = var1;
-            this.y = var2;
-            this.z = var3;
-            this.world = var4;
+        private BlockPos(int x, int y, int z, World world) {
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.world = world;
         }
 
-        static FightsListener.BlockPos fromLocation(Location var0) {
-            return new FightsListener.BlockPos(
-                    var0.getBlockX(), var0.getBlockY(), var0.getBlockZ(), var0.getWorld());
+        static FightsListener.BlockPos fromLocation(Location location) {
+            return new FightsListener.BlockPos(location.getBlockX(), location.getBlockY(),
+                    location.getBlockZ(), location.getWorld());
         }
 
         @Override
-        public boolean equals(Object var1) {
-            if (!(var1 instanceof FightsListener.BlockPos)) {
+        public boolean equals(Object other) {
+            if (!(other instanceof FightsListener.BlockPos)) {
                 return false;
             }
-            FightsListener.BlockPos var2 = (FightsListener.BlockPos) var1;
-            return this.x == var2.x
-                    && this.y == var2.y
-                    && this.z == var2.z
-                    && Objects.equals(this.world, var2.world);
+            FightsListener.BlockPos blockPos = (FightsListener.BlockPos) other;
+            return this.x == blockPos.x && this.y == blockPos.y && this.z == blockPos.z
+                    && Objects.equals(this.world, blockPos.world);
         }
 
         @Override
         public String toString() {
-            return "BlockVec{x="
-                    + this.x
-                    + ", y="
-                    + this.y
-                    + ", z="
-                    + this.z
-                    + ", world="
-                    + (this.world != null ? this.world.getName() : "null")
-                    + 125;
+            return "BlockVec{x=" + this.x + ", y=" + this.y + ", z=" + this.z
+                    + ", world=" + (this.world != null ? this.world.getName() : "null") + 125;
         }
 
         @Override
@@ -632,14 +579,12 @@ public class FightsListener implements Listener {
     }
 
     public static final class DamageRecord {
-
         private final UUID damagerUuid;
-
         private final long expiresAt;
 
-        public DamageRecord(UUID var1, long var2) {
-            this.damagerUuid = var1;
-            this.expiresAt = var2;
+        public DamageRecord(UUID damagerUuid, long expiresAt) {
+            this.damagerUuid = damagerUuid;
+            this.expiresAt = expiresAt;
         }
 
         public UUID getDamagerUuid() {

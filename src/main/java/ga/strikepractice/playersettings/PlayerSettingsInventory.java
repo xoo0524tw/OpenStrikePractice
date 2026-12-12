@@ -28,7 +28,6 @@ import java.util.Set;
 import java.util.UUID;
 
 public class PlayerSettingsInventory {
-
     public static PlayerSettingsInventory settingsInventory;
 
     private static final Set<PlayerSettingItem> settingItems = new HashSet<>();
@@ -37,245 +36,180 @@ public class PlayerSettingsInventory {
 
     private final String title;
 
-    public PlayerSettingsInventory(final StrikePractice var1) {
-        this.title =
-                CommonUtil.translateColors(
-                        var1.getConfiguration().getString("player-settings.title"));
-        settingItems.add(
-                new PlayerSettingItem() {
+    public PlayerSettingsInventory(final StrikePractice plugin) {
+        this.title = CommonUtil.translateColors(plugin.getConfiguration().getString("player-settings.title"));
+        settingItems.add(new PlayerSettingItem() {
+                    @Override
+            public void onClick(Player player) {
+                PlayerSettings.getPlayerSettings(player)
+                        .setAdminScoreboard(!PlayerSettings.getPlayerSettings(player).isAdminScoreboard());
+                ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
+            }
 
                     @Override
-                    public void onClick(Player var1) {
-                        PlayerSettings.getPlayerSettings(var1)
-                                .setAdminScoreboard(
-                                        !PlayerSettings.getPlayerSettings(var1)
-                                                .isAdminScoreboard());
-                        ScoreboardUpdater.addUpdateNextTick(var1.getUniqueId());
-                    }
+            public int getSlot() {
+                return StrikePractice.getInstance().getConfiguration().getInt("player-settings.inventory-size") - 1;
+            }
 
                     @Override
-                    public int getSlot() {
-                        return StrikePractice.getInstance()
-                                        .getConfiguration()
-                                        .getInt("player-settings.inventory-size")
-                                - 1;
-                    }
+            public ItemStack getItem(Player player) {
+                return ItemStackUtil.createItem(Material.PAPER, ChatColor.RED + "Admin Scoreboard", (byte) 0,
+                        player == null ? Collections.singletonList("") : PlayerSettingsInventory.this.getLore(
+                        PlayerSettings.getPlayerSettings(player).isAdminScoreboard()));
+            }
 
                     @Override
-                    public ItemStack getItem(Player var1) {
-                        return ItemStackUtil.createItem(
-                                Material.PAPER,
-                                ChatColor.RED + "Admin Scoreboard",
-                                (byte) 0,
-                                var1 == null
-                                        ? Collections.singletonList("")
-                                        : PlayerSettingsInventory.this.getLore(
-                                                PlayerSettings.getPlayerSettings(var1)
-                                                        .isAdminScoreboard()));
-                    }
-
-                    @Override
-                    public boolean isAdminOnly() {
-                        return true;
-                    }
-                });
-        if (var1.getPlayerHider() != null) {
-            settingItems.add(
-                    new PlayerSettingItem() {
+            public boolean isAdminOnly() {
+                return true;
+            }
+        });
+        if (plugin.getPlayerHider() != null) {
+            settingItems.add(new PlayerSettingItem() {
+                        @Override
+                public void onClick(Player player) {
+                    PlayerSettings.getPlayerSettings(player)
+                            .setHideOtherPlayers(!PlayerSettings.getPlayerSettings(player).isHideOtherPlayers());
+                    plugin.getPlayerHider().updateVisibility(player);
+                }
 
                         @Override
-                        public void onClick(Player var1x) {
-                            PlayerSettings.getPlayerSettings(var1x)
-                                    .setHideOtherPlayers(
-                                            !PlayerSettings.getPlayerSettings(var1x)
-                                                    .isHideOtherPlayers());
-                            var1.getPlayerHider().updateVisibility(var1x);
-                        }
+                public int getSlot() {
+                    return plugin.getConfiguration().getInt("player-settings.hide-players-slot");
+                }
 
                         @Override
-                        public int getSlot() {
-                            return var1.getConfiguration()
-                                    .getInt("player-settings.hide-players-slot");
-                        }
+                public ItemStack getItem(Player player) {
+                    return ItemStackUtil.createItem(Material.getMaterial(plugin.getConfiguration()
+                            .getString("player-settings.hide-players-item")), CommonUtil.translateColors(
+                            plugin.getConfiguration().getString("player-settings.hide-players-name")), (byte) 0,
+                            player == null ? Collections.singletonList("") : PlayerSettingsInventory.this.getLore(
+                            PlayerSettings.getPlayerSettings(player).isHideOtherPlayers()));
+                }
 
                         @Override
-                        public ItemStack getItem(Player var1x) {
-                            return ItemStackUtil.createItem(
-                                    Material.getMaterial(
-                                            var1.getConfiguration()
-                                                    .getString(
-                                                            "player-settings.hide-players-item")),
-                                    CommonUtil.translateColors(
-                                            var1.getConfiguration()
-                                                    .getString(
-                                                            "player-settings.hide-players-name")),
-                                    (byte) 0,
-                                    var1x == null
-                                            ? Collections.singletonList("")
-                                            : PlayerSettingsInventory.this.getLore(
-                                                    PlayerSettings.getPlayerSettings(var1x)
-                                                            .isHideOtherPlayers()));
-                        }
-
-                        @Override
-                        public boolean isAdminOnly() {
-                            return false;
-                        }
-                    });
+                public boolean isAdminOnly() {
+                    return false;
+                }
+            });
         }
-        settingItems.add(
-                new PlayerSettingItem() {
-
-                    final ItemStack languageItem =
-                            ItemStackUtil.createItem(
-                                    Material.getMaterial(
-                                            var1.getConfiguration()
-                                                    .getString("player-settings.language-item")),
-                                    CommonUtil.translateColors(
-                                            var1.getConfiguration()
-                                                    .getString("player-settings.language-name")));
+        settingItems.add(new PlayerSettingItem() {
+            final ItemStack languageItem = ItemStackUtil.createItem(Material.getMaterial(plugin.getConfiguration()
+                    .getString("player-settings.language-item")), CommonUtil.translateColors(
+                    plugin.getConfiguration().getString("player-settings.language-name")));
 
                     @Override
-                    public void onClick(Player var1x) {
-                        LanguageManager.open(var1x, var1);
-                    }
+            public void onClick(Player player) {
+                LanguageManager.open(player, plugin);
+            }
 
                     @Override
-                    public int getSlot() {
-                        return var1.getConfiguration().getInt("player-settings.language-slot");
-                    }
+            public int getSlot() {
+                return plugin.getConfiguration().getInt("player-settings.language-slot");
+            }
 
                     @Override
-                    public ItemStack getItem(Player var1x) {
-                        return this.languageItem;
-                    }
+            public ItemStack getItem(Player player) {
+                return this.languageItem;
+            }
 
                     @Override
-                    public boolean isAdminOnly() {
-                        return false;
-                    }
-                });
-        settingItems.add(
-                new PlayerSettingItem() {
-
-                    final ItemStack duelRequestsItem =
-                            ItemStackUtil.createItem(
-                                    Material.getMaterial(
-                                            var1.getConfiguration()
-                                                    .getString(
-                                                            "player-settings.duel-requests-item")),
-                                    CommonUtil.translateColors(
-                                            var1.getConfiguration()
-                                                    .getString(
-                                                            "player-settings.duel-requests-name")));
+            public boolean isAdminOnly() {
+                return false;
+            }
+        });
+        settingItems.add(new PlayerSettingItem() {
+            final ItemStack duelRequestsItem = ItemStackUtil.createItem(Material.getMaterial(
+                    plugin.getConfiguration().getString("player-settings.duel-requests-item")),
+                    CommonUtil.translateColors(plugin.getConfiguration()
+                    .getString("player-settings.duel-requests-name")));
 
                     @Override
-                    public void onClick(Player var1x) {
-                        DuelRequestSender.openDuelInventory(var1x, var1);
-                    }
+            public void onClick(Player player) {
+                DuelRequestSender.openDuelInventory(player, plugin);
+            }
 
                     @Override
-                    public int getSlot() {
-                        return var1.getConfiguration().getInt("player-settings.duel-requests-slot");
-                    }
+            public int getSlot() {
+                return plugin.getConfiguration().getInt("player-settings.duel-requests-slot");
+            }
 
                     @Override
-                    public ItemStack getItem(Player var1x) {
-                        return this.duelRequestsItem;
-                    }
+            public ItemStack getItem(Player player) {
+                return this.duelRequestsItem;
+            }
 
                     @Override
-                    public boolean isAdminOnly() {
-                        return false;
-                    }
-                });
-        settingItems.add(
-                new PlayerSettingItem() {
+            public boolean isAdminOnly() {
+                return false;
+            }
+        });
+        settingItems.add(new PlayerSettingItem() {
+                    @Override
+            public void onClick(Player player) {
+                PlayerSettings settings = PlayerSettings.getPlayerSettings(player);
+                settings.setScoreboardDisabled(!settings.isScoreboardDisabled());
+                ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
+            }
 
                     @Override
-                    public void onClick(Player var1x) {
-                        PlayerSettings var2 = PlayerSettings.getPlayerSettings(var1x);
-                        var2.setScoreboardDisabled(!var2.isScoreboardDisabled());
-                        ScoreboardUpdater.addUpdateNextTick(var1x.getUniqueId());
-                    }
+            public int getSlot() {
+                return plugin.getConfiguration().getInt("player-settings.scoreboard-slot");
+            }
 
                     @Override
-                    public int getSlot() {
-                        return var1.getConfiguration().getInt("player-settings.scoreboard-slot");
-                    }
+            public ItemStack getItem(Player player) {
+                return ItemStackUtil.createItem(Material.getMaterial(plugin.getConfiguration()
+                        .getString("player-settings.scoreboard-item")), CommonUtil.translateColors(
+                        plugin.getConfiguration().getString("player-settings.scoreboard-name")), (byte) 0,
+                        player == null ? Collections.singletonList("") : PlayerSettingsInventory.this.getLore(
+                        !PlayerSettings.getPlayerSettings(player).isScoreboardDisabled()));
+            }
 
                     @Override
-                    public ItemStack getItem(Player var1x) {
-                        return ItemStackUtil.createItem(
-                                Material.getMaterial(
-                                        var1.getConfiguration()
-                                                .getString("player-settings.scoreboard-item")),
-                                CommonUtil.translateColors(
-                                        var1.getConfiguration()
-                                                .getString("player-settings.scoreboard-name")),
-                                (byte) 0,
-                                var1x == null
-                                        ? Collections.singletonList("")
-                                        : PlayerSettingsInventory.this.getLore(
-                                                !PlayerSettings.getPlayerSettings(var1x)
-                                                        .isScoreboardDisabled()));
-                    }
-
-                    @Override
-                    public boolean isAdminOnly() {
-                        return false;
-                    }
-                });
+            public boolean isAdminOnly() {
+                return false;
+            }
+        });
     }
 
-    private List<String> getLore(boolean var1) {
-        String var2 =
-                var1
-                        ? ChatColor.GREEN + "" + ChatColor.BOLD + "→Enabled"
-                        : ChatColor.GREEN + "Enabled";
-        String var3 =
-                !var1
-                        ? ChatColor.RED + "" + ChatColor.BOLD + "→Disabled"
-                        : ChatColor.RED + "Disabled";
-        return Arrays.asList(var2, var3);
+    private List<String> getLore(boolean enabled) {
+        String enabledText = enabled ? ChatColor.GREEN + "" + ChatColor.BOLD + "→Enabled"
+                : ChatColor.GREEN + "Enabled";
+        String disabledText = !enabled ? ChatColor.RED + "" + ChatColor.BOLD + "→Disabled"
+                : ChatColor.RED + "Disabled";
+        return Arrays.asList(enabledText, disabledText);
     }
 
     public String getTitle() {
         return this.title;
     }
 
-    public int getItemIndex(PlayerSettingItem var1) {
-        int var2 = 0;
-        for (PlayerSettingItem var4 : settingItems) {
-            if (var4.equals(var1)) {
-                return var2;
+    public int getItemIndex(PlayerSettingItem playerSettingItem) {
+        int count = 0;
+        for (PlayerSettingItem currentPlayerSettingItem : settingItems) {
+            if (currentPlayerSettingItem.equals(playerSettingItem)) {
+                return count;
             }
-            var2++;
+            count++;
         }
         return 0;
     }
 
-    public boolean executeClick(InventoryClickEvent var1) {
-        if (var1.getWhoClicked() instanceof Player
-                && ItemStackUtil.isValid(var1.getCurrentItem())
-                && var1.getView().getTitle().equals(this.getTitle())) {
-            long var2 = this.clickCooldowns.getOrDefault(var1.getWhoClicked().getUniqueId(), 0L);
-            var1.setCancelled(true);
-            if (System.currentTimeMillis() - var2 > 500L) {
-                PlayerSettingItem var4 =
-                        this.findItem(var1.getCurrentItem().getType(), var1.getSlot());
-                if (var4 != null) {
-                    this.clickCooldowns.put(
-                            var1.getWhoClicked().getUniqueId(), System.currentTimeMillis());
-                    SoundManager.playSoundForPlayer(
-                            (Player) var1.getWhoClicked(),
-                            var1.getWhoClicked().getLocation(),
-                            "CHICKEN_EGG_POP",
-                            1.0F,
-                            0.7F);
-                    var4.onClick((Player) var1.getWhoClicked());
-                    var1.getInventory()
-                            .setItem(var1.getSlot(), var4.getItem((Player) var1.getWhoClicked()));
+    public boolean executeClick(InventoryClickEvent event) {
+        if (event.getWhoClicked() instanceof Player && ItemStackUtil.isValid(event.getCurrentItem())
+                && event.getView().getTitle().equals(this.getTitle())) {
+            long lastClick = this.clickCooldowns.getOrDefault(event.getWhoClicked().getUniqueId(), 0L);
+            event.setCancelled(true);
+            if (System.currentTimeMillis() - lastClick > 500L) {
+                PlayerSettingItem playerSettingItem =
+                        this.findItem(event.getCurrentItem().getType(), event.getSlot());
+                if (playerSettingItem != null) {
+                    this.clickCooldowns.put(event.getWhoClicked().getUniqueId(), System.currentTimeMillis());
+                    SoundManager.playSoundForPlayer((Player) event.getWhoClicked(),
+                            event.getWhoClicked().getLocation(), "CHICKEN_EGG_POP", 1.0F, 0.7F);
+                    playerSettingItem.onClick((Player) event.getWhoClicked());
+                    event.getInventory().setItem(event.getSlot(),
+                            playerSettingItem.getItem((Player) event.getWhoClicked()));
                     return true;
                 }
             }
@@ -283,50 +217,47 @@ public class PlayerSettingsInventory {
         return false;
     }
 
-    public void openInventory(Player var1) {
-        Inventory var2 = Bukkit.createInventory(null, this.getSize(), this.title);
-        for (PlayerSettingItem var4 : settingItems) {
-            if (var4.getSlot() < 54
-                    && (!var4.isAdminOnly()
-                            || PermissionsManager.hasPermission(var1, Permission.ADMIN))) {
-                var2.setItem(var4.getSlot(), var4.getItem(var1));
+    public void openInventory(Player player) {
+        Inventory inventory = Bukkit.createInventory(null, this.getSize(), this.title);
+        for (PlayerSettingItem playerSettingItem : settingItems) {
+            if (playerSettingItem.getSlot() < 54 && (!playerSettingItem.isAdminOnly()
+                    || PermissionsManager.hasPermission(player, Permission.ADMIN))) {
+                inventory.setItem(playerSettingItem.getSlot(), playerSettingItem.getItem(player));
             }
         }
-        var1.openInventory(var2);
+        player.openInventory(inventory);
     }
 
     private int getSize() {
-        int var1 = 9;
-        for (PlayerSettingItem var3 : settingItems) {
-            if (var3.getSlot() > var1) {
-                if (var3.getSlot() >= 9) {
-                    var1 = 18;
+        int size = 9;
+        for (PlayerSettingItem playerSettingItem : settingItems) {
+            if (playerSettingItem.getSlot() > size) {
+                if (playerSettingItem.getSlot() >= 9) {
+                    size = 18;
                 }
-                if (var3.getSlot() >= 18) {
-                    var1 = 27;
+                if (playerSettingItem.getSlot() >= 18) {
+                    size = 27;
                 }
-                if (var3.getSlot() >= 27) {
-                    var1 = 36;
+                if (playerSettingItem.getSlot() >= 27) {
+                    size = 36;
                 }
-                if (var3.getSlot() >= 36) {
-                    var1 = 45;
+                if (playerSettingItem.getSlot() >= 36) {
+                    size = 45;
                 }
-                if (var3.getSlot() >= 45) {
-                    var1 = 54;
+                if (playerSettingItem.getSlot() >= 45) {
+                    size = 54;
                 }
             }
         }
-        int var4 =
-                StrikePractice.getInstance()
-                        .getConfiguration()
-                        .getInt("player-settings.inventory-size");
-        return Math.max(var1, var4);
+        int playerSettingsInventorySize = StrikePractice.getInstance().getConfiguration()
+                .getInt("player-settings.inventory-size");
+        return Math.max(size, playerSettingsInventorySize);
     }
 
-    private PlayerSettingItem findItem(Material var1, int var2) {
-        for (PlayerSettingItem var4 : settingItems) {
-            if (var4.getItem(null).getType() == var1 && var2 == var4.getSlot()) {
-                return var4;
+    private PlayerSettingItem findItem(Material material, int data) {
+        for (PlayerSettingItem playerSettingItem : settingItems) {
+            if (playerSettingItem.getItem(null).getType() == material && data == playerSettingItem.getSlot()) {
+                return playerSettingItem;
             }
         }
         return null;

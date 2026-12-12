@@ -9,33 +9,33 @@ public class SimpleItem {
     private final Material material;
     private final short durability;
 
-    public SimpleItem(Material var1, short var2) {
-        this.material = var1;
-        this.durability = var2;
+    public SimpleItem(Material material, short durability) {
+        this.material = material;
+        this.durability = durability;
     }
 
-    public SimpleItem(ItemStack var1) {
-        if (var1 == null) {
-            var1 = new ItemStack(Material.AIR);
+    public SimpleItem(ItemStack item) {
+        if (item == null) {
+            item = new ItemStack(Material.AIR);
         }
-        this.material = var1.getType();
-        this.durability = var1.getDurability();
-        this.enchanted = var1.getEnchantments() != null && !var1.getEnchantments().isEmpty();
+        this.material = item.getType();
+        this.durability = item.getDurability();
+        this.enchanted = item.getEnchantments() != null && !item.getEnchantments().isEmpty();
     }
 
-    public SimpleItem(Material var1, boolean var2, short var3) {
-        this.material = var1;
-        this.enchanted = var2;
-        this.durability = var3;
+    public SimpleItem(Material material, boolean enchanted, short durability) {
+        this.material = material;
+        this.enchanted = enchanted;
+        this.durability = durability;
     }
 
     public ItemStack toItemStack() {
-        ItemStack var1 = new ItemStack(this.material);
-        var1.setDurability(this.durability);
+        ItemStack item = new ItemStack(this.material);
+        item.setDurability(this.durability);
         if (this.enchanted) {
-            var1.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 1);
+            item.addUnsafeEnchantment(Enchantment.DAMAGE_ALL, 1);
         }
-        return var1;
+        return item;
     }
 
     public Material getMaterial() {
@@ -50,9 +50,8 @@ public class SimpleItem {
         return this.durability;
     }
 
-    public boolean isSimilar(SimpleItem var1) {
-        return var1 != null
-                && this.material == var1.getMaterial()
-                && this.enchanted == var1.isEnchanted();
+    public boolean isSimilar(SimpleItem simpleItem) {
+        return simpleItem != null && this.material == simpleItem.getMaterial()
+                && this.enchanted == simpleItem.isEnchanted();
     }
 }

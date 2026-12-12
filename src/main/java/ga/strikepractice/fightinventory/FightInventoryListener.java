@@ -18,77 +18,80 @@ import org.bukkit.inventory.ItemStack;
 import java.util.List;
 
 public class FightInventoryListener implements Listener {
-
     private final StrikePractice plugin;
 
-    public FightInventoryListener(StrikePractice var1) {
-        this.plugin = var1;
+    public FightInventoryListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
-    public void onClick(InventoryClickEvent var1) {
-        ItemStack var2 = var1.getCurrentItem();
-        if (var1.getWhoClicked() instanceof Player
-                && var2 != null
-                && var1.getInventory() != null
-                && var1.getInventory().getHolder() != null) {
-            if (var1.getInventory().getHolder() instanceof FightInventoryHolder) {
-                var1.setCancelled(true);
-                if (var2.hasItemMeta() && var2.getItemMeta().hasDisplayName()) {
-                    Player var3 = (Player) var1.getWhoClicked();
-                    var3.closeInventory();
-                    if (var1.getSlot()
-                            == this.plugin
-                                    .getConfiguration()
-                                    .getInt("fight-inventory.next-inventory-slot")) {
-                        FightInventory var4 =
-                                ((FightInventoryHolder) var1.getInventory().getHolder())
-                                        .getFightInventory();
-                        if (var4 != null && var4.getNextInventory() != null) {
-                            var3.openInventory(var4.getNextInventory().build(var3));
-                        } else {
-                            this.plugin.sendMessage(var3, "invalid-inventory");
-                        }
-                    } else if (var2.getType() == Material.PAPER) {
-                        if (!AbstractFight.isInFight(var3)
-                                && !StrikePractice.getAPI().isInEvent(var3)) {
-                            for (List var5 :
-                                    this.plugin
-                                            .getRecordedMatchesManager()
-                                            .getRecordedDuels()
-                                            .values()) {
-                                for (RecordedMatch var7 : (Iterable<RecordedMatch>) (var5)) {
-                                    if (ReplayInventoryManager.createMatchItem(var7).equals(var2)) {
-                                        ReplayFight var8 = var7.startPlayback(0);
-                                        if (var8 != null) {
-                                            Party var9 = Party.getParty(var3);
-                                            if (var9 != null) {
-                                                if (!var9.isInFight()) {
-                                                    for (String var11 : var9.getMembersNames()) {
-                                                        Player var12 = PlayerUtil.getPlayer(var11);
-                                                        if (var12 != null) {
-                                                            var8.addSpectator(var12);
-                                                        }
-                                                    }
-                                                } else {
-                                                    var3.closeInventory();
-                                                }
-                                            } else {
-                                                var8.addSpectator(var3);
-                                            }
-                                        } else {
-                                            this.plugin.sendMessage(var3, "playback-can-not-start");
-                                        }
-                                        return;
-                                    }
-                                }
-                            }
-                        } else {
-                            var3.closeInventory();
-                        }
-                    }
+    public void onClick(InventoryClickEvent event) {
+        ItemStack clickedItem = event.getCurrentItem();
+        if (!(event.getWhoClicked() instanceof Player && clickedItem != null
+                && event.getInventory() != null && event.getInventory().getHolder() != null)) {
+            return;
+        }
+
+        if (!(event.getInventory().getHolder() instanceof FightInventoryHolder)) {
+            return;
+        }
+
+        event.setCancelled(true);
+        if (!(clickedItem.hasItemMeta() && clickedItem.getItemMeta().hasDisplayName())) {
+            return;
+        }
+
+        Player whoClicked = (Player) event.getWhoClicked();
+        whoClicked.closeInventory();
+        if (event.getSlot() == this.plugin.getConfiguration().getInt("fight-inventory.next-inventory-slot")) {
+            FightInventory fightInventory =
+                    ((FightInventoryHolder) event.getInventory().getHolder()).getFightInventory();
+            if (fightInventory != null && fightInventory.getNextInventory() != null) {
+                whoClicked.openInventory(fightInventory.getNextInventory().build(whoClicked));
+            } else {
+                this.plugin.sendMessage(whoClicked, "invalid-inventory");
+            }
+            return;
+        }
+        if (clickedItem.getType() != Material.PAPER) {
+            return;
+        }
+        if (AbstractFight.isInFight(whoClicked) || StrikePractice.getAPI().isInEvent(whoClicked)) {
+            whoClicked.closeInventory();
+            return;
+        }
+        for (List recordedMatches : this.plugin.getRecordedMatchesManager().getRecordedDuels().values()) {
+            for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (recordedMatches)) {
+                if (ReplayInventoryManager.createMatchItem(recordedMatch).equals(clickedItem)) {
+                    startReplay(whoClicked, recordedMatch);
+                    return;
                 }
             }
         }
     }
+
+    private void startReplay(Player whoClicked, RecordedMatch recordedMatch) {
+        ReplayFight replayFight = recordedMatch.startPlayback(0);
+        if (replayFight == null) {
+            this.plugin.sendMessage(whoClicked, "playback-can-not-start");
+            return;
+        }
+        Party party = Party.getParty(whoClicked);
+        if (party == null) {
+            replayFight.addSpectator(whoClicked);
+            return;
+        }
+        if (party.isInFight()) {
+            whoClicked.closeInventory();
+            return;
+        }
+        for (String playerName : party.getMembersNames()) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null) {
+                replayFight.addSpectator(player);
+            }
+        }
+
+    }
+
 }

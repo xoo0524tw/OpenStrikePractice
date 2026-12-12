@@ -57,173 +57,142 @@ public class ArenasFilter {
         return this.debugPlayer;
     }
 
-    private void debugRejection(Arena var1, String var2) {
-        if (this.debugPlayer != null
-                && this.debugPlayer.hasMetadata("StrikePracticeRollbackRateAlerts")) {
-            this.debugPlayer.sendMessage(
-                    ChatColor.YELLOW
-                            + "[Debug] Arena "
-                            + ChatColor.GOLD
-                            + var1.getOriginalName()
-                            + ChatColor.YELLOW
-                            + " did not match: "
-                            + ChatColor.GOLD
-                            + var2);
+    private void debugRejection(Arena arena, String reason) {
+        if (!(this.debugPlayer != null && this.debugPlayer.hasMetadata("StrikePracticeRollbackRateAlerts"))) {
+            return;
         }
+
+        this.debugPlayer.sendMessage(ChatColor.YELLOW + "[Debug] Arena " + ChatColor.GOLD
+                + arena.getOriginalName() + ChatColor.YELLOW + " did not match: " + ChatColor.GOLD + reason);
     }
 
-    public boolean matches(Arena var1) {
-        return this.matches(var1, false);
+    public boolean matches(Arena arena) {
+        return this.matches(arena, false);
     }
 
-    public boolean matches(Arena var1, boolean var2) {
-        if (this.name != null
-                && !var1.getName().equals(this.name)
-                && !var1.getOriginalName().equalsIgnoreCase(this.name)) {
-            this.debugRejection(
-                    var1,
-                    "name filter is '"
-                            + this.name
-                            + "' but arena name is '"
-                            + var1.getOriginalName()
-                            + "'");
+    public boolean matches(Arena arena, boolean checkName) {
+        if (this.name != null && !arena.getName().equals(this.name)
+                && !arena.getOriginalName().equalsIgnoreCase(this.name)) {
+            this.debugRejection(arena, "name filter is '" + this.name + "' but arena name is '"
+                    + arena.getOriginalName() + "'");
             return false;
         }
-        if (this.ffa && !var1.isFFA()) {
-            this.debugRejection(var1, "filter requires FFA but arena is not FFA");
+        if (this.ffa && !arena.isFFA()) {
+            this.debugRejection(arena, "filter requires FFA but arena is not FFA");
             return false;
         }
-        if (this.onlyCopies && var1.isBuild() && !var1.isCopy()) {
-            this.debugRejection(
-                    var1, "filter requires copies only but arena is a build arena and not a copy");
+        if (this.onlyCopies && arena.isBuild() && !arena.isCopy()) {
+            this.debugRejection(arena, "filter requires copies only but arena is a build arena and not a copy");
             return false;
         }
-        List var3 = var1.getKits() == null ? Collections.emptyList() : var1.getKits();
+        List kits = arena.getKits() == null ? Collections.emptyList() : arena.getKits();
         if (this.kit != null) {
-            if (this.kit.isBuild() != var1.isBuild()) {
+            if (this.kit.isBuild() != arena.isBuild()) {
                 return false;
             }
-            boolean var4 = var3.contains("customkit") && this.kit.equals(this.customKit);
-            if (var2) {
-                if (!var4
-                        && (var3.isEmpty()
-                                || var3.stream()
-                                        .noneMatch(
-                                                var1x ->
-                                                        ((String) var1x)
-                                                                .equalsIgnoreCase(
-                                                                        this.kit.getName())))) {
-                    this.debugRejection(
-                            var1,
-                            "special arena mode: arena kits "
-                                    + var3
-                                    + " do not contain kit '"
-                                    + this.kit.getName()
-                                    + "' and no custom kit match");
+            boolean customkit = kits.contains("customkit") && this.kit.equals(this.customKit);
+            if (checkName) {
+                if (!customkit && (kits.isEmpty() || kits.stream().noneMatch(rawString ->
+                        ((String) rawString).equalsIgnoreCase(this.kit.getName())))) {
+                    this.debugRejection(arena, "special arena mode: arena kits " + kits
+                            + " do not contain kit '" + this.kit.getName() + "' and no custom kit match");
                     return false;
                 }
-            } else if (!var3.isEmpty()) {
-                this.debugRejection(
-                        var1,
-                        "non-special arena mode: arena has kits "
-                                + var3
-                                + " but filter expects a generic (kit-less) arena");
+            } else if (!kits.isEmpty()) {
+                this.debugRejection(arena, "non-special arena mode: arena has kits "
+                        + kits + " but filter expects a generic (kit-less) arena");
                 return false;
             }
         } else {
-            if (this.build && !var1.isBuild()) {
+            if (this.build && !arena.isBuild()) {
                 return false;
             }
-            if (!this.build && var1.isBuild()) {
+            if (!this.build && arena.isBuild()) {
                 return false;
             }
         }
         if (this.onlyAvailable) {
-            if (var1.isUsing()) {
-                this.debugRejection(var1, "arena is currently in use");
+            if (arena.isUsing()) {
+                this.debugRejection(arena, "arena is currently in use");
                 return false;
             }
-            if (var1.needsRollback()) {
-                this.debugRejection(var1, "arena needs a rollback");
+            if (arena.needsRollback()) {
+                this.debugRejection(arena, "arena needs a rollback");
                 return false;
             }
-            if (var1.isFFA()) {
+            if (arena.isFFA()) {
                 return false;
             }
-            if (var1.isEventArena()) {
+            if (arena.isEventArena()) {
                 return false;
             }
-            if (var1.getCenter() == null || var1.getLoc1() == null || var1.getLoc2() == null) {
-                this.debugRejection(var1, "arena is missing center/loc1/loc2 position(s)");
+            if (arena.getCenter() == null || arena.getLoc1() == null || arena.getLoc2() == null) {
+                this.debugRejection(arena, "arena is missing center/loc1/loc2 position(s)");
                 return false;
             }
-            if (var1.getCenter().getWorld() == null) {
-                this.debugRejection(var1, "arena's center world is null (world may be unloaded)");
+            if (arena.getCenter().getWorld() == null) {
+                this.debugRejection(arena, "arena's center world is null (world may be unloaded)");
                 return false;
             }
-            if (this.build && !var1.canRollback()) {
-                this.debugRejection(var1, "filter requires build arena but arena cannot rollback");
+            if (this.build && !arena.canRollback()) {
+                this.debugRejection(arena, "filter requires build arena but arena cannot rollback");
                 return false;
             }
         }
-        if (this.onlyEnabled && !var1.isEnabled()) {
-            this.debugRejection(var1, "arena is disabled");
+        if (this.onlyEnabled && !arena.isEnabled()) {
+            this.debugRejection(arena, "arena is disabled");
             return false;
-        } else {
-            return true;
         }
+        return true;
     }
 
     public static class Builder {
         private final ArenasFilter filter = new ArenasFilter();
 
-        public ArenasFilter.Builder withName(String var1) {
-            this.filter.name = var1;
+        public ArenasFilter.Builder withName(String name) {
+            this.filter.name = name;
             return this;
         }
 
-        public ArenasFilter.Builder withKit(BattleKit var1) {
-            this.filter.kit = var1;
-            this.filter.build = var1.isBuild();
+        public ArenasFilter.Builder withKit(BattleKit kit) {
+            this.filter.kit = kit;
+            this.filter.build = kit.isBuild();
             return this;
         }
 
-        public ArenasFilter.Builder kitForPlayer(BattleKit var1, Player var2) {
-            this.filter.customKit =
-                    StrikePractice.getInstance()
-                            .getPlayerKitsHandler()
-                            .getPlayerKits(var2)
-                            .getCustomKit();
-            this.filter.kit = var1;
-            this.filter.build = var1.isBuild();
-            if (var2.hasMetadata("StrikePracticeRollbackRateAlerts")) {
-                this.filter.debugPlayer = var2;
+        public ArenasFilter.Builder kitForPlayer(BattleKit kit, Player player) {
+            this.filter.customKit = StrikePractice.getInstance().getPlayerKitsHandler()
+                    .getPlayerKits(player).getCustomKit();
+            this.filter.kit = kit;
+            this.filter.build = kit.isBuild();
+            if (player.hasMetadata("StrikePracticeRollbackRateAlerts")) {
+                this.filter.debugPlayer = player;
             }
             return this;
         }
 
-        public ArenasFilter.Builder ffa(boolean var1) {
-            this.filter.ffa = var1;
+        public ArenasFilter.Builder ffa(boolean ffa) {
+            this.filter.ffa = ffa;
             return this;
         }
 
-        public ArenasFilter.Builder build(boolean var1) {
-            this.filter.build = var1;
+        public ArenasFilter.Builder build(boolean build) {
+            this.filter.build = build;
             return this;
         }
 
-        public ArenasFilter.Builder onlyCopies(boolean var1) {
-            this.filter.onlyCopies = var1;
+        public ArenasFilter.Builder onlyCopies(boolean onlyCopies) {
+            this.filter.onlyCopies = onlyCopies;
             return this;
         }
 
-        public ArenasFilter.Builder onlyAvailable(boolean var1) {
-            this.filter.onlyAvailable = var1;
+        public ArenasFilter.Builder onlyAvailable(boolean onlyAvailable) {
+            this.filter.onlyAvailable = onlyAvailable;
             return this;
         }
 
-        public ArenasFilter.Builder onlyEnabled(boolean var1) {
-            this.filter.onlyEnabled = var1;
+        public ArenasFilter.Builder onlyEnabled(boolean onlyEnabled) {
+            this.filter.onlyEnabled = onlyEnabled;
             return this;
         }
 

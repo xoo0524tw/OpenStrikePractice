@@ -23,77 +23,71 @@ import java.util.UUID;
 import java.util.function.Function;
 
 public final class PlaceholderCommand {
-
     public final void handle(CommandSender sender) {
         sender.sendMessage(ChatColor.GRAY + "Creating a placeholder view...");
         SPDebugger.debug("sprac placeholders, executing:");
-        StrikePractice var22 = StrikePractice.getInstance();
-        var22.placeholders.computeCommonPlaceholders("");
-        Map var47 = var22.placeholders.playerPlaceholders;
-        Map var24 = var47;
-        boolean var5 = false;
-        Map var6 = var24;
-        ArrayList var7 = new ArrayList(var24.size());
-        boolean var8 = false;
-        for (Entry var10 : (Iterable<Entry>) (var6.entrySet())) {
-            Entry var11 = var10;
-            ArrayList var41 = var7;
-            String var13 = (String) var11.getKey();
-            Function var14 = (Function) var11.getValue();
-            Object var15;
+        StrikePractice plugin = StrikePractice.getInstance();
+        plugin.placeholders.computeCommonPlaceholders("");
+        Map mapping = plugin.placeholders.playerPlaceholders;
+        Map playerMappings = mapping;
+        boolean loopFlag = false;
+        Map activeMappings = playerMappings;
+        ArrayList results = new ArrayList(playerMappings.size());
+        boolean mappingFlag = false;
+        for (Entry entry : (Iterable<Entry>) (activeMappings.entrySet())) {
+            Entry otherEntry = entry;
+            ArrayList destination = results;
+            String key = (String) otherEntry.getKey();
+            Function entryValue = (Function) otherEntry.getValue();
+            Object resolved;
             try {
-                var15 = var14.apply(PlaceholderContext.of((Player) sender));
-            } catch (Exception var21) {
-                var15 = "[not available now]";
+                resolved = entryValue.apply(PlaceholderContext.of((Player) sender));
+            } catch (Exception ignored) {
+                resolved = "[not available now]";
             }
-            Object var17 = var15;
-            var41.add(
-                    new PlaceholderCommand.PlaceholderEntry(
-                            60 + var13 + 62,
-                            var17 != null ? var17.toString() : null,
-                            "per-player"));
+            Object resolvedValue = resolved;
+            destination.add(new PlaceholderCommand.PlaceholderEntry(60 + key + 62,
+                    resolvedValue != null ? resolvedValue.toString() : null, "per-player"));
         }
-        Collection var42 = var7;
-        Map var10001 = var22.placeholders.commonPlaceholders;
-        var24 = var10001;
-        var5 = false;
-        var6 = var24;
-        var7 = new ArrayList(var24.size());
-        var8 = false;
-        for (Entry var36 : (Iterable<Entry>) (var6.entrySet())) {
-            Entry var37 = var36;
-            ArrayList var44 = var7;
-            String var39 = (String) var37.getKey();
-            String var40 = (String) var37.getValue();
-            var44.add(new PlaceholderCommand.PlaceholderEntry(var39, var40, "common"));
+        Collection elements = results;
+        Map commonMappings = plugin.placeholders.commonPlaceholders;
+        playerMappings = commonMappings;
+        loopFlag = false;
+        activeMappings = playerMappings;
+        results = new ArrayList(playerMappings.size());
+        mappingFlag = false;
+        for (Entry entry : (Iterable<Entry>) (activeMappings.entrySet())) {
+            Entry otherEntry = entry;
+            ArrayList output = results;
+            String key = (String) otherEntry.getKey();
+            String entryValue = (String) otherEntry.getValue();
+            output.add(new PlaceholderCommand.PlaceholderEntry(key, entryValue, "common"));
         }
-        List var23 = CollectionsKt.plus(var42, var7);
-        SPDebugger.Companion var26 = SPDebugger.Companion;
-        var5 = false;
-        SPDebugger.debug(var23.size() + " placeholders done");
-        String var50 = UUID.randomUUID().toString();
-        String var27 = var50;
-        String var30 = new Gson().toJson(new PlaceholderCommand.PlaceholderCategory(var23, var27));
-        Scheduler.runAsync(() -> PlaceholderCommand.sendPlaceholdersList(var30, sender, var27));
+        List entries = CollectionsKt.plus(elements, results);
+        SPDebugger.Companion companion = SPDebugger.Companion;
+        loopFlag = false;
+        SPDebugger.debug(entries.size() + " placeholders done");
+        String requestId = UUID.randomUUID().toString();
+        String token = requestId;
+        String json = new Gson().toJson(new PlaceholderCommand.PlaceholderCategory(entries, token));
+        Scheduler.runAsync(() -> PlaceholderCommand.sendPlaceholdersList(json, sender, token));
     }
 
-    private static final void sendPlaceholdersList(
-            String var0, CommandSender $sender, String $token) {
+    private static final void sendPlaceholdersList(String prefix, CommandSender $sender, String $token) {
         SPDebugger.debug("async...");
-        String var11 = "https://sp-placeholders.toppe.dev";
-        String var17 = var11 + "/api/set-data";
-        String var12 = HttpUtil.postJson(var17, var0);
-        SPDebugger.debug("received: " + var12);
+        String baseUrl = "https://sp-placeholders.toppe.dev";
+        String endpoint = baseUrl + "/api/set-data";
+        String response = HttpUtil.postJson(endpoint, prefix);
+        SPDebugger.debug("received: " + response);
         $sender.sendMessage("");
-        if (var12 == null) {
+        if (response == null) {
             $sender.sendMessage("An error occurred");
         } else {
-            $sender.sendMessage(ChatColor.YELLOW + var11 + "/?token=" + $token);
+            $sender.sendMessage(ChatColor.YELLOW + baseUrl + "/?token=" + $token);
         }
     }
 
     public static final class PlaceholderEntry {
-
         @SerializedName("placeholder")
         private final String placeholder;
 
@@ -103,10 +97,10 @@ public final class PlaceholderCommand {
         @SerializedName("type")
         private final String type;
 
-        public PlaceholderEntry(String placeholder, String var2, String var3) {
+        public PlaceholderEntry(String placeholder, String currentValue, String type) {
             this.placeholder = placeholder;
-            this.currentValue = var2;
-            this.type = var3;
+            this.currentValue = currentValue;
+            this.type = type;
         }
 
         public final String getPlaceholder() {
@@ -123,15 +117,13 @@ public final class PlaceholderCommand {
     }
 
     public static final class PlaceholderCategory {
-
         @SerializedName("placeholders")
         private final List<PlaceholderCommand.PlaceholderEntry> placeholders;
 
         @SerializedName("token")
         private final String token;
 
-        public PlaceholderCategory(
-                List<PlaceholderCommand.PlaceholderEntry> placeholders, String token) {
+        public PlaceholderCategory(List<PlaceholderCommand.PlaceholderEntry> placeholders, String token) {
             this.placeholders = placeholders;
             this.token = token;
         }

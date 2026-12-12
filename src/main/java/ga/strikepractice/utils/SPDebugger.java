@@ -13,32 +13,32 @@ public final class SPDebugger {
         return Companion.getDEBUG();
     }
 
-    public static final void setDEBUG(boolean var0) {
-        Companion.setDEBUG(var0);
+    public static final void setDEBUG(boolean debug) {
+        Companion.setDEBUG(debug);
     }
 
     public static final boolean getTRACE() {
         return Companion.getTRACE();
     }
 
-    public static final void setTRACE(boolean var0) {
-        Companion.setTRACE(var0);
+    public static final void setTRACE(boolean trace) {
+        Companion.setTRACE(trace);
     }
 
-    public static final void debug(Function0<String> var0) {
-        Companion.debug(var0);
+    public static final void debug(Function0<String> messageSupplier) {
+        Companion.debug(messageSupplier);
     }
 
-    public static final void trace(Function0<String> var0) {
-        Companion.trace(var0);
+    public static final void trace(Function0<String> messageSupplier) {
+        Companion.trace(messageSupplier);
     }
 
-    public static final void trace(String var0) {
-        Companion.trace(var0);
+    public static final void trace(String message) {
+        Companion.trace(message);
     }
 
-    public static final void debug(String var0) {
-        Companion.debug(var0);
+    public static final void debug(String message) {
+        Companion.debug(message);
     }
 
     public static final void stacktrace() {
@@ -52,16 +52,16 @@ public final class SPDebugger {
             return SPDebugger.DEBUG;
         }
 
-        public final void setDEBUG(boolean var1) {
-            SPDebugger.DEBUG = var1;
+        public final void setDEBUG(boolean debug) {
+            SPDebugger.DEBUG = debug;
         }
 
         public final boolean getTRACE() {
             return SPDebugger.TRACE;
         }
 
-        public final void setTRACE(boolean var1) {
-            SPDebugger.TRACE = var1;
+        public final void setTRACE(boolean trace) {
+            SPDebugger.TRACE = trace;
         }
 
         public final void debug(Function0<String> message) {
@@ -77,12 +77,12 @@ public final class SPDebugger {
         }
 
         public final void trace(String message) {
-            SPDebugger.Companion var2 = this;
+            SPDebugger.Companion companion = this;
             SPDebugger.trace(message);
         }
 
         public final void debug(String message) {
-            SPDebugger.Companion var2 = this;
+            SPDebugger.Companion companion = this;
             SPDebugger.debug(message);
         }
 
@@ -90,8 +90,8 @@ public final class SPDebugger {
             try {
                 throw new RuntimeException(
                         "Debug stacktrace. THIS IS NOT A REAL ERROR - DO NOT REPORT UNLESS DEBUGGING OTHER ISSUES:");
-            } catch (Exception var2) {
-                var2.printStackTrace();
+            } catch (Exception failure) {
+                failure.printStackTrace();
             }
         }
     }

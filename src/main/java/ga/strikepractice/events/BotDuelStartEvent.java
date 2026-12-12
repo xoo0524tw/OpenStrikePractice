@@ -13,10 +13,10 @@ public class BotDuelStartEvent extends FightStartEvent {
     private final Player player;
     private final PracticeBot bot;
 
-    public BotDuelStartEvent(BotDuel var1, Player var2, PracticeBot var3) {
-        super(var1);
-        this.player = var2;
-        this.bot = var3;
+    public BotDuelStartEvent(BotDuel botDuel, Player player, PracticeBot bot) {
+        super(botDuel);
+        this.player = player;
+        this.bot = bot;
     }
 
     public NPC getBot() {

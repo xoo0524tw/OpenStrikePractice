@@ -10,49 +10,48 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.util.Collection;
 
 public class QueueRunner extends BukkitRunnable {
-
-    public QueueRunner(StrikePractice var1) {
-        this.runTaskTimerAsynchronously(var1, 20L, 20L);
+    public QueueRunner(StrikePractice plugin) {
+        this.runTaskTimerAsynchronously(plugin, 20L, 20L);
     }
 
     public void run() {
-        for (Collection var2 : QueueManager.unrankedQueue.values()) {
-            for (QueueRunnable var4 : (Iterable<QueueRunnable>) (var2)) {
-                this.tickQueue(var4);
+        for (Collection elements : QueueManager.unrankedQueue.values()) {
+            for (QueueRunnable queueRunnable : (Iterable<QueueRunnable>) (elements)) {
+                this.tickQueue(queueRunnable);
             }
         }
-        for (Collection var6 : PartyQueueManager.rankedQueue.values()) {
-            for (QueueRunnable var8 : (Iterable<QueueRunnable>) (var6)) {
-                this.tickQueue(var8);
+        for (Collection elements : PartyQueueManager.rankedQueue.values()) {
+            for (QueueRunnable queueRunnable : (Iterable<QueueRunnable>) (elements)) {
+                this.tickQueue(queueRunnable);
             }
         }
     }
 
-    private void tickQueue(QueueRunnable var1) {
+    private void tickQueue(QueueRunnable queueRunnable) {
         try {
-            if (var1.isValidQueue()) {
-                var1.run();
+            if (queueRunnable.isValidQueue()) {
+                queueRunnable.run();
             } else {
-                removeFromQueue(var1);
+                removeFromQueue(queueRunnable);
             }
-        } catch (Exception var3) {
+        } catch (Exception failure) {
             Bukkit.getLogger().warning("An error occurred in queue. Cancelling the queue");
-            var3.printStackTrace();
-            removeFromQueue(var1);
+            failure.printStackTrace();
+            removeFromQueue(queueRunnable);
         }
     }
 
-    public static boolean removeFromQueue(QueueRunnable var0) {
-        if (var0 instanceof DuelQueueRunnable) {
-            Collection var1 = QueueManager.unrankedQueue.get(var0.getKit());
-            if (var1 != null) {
-                return var1.remove(var0);
+    public static boolean removeFromQueue(QueueRunnable queueRunnable) {
+        if (queueRunnable instanceof DuelQueueRunnable) {
+            Collection queuedPlayers = QueueManager.unrankedQueue.get(queueRunnable.getKit());
+            if (queuedPlayers != null) {
+                return queuedPlayers.remove(queueRunnable);
             }
             QueueManager.updateInventories();
-        } else if (var0 instanceof PartyQueueRunnable) {
-            Collection var2 = PartyQueueManager.rankedQueue.get(var0.getKit());
-            if (var2 != null) {
-                return var2.remove(var0);
+        } else if (queueRunnable instanceof PartyQueueRunnable) {
+            Collection queuedParties = PartyQueueManager.rankedQueue.get(queueRunnable.getKit());
+            if (queuedParties != null) {
+                return queuedParties.remove(queueRunnable);
             }
             PartyQueueManager.updateInventories();
         }

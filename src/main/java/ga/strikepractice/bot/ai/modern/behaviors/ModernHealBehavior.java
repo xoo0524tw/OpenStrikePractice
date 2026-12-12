@@ -25,32 +25,21 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.Collection;
 
 public class ModernHealBehavior implements Behavior {
-
     private static final long HEAL_COOLDOWN_MS = 2300L;
-
     private static final int EAT_TICKS = 34;
-
     private static final int ANIMATION_INTERVAL_TICKS = 7;
-
     private final NPC npc;
-
     private final ModernTrait trait;
-
     private long nextHealTime;
-
     private ItemStack healItem;
-
     private boolean healing;
-
     private boolean done;
-
     private boolean backedOff;
-
     private boolean threwPotion;
 
-    public ModernHealBehavior(ModernTrait var1) {
-        this.trait = var1;
-        this.npc = var1.getNPC();
+    public ModernHealBehavior(ModernTrait trait) {
+        this.trait = trait;
+        this.npc = trait.getNPC();
     }
 
     public void reset() {
@@ -64,9 +53,9 @@ public class ModernHealBehavior implements Behavior {
     }
 
     public BehaviorStatus run() {
-        Player var1 = this.trait.getTarget();
-        Player var2 = this.trait.getBotPlayer();
-        if (var2 == null || var1 == null) {
+        Player target = this.trait.getTarget();
+        Player botPlayer = this.trait.getBotPlayer();
+        if (botPlayer == null || target == null) {
             return BehaviorStatus.FAILURE;
         }
         if (this.healing) {
@@ -80,171 +69,144 @@ public class ModernHealBehavior implements Behavior {
             return BehaviorStatus.FAILURE;
         }
         this.healing = true;
-        double var3 = var2.getVelocity().getY();
-        boolean var5 = var3 < -0.1 || var3 > 0.1;
-        boolean var6 = var2.getLocation().distance(var1.getLocation()) < 8.0;
-        Runnable var7 =
-                () -> {
-                    if (NPCUtil.supportsModernCombat()
-                            && ItemStackUtil.getItemTypeName(this.healItem)
-                                    .equals("SPLASH_POTION")) {
-                        if (NPCUtil.consumeItem(this.npc, this.healItem)) {
-                            this.threwPotion = true;
-                            ((ThrownPotion)
-                                            var2.launchProjectile(
-                                                    ThrownPotion.class, var2.getVelocity()))
-                                    .setItem(this.healItem);
+        double y = botPlayer.getVelocity().getY();
+        boolean moving = y < -0.1 || y > 0.1;
+        boolean withinEightBlocks = botPlayer.getLocation().distance(target.getLocation()) < 8.0;
+        Runnable runnable = () -> {
+            if (NPCUtil.supportsModernCombat() && ItemStackUtil.getItemTypeName(this.healItem)
+                    .equals("SPLASH_POTION")) {
+                if (NPCUtil.consumeItem(this.npc, this.healItem)) {
+                    this.threwPotion = true;
+                    ((ThrownPotion) botPlayer.launchProjectile(ThrownPotion.class, botPlayer.getVelocity()))
+                            .setItem(this.healItem);
+                }
+            } else if (this.healItem.getType() == Material.GOLDEN_APPLE) {
+                boolean holdingHealItem = this.healItem.equals(((Equipment) this.npc.getOrAddTrait(Equipment.class))
+                        .get(EquipmentSlot.OFF_HAND));
+                ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
+                if (!holdingHealItem) {
+                    ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.healItem);
+                }
+                for (int index = 0; index < 34; index += 7) {
+                    Scheduler.runLater(() -> {
+                        if (holdingHealItem) {
+                            PlayerAnimation.START_USE_OFFHAND_ITEM.play(botPlayer);
+                        } else {
+                            PlayerAnimation.START_USE_MAINHAND_ITEM.play(botPlayer);
                         }
-                    } else if (this.healItem.getType() == Material.GOLDEN_APPLE) {
-                        boolean var2x =
-                                this.healItem.equals(
-                                        ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                                .get(EquipmentSlot.OFF_HAND));
-                        ItemStack var3x =
-                                ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                        .get(EquipmentSlot.HAND);
-                        if (!var2x) {
-                            ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                    .set(EquipmentSlot.HAND, this.healItem);
-                        }
-                        for (int var4 = 0; var4 < 34; var4 += 7) {
-                            Scheduler.runLater(
-                                    () -> {
-                                        if (var2x) {
-                                            PlayerAnimation.START_USE_OFFHAND_ITEM.play(var2);
-                                        } else {
-                                            PlayerAnimation.START_USE_MAINHAND_ITEM.play(var2);
-                                        }
-                                        SoundManager.playSoundAt(
-                                                var2.getLocation(),
-                                                "ENTITY_GENERIC_EAT",
-                                                1.0F,
-                                                1.0F);
-                                    },
-                                    var4);
-                        }
-                        Scheduler.runLater(
-                                () -> {
-                                    if (!var2x) {
-                                        ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                                .set(EquipmentSlot.HAND, var3x);
-                                    }
-                                    if (NPCUtil.consumeItem(this.npc, this.healItem)) {
-                                        var2.setHealth(
-                                                Math.min(
-                                                        var2.getMaxHealth(),
-                                                        var2.getHealth() + 4.0));
-                                    }
-                                },
-                                34L);
+                        SoundManager.playSoundAt(botPlayer.getLocation(), "ENTITY_GENERIC_EAT", 1.0F, 1.0F);
+                    },
+                    index);
+                }
+                Scheduler.runLater(() -> {
+                    if (!holdingHealItem) {
+                        ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
                     }
-                };
-        boolean var8 = this.healItem.getType() == Material.GOLDEN_APPLE;
-        boolean var9 = var6 && (var8 || !var5 || !this.trait.getBotSettings().getFastPot());
-        if (var9) {
+                    if (NPCUtil.consumeItem(this.npc, this.healItem)) {
+                        botPlayer.setHealth(Math.min(botPlayer.getMaxHealth(), botPlayer.getHealth() + 4.0));
+                    }
+                },
+                34L);
+            }
+        };
+        boolean potion = this.healItem.getType() == Material.GOLDEN_APPLE;
+        boolean canHeal = withinEightBlocks && (potion || !moving || !this.trait.getBotSettings().getFastPot());
+        if (canHeal) {
             NPCUtil.backOff(this.npc);
             this.backedOff = true;
         } else {
-            this.npc.faceLocation(
-                    var2.getLocation()
-                            .add(var2.getLocation().getDirection().normalize().multiply(-5)));
+            this.npc.faceLocation(botPlayer.getLocation()
+                    .add(botPlayer.getLocation().getDirection().normalize().multiply(-5)));
         }
-        Scheduler.runLater(
-                () -> {
-                    var7.run();
-                    Scheduler.runTaskLaterAsynchronously(
-                            () -> {
-                                this.done = true;
-                                this.healing = false;
-                                this.healItem = null;
-                                this.nextHealTime = System.currentTimeMillis() + 2300L;
-                            },
-                            35L);
-                },
-                var9 ? 10L : 2L);
+        Scheduler.runLater(() -> {
+            runnable.run();
+            Scheduler.runTaskLaterAsynchronously(() -> {
+                this.done = true;
+                this.healing = false;
+                this.healItem = null;
+                this.nextHealTime = System.currentTimeMillis() + 2300L;
+            },
+            35L);
+        },
+        canHeal ? 10L : 2L);
         return BehaviorStatus.RUNNING;
     }
 
     public boolean shouldHeal() {
-        if (this.npc != null && this.npc.isSpawned()) {
-            Player var1 = (Player) this.npc.getEntity();
-            if (var1.getHealth() > var1.getMaxHealth() / 2.0) {
-                return false;
-            }
-            Player var2 = this.trait.getTarget();
-            return var2 != null && this.trait.isBotComboing()
-                    ? var2.getHealth() > var1.getHealth()
-                    : System.currentTimeMillis() >= this.nextHealTime;
-        } else {
+        if (!(this.npc != null && this.npc.isSpawned())) {
             return false;
         }
+
+        Player entity = (Player) this.npc.getEntity();
+        if (entity.getHealth() > entity.getMaxHealth() / 2.0) {
+            return false;
+        }
+        Player target = this.trait.getTarget();
+        return target != null && this.trait.isBotComboing() ? target.getHealth() > entity.getHealth()
+                : System.currentTimeMillis() >= this.nextHealTime;
     }
 
     public ItemStack findHealItem() {
-        if (this.npc != null && this.npc.isSpawned()) {
-            Player var1 = (Player) this.npc.getEntity();
-            PlayerInventory var2 = var1.getInventory();
-            ItemStack var3 = null;
-            if (NPCUtil.supportsModernCombat()) {
-                for (int var4 = 0; var4 < 9; var4++) {
-                    ItemStack var5 = var2.getItem(var4);
-                    if (var5 != null) {
-                        if (ItemStackUtil.getItemTypeName(var5).equals("SPLASH_POTION")) {
-                            Collection var6 = PotionEffectUtil.getPotionEffects(var5);
-                            if (var6 != null) {
-                                for (PotionEffect var8 : (Iterable<PotionEffect>) (var6)) {
-                                    if (var8.getType() == PotionEffectType.HEAL) {
-                                        return var5;
-                                    }
-                                }
-                            }
-                        }
-                        if (var3 == null && var5.getType() == Material.GOLDEN_APPLE) {
-                            var3 = var5;
-                        }
-                    }
-                }
-                ItemStack var9 = var2.getItem(40);
-                if (var9 != null) {
-                    if (ItemStackUtil.getItemTypeName(var9).equals("SPLASH_POTION")) {
-                        Collection var12 = PotionEffectUtil.getPotionEffects(var9);
-                        if (var12 != null) {
-                            for (PotionEffect var15 : (Iterable<PotionEffect>) (var12)) {
-                                if (var15.getType() == PotionEffectType.HEAL) {
-                                    return var9;
-                                }
-                            }
-                        }
-                    }
-                    if (var3 == null && var9.getType() == Material.GOLDEN_APPLE) {
-                        var3 = var9;
-                    }
-                }
-            } else {
-                for (int var10 = 0; var10 < 9; var10++) {
-                    ItemStack var13 = var2.getItem(var10);
-                    if (var13 != null && var13.getType() == Material.GOLDEN_APPLE) {
-                        return var13;
-                    }
-                }
-                ItemStack var11 = var2.getItem(40);
-                if (var11 != null && var11.getType() == Material.GOLDEN_APPLE) {
-                    return var11;
-                }
-            }
-            return var3;
-        } else {
+        if (!(this.npc != null && this.npc.isSpawned())) {
             return null;
         }
+
+        Player entity = (Player) this.npc.getEntity();
+        PlayerInventory inventory = entity.getInventory();
+        ItemStack item = null;
+        if (NPCUtil.supportsModernCombat()) {
+            for (int index = 0; index < 9; index++) {
+                ItemStack otherItem = inventory.getItem(index);
+                if (otherItem != null) {
+                    if (ItemStackUtil.getItemTypeName(otherItem).equals("SPLASH_POTION")) {
+                        Collection effects = PotionEffectUtil.getPotionEffects(otherItem);
+                        if (effects != null) {
+                            for (PotionEffect potionEffect : (Iterable<PotionEffect>) (effects)) {
+                                if (potionEffect.getType() == PotionEffectType.HEAL) {
+                                    return otherItem;
+                                }
+                            }
+                        }
+                    }
+                    if (item == null && otherItem.getType() == Material.GOLDEN_APPLE) {
+                        item = otherItem;
+                    }
+                }
+            }
+            ItemStack otherItem = inventory.getItem(40);
+            if (otherItem != null) {
+                if (ItemStackUtil.getItemTypeName(otherItem).equals("SPLASH_POTION")) {
+                    Collection potionEffects = PotionEffectUtil.getPotionEffects(otherItem);
+                    if (potionEffects != null) {
+                        for (PotionEffect potionEffect : (Iterable<PotionEffect>) (potionEffects)) {
+                            if (potionEffect.getType() == PotionEffectType.HEAL) {
+                                return otherItem;
+                            }
+                        }
+                    }
+                }
+                if (item == null && otherItem.getType() == Material.GOLDEN_APPLE) {
+                    item = otherItem;
+                }
+            }
+        } else {
+            for (int index = 0; index < 9; index++) {
+                ItemStack otherItem = inventory.getItem(index);
+                if (otherItem != null && otherItem.getType() == Material.GOLDEN_APPLE) {
+                    return otherItem;
+                }
+            }
+            ItemStack otherItem = inventory.getItem(40);
+            if (otherItem != null && otherItem.getType() == Material.GOLDEN_APPLE) {
+                return otherItem;
+            }
+        }
+        return item;
     }
 
     public boolean shouldExecute() {
         return this.trait.getShieldBlockBehavior().isBlocking()
-                        && this.trait.getShieldBlockBehavior().getBlockReason()
-                                != ShieldBlockBehavior.BlockState.LOW_HEALTH
-                ? false
-                : this.shouldHeal()
-                        && !this.healing
-                        && (this.healItem = this.findHealItem()) != null;
+                && this.trait.getShieldBlockBehavior().getBlockReason() != ShieldBlockBehavior.BlockState.LOW_HEALTH
+                ? false : this.shouldHeal() && !this.healing && (this.healItem = this.findHealItem()) != null;
     }
 }

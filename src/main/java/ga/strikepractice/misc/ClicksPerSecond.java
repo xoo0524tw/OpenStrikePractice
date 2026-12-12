@@ -18,74 +18,72 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ClicksPerSecond implements Listener {
-
     private static final Map<UUID, Integer> currentCps = new ConcurrentHashMap<>();
 
     private static final Map<UUID, Long> lastResetTime = new ConcurrentHashMap<>();
 
     private static final Map<UUID, Integer> clickCount = new ConcurrentHashMap<>();
 
-    public ClicksPerSecond(StrikePractice var1) {
+    public ClicksPerSecond(StrikePractice plugin) {
         (new BukkitRunnable() {
-
-                    public void run() {
-                        long var1x = System.currentTimeMillis();
-                        for (Player var4 : Bukkit.getOnlinePlayers()) {
-                            UUID var5 = var4.getUniqueId();
-                            long var6 = ClicksPerSecond.lastResetTime.getOrDefault(var5, 0L);
-                            if (var6 < var1x - 1000L) {
-                                int var8 = ClicksPerSecond.clickCount.getOrDefault(var5, 0);
-                                ClicksPerSecond.currentCps.put(var4.getUniqueId(), var8);
-                                ClicksPerSecond.lastResetTime.put(var5, var1x);
-                                ClicksPerSecond.clickCount.put(var5, 0);
-                            }
-                        }
+            public void run() {
+                long now = System.currentTimeMillis();
+                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                    UUID playerId = onlinePlayer.getUniqueId();
+                    long lastReset = ClicksPerSecond.lastResetTime.getOrDefault(playerId, 0L);
+                    if (lastReset < now - 1000L) {
+                        int clicks = ClicksPerSecond.clickCount.getOrDefault(playerId, 0);
+                        ClicksPerSecond.currentCps.put(onlinePlayer.getUniqueId(), clicks);
+                        ClicksPerSecond.lastResetTime.put(playerId, now);
+                        ClicksPerSecond.clickCount.put(playerId, 0);
                     }
-                })
-                .runTaskTimerAsynchronously(var1, 10L, 10L);
-    }
-
-    private void recordClick(Player var1) {
-        UUID var2 = var1.getUniqueId();
-        int var3 = clickCount.getOrDefault(var2, 0);
-        long var4 = System.currentTimeMillis();
-        if (lastResetTime.getOrDefault(var2, 0L) < var4 - 1000L) {
-            currentCps.put(var2, var3);
-            lastResetTime.put(var2, var4);
-            clickCount.put(var2, 0);
-        } else {
-            clickCount.put(var2, var3 + 1);
-        }
-    }
-
-    @EventHandler
-    public void onClick(PlayerInteractEvent var1) {
-        if (var1.getAction().equals(Action.LEFT_CLICK_AIR)) {
-            Player var2 = var1.getPlayer();
-            if (var2.getItemInHand() != null
-                    && var2.getItemInHand().getType() == Material.FISHING_ROD) {
-                return;
+                }
             }
-            this.recordClick(var2);
+        }).runTaskTimerAsynchronously(plugin, 10L, 10L);
+    }
+
+    private void recordClick(Player player) {
+        UUID playerId = player.getUniqueId();
+        int clicks = clickCount.getOrDefault(playerId, 0);
+        long now = System.currentTimeMillis();
+        if (lastResetTime.getOrDefault(playerId, 0L) < now - 1000L) {
+            currentCps.put(playerId, clicks);
+            lastResetTime.put(playerId, now);
+            clickCount.put(playerId, 0);
+        } else {
+            clickCount.put(playerId, clicks + 1);
         }
     }
 
     @EventHandler
-    public void onEntityDamageByEntity(EntityDamageByEntityEvent var1) {
-        if (var1.getDamager() instanceof Player) {
-            this.recordClick((Player) var1.getDamager());
+    public void onClick(PlayerInteractEvent event) {
+        if (!event.getAction().equals(Action.LEFT_CLICK_AIR)) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        if (player.getItemInHand() != null && player.getItemInHand().getType() == Material.FISHING_ROD) {
+            return;
+        }
+        this.recordClick(player);
+    }
+
+    @EventHandler
+    public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Player) {
+            this.recordClick((Player) event.getDamager());
         }
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent var1) {
-        UUID var2 = var1.getPlayer().getUniqueId();
-        clickCount.remove(var2);
-        currentCps.remove(var2);
-        lastResetTime.remove(var2);
+    public void onQuit(PlayerQuitEvent event) {
+        UUID playerId = event.getPlayer().getUniqueId();
+        clickCount.remove(playerId);
+        currentCps.remove(playerId);
+        lastResetTime.remove(playerId);
     }
 
-    public static int getCPS(Player var0) {
-        return currentCps.getOrDefault(var0.getUniqueId(), 0);
+    public static int getCPS(Player player) {
+        return currentCps.getOrDefault(player.getUniqueId(), 0);
     }
 }

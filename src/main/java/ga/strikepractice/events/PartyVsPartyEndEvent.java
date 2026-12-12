@@ -9,10 +9,10 @@ public class PartyVsPartyEndEvent extends FightEndEvent {
     private final Party winner;
     private final Party loser;
 
-    public PartyVsPartyEndEvent(PartyVsParty var1, Party var2, Party var3) {
-        super(var1);
-        this.winner = var2;
-        this.loser = var3;
+    public PartyVsPartyEndEvent(PartyVsParty partyVsParty, Party winner, Party loser) {
+        super(partyVsParty);
+        this.winner = winner;
+        this.loser = loser;
     }
 
     public Party getLoser() {

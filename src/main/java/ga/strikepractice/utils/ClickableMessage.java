@@ -13,122 +13,95 @@ import java.util.regex.Pattern;
 public class ClickableMessage {
     private static final Pattern HEX_COLOR_PATTERN = Pattern.compile("#[a-fA-F0-9]{6}");
 
-    public static void sendMessage(Player var0, String var1, String var2) {
-        var1 = StrikePractice.getInstance().placeholders.replacePlaceholders(var0, var1, "", true);
-        dispatchCommand(var0, buildJson(var1, var2, true));
+    public static void sendMessage(Player player, String message, String command) {
+        message = StrikePractice.getInstance().placeholders.replacePlaceholders(player, message, "", true);
+        dispatchCommand(player, buildJson(message, command, true));
     }
 
-    static String buildTellrawJson(String var0, String var1) {
-        return buildJson(var0, var1, true);
+    static String buildTellrawJson(String text, String command) {
+        return buildJson(text, command, true);
     }
 
-    static String buildComponentJson(String var0, String var1) {
-        return buildJson(var0, var1, false);
+    static String buildComponentJson(String text, String command) {
+        return buildJson(text, command, false);
     }
 
-    private static String buildJson(String var0, String var1, boolean var2) {
-        List var3 = splitHexSegments(var0, var1);
-        if (var3.size() == 1 && ((String) var3.get(0)).isEmpty()) {
-            String var7 =
-                    "{\"text\":\""
-                            + var0
-                            + (var2 ? " " : "")
-                            + "\","
-                            + buildClickEventJson(var1)
-                            + "}";
-            return var2 ? " [\"\"," + var7 + "]" : "," + var7;
+    private static String buildJson(String text, String command, boolean legacy) {
+        List entries = splitHexSegments(text, command);
+        if (entries.size() == 1 && ((String) entries.get(0)).isEmpty()) {
+            String json = "{\"text\":\"" + text + (legacy ? " " : "") + "\"," + buildClickEventJson(command) + "}";
+            return legacy ? " [\"\"," + json + "]" : "," + json;
         }
-        StringBuilder var4 = new StringBuilder(var2 ? " [\"\"" : "");
-        for (String var6 : (Iterable<String>) (var3)) {
-            var4.append(var6);
+        StringBuilder builder = new StringBuilder(legacy ? " [\"\"" : "");
+        for (String segment : (Iterable<String>) (entries)) {
+            builder.append(segment);
         }
-        if (var2) {
-            var4.append("]");
+        if (legacy) {
+            builder.append("]");
         }
-        return var4.toString();
+        return builder.toString();
     }
 
-    private static List<String> splitHexSegments(String var0, String var1) {
-        ArrayList var2 = new ArrayList();
-        Matcher var3 = HEX_COLOR_PATTERN.matcher(var0);
-        if (!var3.find()) {
-            var2.add("");
-            return var2;
+    private static List<String> splitHexSegments(String text, String command) {
+        ArrayList segments = new ArrayList();
+        Matcher matcher = HEX_COLOR_PATTERN.matcher(text);
+        if (!matcher.find()) {
+            segments.add("");
+            return segments;
         }
-        int var4 = 0;
-        var3.reset();
-        while (var3.find()) {
-            if (var3.start() > var4) {
-                String var5 = var0.substring(var4, var3.start());
-                var2.add(
-                        ",{\"text\":\""
-                                + escapeJson(var5)
-                                + "\","
-                                + buildClickEventJson(var1)
-                                + "}");
+        int cursor = 0;
+        matcher.reset();
+        while (matcher.find()) {
+            if (matcher.start() > cursor) {
+                String plainText = text.substring(cursor, matcher.start());
+                segments.add(",{\"text\":\"" + escapeJson(plainText) + "\"," + buildClickEventJson(command) + "}");
             }
-            int var8 = var0.length();
-            for (int var6 = var3.end(); var6 < var0.length(); var6++) {
-                int var7 = var0.charAt(var6);
-                if (var7 == 167 && var6 + 1 < var0.length()
-                        || var7 == 35
-                                && var6 + 6 < var0.length()
-                                && HEX_COLOR_PATTERN
-                                        .matcher(var0.substring(var6, var6 + 7))
-                                        .matches()) {
-                    var8 = var6;
+            int length = text.length();
+            for (int index = matcher.end(); index < text.length(); index++) {
+                int character = text.charAt(index);
+                if (character == 167 && index + 1 < text.length() || character == 35 && index + 6 < text.length()
+                        && HEX_COLOR_PATTERN.matcher(text.substring(index, index + 7)).matches()) {
+                    length = index;
                     break;
                 }
             }
-            String var9 = var0.substring(var3.end(), var8);
-            if (!var9.isEmpty()) {
-                var2.add(
-                        ",{\"text\":\""
-                                + escapeJson(var9)
-                                + "\",\"color\":\""
-                                + var3.group()
-                                + "\","
-                                + buildClickEventJson(var1)
-                                + "}");
+            String remaining = text.substring(matcher.end(), length);
+            if (!remaining.isEmpty()) {
+                segments.add(",{\"text\":\"" + escapeJson(remaining) + "\",\"color\":\"" + matcher.group()
+                        + "\"," + buildClickEventJson(command) + "}");
             }
-            var4 = var8;
+            cursor = length;
         }
-        if (var4 < var0.length()) {
-            var2.add(
-                    ",{\"text\":\""
-                            + escapeJson(var0.substring(var4))
-                            + "\","
-                            + buildClickEventJson(var1)
-                            + "}");
+        if (cursor < text.length()) {
+            segments.add(",{\"text\":\"" + escapeJson(text.substring(cursor))
+                    + "\"," + buildClickEventJson(command) + "}");
         }
-        return var2;
+        return segments;
     }
 
-    private static String escapeJson(String var0) {
-        return var0.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r")
-                .replace("\t", "\\t");
+    private static String escapeJson(String text) {
+        return text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+                .replace("\r", "\\r").replace("\t", "\\t");
     }
 
-    private static String buildClickEventJson(String var0) {
+    private static String buildClickEventJson(String command) {
         try {
             if (VersionUtil.isOver(1, 21, 4)) {
-                return "\"click_event\":{\"action\":\"run_command\",\"command\":\"" + var0 + "\"}";
+                return "\"click_event\":{\"action\":\"run_command\",\"command\":\"" + command + "\"}";
             }
-        } catch (NoClassDefFoundError | ExceptionInInitializerError var2) {
-            System.err.println(
-                    "VersionUtil initialization failed, using fallback for click event JSON: "
-                            + var2.getMessage());
+        } catch (NoClassDefFoundError | ExceptionInInitializerError linkageError) {
+            System.err.println("VersionUtil initialization failed, using fallback for click event JSON: "
+                    + linkageError.getMessage());
         }
-        return "\"clickEvent\":{\"action\":\"run_command\",\"value\":\"" + var0 + "\"}";
+        return "\"clickEvent\":{\"action\":\"run_command\",\"value\":\"" + command + "\"}";
     }
 
-    private static void dispatchCommand(Player var0, String var1) {
-        if (var0 != null && Bukkit.getPlayer(var0.getUniqueId()) != null) {
-            SPDebugger.debug("Sending clickable message to " + var0.getName() + ": " + var1);
-            StrikePractice.getInstance().getNMSProvider().getAccess().sendJsonMessage(var0, var1);
+    private static void dispatchCommand(Player player, String command) {
+        if (!(player != null && Bukkit.getPlayer(player.getUniqueId()) != null)) {
+            return;
         }
+
+        SPDebugger.debug("Sending clickable message to " + player.getName() + ": " + command);
+        StrikePractice.getInstance().getNMSProvider().getAccess().sendJsonMessage(player, command);
     }
 }

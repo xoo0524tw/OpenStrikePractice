@@ -18,10 +18,9 @@ import java.util.Set;
 
 @APIClass
 public interface Party {
-
     Party getOpponent();
 
-    void setOpponent(Party var1);
+    void setOpponent(Party party);
 
     @Deprecated
     HashSet<String> getInvited();
@@ -32,11 +31,11 @@ public interface Party {
         return Bukkit.getPlayer(this.getOwner());
     }
 
-    void setInvited(HashSet<String> var1);
+    void setInvited(HashSet<String> invitedPlayers);
 
     boolean isInFight();
 
-    void setFight(Fight var1);
+    void setFight(Fight fight);
 
     Fight getFight();
 
@@ -47,7 +46,7 @@ public interface Party {
 
     Set<String> getMembersNames();
 
-    void setMembers(Set<String> var1);
+    void setMembers(Set<String> memberNames);
 
     BattleKit getKit();
 
@@ -57,27 +56,27 @@ public interface Party {
 
     BukkitTask getBroadcastTask();
 
-    void setBroadcastTask(BukkitTask var1);
+    void setBroadcastTask(BukkitTask bukkitTask);
 
-    void setOwner(String var1);
+    void setOwner(String owner);
 
     void disbandParty();
 
-    void saveParty(Metadatable var1);
+    void saveParty(Metadatable metadatable);
 
     List<Player> getPlayers();
 
-    void partyMessage(String var1);
+    void partyMessage(String message);
 
-    static Party getParty(Player var0) {
-        if (var0 == null) {
+    static Party getParty(Player player) {
+        if (player == null) {
             return null;
         }
-        StrikePractice var1 = StrikePractice.getInstance();
-        if (var0.hasMetadata("StrikePracticeParty")) {
-            MetadataValue var2 = var1.getMetadata(var0, "StrikePracticeParty");
-            if (var2 != null && var2.value() != null && var2.value() instanceof Party) {
-                return (Party) var2.value();
+        StrikePractice plugin = StrikePractice.getInstance();
+        if (player.hasMetadata("StrikePracticeParty")) {
+            MetadataValue metadataValue = plugin.getMetadata(player, "StrikePracticeParty");
+            if (metadataValue != null && metadataValue.value() != null && metadataValue.value() instanceof Party) {
+                return (Party) metadataValue.value();
             }
         }
         return null;

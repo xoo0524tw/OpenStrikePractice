@@ -6,28 +6,27 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 
 public class FileUtils {
-
-    public static void deleteRecursively(Path var0) throws java.io.IOException {
-        if (Files.isDirectory(var0, LinkOption.NOFOLLOW_LINKS)) {
-            DirectoryStream var1 = Files.newDirectoryStream(var0);
+    public static void deleteRecursively(Path path) throws java.io.IOException {
+        if (Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS)) {
+            DirectoryStream directoryStream = Files.newDirectoryStream(path);
             try {
-                for (Path var3 : (Iterable<Path>) (var1)) {
-                    deleteRecursively(var3);
+                for (Path currentPath : (Iterable<Path>) (directoryStream)) {
+                    deleteRecursively(currentPath);
                 }
-            } catch (Throwable var5) {
-                if (var1 != null) {
+            } catch (Throwable failure) {
+                if (directoryStream != null) {
                     try {
-                        var1.close();
-                    } catch (Throwable var4) {
-                        var5.addSuppressed(var4);
+                        directoryStream.close();
+                    } catch (Throwable throwable) {
+                        failure.addSuppressed(throwable);
                     }
                 }
-                throw var5;
+                throw failure;
             }
-            if (var1 != null) {
-                var1.close();
+            if (directoryStream != null) {
+                directoryStream.close();
             }
         }
-        Files.delete(var0);
+        Files.delete(path);
     }
 }

@@ -18,84 +18,60 @@ public final class CommonUtil {
     public static final CommonUtil.Companion Companion = new CommonUtil.Companion();
     private static final Pattern pattern = Pattern.compile("#[a-fA-F0-9]{6}");
 
-    private static final Lazy<Boolean> hexSupportDelegate =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            Boolean var10000 =
-                                    StrikePractice.getInstance()
-                                            .getConfiguration()
-                                            .getBoolean("hex-support");
-                            Intrinsics.checkNotNullExpressionValue(
-                                    var10000,
-                                    "getInstance().configurat…getBoolean(\"hex-support\")");
-                            return var10000;
-                        } catch (Exception var2) {
-                            return true;
-                        }
-                    });
+    private static final Lazy<Boolean> hexSupportDelegate = LazyKt.lazy(() -> {
+        try {
+            Boolean hexSupport = StrikePractice.getInstance().getConfiguration().getBoolean("hex-support");
+            Intrinsics.checkNotNullExpressionValue(hexSupport,
+                    "getInstance().configurat…getBoolean(\"hex-support\")");
+            return hexSupport;
+        } catch (Exception ignored) {
+            return true;
+        }
+    });
 
-    public static final String translateColors(String var0) {
-        return Companion.translateColors(var0);
+    public static final String translateColors(String text) {
+        return Companion.translateColors(text);
     }
 
-    public static final String stringDisplayFunc(String var0) {
-        return Companion.stringDisplayFunc(var0);
+    public static final String stringDisplayFunc(String text) {
+        return Companion.stringDisplayFunc(text);
     }
 
     public static final class Companion {
         private Companion() {}
 
         private final boolean getHexSupport() {
-            Lazy var1 = CommonUtil.hexSupportDelegate;
-            return (Boolean) var1.getValue();
+            Lazy hexSupportDelegate = CommonUtil.hexSupportDelegate;
+            return (Boolean) hexSupportDelegate.getValue();
         }
 
         public final String translateColors(String message) {
-            String var10000 = ChatColor.translateAlternateColorCodes('&', this.hexColors(message));
-            return var10000;
+            String translated = ChatColor.translateAlternateColorCodes('&', this.hexColors(message));
+            return translated;
         }
 
-        private final String hexColors(String var1) {
+        private final String hexColors(String text) {
             if (!this.getHexSupport()) {
-                return var1;
+                return text;
             }
-            String var2 = null;
-            var2 = var1;
-            Matcher var3 = CommonUtil.pattern.matcher(var2);
-            SPDebugger.trace("translating hex colors: " + var2);
-            while (var3.find()) {
-                String var12 = var3.group();
-                char[] var10002 = var12.toCharArray();
-                var2 =
-                        StringsKt.replace(
-                                var2,
-                                var12,
-                                CollectionsKt.joinToString(
-                                        ArraysKt.drop(var10002, 1),
-                                        "§",
-                                        "§x§",
-                                        "",
-                                        -1,
-                                        "...",
-                                        null),
-                                false);
-                SPDebugger.trace("hex replaced: " + var12 + " -> " + var2);
+            String result = null;
+            result = text;
+            Matcher matcher = CommonUtil.pattern.matcher(result);
+            SPDebugger.trace("translating hex colors: " + result);
+            while (matcher.find()) {
+                String hexColor = matcher.group();
+                char[] chars = hexColor.toCharArray();
+                result = StringsKt.replace(result, hexColor, CollectionsKt.joinToString(
+                        ArraysKt.drop(chars, 1), "§", "§x§", "", -1, "...", null), false);
+                SPDebugger.trace("hex replaced: " + hexColor + " -> " + result);
             }
-            return var2;
+            return result;
         }
 
-        public final String stringDisplayFunc(String var1) {
-            return var1 == null
-                    ? null
-                    : (!StringsKt.contains(var1, "[display=false]", false)
-                                    && !StringsKt.contains(var1, "[display=!true]", false)
-                            ? StringsKt.replace(
-                                    StringsKt.replace(var1, "[display=true]", "", false),
-                                    "[display=!false]",
-                                    "",
-                                    false)
-                            : null);
+        public final String stringDisplayFunc(String text) {
+            return text == null ? null : (!StringsKt.contains(text, "[display=false]", false)
+                    && !StringsKt.contains(text, "[display=!true]", false) ? StringsKt.replace(
+                    StringsKt.replace(text, "[display=true]", "", false), "[display=!false]", "", false) : null);
         }
     }
 }

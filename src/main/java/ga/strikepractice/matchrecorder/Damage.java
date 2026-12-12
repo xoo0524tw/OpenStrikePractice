@@ -5,10 +5,10 @@ public class Damage {
     private final boolean critical;
     private final boolean burn;
 
-    public Damage(boolean var1, boolean var2, boolean var3) {
-        this.sharpness = var1;
-        this.critical = var2;
-        this.burn = var3;
+    public Damage(boolean sharpness, boolean critical, boolean burn) {
+        this.sharpness = sharpness;
+        this.critical = critical;
+        this.burn = burn;
     }
 
     public boolean isBurn() {
@@ -23,14 +23,12 @@ public class Damage {
         return this.sharpness;
     }
 
-    public static Damage fromString(String var0) {
-        String[] var1 = var0.split(":");
+    public static Damage fromString(String serialized) {
+        String[] parts = serialized.split(":");
         try {
-            return new Damage(
-                    Boolean.parseBoolean(var1[0]),
-                    Boolean.parseBoolean(var1[1]),
-                    Boolean.parseBoolean(var1[2]));
-        } catch (Exception var3) {
+            return new Damage(Boolean.parseBoolean(parts[0]), Boolean.parseBoolean(parts[1]),
+                    Boolean.parseBoolean(parts[2]));
+        } catch (Exception ignored) {
             return new Damage(false, false, false);
         }
     }

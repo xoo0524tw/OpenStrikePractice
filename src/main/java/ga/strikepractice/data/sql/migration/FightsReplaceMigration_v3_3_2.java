@@ -20,128 +20,93 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 public final class FightsReplaceMigration_v3_3_2 {
-    public final void perform(StrikePractice plugin, Connection var2) {
-        Boolean var10000 = plugin.getConfiguration().getBoolean("legacy-fight-format");
-        if (var10000) {
-            Bukkit.getLogger()
-                    .warning(
-                            "legacy-fight-format is enabled. Not migrating the fights database table. Some new placeholders may not work.");
+    public final void perform(StrikePractice plugin, Connection connection) {
+        Boolean legacyFightFormat = plugin.getConfiguration().getBoolean("legacy-fight-format");
+        if (legacyFightFormat) {
+            Bukkit.getLogger().warning(
+                    "legacy-fight-format is enabled. Not migrating the fights database table. Some new placeholders may not work.");
         } else {
-            String var3 = "database-migration.fights-obfuscation-replace-v3_3_2";
+            String migrationKey = "database-migration.fights-obfuscation-replace-v3_3_2";
             if (plugin.getDescription().getVersion().compareTo("3.4.0") < 0) {
-                Bukkit.getLogger()
-                        .info(
-                                "Migration "
-                                        + var3
-                                        + " not yet scheduled for this version, will happen in newer version.");
+                Bukkit.getLogger().info("Migration " + migrationKey
+                        + " not yet scheduled for this version, will happen in newer version.");
             } else {
-                YamlConfiguration var40 = plugin.getFileManager().getDataConfig();
-                Intrinsics.checkNotNull(var40);
-                if (!var40.getBoolean(var3)) {
-                    Bukkit.getLogger()
-                            .info("Starting SQL migration " + var3 + ". This may take a while...");
-                    long var4 = System.currentTimeMillis();
-                    Pair[] var7 =
-                            new Pair[] {
-                                TuplesKt.to("hk", "DUEL"),
-                                TuplesKt.to("hl", "DUEL_QUEUE"),
-                                TuplesKt.to("hm", "DUEL_QUEUE_RANKED"),
-                                TuplesKt.to("hn", "DUEL_QUEUE_PREMIUM"),
-                                TuplesKt.to("hg", "uuid"),
-                                TuplesKt.to("aH", "arena"),
-                                TuplesKt.to("cK", "kit"),
-                                TuplesKt.to("dw", "ended"),
-                                TuplesKt.to("q", "started"),
-                                TuplesKt.to("dp", "fightInventory"),
-                                TuplesKt.to("hI", "oldElo"),
-                                TuplesKt.to("hJ", "newELo"),
-                                TuplesKt.to("dg", "mainInv"),
-                                TuplesKt.to("dh", "potions"),
-                                TuplesKt.to("di", "food"),
-                                TuplesKt.to("bI", "helmet"),
-                                TuplesKt.to("bJ", "chestplate"),
-                                TuplesKt.to("bK", "leggings"),
-                                TuplesKt.to("bL", "boots"),
-                                TuplesKt.to("dj", "health"),
-                                TuplesKt.to("bG", "inv"),
-                                TuplesKt.to("bF", "bestOf"),
-                                TuplesKt.to("ba", "icon")
-                            };
-                    Map var6 = MapsKt.mapOf(var7);
-                    Map var8 = var6;
-                    boolean var9 = false;
-                    Map var10 = var8;
-                    ArrayList var11 = new ArrayList();
-                    for (Entry var14 : (Iterable<Entry>) (var10.entrySet())) {
-                        Entry var15 = var14;
-                        String[] var17 =
-                                new String[] {
-                                    "UPDATE fights SET fight_data=REPLACE(fight_data, '\""
-                                            + (String) var15.getKey()
-                                            + "\"', '\""
-                                            + (String) var15.getValue()
-                                            + "\"')",
-                                    "UPDATE fights SET mode=REPLACE(mode, '"
-                                            + (String) var15.getKey()
-                                            + "', '"
-                                            + (String) var15.getValue()
-                                            + "')",
-                                    "UPDATE fight_players SET player_data=REPLACE(player_data, '\""
-                                            + (String) var15.getKey()
-                                            + "\"', '\""
-                                            + (String) var15.getValue()
-                                            + "\"')"
-                                };
-                        Iterable var35 = CollectionsKt.listOf(var17);
-                        CollectionsKt.addAll(var11, var35);
-                    }
-                    List var27 = var11;
-                    Iterable var28 = var27;
-                    var9 = false;
-                    int var30 = 0;
-                    for (Object var32 : var28) {
-                        int var33 = var30++;
-                        if (var33 < 0) {
-                            CollectionsKt.throwIndexOverflow();
-                        }
-                        String var34 = (String) var32;
-                        int var36 = var33;
-                        Bukkit.getLogger()
-                                .info("Migration progress " + (var36 + 1) + 47 + var27.size());
-                        try {
-                            Intrinsics.checkNotNull(var2);
-                            java.sql.PreparedStatement var38 = var2.prepareStatement(var34);
-                            Throwable var18 = null;
-                            try {
-                                PreparedStatement var19 = (PreparedStatement) var38;
-                                boolean var39 = var19.execute();
-                            } catch (Throwable var24) {
-                                var18 = var24;
-                                throw var24;
-                            } finally {
-                                AutoCloseableKt.closeFinally(var38, var18);
-                            }
-                        } catch (Exception var26) {
-                            Bukkit.getLogger()
-                                    .warning(
-                                            "Failed to run migration query ("
-                                                    + var36
-                                                    + "): "
-                                                    + var34);
-                            var26.printStackTrace();
-                        }
-                    }
-                    YamlConfiguration var42 = plugin.getFileManager().getDataConfig();
-                    Intrinsics.checkNotNull(var42);
-                    var42.set(var3, true);
-                    plugin.getFileManager().saveDataFile();
-                    plugin.saveConfig();
-                    Bukkit.getLogger()
-                            .info(
-                                    "\nMigration finished in "
-                                            + (System.currentTimeMillis() - var4)
-                                            + " milliseconds.\n");
+                YamlConfiguration config = plugin.getFileManager().getDataConfig();
+                Intrinsics.checkNotNull(config);
+                if (config.getBoolean(migrationKey)) {
+                    return;
                 }
+
+                Bukkit.getLogger().info("Starting SQL migration " + migrationKey + ". This may take a while...");
+                long now = System.currentTimeMillis();
+                Pair[] pairs = new Pair[] {
+                    TuplesKt.to("hk", "DUEL"), TuplesKt.to("hl", "DUEL_QUEUE"),
+                            TuplesKt.to("hm", "DUEL_QUEUE_RANKED"), TuplesKt.to("hn", "DUEL_QUEUE_PREMIUM"),
+                            TuplesKt.to("hg", "uuid"), TuplesKt.to("aH", "arena"),
+                            TuplesKt.to("cK", "kit"), TuplesKt.to("dw", "ended"), TuplesKt.to("q", "started"),
+                            TuplesKt.to("dp", "fightInventory"), TuplesKt.to("hI", "oldElo"),
+                            TuplesKt.to("hJ", "newELo"), TuplesKt.to("dg", "mainInv"),
+                    TuplesKt.to("dh", "potions"), TuplesKt.to("di", "food"), TuplesKt.to("bI", "helmet"),
+                            TuplesKt.to("bJ", "chestplate"), TuplesKt.to("bK", "leggings"),
+                            TuplesKt.to("bL", "boots"), TuplesKt.to("dj", "health"),
+                            TuplesKt.to("bG", "inv"), TuplesKt.to("bF", "bestOf"), TuplesKt.to("ba", "icon")
+                };
+                Map replacements = MapsKt.mapOf(pairs);
+                Map mapping = replacements;
+                boolean loopFlag = false;
+                Map columns = mapping;
+                ArrayList queries = new ArrayList();
+                for (Entry entry : (Iterable<Entry>) (columns.entrySet())) {
+                    Entry otherEntry = entry;
+                    String[] parts = new String[] {
+                        "UPDATE fights SET fight_data=REPLACE(fight_data, '\"" + (String) otherEntry.getKey()
+                                + "\"', '\"" + (String) otherEntry.getValue() + "\"')",
+                                "UPDATE fights SET mode=REPLACE(mode, '" + (String) otherEntry.getKey()
+                                + "', '" + (String) otherEntry.getValue() + "')",
+                                "UPDATE fight_players SET player_data=REPLACE(player_data, '\""
+                                + (String) otherEntry.getKey() + "\"', '\"" + (String) otherEntry.getValue()
+                                + "\"')"
+                    };
+                    Iterable statements = CollectionsKt.listOf(parts);
+                    CollectionsKt.addAll(queries, statements);
+                }
+                List entries = queries;
+                Iterable source = entries;
+                loopFlag = false;
+                int count = 0;
+                for (Object rawString : source) {
+                    int statementIndex = count++;
+                    if (statementIndex < 0) {
+                        CollectionsKt.throwIndexOverflow();
+                    }
+                    String sql = (String) rawString;
+                    int queryIndex = statementIndex;
+                    Bukkit.getLogger().info("Migration progress " + (queryIndex + 1) + 47 + entries.size());
+                    try {
+                        Intrinsics.checkNotNull(connection);
+                        java.sql.PreparedStatement statement = connection.prepareStatement(sql);
+                        Throwable primaryFailure = null;
+                        try {
+                            PreparedStatement activeStatement = (PreparedStatement) statement;
+                            boolean unusedFlag = activeStatement.execute();
+                        } catch (Throwable failure) {
+                            primaryFailure = failure;
+                            throw failure;
+                        } finally {
+                            AutoCloseableKt.closeFinally(statement, primaryFailure);
+                        }
+                    } catch (Exception failure) {
+                        Bukkit.getLogger().warning("Failed to run migration query (" + queryIndex + "): " + sql);
+                        failure.printStackTrace();
+                    }
+                }
+                YamlConfiguration configuration = plugin.getFileManager().getDataConfig();
+                Intrinsics.checkNotNull(configuration);
+                configuration.set(migrationKey, true);
+                plugin.getFileManager().saveDataFile();
+                plugin.saveConfig();
+                Bukkit.getLogger().info("\nMigration finished in " + (System.currentTimeMillis() - now)
+                        + " milliseconds.\n");
             }
         }
     }

@@ -5,6 +5,5 @@ import ga.strikepractice.party.Party;
 
 @APIClass
 public interface PartyFight {
-
     Party[] getParties();
 }

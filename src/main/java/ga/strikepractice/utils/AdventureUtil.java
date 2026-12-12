@@ -13,70 +13,65 @@ import net.kyori.adventure.util.Ticks;
 public class AdventureUtil {
     private static final String[] LEGACY_TAGS = new String[128];
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
-    private static final LegacyComponentSerializer LEGACY_SERIALIZER =
-            BukkitComponentSerializer.legacy();
+    private static final LegacyComponentSerializer LEGACY_SERIALIZER = BukkitComponentSerializer.legacy();
 
-    public static Component deserialize(String var0, TagResolver... var1) {
-        return MINI_MESSAGE.deserialize(var0, var1);
+    public static Component deserialize(String text, TagResolver... resolver) {
+        return MINI_MESSAGE.deserialize(text, resolver);
     }
 
-    public static Component parse(String var0, TagResolver... var1) {
-        String var2 = CommonUtil.translateColors(var0);
-        String var3 = legacyToMiniMessage(var2);
-        return deserialize(var3, var1);
+    public static Component parse(String text, TagResolver... resolver) {
+        String translated = CommonUtil.translateColors(text);
+        String miniMessage = legacyToMiniMessage(translated);
+        return deserialize(miniMessage, resolver);
     }
 
-    public static String legacyToMiniMessage(String var0) {
-        StringBuilder var1 = new StringBuilder(var0.length() * 2);
-        for (int var2 = 0; var2 < var0.length(); var2++) {
-            char var3 = var0.charAt(var2);
-            if (var3 == 167 && var2 + 1 < var0.length()) {
-                int var4 = Character.toLowerCase(var0.charAt(++var2));
-                if (var4 == 120 && var2 + 12 < var0.length()) {
-                    StringBuilder var5 = new StringBuilder(6);
-                    boolean var6 = true;
-                    for (int var7 = 0; var7 < 6; var7++) {
-                        if (var0.charAt(var2 + 1) != 167) {
-                            var6 = false;
+    public static String legacyToMiniMessage(String text) {
+        StringBuilder builder = new StringBuilder(text.length() * 2);
+        for (int index = 0; index < text.length(); index++) {
+            char character = text.charAt(index);
+            if (character == 167 && index + 1 < text.length()) {
+                int i = Character.toLowerCase(text.charAt(++index));
+                if (i == 120 && index + 12 < text.length()) {
+                    StringBuilder hexDigits = new StringBuilder(6);
+                    boolean valid = true;
+                    for (int j = 0; j < 6; j++) {
+                        if (text.charAt(index + 1) != 167) {
+                            valid = false;
                             break;
                         }
-                        var5.append(var0.charAt(var2 + 2));
-                        var2 += 2;
+                        hexDigits.append(text.charAt(index + 2));
+                        index += 2;
                     }
-                    if (var6) {
-                        var1.append("<#").append(var5).append(">");
+                    if (valid) {
+                        builder.append("<#").append(hexDigits).append(">");
                         continue;
                     }
                 }
-                String var8 = var4 < 128 ? LEGACY_TAGS[var4] : null;
-                if (var8 != null) {
-                    var1.append(var8);
+                String tag = i < 128 ? LEGACY_TAGS[i] : null;
+                if (tag != null) {
+                    builder.append(tag);
                     continue;
                 }
             }
-            var1.append(var3);
+            builder.append(character);
         }
-        return var1.toString();
+        return builder.toString();
     }
 
-    public static String toLegacy(Component var0) {
-        return LEGACY_SERIALIZER.serialize(var0);
+    public static String toLegacy(Component component) {
+        return LEGACY_SERIALIZER.serialize(component);
     }
 
-    public static void sendTitle(Audience var0, Component var1, Component var2) {
-        Title var3 = Title.title(var1, var2, Title.DEFAULT_TIMES);
-        var0.showTitle(var3);
+    public static void sendTitle(Audience audience, Component title, Component subtitle) {
+        Title renderedTitle = Title.title(title, subtitle, Title.DEFAULT_TIMES);
+        audience.showTitle(renderedTitle);
     }
 
-    public static void sendTitle(
-            Audience var0, Component var1, Component var2, int var3, int var4, int var5) {
-        Title var6 =
-                Title.title(
-                        var1,
-                        var2,
-                        Times.times(
-                                Ticks.duration(var3), Ticks.duration(var4), Ticks.duration(var5)));
-        var0.showTitle(var6);
+    public static void sendTitle(Audience audience, Component title, Component subtitle,
+            int fadeIn, int stay, int fadeOut) {
+        Title renderedTitle = Title.title(title, subtitle, Times.times(Ticks.duration(fadeIn),
+                Ticks.duration(stay), Ticks.duration(fadeOut)));
+        audience.showTitle(renderedTitle);
     }
 
     static {

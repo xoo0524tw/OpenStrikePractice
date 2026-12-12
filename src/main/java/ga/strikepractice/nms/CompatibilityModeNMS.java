@@ -22,82 +22,68 @@ import org.bukkit.entity.Player;
 import java.lang.reflect.Method;
 
 public final class CompatibilityModeNMS implements NMSAccess {
+    private final Lazy pingFallbackPlaceholder = LazyKt.lazy(() -> {
+        String pingFallbackPlaceholder = StrikePractice.getInstance().getConfiguration()
+                .getString("ping-fallback-placeholder");
+        return pingFallbackPlaceholder != null ? pingFallbackPlaceholder : "%player_ping%";
+    });
 
-    private final Lazy pingFallbackPlaceholder =
-            LazyKt.lazy(
-                    () -> {
-                        String var10000 =
-                                StrikePractice.getInstance()
-                                        .getConfiguration()
-                                        .getString("ping-fallback-placeholder");
-                        return var10000 != null ? var10000 : "%player_ping%";
-                    });
-
-    private final Lazy getPingMethod =
-            LazyKt.lazy(
-                    (Function0)
-                            (new Function0<Method>() {
-
-                                public final Method invoke() {
-                                    try {
-                                        return Player.class.getMethod("getPing");
-                                    } catch (Exception var2) {
-                                        if (SPDebugger.Companion.getDEBUG()) {
-                                            var2.printStackTrace();
-                                        }
-                                        Bukkit.getLogger()
-                                                .warning(
-                                                        "Could not use 'Player#getPing'. Defaulting to using configurable PlaceholderAPI placeholder '"
-                                                                + CompatibilityModeNMS.this
-                                                                        .getPingFallbackPlaceholder()
-                                                                + "' (change with ping-fallback-placeholder in config.yml)");
-                                        Bukkit.getLogger()
-                                                .info(
-                                                        "MAKE SURE PlaceholderAPI and the placeholder exists (e.g /papi ecloud download Player)");
-                                        return null;
-                                    }
-                                }
-                            }));
+    private final Lazy getPingMethod = LazyKt.lazy((Function0) (new Function0<Method>() {
+        public final Method invoke() {
+            try {
+                return Player.class.getMethod("getPing");
+            } catch (Exception failure) {
+                if (SPDebugger.Companion.getDEBUG()) {
+                    failure.printStackTrace();
+                }
+                Bukkit.getLogger().warning(
+                        "Could not use 'Player#getPing'. Defaulting to using configurable PlaceholderAPI placeholder '"
+                        + CompatibilityModeNMS.this.getPingFallbackPlaceholder()
+                        + "' (change with ping-fallback-placeholder in config.yml)");
+                Bukkit.getLogger().info(
+                        "MAKE SURE PlaceholderAPI and the placeholder exists (e.g /papi ecloud download Player)");
+                return null;
+            }
+        }
+    }));
 
     private final String getPingFallbackPlaceholder() {
-        Lazy var1 = this.pingFallbackPlaceholder;
-        return (String) var1.getValue();
+        Lazy pingFallbackPlaceholder = this.pingFallbackPlaceholder;
+        return (String) pingFallbackPlaceholder.getValue();
     }
 
     private final Method getGetPingMethod() {
-        Lazy var1 = this.getPingMethod;
-        return (Method) var1.getValue();
+        Lazy getPingMethod = this.getPingMethod;
+        return (Method) getPingMethod.getValue();
     }
 
     @Override
-    public int getPing(Player var1) {
+    public int getPing(Player player) {
         try {
-            Object var4;
-            label20:
-            {
-                Method var10000 = this.getGetPingMethod();
-                if (var10000 != null) {
-                    var4 = var10000.invoke(var1);
-                    if (var4 != null) {
+            Object rawInteger;
+            label20: {
+                Method method = this.getGetPingMethod();
+                if (method != null) {
+                    rawInteger = method.invoke(player);
+                    if (rawInteger != null) {
                         break label20;
                     }
                 }
-                var4 =
-                        PlaceholderAPIManager.getManager()
-                                .handlePlaceHolders(var1, this.getPingFallbackPlaceholder());
+                rawInteger = PlaceholderAPIManager.getManager()
+                        .handlePlaceHolders(player, this.getPingFallbackPlaceholder());
             }
-            Intrinsics.checkNotNull(var4, "null cannot be cast to non-null type kotlin.Int");
-            return (int) (((Integer) var4).intValue() * NMSProvider.pingMultiplier);
-        } catch (Exception var3) {
+            Intrinsics.checkNotNull(rawInteger, "null cannot be cast to non-null type kotlin.Int");
+            return (int) (((Integer) rawInteger).intValue() * NMSProvider.pingMultiplier);
+        } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
-                var3.printStackTrace();
+                failure.printStackTrace();
             }
             return 0;
         }
     }
 
     @Override
-    public Object getChannel(Player var1) {
+    public Object getChannel(Player player) {
         return null;
     }
 
@@ -109,51 +95,49 @@ public final class CompatibilityModeNMS implements NMSAccess {
     }
 
     @Override
-    public void openSignEditor(Player var1, Location var2) {}
+    public void openSignEditor(Player player, Location location) {}
 
     @Override
-    public SignUpdate getSignUpdate(Object var1) {
+    public SignUpdate getSignUpdate(Object packet) {
         return null;
     }
 
     @Override
-    public void breakBlockWithAnimation(Block var1, int var2) {}
+    public void breakBlockWithAnimation(Block block, int progress) {}
 
     @Override
-    public int getVersion(Player var1) {
+    public int getVersion(Player player) {
         return 0;
     }
 
     @Override
-    public void strikeLightning(Player var1, Location var2) {
-        if (var2 != null) {
-            World var10000 = var2.getWorld();
-            if (var10000 != null) {
-                var10000.strikeLightningEffect(var2);
+    public void strikeLightning(Player player, Location location) {
+        if (location != null) {
+            World world = location.getWorld();
+            if (world != null) {
+                world.strikeLightningEffect(location);
             }
         }
     }
 
     @Override
-    public String getLanguage(Player var1) {
+    public String getLanguage(Player player) {
         return null;
     }
 
     @Override
-    public void sendKnockback(Player var1, double var2, double var4, double var6) {
+    public void sendKnockback(Player player, double x, double y, double z) {
         SPDebugger.debug("sendKnockback is not implemented in CompatibilityMode");
     }
 
     @Override
-    public void clearArrows(Player var1) {}
+    public void clearArrows(Player player) {}
 
     @Override
-    public void moveEntity(Entity var1, float var2, float var3) {}
+    public void moveEntity(Entity entity, float yaw, float pitch) {}
 
     private static final void sendTellrawCommand(Player $p, String $string) {
         SPDebugger.debug("Sending via tellraw console command (" + $p.getName() + 41);
-        Bukkit.dispatchCommand(
-                (CommandSender) Bukkit.getConsoleSender(),
-                "tellraw " + $p.getName() + 32 + $string);
+        Bukkit.dispatchCommand((CommandSender) Bukkit.getConsoleSender(), "tellraw " + $p.getName() + 32 + $string);
     }
 }

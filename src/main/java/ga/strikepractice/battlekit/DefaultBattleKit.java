@@ -43,81 +43,45 @@ import java.util.stream.Collectors;
 
 @SerializableAs("BattleKit")
 public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
-
     public static final String ALL_MATERIALS = "ALL_MATERIALS";
-
     private String name;
-
     private boolean onlyBow;
-
     private boolean horse;
-
     private boolean combo;
-
     private boolean build;
-
     private boolean elo;
-
     private boolean editable;
-
     private boolean chestAccess;
-
     private boolean anticheatProtected;
-
     private boolean noHunger;
-
     private boolean stickSpawn;
-
     private boolean healthbar;
-
     private boolean bedwars;
-
     private boolean bridges;
-
     private boolean noDeathCountdown;
-
     private boolean noBestOfRollback;
-
     private boolean parkour;
-
     private boolean boxing;
-
     private boolean noDamage;
-
     private boolean noFallDamage;
-
     private boolean autoTNT;
-
     private boolean tntJumps;
-
     private boolean shootFireballs;
-
     private boolean fireballJumps;
-
     private boolean killRegen;
-
     private boolean craftingEnabled;
-
     private float saturation;
-
     private int pearlCooldown;
-
     private int bestOf = 1;
-
     private int blockDisappear;
-
     private Explosion bedExplosion;
 
     private List<ItemStack> inventory = new ArrayList<>(0);
 
     private String mergedEditor;
-
     private ItemStack helmet;
-
     private ItemStack chestplate;
-
     private ItemStack leggings;
-
     private ItemStack boots;
 
     private Collection<PotionEffect> potions = new ArrayList<>(0);
@@ -132,337 +96,332 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
 
     private Set<String> breakableMaterials = Collections.emptySet();
 
-    public DefaultBattleKit(String var1) {
-        this.name = var1;
+    public DefaultBattleKit(String name) {
+        this.name = name;
         this.kitTypes.add(BattleKitType.ANY);
         this.fillEmptySlotsWithAir();
     }
 
-    public DefaultBattleKit(Map<String, Object> var1) {
-        if (var1 != null) {
-            if (!var1.isEmpty()) {
-                Object var2 = var1.get("inventory");
-                if (var2 instanceof List) {
-                    this.inventory = (List<ItemStack>) var2;
-                    for (ItemStack var4 : this.inventory) {
-                        if (var4 != null && var4.getAmount() <= 0) {
-                            var4.setAmount(1);
-                        }
-                    }
-                    while (this.getInventory().size() < 36) {
-                        this.getInventory().add(new ItemStack(Material.AIR));
-                    }
-                    this.breakableMaterials = this.collectBreakableMaterials();
-                }
-                Object var40 = var1.get("helmet");
-                if (var40 instanceof ItemStack) {
-                    if (((ItemStack) var40).getAmount() <= 0) {
-                        ((ItemStack) var40).setAmount(1);
-                    }
-                    this.helmet = (ItemStack) var40;
-                }
-                Object var41 = var1.get("chestplate");
-                if (var41 instanceof ItemStack) {
-                    if (((ItemStack) var41).getAmount() <= 0) {
-                        ((ItemStack) var41).setAmount(1);
-                    }
-                    this.chestplate = (ItemStack) var41;
-                }
-                Object var5 = var1.get("legs");
-                if (var5 instanceof ItemStack) {
-                    if (((ItemStack) var5).getAmount() <= 0) {
-                        ((ItemStack) var5).setAmount(1);
-                    }
-                    this.leggings = (ItemStack) var5;
-                }
-                Object var6 = var1.get("leggings");
-                if (var6 instanceof ItemStack) {
-                    if (((ItemStack) var6).getAmount() <= 0) {
-                        ((ItemStack) var6).setAmount(1);
-                    }
-                    this.leggings = (ItemStack) var6;
-                }
-                Object var7 = var1.get("boots");
-                if (var7 instanceof ItemStack) {
-                    if (((ItemStack) var7).getAmount() <= 0) {
-                        ((ItemStack) var7).setAmount(1);
-                    }
-                    this.boots = (ItemStack) var7;
-                }
-                Object var8 = var1.get("types");
-                if (var8 instanceof String) {
-                    for (String var12 : ((String) var8).split(", ")) {
-                        try {
-                            this.kitTypes.add(BattleKitType.valueOf(var12));
-                        } catch (Exception var39) {
-                        }
+    public DefaultBattleKit(Map<String, Object> map) {
+        if ((map != null) && (!map.isEmpty())) {
+            Object inventory = map.get("inventory");
+            if (inventory instanceof List) {
+                this.inventory = (List<ItemStack>) inventory;
+                for (ItemStack item : this.inventory) {
+                    if (item != null && item.getAmount() <= 0) {
+                        item.setAmount(1);
                     }
                 }
-                Object var42 = var1.get("editable");
-                if (var42 instanceof Boolean) {
-                    this.editable = (Boolean) var42;
+                while (this.getInventory().size() < 36) {
+                    this.getInventory().add(new ItemStack(Material.AIR));
                 }
-                Object var43 = var1.get("best-of");
-                if (var43 instanceof Integer) {
-                    this.bestOf = (Integer) var43;
-                }
-                Object var44 = var1.get("block-disappear");
-                if (var44 instanceof Integer) {
-                    this.blockDisappear = (Integer) var44;
-                }
-                Object var45 = var1.get("pearl-cooldown");
-                if (var45 instanceof Integer) {
-                    this.pearlCooldown = (Integer) var45;
-                }
-                Object var13 = var1.get("build");
-                if (var13 instanceof Boolean) {
-                    this.build = (Boolean) var13;
-                }
-                Object var14 = var1.get("elo");
-                if (var14 instanceof Boolean) {
-                    this.elo = (Boolean) var14;
-                }
-                Object var15 = var1.get("horse");
-                if (var15 instanceof Boolean) {
-                    this.horse = (Boolean) var15;
-                }
-                Object var16 = var1.get("combo");
-                if (var16 instanceof Boolean) {
-                    this.combo = (Boolean) var16;
-                }
-                Object var17 = var1.get("stick-spawn");
-                if (var17 instanceof Boolean) {
-                    this.stickSpawn = (Boolean) var17;
-                }
-                Object var18 = var1.get("bedwars");
-                if (var18 instanceof Boolean) {
-                    this.bedwars = (Boolean) var18;
-                }
-                Object var19 = var1.get("parkour");
-                if (var19 instanceof Boolean) {
-                    this.parkour = (Boolean) var19;
-                }
-                Object var20 = var1.get("health-bar");
-                if (var20 instanceof Boolean) {
-                    this.healthbar = (Boolean) var20;
-                }
-                Object var21 = var1.get("only-bow");
-                if (var21 instanceof Boolean) {
-                    this.onlyBow = (Boolean) var21;
-                }
-                Object var22 = var1.get("no-hunger");
-                if (var22 instanceof Boolean) {
-                    this.noHunger = (Boolean) var22;
-                }
-                Object var23 = var1.get("chest-access");
-                if (var23 instanceof Boolean) {
-                    this.chestAccess = (Boolean) var23;
-                }
-                Object var24 = var1.get("anticheat-protected");
-                if (var24 instanceof Boolean) {
-                    this.anticheatProtected = (Boolean) var24;
-                }
-                if (var1.get("no-damage") instanceof Boolean) {
-                    this.noDamage = (Boolean) var1.get("no-damage");
-                }
-                if (var1.get("no-fall-damage") instanceof Boolean) {
-                    this.noFallDamage = (Boolean) var1.get("no-fall-damage");
-                }
-                if (var1.get("kill-regen") instanceof Boolean) {
-                    this.killRegen = (Boolean) var1.get("kill-regen");
-                }
-                if (var1.get("auto-tnt") instanceof Boolean) {
-                    this.autoTNT = (Boolean) var1.get("auto-tnt");
-                }
-                if (var1.get("shoot-fireballs") instanceof Boolean) {
-                    this.shootFireballs = (Boolean) var1.get("shoot-fireballs");
-                }
-                if (var1.get("tnt-jumps") instanceof Boolean) {
-                    this.tntJumps = (Boolean) var1.get("tnt-jumps");
-                }
-                if (var1.get("fireball-jumps") instanceof Boolean) {
-                    this.fireballJumps = (Boolean) var1.get("fireball-jumps");
-                }
-                if (var1.get("crafting") instanceof Boolean) {
-                    this.craftingEnabled = (Boolean) var1.get("crafting");
-                }
-                if (var1.get("bed-explosion") instanceof Explosion) {
-                    this.bedExplosion = (Explosion) var1.get("bed-explosion");
-                }
-                Object var25 = var1.get("saturation");
-                if (var25 instanceof Number) {
-                    this.saturation = ((Number) var25).floatValue();
-                }
-                Object var26 = var1.get("name");
-                if (var26 instanceof String) {
-                    this.name = (String) var26;
-                }
-                if (!var1.containsKey("bridges")) {
-                    this.bridges =
-                            this.isBedwars() && this.getName().toLowerCase().contains("bridge");
-                } else {
-                    Object var27 = var1.get("bridges");
-                    if (var27 instanceof Boolean) {
-                        this.bridges = (Boolean) var27;
-                    }
-                }
-                this.boxing = var1.containsKey("boxing") && (Boolean) var1.get("boxing");
-                Object var46 = var1.get("no-death-countdown");
-                if (var46 instanceof Boolean) {
-                    this.noDeathCountdown = (Boolean) var46;
-                } else {
-                    this.noDeathCountdown =
-                            this.name.contains("mlg") || this.name.contains("bridge");
-                }
-                Object var28 = var1.get("no-bestof-rollback");
-                if (var28 instanceof Boolean) {
-                    this.noBestOfRollback = (Boolean) var28;
-                } else {
-                    this.noBestOfRollback = this.name.contains("bridge");
-                }
-                Object var29 = var1.get("merged-editable-kit");
-                if (var29 instanceof String) {
-                    this.mergedEditor = (String) var29;
-                }
-                Object var30 = var1.get("potions");
-                if (var30 instanceof Collection) {
-                    ArrayList var31 = new ArrayList();
-                    for (Object var33 : (Collection) var30) {
-                        if (var33 instanceof PotionEffect) {
-                            var31.add((PotionEffect) var33);
-                        }
-                    }
-                    this.potions = var31;
-                }
-                Object var47 = var1.get("icon");
-                if (var47 instanceof ItemStack) {
-                    this.icon = (ItemStack) var47;
-                    if (this.icon.getAmount() <= 0) {
-                        this.icon.setAmount(1);
-                    }
-                }
-                Object var48 = var1.get("extra-rollback-materials");
-                if (var48 instanceof String) {
-                    for (String var36 : ((String) var48).split(",")) {
-                        try {
-                            this.extraMaterialNames.add(var36.trim());
-                        } catch (Exception var38) {
-                            Bukkit.getLogger()
-                                    .warning("Failed to load extra-rollback-materials:" + var14);
-                        }
-                    }
-                    this.breakableMaterials = this.collectBreakableMaterials();
-                    this.allMaterialsBreakable = this.extraMaterialNames.contains("ALL_MATERIALS");
-                }
-                ItemFlagUtil.hideAllFlags(this.icon);
+                this.breakableMaterials = this.collectBreakableMaterials();
             }
+            Object helmet = map.get("helmet");
+            if (helmet instanceof ItemStack) {
+                if (((ItemStack) helmet).getAmount() <= 0) {
+                    ((ItemStack) helmet).setAmount(1);
+                }
+                this.helmet = (ItemStack) helmet;
+            }
+            Object chestplate = map.get("chestplate");
+            if (chestplate instanceof ItemStack) {
+                if (((ItemStack) chestplate).getAmount() <= 0) {
+                    ((ItemStack) chestplate).setAmount(1);
+                }
+                this.chestplate = (ItemStack) chestplate;
+            }
+            Object legs = map.get("legs");
+            if (legs instanceof ItemStack) {
+                if (((ItemStack) legs).getAmount() <= 0) {
+                    ((ItemStack) legs).setAmount(1);
+                }
+                this.leggings = (ItemStack) legs;
+            }
+            Object leggings = map.get("leggings");
+            if (leggings instanceof ItemStack) {
+                if (((ItemStack) leggings).getAmount() <= 0) {
+                    ((ItemStack) leggings).setAmount(1);
+                }
+                this.leggings = (ItemStack) leggings;
+            }
+            Object boots = map.get("boots");
+            if (boots instanceof ItemStack) {
+                if (((ItemStack) boots).getAmount() <= 0) {
+                    ((ItemStack) boots).setAmount(1);
+                }
+                this.boots = (ItemStack) boots;
+            }
+            Object types = map.get("types");
+            if (types instanceof String) {
+                for (String materialName : ((String) types).split(", ")) {
+                    try {
+                        this.kitTypes.add(BattleKitType.valueOf(materialName));
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            Object editable = map.get("editable");
+            if (editable instanceof Boolean) {
+                this.editable = (Boolean) editable;
+            }
+            Object bestOf = map.get("best-of");
+            if (bestOf instanceof Integer) {
+                this.bestOf = (Integer) bestOf;
+            }
+            Object blockDisappear = map.get("block-disappear");
+            if (blockDisappear instanceof Integer) {
+                this.blockDisappear = (Integer) blockDisappear;
+            }
+            Object pearlCooldown = map.get("pearl-cooldown");
+            if (pearlCooldown instanceof Integer) {
+                this.pearlCooldown = (Integer) pearlCooldown;
+            }
+            Object build = map.get("build");
+            if (build instanceof Boolean) {
+                this.build = (Boolean) build;
+            }
+            Object elo = map.get("elo");
+            if (elo instanceof Boolean) {
+                this.elo = (Boolean) elo;
+            }
+            Object horse = map.get("horse");
+            if (horse instanceof Boolean) {
+                this.horse = (Boolean) horse;
+            }
+            Object combo = map.get("combo");
+            if (combo instanceof Boolean) {
+                this.combo = (Boolean) combo;
+            }
+            Object stickSpawn = map.get("stick-spawn");
+            if (stickSpawn instanceof Boolean) {
+                this.stickSpawn = (Boolean) stickSpawn;
+            }
+            Object bedwars = map.get("bedwars");
+            if (bedwars instanceof Boolean) {
+                this.bedwars = (Boolean) bedwars;
+            }
+            Object parkour = map.get("parkour");
+            if (parkour instanceof Boolean) {
+                this.parkour = (Boolean) parkour;
+            }
+            Object healthBar = map.get("health-bar");
+            if (healthBar instanceof Boolean) {
+                this.healthbar = (Boolean) healthBar;
+            }
+            Object onlyBow = map.get("only-bow");
+            if (onlyBow instanceof Boolean) {
+                this.onlyBow = (Boolean) onlyBow;
+            }
+            Object noHunger = map.get("no-hunger");
+            if (noHunger instanceof Boolean) {
+                this.noHunger = (Boolean) noHunger;
+            }
+            Object chestAccess = map.get("chest-access");
+            if (chestAccess instanceof Boolean) {
+                this.chestAccess = (Boolean) chestAccess;
+            }
+            Object anticheatProtected = map.get("anticheat-protected");
+            if (anticheatProtected instanceof Boolean) {
+                this.anticheatProtected = (Boolean) anticheatProtected;
+            }
+            if (map.get("no-damage") instanceof Boolean) {
+                this.noDamage = (Boolean) map.get("no-damage");
+            }
+            if (map.get("no-fall-damage") instanceof Boolean) {
+                this.noFallDamage = (Boolean) map.get("no-fall-damage");
+            }
+            if (map.get("kill-regen") instanceof Boolean) {
+                this.killRegen = (Boolean) map.get("kill-regen");
+            }
+            if (map.get("auto-tnt") instanceof Boolean) {
+                this.autoTNT = (Boolean) map.get("auto-tnt");
+            }
+            if (map.get("shoot-fireballs") instanceof Boolean) {
+                this.shootFireballs = (Boolean) map.get("shoot-fireballs");
+            }
+            if (map.get("tnt-jumps") instanceof Boolean) {
+                this.tntJumps = (Boolean) map.get("tnt-jumps");
+            }
+            if (map.get("fireball-jumps") instanceof Boolean) {
+                this.fireballJumps = (Boolean) map.get("fireball-jumps");
+            }
+            if (map.get("crafting") instanceof Boolean) {
+                this.craftingEnabled = (Boolean) map.get("crafting");
+            }
+            if (map.get("bed-explosion") instanceof Explosion) {
+                this.bedExplosion = (Explosion) map.get("bed-explosion");
+            }
+            Object saturation = map.get("saturation");
+            if (saturation instanceof Number) {
+                this.saturation = ((Number) saturation).floatValue();
+            }
+            Object name = map.get("name");
+            if (name instanceof String) {
+                this.name = (String) name;
+            }
+            if (!map.containsKey("bridges")) {
+                this.bridges = this.isBedwars() && this.getName().toLowerCase().contains("bridge");
+            } else {
+                Object bridges = map.get("bridges");
+                if (bridges instanceof Boolean) {
+                    this.bridges = (Boolean) bridges;
+                }
+            }
+            this.boxing = map.containsKey("boxing") && (Boolean) map.get("boxing");
+            Object noDeathCountdown = map.get("no-death-countdown");
+            if (noDeathCountdown instanceof Boolean) {
+                this.noDeathCountdown = (Boolean) noDeathCountdown;
+            } else {
+                this.noDeathCountdown = this.name.contains("mlg") || this.name.contains("bridge");
+            }
+            Object noBestofRollback = map.get("no-bestof-rollback");
+            if (noBestofRollback instanceof Boolean) {
+                this.noBestOfRollback = (Boolean) noBestofRollback;
+            } else {
+                this.noBestOfRollback = this.name.contains("bridge");
+            }
+            Object mergedEditableKit = map.get("merged-editable-kit");
+            if (mergedEditableKit instanceof String) {
+                this.mergedEditor = (String) mergedEditableKit;
+            }
+            Object potions = map.get("potions");
+            if (potions instanceof Collection) {
+                ArrayList potionList = new ArrayList();
+                for (Object rawPotionEffect : (Collection) potions) {
+                    if (rawPotionEffect instanceof PotionEffect) {
+                        potionList.add((PotionEffect) rawPotionEffect);
+                    }
+                }
+                this.potions = potionList;
+            }
+            Object icon = map.get("icon");
+            if (icon instanceof ItemStack) {
+                this.icon = (ItemStack) icon;
+                if (this.icon.getAmount() <= 0) {
+                    this.icon.setAmount(1);
+                }
+            }
+            Object extraRollbackMaterials = map.get("extra-rollback-materials");
+            if (extraRollbackMaterials instanceof String) {
+                for (String setting : ((String) extraRollbackMaterials).split(",")) {
+                    try {
+                        this.extraMaterialNames.add(setting.trim());
+                    } catch (Exception ignored) {
+                        Bukkit.getLogger().warning("Failed to load extra-rollback-materials:" + elo);
+                    }
+                }
+                this.breakableMaterials = this.collectBreakableMaterials();
+                this.allMaterialsBreakable = this.extraMaterialNames.contains("ALL_MATERIALS");
+            }
+            ItemFlagUtil.hideAllFlags(this.icon);
         }
     }
 
-    public static BattleKit deserialize(Map<String, Object> var0) {
-        return new DefaultBattleKit(var0);
+    public static BattleKit deserialize(Map<String, Object> map) {
+        return new DefaultBattleKit(map);
     }
 
-    public static BattleKit fromMap(Map<String, Object> var0) {
-        return new DefaultBattleKit(var0);
+    public static BattleKit fromMap(Map<String, Object> map) {
+        return new DefaultBattleKit(map);
     }
 
     public Map<String, Object> serialize() {
-        HashMap var1 = new HashMap();
-        var1.put("name", this.name);
+        HashMap serialized = new HashMap();
+        serialized.put("name", this.name);
         if (this.icon != null) {
-            ItemMeta var2 = this.icon.getItemMeta();
+            ItemMeta meta = this.icon.getItemMeta();
             try {
-                ItemMeta var3 = var2.clone();
-                var3.getItemFlags().clear();
-                this.icon.setItemMeta(var3);
-            } catch (Throwable var5) {
+                ItemMeta clonedMeta = meta.clone();
+                clonedMeta.getItemFlags().clear();
+                this.icon.setItemMeta(clonedMeta);
+            } catch (Throwable ignored) {
             }
-            var1.put("icon", this.icon.clone());
-            this.icon.setItemMeta(var2);
+            serialized.put("icon", this.icon.clone());
+            this.icon.setItemMeta(meta);
         }
         if (this.editable) {
-            var1.put("editable", this.editable);
+            serialized.put("editable", this.editable);
         }
         if (this.combo) {
-            var1.put("combo", this.combo);
+            serialized.put("combo", this.combo);
         }
         if (this.elo) {
-            var1.put("elo", this.elo);
+            serialized.put("elo", this.elo);
         }
         if (this.horse) {
-            var1.put("horse", this.horse);
+            serialized.put("horse", this.horse);
         }
         if (this.onlyBow) {
-            var1.put("only-bow", this.onlyBow);
+            serialized.put("only-bow", this.onlyBow);
         }
         if (this.build) {
-            var1.put("build", this.build);
+            serialized.put("build", this.build);
         }
         if (this.noHunger) {
-            var1.put("no-hunger", this.noHunger);
+            serialized.put("no-hunger", this.noHunger);
         }
         if (this.chestAccess) {
-            var1.put("chest-access", this.chestAccess);
+            serialized.put("chest-access", this.chestAccess);
         }
         if (this.anticheatProtected) {
-            var1.put("anticheat-protected", this.anticheatProtected);
+            serialized.put("anticheat-protected", this.anticheatProtected);
         }
         if (this.stickSpawn) {
-            var1.put("stick-spawn", this.stickSpawn);
+            serialized.put("stick-spawn", this.stickSpawn);
         }
         if (this.bedwars) {
-            var1.put("bedwars", this.bedwars);
+            serialized.put("bedwars", this.bedwars);
         }
         if (this.bridges) {
-            var1.put("bridges", this.bridges);
+            serialized.put("bridges", this.bridges);
         }
         if (this.parkour) {
-            var1.put("parkour", this.parkour);
+            serialized.put("parkour", this.parkour);
         }
         if (this.healthbar) {
-            var1.put("health-bar", this.healthbar);
+            serialized.put("health-bar", this.healthbar);
         }
         if (!this.potions.isEmpty()) {
-            var1.put("potions", this.potions);
+            serialized.put("potions", this.potions);
         }
         if (this.mergedEditor != null) {
-            var1.put("merged-editable-kit", this.mergedEditor);
+            serialized.put("merged-editable-kit", this.mergedEditor);
         }
-        HashSet var6 = new HashSet();
+        HashSet materials = new HashSet();
         if (!this.kitTypes.isEmpty()) {
-            for (BattleKitType var4 : this.kitTypes) {
-                var6.add(var4.toString());
+            for (BattleKitType battleKitType : this.kitTypes) {
+                materials.add(battleKitType.toString());
             }
-            var1.put("types", var6.toString().replace("[", "").replace("]", ""));
+            serialized.put("types", materials.toString().replace("[", "").replace("]", ""));
         }
         if (!this.extraMaterialNames.isEmpty()) {
-            var1.put("extra-rollback-materials", String.join(",", this.extraMaterialNames));
+            serialized.put("extra-rollback-materials", String.join(",", this.extraMaterialNames));
         }
-        var1.put("no-bestof-rollback", this.noBestOfRollback);
-        var1.put("no-death-countdown", this.noDeathCountdown);
-        var1.put("helmet", this.helmet);
-        var1.put("chestplate", this.chestplate);
-        var1.put("leggings", this.leggings);
-        var1.put("boots", this.boots);
-        var1.put("inventory", this.inventory);
-        var1.put("best-of", this.bestOf);
-        var1.put("block-disappear", this.blockDisappear);
-        var1.put("boxing", this.boxing);
-        var1.put("pearl-cooldown", this.pearlCooldown);
-        var1.put("no-damage", this.noDamage);
-        var1.put("no-fall-damage", this.noFallDamage);
-        var1.put("shoot-fireballs", this.shootFireballs);
-        var1.put("auto-tnt", this.autoTNT);
-        var1.put("tnt-jumps", this.tntJumps);
-        var1.put("fireball-jumps", this.fireballJumps);
-        var1.put("kill-regen", this.killRegen);
-        var1.put("crafting", this.craftingEnabled);
-        var1.put("saturation", this.saturation);
+        serialized.put("no-bestof-rollback", this.noBestOfRollback);
+        serialized.put("no-death-countdown", this.noDeathCountdown);
+        serialized.put("helmet", this.helmet);
+        serialized.put("chestplate", this.chestplate);
+        serialized.put("leggings", this.leggings);
+        serialized.put("boots", this.boots);
+        serialized.put("inventory", this.inventory);
+        serialized.put("best-of", this.bestOf);
+        serialized.put("block-disappear", this.blockDisappear);
+        serialized.put("boxing", this.boxing);
+        serialized.put("pearl-cooldown", this.pearlCooldown);
+        serialized.put("no-damage", this.noDamage);
+        serialized.put("no-fall-damage", this.noFallDamage);
+        serialized.put("shoot-fireballs", this.shootFireballs);
+        serialized.put("auto-tnt", this.autoTNT);
+        serialized.put("tnt-jumps", this.tntJumps);
+        serialized.put("fireball-jumps", this.fireballJumps);
+        serialized.put("kill-regen", this.killRegen);
+        serialized.put("crafting", this.craftingEnabled);
+        serialized.put("saturation", this.saturation);
         if (this.bedExplosion != null) {
-            var1.put("bed-explosion", this.bedExplosion);
+            serialized.put("bed-explosion", this.bedExplosion);
         }
-        return var1;
+        return serialized;
     }
 
     @Override
@@ -472,13 +431,12 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
 
     @Override
     public boolean removeFromStrikePractice() {
-        StrikePractice var1 = StrikePractice.getInstance();
-        if (var1.kits.contains(this)) {
-            var1.kits.remove(this);
+        StrikePractice plugin = StrikePractice.getInstance();
+        if (plugin.kits.contains(this)) {
+            plugin.kits.remove(this);
             return true;
-        } else {
-            return false;
         }
+        return false;
     }
 
     @Override
@@ -487,241 +445,204 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void giveKitStuff(final Player var1, BattleKit var2) {
-        if (StrikePractice.getInstance()
-                .getConfiguration()
-                .getStringList("custom-kit.replaces-kits")
-                .contains(var2.getName())) {
-            SPDebugger.debug(
-                    "Giving custom kit to "
-                            + var1.getName()
-                            + " because it replaces a kit "
-                            + this.getName());
-            var2 =
-                    StrikePractice.getInstance()
-                            .getPlayerKitsHandler()
-                            .getPlayerKits(var1)
-                            .getCustomKit();
+    public void giveKitStuff(final Player player, BattleKit kit) {
+        if (StrikePractice.getInstance().getConfiguration().getStringList("custom-kit.replaces-kits")
+                .contains(kit.getName())) {
+            SPDebugger.debug("Giving custom kit to " + player.getName()
+                    + " because it replaces a kit " + this.getName());
+            kit = StrikePractice.getInstance().getPlayerKitsHandler().getPlayerKits(player).getCustomKit();
         }
-        KitSelectEvent var3 = new KitSelectEvent(var1, this, var2);
-        Bukkit.getPluginManager().callEvent(var3);
-        if (!var3.isCancelled()) {
-            QueueManager.leaveQueue(var1, true);
-            final StrikePractice var4 = StrikePractice.getInstance();
-            var4.clear(var1, false, true);
-            for (ItemStack var8 : var2.getInv()) {
-                if (var8 != null && var8.getAmount() <= 0) {
-                    var8.setAmount(1);
+        KitSelectEvent event = new KitSelectEvent(player, this, kit);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
+        QueueManager.leaveQueue(player, true);
+        final StrikePractice plugin = StrikePractice.getInstance();
+        plugin.clear(player, false, true);
+        for (ItemStack item : kit.getInv()) {
+            if (item != null && item.getAmount() <= 0) {
+                item.setAmount(1);
+            }
+        }
+        player.setSaturation(kit.getSaturation());
+        player.getInventory().setContents(kit.getInv());
+        player.getInventory().setHelmet(kit.getHelmet());
+        player.getInventory().setChestplate(kit.getChestplate());
+        player.getInventory().setLeggings(kit.getLeggings());
+        player.getInventory().setBoots(kit.getBoots());
+        if (!this.getPotions().isEmpty()) {
+            Scheduler.runLater(() -> {
+                for (PotionEffect potionEffect : this.getPotions()) {
+                    player.addPotionEffect(potionEffect);
                 }
-            }
-            var1.setSaturation(var2.getSaturation());
-            var1.getInventory().setContents(var2.getInv());
-            var1.getInventory().setHelmet(var2.getHelmet());
-            var1.getInventory().setChestplate(var2.getChestplate());
-            var1.getInventory().setLeggings(var2.getLeggings());
-            var1.getInventory().setBoots(var2.getBoots());
-            if (!this.getPotions().isEmpty()) {
-                Scheduler.runLater(
-                        () -> {
-                            for (PotionEffect var3x : this.getPotions()) {
-                                var1.addPotionEffect(var3x);
-                            }
-                        },
-                        2L);
-            }
-            var1.setMaximumNoDamageTicks(
-                    this.isCombo()
-                            ? BattleKit.InventorySlotPair.COMBO_NO_DAMAGE_TICKS
-                            : BattleKit.InventorySlotPair.DEFAULT_NO_DAMAGE_TICKS);
-            if (this.isBedwars() || var4.getConfiguration().getBoolean("any-kit-colored-armor")) {
-                Scheduler.runLater(() -> BedWars.colorArmorAndItems(var1), 5L);
-            }
-            if (this.isHorse()) {
-                (new BukkitRunnable() {
-
-                            public void run() {
-                                if (var1 != null) {
-                                    if (!var1.getLocation().getChunk().isLoaded()) {
-                                        var1.getLocation().getChunk().load();
-                                    }
-                                    Horse var1x =
-                                            (Horse)
-                                                    var1.getWorld()
-                                                            .spawn(var1.getLocation(), Horse.class);
-                                    var1x.setAdult();
-                                    var1x.getInventory().setSaddle(new ItemStack(Material.SADDLE));
-                                    var1x.getInventory()
-                                            .setArmor(new ItemStack(Material.DIAMOND_BARDING));
-                                    var1x.setTamed(true);
-                                    var1x.setOwner(var1);
-                                    var1x.setPassenger(var1);
-                                    var1x.setMetadata(
-                                            "StrikPracticeBattleKitHorse",
-                                            new FixedMetadataValue(var4, var1.getName()));
-                                }
-                            }
-                        })
-                        .runTaskLater(var4, 20L);
-            }
-            if (var1.getGameMode() != GameMode.SURVIVAL) {
-                var1.setGameMode(GameMode.SURVIVAL);
-            }
-            var1.setMetadata("StrikPracticeCurrentBattleKit", new FixedMetadataValue(var4, this));
-            if (this.isHealthbar()) {
-                (new BukkitRunnable() {
-
-                            public void run() {
-                                HealthBar.setupHealthBar(var1);
-                            }
-                        })
-                        .runTaskLater(var4, StrikePractice.random.nextInt(20));
-            }
-            var1.updateInventory();
+            },
+            2L);
         }
+        player.setMaximumNoDamageTicks(this.isCombo() ? BattleKit.InventorySlotPair.COMBO_NO_DAMAGE_TICKS
+                : BattleKit.InventorySlotPair.DEFAULT_NO_DAMAGE_TICKS);
+        if (this.isBedwars() || plugin.getConfiguration().getBoolean("any-kit-colored-armor")) {
+            Scheduler.runLater(() -> BedWars.colorArmorAndItems(player), 5L);
+        }
+        if (this.isHorse()) {
+            (new BukkitRunnable() {
+                public void run() {
+                    if (player == null) {
+                        return;
+                    }
+
+                    if (!player.getLocation().getChunk().isLoaded()) {
+                        player.getLocation().getChunk().load();
+                    }
+                    Horse horse = (Horse) player.getWorld().spawn(player.getLocation(), Horse.class);
+                    horse.setAdult();
+                    horse.getInventory().setSaddle(new ItemStack(Material.SADDLE));
+                    horse.getInventory().setArmor(new ItemStack(Material.DIAMOND_BARDING));
+                    horse.setTamed(true);
+                    horse.setOwner(player);
+                    horse.setPassenger(player);
+                    horse.setMetadata("StrikPracticeBattleKitHorse",
+                            new FixedMetadataValue(plugin, player.getName()));
+                }
+            }).runTaskLater(plugin, 20L);
+        }
+        if (player.getGameMode() != GameMode.SURVIVAL) {
+            player.setGameMode(GameMode.SURVIVAL);
+        }
+        player.setMetadata("StrikPracticeCurrentBattleKit", new FixedMetadataValue(plugin, this));
+        if (this.isHealthbar()) {
+            (new BukkitRunnable() {
+                public void run() {
+                    HealthBar.setupHealthBar(player);
+                }
+            }).runTaskLater(plugin, StrikePractice.random.nextInt(20));
+        }
+        player.updateInventory();
     }
 
     @Override
-    public void giveKitMeta(Metadatable var1) {
-        var1.setMetadata(
-                "StrikPracticeCurrentBattleKit",
+    public void giveKitMeta(Metadatable metadatable) {
+        metadatable.setMetadata("StrikPracticeCurrentBattleKit",
                 new FixedMetadataValue(StrikePractice.getInstance(), this));
     }
 
     @Override
-    public void giveKit(Player var1) {
-        SPDebugger.debug("giving kit " + this.getName() + " to " + var1.getName());
-        var1.removeMetadata(ArenaLeaveRunnable.IN_STORM, StrikePractice.getInstance());
-        BattleKit var2 = this;
-        KitSelectEvent var3 = new KitSelectEvent(var1, var2);
-        Bukkit.getPluginManager().callEvent(var3);
-        if (!var3.isCancelled()) {
-            if (StrikePractice.getInstance().getSpectatorHandler().isSpectator(var1)) {
-                StrikePractice.getInstance().getSpectatorHandler().removeSpectator(var1, false);
-            }
-            var1.setFlying(false);
-            var1.setAllowFlight(false);
-            var2 = var3.getKit();
-            if (var2 != null) {
-                BattleKit var4 = var2;
-                BattleKit var5 = null;
-                if (this.editable) {
-                    var5 = this;
-                } else if (this.mergedEditor != null) {
-                    BattleKit var6 = BattleKit.getKit(this.mergedEditor);
-                    if (var6 != null && var6.isEditable()) {
-                        var5 = var6;
-                    }
-                }
-                this.giveKitMeta(var1);
-                if (!PlayerInventory.isInventoryModDisabled()
-                        || Bukkit.getPlayer(var1.getUniqueId()) == null) {
-                    KitEditorGUI.selectedKits.remove(var1.getUniqueId());
-                    if (var5 != null) {
-                        boolean var14 = false;
-                        List var7 =
-                                StrikePractice.getInstance()
-                                        .getConfiguration()
-                                        .getStringList("auto-give-first-edited-kit");
-                        boolean var8 = var7.contains("*") || var7.contains(var5.getName());
-                        int var9 = 0;
-                        for (int var10 = 0; var10 < 9; var10++) {
-                            if (var10 % 2 == 0) {
-                                String var11 = var5.getName() + "-" + ++var9;
-                                BattleKit var12 =
-                                        StrikePractice.getInstance()
-                                                .getPlayerKitsHandler()
-                                                .getPlayerKits(var1)
-                                                .getEditedKit(var11);
-                                if (var12 != null) {
-                                    var14 = true;
-                                    if (var8) {
-                                        KitEditorGUI.selectedKits.put(
-                                                var1.getUniqueId(),
-                                                new KitEditorGUI.KitEditorSession(
-                                                        AbstractFight.getCurrentFight(var1),
-                                                        var12.getName()));
-                                        this.giveKitStuff(var1, var12);
-                                        return;
-                                    }
-                                    var1.getInventory()
-                                            .setItem(
-                                                    var10 == 8 ? 7 : var10,
-                                                    ItemStackUtil.createItem(
-                                                            Material.ENCHANTED_BOOK,
-                                                            var12.getFancyName()));
-                                }
-                            }
-                        }
-                        if (var14) {
-                            var1.getInventory()
-                                    .setItem(
-                                            8,
-                                            ItemStackUtil.createItem(
-                                                    Material.ENCHANTED_BOOK,
-                                                    KitEditorGUI.getDefaultKitName(var5)));
-                        } else if (StrikePractice.getInstance()
-                                .getConfiguration()
-                                .getBoolean("give-kit-automatically")) {
-                            KitEditorGUI.selectedKits.put(
-                                    var1.getUniqueId(),
-                                    new KitEditorGUI.KitEditorSession(
-                                            AbstractFight.getCurrentFight(var1), var4.getName()));
-                            this.giveKitStuff(var1, var4);
-                        }
-                        return;
-                    }
-                    this.giveKitStuff(var1, var4);
-                }
+    public void giveKit(Player player) {
+        SPDebugger.debug("giving kit " + this.getName() + " to " + player.getName());
+        player.removeMetadata(ArenaLeaveRunnable.IN_STORM, StrikePractice.getInstance());
+        BattleKit kit = this;
+        KitSelectEvent event = new KitSelectEvent(player, kit);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
+        if (StrikePractice.getInstance().getSpectatorHandler().isSpectator(player)) {
+            StrikePractice.getInstance().getSpectatorHandler().removeSpectator(player, false);
+        }
+        player.setFlying(false);
+        player.setAllowFlight(false);
+        kit = event.getKit();
+        if (kit == null) {
+            return;
+        }
+
+        BattleKit selectedKit = kit;
+        BattleKit otherKit = null;
+        if (this.editable) {
+            otherKit = this;
+        } else if (this.mergedEditor != null) {
+            BattleKit candidateKit = BattleKit.getKit(this.mergedEditor);
+            if (candidateKit != null && candidateKit.isEditable()) {
+                otherKit = candidateKit;
             }
         }
+        this.giveKitMeta(player);
+        if (!(!PlayerInventory.isInventoryModDisabled() || Bukkit.getPlayer(player.getUniqueId()) == null)) {
+            return;
+        }
+
+        KitEditorGUI.selectedKits.remove(player.getUniqueId());
+        if (otherKit != null) {
+            boolean matchedKit = false;
+            List autoGiveFirstEditedKit = StrikePractice.getInstance().getConfiguration()
+                    .getStringList("auto-give-first-edited-kit");
+            boolean wildcard = autoGiveFirstEditedKit.contains("*")
+                    || autoGiveFirstEditedKit.contains(otherKit.getName());
+            int count = 0;
+            for (int index = 0; index < 9; index++) {
+                if (index % 2 == 0) {
+                    String copyName = otherKit.getName() + "-" + ++count;
+                    BattleKit candidateKit = StrikePractice.getInstance()
+                            .getPlayerKitsHandler().getPlayerKits(player).getEditedKit(copyName);
+                    if (candidateKit != null) {
+                        matchedKit = true;
+                        if (wildcard) {
+                            KitEditorGUI.selectedKits.put(player.getUniqueId(), new KitEditorGUI.KitEditorSession(
+                                    AbstractFight.getCurrentFight(player), candidateKit.getName()));
+                            this.giveKitStuff(player, candidateKit);
+                            return;
+                        }
+                        player.getInventory().setItem(index == 8 ? 7 : index,
+                                ItemStackUtil.createItem(Material.ENCHANTED_BOOK, candidateKit.getFancyName()));
+                    }
+                }
+            }
+            if (matchedKit) {
+                player.getInventory().setItem(8, ItemStackUtil.createItem(Material.ENCHANTED_BOOK,
+                        KitEditorGUI.getDefaultKitName(otherKit)));
+            } else if (StrikePractice.getInstance().getConfiguration().getBoolean("give-kit-automatically")) {
+                KitEditorGUI.selectedKits.put(player.getUniqueId(), new KitEditorGUI.KitEditorSession(
+                        AbstractFight.getCurrentFight(player), selectedKit.getName()));
+                this.giveKitStuff(player, selectedKit);
+            }
+            return;
+        }
+        this.giveKitStuff(player, selectedKit);
     }
 
     @Override
     public HashSet<Material> getBlocks() {
-        return this.breakableMaterials.stream()
-                .<Material>map(Material::getMaterial)
-                .filter(Objects::nonNull)
-                .collect(Collectors.toCollection(HashSet::new));
+        return this.breakableMaterials.stream().<Material>map(Material::getMaterial)
+                .filter(Objects::nonNull).collect(Collectors.toCollection(HashSet::new));
     }
 
     private Set<String> collectBreakableMaterials() {
-        HashSet var1 = new HashSet();
-        boolean var2 = false;
-        boolean var3 = false;
-        for (ItemStack var7 : this.getInv()) {
-            if (ItemStackUtil.isValid(var7)) {
-                if (var7.getType().isBlock()) {
-                    var1.add(var7.getType().name());
-                } else if (var7.getType() == Material.WATER_BUCKET
-                        || var7.getType() == Material.WATER) {
-                    var1.add(Material.WATER.name());
-                    var1.add(Material.STATIONARY_WATER.name());
-                    if (var3) {
-                        var1.add(Material.OBSIDIAN.name());
-                        var1.add(Material.STONE.name());
-                        var1.add(Material.COBBLESTONE.name());
+        HashSet materials = new HashSet();
+        boolean foundMaterial = false;
+        boolean hasMaterial = false;
+        for (ItemStack item : this.getInv()) {
+            if (ItemStackUtil.isValid(item)) {
+                if (item.getType().isBlock()) {
+                    materials.add(item.getType().name());
+                } else if (item.getType() == Material.WATER_BUCKET || item.getType() == Material.WATER) {
+                    materials.add(Material.WATER.name());
+                    materials.add(Material.STATIONARY_WATER.name());
+                    if (hasMaterial) {
+                        materials.add(Material.OBSIDIAN.name());
+                        materials.add(Material.STONE.name());
+                        materials.add(Material.COBBLESTONE.name());
                     }
-                    var2 = true;
-                } else if (var7.getType() == Material.LAVA_BUCKET
-                        || var7.getType() == Material.LAVA) {
-                    var1.add(Material.LAVA.name());
-                    var1.add(Material.STATIONARY_LAVA.name());
-                    if (var2) {
-                        var1.add(Material.OBSIDIAN.name());
-                        var1.add(Material.STONE.name());
-                        var1.add(Material.COBBLESTONE.name());
+                    foundMaterial = true;
+                } else if (item.getType() == Material.LAVA_BUCKET || item.getType() == Material.LAVA) {
+                    materials.add(Material.LAVA.name());
+                    materials.add(Material.STATIONARY_LAVA.name());
+                    if (foundMaterial) {
+                        materials.add(Material.OBSIDIAN.name());
+                        materials.add(Material.STONE.name());
+                        materials.add(Material.COBBLESTONE.name());
                     }
-                    var3 = true;
-                } else if (var7.getType() == Material.FLINT_AND_STEEL
-                        || var7.getType() == Material.FIREBALL) {
-                    var1.add(Material.FIRE.name());
-                } else if (var7.getType() == Material.BOAT) {
-                    var1.add(Material.WOOD.name());
+                    hasMaterial = true;
+                } else if (item.getType() == Material.FLINT_AND_STEEL || item.getType() == Material.FIREBALL) {
+                    materials.add(Material.FIRE.name());
+                } else if (item.getType() == Material.BOAT) {
+                    materials.add(Material.WOOD.name());
                 }
             }
         }
-        var1.addAll(this.extraMaterialNames);
-        return var1;
+        materials.addAll(this.extraMaterialNames);
+        return materials;
     }
 
     @Override
@@ -741,103 +662,90 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public boolean canBreakBlock(Block var1) {
+    public boolean canBreakBlock(Block block) {
         if (this.allMaterialsBreakable) {
             return true;
         }
-        String var2 = ItemStackUtil.getBlockTypeName(var1);
-        String var3 = var2.replace("LEGACY_", "");
-        Set var4 = this.getExtraMaterialNames();
-        return !var4.contains(var2) && !var4.contains(var3)
-                ? this.breakableMaterials.contains(var2) && !this.breakableMaterials.contains(var3)
-                : true;
+        String blockTypeName = ItemStackUtil.getBlockTypeName(block);
+        String normalizedType = blockTypeName.replace("LEGACY_", "");
+        Set extraMaterials = this.getExtraMaterialNames();
+        return !extraMaterials.contains(blockTypeName) && !extraMaterials.contains(normalizedType)
+                ? this.breakableMaterials.contains(blockTypeName)
+                && !this.breakableMaterials.contains(normalizedType) : true;
     }
 
     @Override
-    public void setOnlyBow(boolean var1) {
-        this.onlyBow = var1;
+    public void setOnlyBow(boolean onlyBow) {
+        this.onlyBow = onlyBow;
     }
 
-    public boolean equalsKit(BattleKit var1) {
-        if (!var1.getInventory().equals(this.getInventory())) {
+    public boolean equalsKit(BattleKit kit) {
+        if (!kit.getInventory().equals(this.getInventory())) {
             return false;
         }
-        if ((var1.getHelmet() != null || this.getHelmet() == null)
-                && (this.getHelmet() != null || var1.getHelmet() == null)) {
-            if ((var1.getChestplate() != null || this.getChestplate() == null)
-                    && (this.getChestplate() != null || var1.getChestplate() == null)) {
-                if ((var1.getLeggings() != null || this.getLeggings() == null)
-                        && (this.getLeggings() != null || var1.getLeggings() == null)) {
-                    if ((var1.getBoots() != null || this.getBoots() == null)
-                            && (this.getBoots() != null || var1.getBoots() == null)) {
-                        if (!var1.getHelmet().equals(this.getHelmet())
-                                || !var1.getChestplate().equals(this.getChestplate())
-                                || !var1.getLeggings().equals(this.getLeggings())
-                                || !var1.getBoots().equals(this.getBoots())) {
-                            return false;
-                        }
-                        if (var1.getPotions().size() != this.getPotions().size()) {
-                            return false;
-                        }
-                        if (var1.isNoDamage() == this.isNoDamage()
-                                && var1.getPearlCooldown() == this.getPearlCooldown()
-                                && var1.isAutoTNT() == this.isAutoTNT()
-                                && var1.isShootFireballs() == this.isShootFireballs()
-                                && var1.isNoFallDamage() == this.isNoFallDamage()
-                                && var1.isKillRegen() == this.isKillRegen()) {
-                            if (var1.isBoxing() == this.isBoxing()
-                                    && var1.isNoBestOfRollback() == this.isNoBestOfRollback()
-                                    && var1.isNoDeathCountdown() == this.isNoDeathCountdown()
-                                    && var1.getBlockDisappear() == this.getBlockDisappear()) {
-                                for (PotionEffect var3 : this.getPotions()) {
-                                    boolean var4 = false;
-                                    for (PotionEffect var6 : var1.getPotions()) {
-                                        if (var3.equals(var6)) {
-                                            var4 = true;
-                                            break;
-                                        }
-                                    }
-                                    if (!var4) {
-                                        return false;
-                                    }
-                                }
-                                return var1.isBuild() == this.isBuild()
-                                        && var1.isCombo() == this.isCombo()
-                                        && var1.isElo() == this.isElo()
-                                        && var1.isNoHunger() == this.isNoHunger()
-                                        && var1.isHorse() == this.isHorse()
-                                        && var1.isOnlyBow() == this.isOnlyBow()
-                                        && var1.isStickSpawn() == this.isStickSpawn()
-                                        && var1.isParkour() == this.isParkour()
-                                        && var1.isBedwars() == this.isBedwars()
-                                        && var1.isHealthbar() == this.isHealthbar()
-                                        && var1.isAnticheatProtected()
-                                                == this.isAnticheatProtected()
-                                        && var1.isChestAccess() == this.isChestAccess()
-                                        && var1.isEditable() == this.isEditable();
-                            } else {
-                                return false;
-                            }
-                        } else {
-                            return false;
-                        }
-                    } else {
-                        return false;
-                    }
-                } else {
-                    return false;
+        if (!((kit.getHelmet() != null || this.getHelmet() == null)
+                && (this.getHelmet() != null || kit.getHelmet() == null))) {
+            return false;
+        }
+
+        if (!((kit.getChestplate() != null || this.getChestplate() == null)
+                && (this.getChestplate() != null || kit.getChestplate() == null))) {
+            return false;
+        }
+
+        if (!((kit.getLeggings() != null || this.getLeggings() == null)
+                && (this.getLeggings() != null || kit.getLeggings() == null))) {
+            return false;
+        }
+
+        if (!((kit.getBoots() != null || this.getBoots() == null)
+                && (this.getBoots() != null || kit.getBoots() == null))) {
+            return false;
+        }
+
+        if (!kit.getHelmet().equals(this.getHelmet()) || !kit.getChestplate().equals(this.getChestplate())
+                || !kit.getLeggings().equals(this.getLeggings()) || !kit.getBoots().equals(this.getBoots())) {
+            return false;
+        }
+        if (kit.getPotions().size() != this.getPotions().size()) {
+            return false;
+        }
+        if (!(kit.isNoDamage() == this.isNoDamage() && kit.getPearlCooldown() == this.getPearlCooldown()
+                && kit.isAutoTNT() == this.isAutoTNT() && kit.isShootFireballs() == this.isShootFireballs()
+                && kit.isNoFallDamage() == this.isNoFallDamage() && kit.isKillRegen() == this.isKillRegen())) {
+            return false;
+        }
+
+        if (!(kit.isBoxing() == this.isBoxing() && kit.isNoBestOfRollback() == this.isNoBestOfRollback()
+                && kit.isNoDeathCountdown() == this.isNoDeathCountdown()
+                && kit.getBlockDisappear() == this.getBlockDisappear())) {
+            return false;
+        }
+
+        for (PotionEffect potionEffect : this.getPotions()) {
+            boolean matches = false;
+            for (PotionEffect currentPotionEffect : kit.getPotions()) {
+                if (potionEffect.equals(currentPotionEffect)) {
+                    matches = true;
+                    break;
                 }
-            } else {
+            }
+            if (!matches) {
                 return false;
             }
-        } else {
-            return false;
         }
+        return kit.isBuild() == this.isBuild() && kit.isCombo() == this.isCombo()
+                && kit.isElo() == this.isElo() && kit.isNoHunger() == this.isNoHunger()
+                && kit.isHorse() == this.isHorse() && kit.isOnlyBow() == this.isOnlyBow()
+                && kit.isStickSpawn() == this.isStickSpawn() && kit.isParkour() == this.isParkour()
+                && kit.isBedwars() == this.isBedwars() && kit.isHealthbar() == this.isHealthbar()
+                && kit.isAnticheatProtected() == this.isAnticheatProtected()
+                && kit.isChestAccess() == this.isChestAccess() && kit.isEditable() == this.isEditable();
     }
 
     @Override
-    public void setBoots(ItemStack var1) {
-        this.boots = var1;
+    public void setBoots(ItemStack boots) {
+        this.boots = boots;
     }
 
     @Deprecated
@@ -852,23 +760,23 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setTypes(Set<BattleKitType> var1) {
-        this.kitTypes = var1;
+    public void setTypes(Set<BattleKitType> kitTypes) {
+        this.kitTypes = kitTypes;
     }
 
     @Override
-    public void setChestplate(ItemStack var1) {
-        this.chestplate = var1;
+    public void setChestplate(ItemStack chestplate) {
+        this.chestplate = chestplate;
     }
 
     @Override
-    public void setHelmet(ItemStack var1) {
-        this.helmet = var1;
+    public void setHelmet(ItemStack helmet) {
+        this.helmet = helmet;
     }
 
     @Override
-    public void setLeggings(ItemStack var1) {
-        this.leggings = var1;
+    public void setLeggings(ItemStack leggings) {
+        this.leggings = leggings;
     }
 
     @Override
@@ -877,8 +785,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setChestAccess(boolean var1) {
-        this.chestAccess = var1;
+    public void setChestAccess(boolean chestAccess) {
+        this.chestAccess = chestAccess;
     }
 
     @Override
@@ -887,19 +795,19 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setMergedEditor(String var1) {
-        this.mergedEditor = var1;
+    public void setMergedEditor(String mergedEditor) {
+        this.mergedEditor = mergedEditor;
     }
 
     @Override
-    public void setInventory(List<ItemStack> var1) {
-        this.inventory = var1;
+    public void setInventory(List<ItemStack> inventory) {
+        this.inventory = inventory;
         this.breakableMaterials = this.collectBreakableMaterials();
     }
 
     @Override
-    public void setBestOf(int var1) {
-        this.bestOf = var1;
+    public void setBestOf(int bestOf) {
+        this.bestOf = bestOf;
     }
 
     @Override
@@ -913,8 +821,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setBlockDisappear(int var1) {
-        this.blockDisappear = var1;
+    public void setBlockDisappear(int blockDisappear) {
+        this.blockDisappear = blockDisappear;
     }
 
     @Override
@@ -923,23 +831,23 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setEditable(boolean var1) {
-        this.editable = var1;
+    public void setEditable(boolean editable) {
+        this.editable = editable;
     }
 
     @Override
-    public void setPotions(Collection<PotionEffect> var1) {
-        this.potions = var1;
+    public void setPotions(Collection<PotionEffect> potions) {
+        this.potions = potions;
     }
 
     @Override
-    public void setBuild(boolean var1) {
-        this.build = var1;
+    public void setBuild(boolean build) {
+        this.build = build;
     }
 
     @Override
-    public void setName(String var1) {
-        this.name = var1;
+    public void setName(String name) {
+        this.name = name;
     }
 
     @Override
@@ -988,13 +896,13 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setAnticheatProtected(boolean var1) {
-        this.anticheatProtected = var1;
+    public void setAnticheatProtected(boolean anticheatProtected) {
+        this.anticheatProtected = anticheatProtected;
     }
 
     @Override
-    public void setIcon(ItemStack var1) {
-        this.icon = var1;
+    public void setIcon(ItemStack icon) {
+        this.icon = icon;
     }
 
     @Override
@@ -1008,18 +916,18 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setCombo(boolean var1) {
-        this.combo = var1;
+    public void setCombo(boolean combo) {
+        this.combo = combo;
     }
 
     @Override
-    public void setElo(boolean var1) {
-        this.elo = var1;
+    public void setElo(boolean elo) {
+        this.elo = elo;
     }
 
     @Override
-    public void setHorse(boolean var1) {
-        this.horse = var1;
+    public void setHorse(boolean horse) {
+        this.horse = horse;
     }
 
     @Override
@@ -1030,16 +938,13 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     @Deprecated
     @Override
     public HashSet<Material> getRollbackExtraMaterials() {
-        return this.extraMaterialNames.stream()
-                .<Material>map(Material::valueOf)
+        return this.extraMaterialNames.stream().<Material>map(Material::valueOf)
                 .collect(Collectors.toCollection(HashSet::new));
     }
 
     @Override
     public Set<Material> getExtraMaterials() {
-        return this.extraMaterialNames.stream()
-                .<Material>map(Material::valueOf)
-                .collect(Collectors.toSet());
+        return this.extraMaterialNames.stream().<Material>map(Material::valueOf).collect(Collectors.toSet());
     }
 
     @Override
@@ -1048,34 +953,34 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void addExtraRollbackMaterial(Material var1) {
-        this.addExtraRollbackMaterial(var1.name());
+    public void addExtraRollbackMaterial(Material material) {
+        this.addExtraRollbackMaterial(material.name());
     }
 
     @Override
-    public void addExtraRollbackMaterial(String var1) {
-        if (Objects.equals(var1, Material.WATER_BUCKET.name())
-                || Objects.equals(var1, Material.WATER.name())) {
+    public void addExtraRollbackMaterial(String materialName) {
+        if (Objects.equals(materialName, Material.WATER_BUCKET.name())
+                || Objects.equals(materialName, Material.WATER.name())) {
             this.extraMaterialNames.add(Material.WATER.name());
             this.extraMaterialNames.add(Material.STATIONARY_WATER.name());
-        } else if (Objects.equals(var1, Material.LAVA_BUCKET.name())
-                || Objects.equals(var1, Material.LAVA.name())) {
+        } else if (Objects.equals(materialName, Material.LAVA_BUCKET.name())
+                || Objects.equals(materialName, Material.LAVA.name())) {
             this.extraMaterialNames.add(Material.LAVA.name());
             this.extraMaterialNames.add(Material.STATIONARY_LAVA.name());
-        } else if (Objects.equals(var1, Material.FLINT_AND_STEEL.name())
-                || Objects.equals(var1, Material.FIREBALL.name())) {
+        } else if (Objects.equals(materialName, Material.FLINT_AND_STEEL.name())
+                || Objects.equals(materialName, Material.FIREBALL.name())) {
             this.extraMaterialNames.add(Material.FIRE.name());
-        } else if (Objects.equals(var1, Material.BOAT.name())) {
+        } else if (Objects.equals(materialName, Material.BOAT.name())) {
             this.extraMaterialNames.add(Material.WOOD.name());
         }
-        this.extraMaterialNames.add(var1.trim());
+        this.extraMaterialNames.add(materialName.trim());
         this.breakableMaterials = this.collectBreakableMaterials();
         this.allMaterialsBreakable = this.extraMaterialNames.contains("ALL_MATERIALS");
     }
 
     @Override
-    public void setRollbackExtraMaterials(Set<Material> var1) {
-        this.extraMaterialNames = var1.stream().map(Enum::name).collect(Collectors.toSet());
+    public void setRollbackExtraMaterials(Set<Material> materials) {
+        this.extraMaterialNames = materials.stream().map(Enum::name).collect(Collectors.toSet());
         this.breakableMaterials = this.collectBreakableMaterials();
         this.allMaterialsBreakable = this.extraMaterialNames.contains("ALL_MATERIALS");
     }
@@ -1091,8 +996,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setNoHunger(boolean var1) {
-        this.noHunger = var1;
+    public void setNoHunger(boolean noHunger) {
+        this.noHunger = noHunger;
     }
 
     @Override
@@ -1116,8 +1021,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setBedwars(boolean var1) {
-        this.bedwars = var1;
+    public void setBedwars(boolean bedwars) {
+        this.bedwars = bedwars;
     }
 
     @Override
@@ -1126,8 +1031,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setBridges(boolean var1) {
-        this.bridges = var1;
+    public void setBridges(boolean bridges) {
+        this.bridges = bridges;
     }
 
     @Override
@@ -1136,8 +1041,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setParkour(boolean var1) {
-        this.parkour = var1;
+    public void setParkour(boolean parkour) {
+        this.parkour = parkour;
     }
 
     @Override
@@ -1146,13 +1051,13 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setHealthbar(boolean var1) {
-        this.healthbar = var1;
+    public void setHealthbar(boolean healthbar) {
+        this.healthbar = healthbar;
     }
 
     @Override
-    public void setStickSpawn(boolean var1) {
-        this.stickSpawn = var1;
+    public void setStickSpawn(boolean stickSpawn) {
+        this.stickSpawn = stickSpawn;
     }
 
     @Override
@@ -1161,13 +1066,13 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setNoDeathCountdown(boolean var1) {
-        this.noDeathCountdown = var1;
+    public void setNoDeathCountdown(boolean noDeathCountdown) {
+        this.noDeathCountdown = noDeathCountdown;
     }
 
     @Override
-    public void setNoBestOfRollback(boolean var1) {
-        this.noBestOfRollback = var1;
+    public void setNoBestOfRollback(boolean noBestOfRollback) {
+        this.noBestOfRollback = noBestOfRollback;
     }
 
     @Override
@@ -1176,13 +1081,13 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setBoxing(boolean var1) {
-        this.boxing = var1;
+    public void setBoxing(boolean boxing) {
+        this.boxing = boxing;
     }
 
     @Override
-    public void setBedExplosion(Explosion var1) {
-        this.bedExplosion = var1;
+    public void setBedExplosion(Explosion bedExplosion) {
+        this.bedExplosion = bedExplosion;
     }
 
     @Override
@@ -1201,13 +1106,13 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setPearlCooldown(int var1) {
-        this.pearlCooldown = var1;
+    public void setPearlCooldown(int pearlCooldown) {
+        this.pearlCooldown = pearlCooldown;
     }
 
     @Override
-    public void setNoDamage(boolean var1) {
-        this.noDamage = var1;
+    public void setNoDamage(boolean noDamage) {
+        this.noDamage = noDamage;
     }
 
     @Override
@@ -1216,8 +1121,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setNoFallDamage(boolean var1) {
-        this.noFallDamage = var1;
+    public void setNoFallDamage(boolean noFallDamage) {
+        this.noFallDamage = noFallDamage;
     }
 
     @Override
@@ -1226,8 +1131,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setAutoTNT(boolean var1) {
-        this.autoTNT = var1;
+    public void setAutoTNT(boolean autoTNT) {
+        this.autoTNT = autoTNT;
     }
 
     @Override
@@ -1241,13 +1146,13 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setShootFireballs(boolean var1) {
-        this.shootFireballs = var1;
+    public void setShootFireballs(boolean shootFireballs) {
+        this.shootFireballs = shootFireballs;
     }
 
     @Override
-    public void setTNTJumps(boolean var1) {
-        this.tntJumps = var1;
+    public void setTNTJumps(boolean tntJumps) {
+        this.tntJumps = tntJumps;
     }
 
     @Override
@@ -1256,8 +1161,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setFireballJumps(boolean var1) {
-        this.fireballJumps = var1;
+    public void setFireballJumps(boolean fireballJumps) {
+        this.fireballJumps = fireballJumps;
     }
 
     @Override
@@ -1266,8 +1171,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setKillRegen(boolean var1) {
-        this.killRegen = var1;
+    public void setKillRegen(boolean killRegen) {
+        this.killRegen = killRegen;
     }
 
     @Override
@@ -1276,8 +1181,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setCraftingEnabled(boolean var1) {
-        this.craftingEnabled = var1;
+    public void setCraftingEnabled(boolean craftingEnabled) {
+        this.craftingEnabled = craftingEnabled;
     }
 
     @Override
@@ -1286,8 +1191,8 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void setSaturation(float var1) {
-        this.saturation = var1;
+    public void setSaturation(float saturation) {
+        this.saturation = saturation;
     }
 
     @Override
@@ -1296,28 +1201,25 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
     }
 
     @Override
-    public void sendFightInfo(Player var1) {
-        StrikePractice var2 = StrikePractice.getInstance();
+    public void sendFightInfo(Player player) {
+        StrikePractice plugin = StrikePractice.getInstance();
         if (this.isBuild()) {
-            var2.sendMessage(var1, "fight-start-message.build");
+            plugin.sendMessage(player, "fight-start-message.build");
         }
         if (this.isHorse()) {
-            var2.sendMessage(var1, "fight-start-message.horse");
+            plugin.sendMessage(player, "fight-start-message.horse");
         }
         if (this.isCombo()) {
-            var2.sendMessage(var1, "fight-start-message.combo");
+            plugin.sendMessage(player, "fight-start-message.combo");
         }
         if (this.isOnlyBow()) {
-            var2.sendMessage(var1, "fight-start-message.only-bow");
+            plugin.sendMessage(player, "fight-start-message.only-bow");
         }
     }
 
     @Override
     public String getFancyName() {
-        return this.icon != null
-                        && this.icon.hasItemMeta()
-                        && this.icon.getItemMeta().hasDisplayName()
-                ? this.icon.getItemMeta().getDisplayName()
-                : this.name;
+        return this.icon != null && this.icon.hasItemMeta() && this.icon.getItemMeta().hasDisplayName()
+                ? this.icon.getItemMeta().getDisplayName() : this.name;
     }
 }

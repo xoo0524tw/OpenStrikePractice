@@ -16,67 +16,56 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent;
 
 public class OutsideArenasBuildListener implements Listener {
     @EventHandler(ignoreCancelled = true)
-    public void onBlockPlace(BlockPlaceEvent var1) {
-        if (var1.getPlayer().getGameMode() != GameMode.CREATIVE
-                || !PermissionsManager.hasPermission(var1.getPlayer(), Permission.ADMIN)) {
-            Fight var2 = AbstractFight.getCurrentFight(var1.getPlayer());
-            if (var2 != null
-                    && var2.getArena() != null
-                    && var2.getKit() != null
-                    && var2.getKit().isBuild()) {
-                Location var3 = var2.getArena().getCorner1();
-                Location var4 = var2.getArena().getCorner2();
-                if (var3 == null || var4 == null) {
-                    SPDebugger.debug(
-                            "Arena "
-                                    + var2.getArena().getName()
-                                    + " has no corners set, allowing build.");
-                    return;
-                }
-                if (!LocationUtil.isInsideRegion(var1.getBlockPlaced().getLocation(), var3, var4)) {
-                    SPDebugger.debug(
-                            "Player "
-                                    + var1.getPlayer().getName()
-                                    + " tried to build outside arena "
-                                    + var2.getArena().getName()
-                                    + ", cancelling.");
-                    var1.setCancelled(true);
-                }
-            }
+    public void onBlockPlace(BlockPlaceEvent event) {
+        if (!(event.getPlayer().getGameMode() != GameMode.CREATIVE
+                || !PermissionsManager.hasPermission(event.getPlayer(), Permission.ADMIN))) {
+            return;
         }
+
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
+        if (!(fight != null && fight.getArena() != null && fight.getKit() != null && fight.getKit().isBuild())) {
+            return;
+        }
+
+        Location corner1 = fight.getArena().getCorner1();
+        Location corner2 = fight.getArena().getCorner2();
+        if (corner1 == null || corner2 == null) {
+            SPDebugger.debug("Arena " + fight.getArena().getName() + " has no corners set, allowing build.");
+            return;
+        }
+        if (LocationUtil.isInsideRegion(event.getBlockPlaced().getLocation(), corner1, corner2)) {
+            return;
+        }
+
+        SPDebugger.debug("Player " + event.getPlayer().getName()
+                + " tried to build outside arena " + fight.getArena().getName() + ", cancelling.");
+        event.setCancelled(true);
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onPlayerBucketEmpty(PlayerBucketEmptyEvent var1) {
-        if (var1.getPlayer().getGameMode() != GameMode.CREATIVE
-                || !PermissionsManager.hasPermission(var1.getPlayer(), Permission.ADMIN)) {
-            Fight var2 = AbstractFight.getCurrentFight(var1.getPlayer());
-            if (var2 != null
-                    && var2.getArena() != null
-                    && var2.getKit() != null
-                    && var2.getKit().isBuild()) {
-                Location var3 = var2.getArena().getCorner1();
-                Location var4 = var2.getArena().getCorner2();
-                if (var3 == null || var4 == null) {
-                    SPDebugger.debug(
-                            "Arena "
-                                    + var2.getArena().getName()
-                                    + " has no corners set, allowing build.");
-                    return;
-                }
-                if (!LocationUtil.isInsideRegion(
-                        var1.getBlockClicked().getLocation(), var3, var4)) {
-                    SPDebugger.debug(
-                            "Player "
-                                    + var1.getPlayer().getName()
-                                    + " tried to place a bucket outside the arena "
-                                    + var2.getArena().getName()
-                                    + " in kit "
-                                    + var2.getKit().getName()
-                                    + ".");
-                    var1.setCancelled(true);
-                }
-            }
+    public void onPlayerBucketEmpty(PlayerBucketEmptyEvent event) {
+        if (!(event.getPlayer().getGameMode() != GameMode.CREATIVE
+                || !PermissionsManager.hasPermission(event.getPlayer(), Permission.ADMIN))) {
+            return;
         }
+
+        Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
+        if (!(fight != null && fight.getArena() != null && fight.getKit() != null && fight.getKit().isBuild())) {
+            return;
+        }
+
+        Location corner1 = fight.getArena().getCorner1();
+        Location corner2 = fight.getArena().getCorner2();
+        if (corner1 == null || corner2 == null) {
+            SPDebugger.debug("Arena " + fight.getArena().getName() + " has no corners set, allowing build.");
+            return;
+        }
+        if (LocationUtil.isInsideRegion(event.getBlockClicked().getLocation(), corner1, corner2)) {
+            return;
+        }
+
+        SPDebugger.debug("Player " + event.getPlayer().getName() + " tried to place a bucket outside the arena "
+                + fight.getArena().getName() + " in kit " + fight.getKit().getName() + ".");
+        event.setCancelled(true);
     }
 }

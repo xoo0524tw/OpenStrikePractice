@@ -11,8 +11,8 @@ public class PartyDisbandEvent extends Event {
     private static final HandlerList handlers = new HandlerList();
     private final Party party;
 
-    public PartyDisbandEvent(Party var1) {
-        this.party = var1;
+    public PartyDisbandEvent(Party party) {
+        this.party = party;
     }
 
     public Party getParty() {

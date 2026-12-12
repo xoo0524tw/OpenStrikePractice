@@ -9,18 +9,17 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 public class ScoreboardCommand implements CommandExecutor {
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var1 instanceof Player) {
-            Player var5 = (Player) var1;
-            PlayerSettings.getPlayerSettings(var5)
-                    .setScoreboardDisabled(
-                            !PlayerSettings.getPlayerSettings(var5).isScoreboardDisabled());
-            ScoreboardUpdater.addUpdateNextTick(var5.getUniqueId());
-            StrikePractice var6 = StrikePractice.getInstance();
-            if (PlayerSettings.getPlayerSettings(var5).isScoreboardDisabled()) {
-                var6.sendMessage(var5, "scoreboard-disabled");
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            PlayerSettings.getPlayerSettings(player)
+                    .setScoreboardDisabled(!PlayerSettings.getPlayerSettings(player).isScoreboardDisabled());
+            ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
+            StrikePractice plugin = StrikePractice.getInstance();
+            if (PlayerSettings.getPlayerSettings(player).isScoreboardDisabled()) {
+                plugin.sendMessage(player, "scoreboard-disabled");
             } else {
-                var6.sendMessage(var5, "scoreboard-enabled");
+                plugin.sendMessage(player, "scoreboard-enabled");
             }
         }
         return true;

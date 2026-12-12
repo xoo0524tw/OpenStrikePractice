@@ -1,28 +1,28 @@
 package ga.strikepractice.utils.reflect;
 
 public class EnumSearch {
-    public static <E extends Enum<E>> E findBestMatch(Class<E> var0, String var1, String var2) {
-        var1 = var1.toUpperCase();
-        Enum var3 = null;
-        int var4 = 0;
-        for (Enum var8 : (Enum[]) var0.getEnumConstants()) {
-            String var9 = var8.toString().toUpperCase();
-            if (var1.equals(var9)) {
-                return (E) var8;
+    public static <E extends Enum<E>> E findBestMatch(Class<E> type, String name, String delimiter) {
+        name = name.toUpperCase();
+        Enum bestMatch = null;
+        int bestScore = 0;
+        for (Enum candidate : (Enum[]) type.getEnumConstants()) {
+            String upperCase = candidate.toString().toUpperCase();
+            if (name.equals(upperCase)) {
+                return (E) candidate;
             }
-            int var10 = 0;
-            for (String var14 : var9.split(var2)) {
-                if (var14.equals(var1)) {
-                    var10 += 2;
-                } else if (var14.contains(var1) || var1.contains(var14)) {
-                    var10++;
+            int count = 0;
+            for (String token : upperCase.split(delimiter)) {
+                if (token.equals(name)) {
+                    count += 2;
+                } else if (token.contains(name) || name.contains(token)) {
+                    count++;
                 }
             }
-            if (var10 > var4) {
-                var4 = var10;
-                var3 = var8;
+            if (count > bestScore) {
+                bestScore = count;
+                bestMatch = candidate;
             }
         }
-        return (E) var3;
+        return (E) bestMatch;
     }
 }

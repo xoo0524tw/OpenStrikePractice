@@ -13,86 +13,80 @@ public final class BlockDataUtil {
     public static final BlockDataUtil.Companion Companion = new BlockDataUtil.Companion();
     private static final Lazy<Boolean> supportedLazy = LazyKt.lazy(() -> VersionUtil.IS_13_PLUS);
 
-    private static final Lazy<Method> getBlockDataMethodLazy =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            return Block.class.getMethod("getBlockData");
-                        } catch (NoSuchMethodException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+    private static final Lazy<Method> getBlockDataMethodLazy = LazyKt.lazy(() -> {
+        try {
+            return Block.class.getMethod("getBlockData");
+        } catch (NoSuchMethodException e) {
+            throw new RuntimeException(e);
+        }
+    });
 
-    private static final Lazy<Method> setBlockDataMethodLazy =
-            LazyKt.lazy(
-                    () -> {
-                        try {
-                            Class[] var1 =
-                                    new Class[] {Class.forName("org.bukkit.block.data.BlockData")};
-                            return Block.class.getMethod("setBlockData", var1);
-                        } catch (ReflectiveOperationException e) {
-                            throw new RuntimeException(e);
-                        }
-                    });
+    private static final Lazy<Method> setBlockDataMethodLazy = LazyKt.lazy(() -> {
+        try {
+            Class[] classes = new Class[] {Class.forName("org.bukkit.block.data.BlockData")};
+            return Block.class.getMethod("setBlockData", classes);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    });
 
-    public static final Object getBlockData(Block var0) {
-        return Companion.getBlockData(var0);
+    public static final Object getBlockData(Block block) {
+        return Companion.getBlockData(block);
     }
 
-    public static final void setBlockData(Block var0, Object var1) {
-        Companion.setBlockData(var0, var1);
+    public static final void setBlockData(Block block, Object blockData) {
+        Companion.setBlockData(block, blockData);
     }
 
     public static final class Companion {
         private Companion() {}
 
         private final boolean isSupported() {
-            Lazy var1 = BlockDataUtil.supportedLazy;
-            return (Boolean) var1.getValue();
+            Lazy supportedLazy = BlockDataUtil.supportedLazy;
+            return (Boolean) supportedLazy.getValue();
         }
 
         private final Method getBlockDataMethod() {
-            Lazy var1 = BlockDataUtil.getBlockDataMethodLazy;
-            return (Method) var1.getValue();
+            Lazy getBlockDataMethodLazy = BlockDataUtil.getBlockDataMethodLazy;
+            return (Method) getBlockDataMethodLazy.getValue();
         }
 
         private final Method setBlockDataMethod() {
-            Lazy var1 = BlockDataUtil.setBlockDataMethodLazy;
-            return (Method) var1.getValue();
+            Lazy setBlockDataMethodLazy = BlockDataUtil.setBlockDataMethodLazy;
+            return (Method) setBlockDataMethodLazy.getValue();
         }
 
         public final boolean canBeWaterlogged(Block block) {
-            Material var10000 = block.getType();
-            if (var10000 != null ? var10000.isBlock() : false) {
+            Material type = block.getType();
+            if (type != null ? type.isBlock() : false) {
                 try {
-                    Object var22 = this.getBlockData(block);
-                    Intrinsics.checkNotNull(var22);
-                    Object var2 = var22;
-                    Class var3 = Class.forName("org.bukkit.block.data.Waterlogged");
-                    boolean var4 = var3.isInstance(var2);
-                    if (var4) {
-                        var22 = var3.getMethod("isWaterlogged").invoke(var2);
-                        Intrinsics.checkNotNull(
-                                var22, "null cannot be cast to non-null type kotlin.Boolean");
-                        boolean var5 = (Boolean) var22;
-                        SPDebugger.Companion var6 = SPDebugger.Companion;
-                        boolean var7 = false;
-                        SPDebugger.trace("currently waterlogged: " + var5);
-                        if (var5) {
+                    Object blockData = this.getBlockData(block);
+                    Intrinsics.checkNotNull(blockData);
+                    Object waterloggedType = blockData;
+                    Class waterloggedClass = Class.forName("org.bukkit.block.data.Waterlogged");
+                    boolean isInstance = waterloggedClass.isInstance(waterloggedType);
+                    if (isInstance) {
+                        blockData = waterloggedClass.getMethod("isWaterlogged").invoke(waterloggedType);
+                        Intrinsics.checkNotNull(blockData, "null cannot be cast to non-null type kotlin.Boolean");
+                        boolean result = (Boolean) blockData;
+                        SPDebugger.Companion companion = SPDebugger.Companion;
+                        boolean waterloggable = false;
+                        SPDebugger.trace("currently waterlogged: " + result);
+                        if (result) {
                             return false;
                         }
-                        Class var16 = Class.forName("org.bukkit.block.data.type.Slab");
-                        var7 = var16.isInstance(var2);
-                        if (var7) {
-                            Enum var18 = (Enum) var16.getMethod("getType").invoke(var2);
-                            SPDebugger.trace("slab type: " + var18);
-                            return var18 != null && !Intrinsics.areEqual(var18.name(), "DOUBLE");
+                        Class slabClass = Class.forName("org.bukkit.block.data.type.Slab");
+                        waterloggable = slabClass.isInstance(waterloggedType);
+                        if (waterloggable) {
+                            Enum slabType = (Enum) slabClass.getMethod("getType").invoke(waterloggedType);
+                            SPDebugger.trace("slab type: " + slabType);
+                            return slabType != null && !Intrinsics.areEqual(slabType.name(), "DOUBLE");
                         }
                         return true;
                     }
-                } catch (Exception var15) {
+                } catch (Exception failure) {
                     if (SPDebugger.Companion.getTRACE()) {
-                        var15.printStackTrace();
+                        failure.printStackTrace();
                     }
                 }
             }
@@ -103,35 +97,37 @@ public final class BlockDataUtil {
             if (!this.isSupported()) {
                 return null;
             }
-            SPDebugger.Companion var2 = SPDebugger.Companion;
-            boolean var3 = false;
+            SPDebugger.Companion companion = SPDebugger.Companion;
+            boolean supported = false;
             SPDebugger.trace("#getBlockData called and supported");
             try {
-                Object var15 = this.getBlockDataMethod().invoke(block);
-                var3 = (boolean) var15;
-                SPDebugger.trace("got block data: " + var3);
-                return var15;
-            } catch (Exception var14) {
+                Object blockDataMethod = this.getBlockDataMethod().invoke(block);
+                supported = (boolean) blockDataMethod;
+                SPDebugger.trace("got block data: " + supported);
+                return blockDataMethod;
+            } catch (Exception failure) {
                 if (SPDebugger.Companion.getDEBUG()) {
-                    var14.printStackTrace();
+                    failure.printStackTrace();
                 }
                 return null;
             }
         }
 
         public final void setBlockData(Block block, Object blockData) {
-            if (this.isSupported()) {
-                SPDebugger.Companion var3 = SPDebugger.Companion;
-                SPDebugger.trace("#setBlockData called and supported");
-                try {
-                    Method var17 = this.setBlockDataMethod();
-                    Object[] var10 = new Object[] {blockData};
-                    var17.invoke(block, var10);
-                    SPDebugger.trace("set block data");
-                } catch (Exception var9) {
-                    if (SPDebugger.Companion.getDEBUG()) {
-                        var9.printStackTrace();
-                    }
+            if (!this.isSupported()) {
+                return;
+            }
+
+            SPDebugger.Companion companion = SPDebugger.Companion;
+            SPDebugger.trace("#setBlockData called and supported");
+            try {
+                Method method = this.setBlockDataMethod();
+                Object[] arguments = new Object[] {blockData};
+                method.invoke(block, arguments);
+                SPDebugger.trace("set block data");
+            } catch (Exception failure) {
+                if (SPDebugger.Companion.getDEBUG()) {
+                    failure.printStackTrace();
                 }
             }
         }

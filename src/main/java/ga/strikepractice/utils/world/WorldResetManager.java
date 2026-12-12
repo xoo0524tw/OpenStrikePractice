@@ -9,25 +9,26 @@ public class WorldResetManager {
     private static boolean goingToRollBack;
 
     public static boolean resetWorldIfEmpty() {
-        World var0 = Bukkit.getWorld(world);
-        if (var0 == null) {
-            return false;
-        } else if (getPlayerCount() > 0) {
-            return false;
-        } else if (Bukkit.getServer().unloadWorld(var0, false)) {
-            Bukkit.getLogger().info("Unloaded the world " + var0.getName());
-            Bukkit.getServer().createWorld(new WorldCreator(var0.getName()));
-            setGoingToRollBack(false);
-            return true;
-        } else {
-            Bukkit.getLogger().severe("Failed to unload the world " + var0.getName());
+        World loadedWorld = Bukkit.getWorld(world);
+        if (loadedWorld == null) {
             return false;
         }
+        if (getPlayerCount() > 0) {
+            return false;
+        }
+        if (Bukkit.getServer().unloadWorld(loadedWorld, false)) {
+            Bukkit.getLogger().info("Unloaded the world " + loadedWorld.getName());
+            Bukkit.getServer().createWorld(new WorldCreator(loadedWorld.getName()));
+            setGoingToRollBack(false);
+            return true;
+        }
+        Bukkit.getLogger().severe("Failed to unload the world " + loadedWorld.getName());
+        return false;
     }
 
     public static int getPlayerCount() {
-        World var0 = Bukkit.getWorld(world);
-        return var0 == null ? 0 : var0.getPlayers().size();
+        World loadedWorld = Bukkit.getWorld(world);
+        return loadedWorld == null ? 0 : loadedWorld.getPlayers().size();
     }
 
     public static boolean isGoingToRollBack() {
@@ -38,11 +39,11 @@ public class WorldResetManager {
         return world;
     }
 
-    public static void setGoingToRollBack(boolean var0) {
-        goingToRollBack = var0;
+    public static void setGoingToRollBack(boolean rollbackPending) {
+        goingToRollBack = rollbackPending;
     }
 
-    public static void setWorld(String var0) {
-        world = var0;
+    public static void setWorld(String newWorld) {
+        world = newWorld;
     }
 }

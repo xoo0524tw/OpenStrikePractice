@@ -54,77 +54,58 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @APIClass
 public class Duel extends AbstractFight implements BestOfFight, Recordable {
-
     public static final Map<UUID, List<EloChange>> eloFights = new ConcurrentHashMap<>();
 
     private final StrikePractice plugin;
-
     private final WrappedPlayer firstPlayer;
-
     private final WrappedPlayer secondPlayer;
-
     private boolean breaktime;
-
     private boolean cancelled;
-
     private boolean doNotTeleport;
-
     private boolean queue;
-
     private boolean ended;
-
     private boolean premiumQueue;
-
     public int winnerEloChange;
-
     public int loserEloChange;
-
     private int winnerOldElo;
-
     private int loserOldElo;
-
     private FightRecorder recorder;
-
     private BestOf bestOf;
 
-    public Duel(StrikePractice var1, Player var2, Player var3, BattleKit var4) {
-        Objects.requireNonNull(var2, "First player cannot be null");
-        Objects.requireNonNull(var3, "Second player cannot be null");
-        this.plugin = var1;
-        this.firstPlayer = new WrappedPlayer(var2);
-        this.secondPlayer = new WrappedPlayer(var3);
-        super.kit = var4;
+    public Duel(StrikePractice plugin, Player firstPlayer, Player secondPlayer, BattleKit kit) {
+        Objects.requireNonNull(firstPlayer, "First player cannot be null");
+        Objects.requireNonNull(secondPlayer, "Second player cannot be null");
+        this.plugin = plugin;
+        this.firstPlayer = new WrappedPlayer(firstPlayer);
+        this.secondPlayer = new WrappedPlayer(secondPlayer);
+        super.kit = kit;
         this.handleStart();
     }
 
-    public Duel(StrikePractice var1, Player var2, Player var3) {
-        Objects.requireNonNull(var2, "First player cannot be null");
-        Objects.requireNonNull(var3, "Second player cannot be null");
-        this.plugin = var1;
-        this.firstPlayer = new WrappedPlayer(var2);
-        this.secondPlayer = new WrappedPlayer(var3);
+    public Duel(StrikePractice plugin, Player firstPlayer, Player secondPlayer) {
+        Objects.requireNonNull(firstPlayer, "First player cannot be null");
+        Objects.requireNonNull(secondPlayer, "Second player cannot be null");
+        this.plugin = plugin;
+        this.firstPlayer = new WrappedPlayer(firstPlayer);
+        this.secondPlayer = new WrappedPlayer(secondPlayer);
     }
 
     @Deprecated
-    public Duel(StrikePractice var1, String var2, String var3, BattleKit var4) {
-        this(var1, PlayerUtil.getPlayer(var2), PlayerUtil.getPlayer(var3), var4);
+    public Duel(StrikePractice plugin, String firstPlayerName, String secondPlayerName, BattleKit kit) {
+        this(plugin, PlayerUtil.getPlayer(firstPlayerName), PlayerUtil.getPlayer(secondPlayerName), kit);
     }
 
     @Deprecated
-    public Duel(StrikePractice var1, String var2, String var3) {
-        this(var1, PlayerUtil.getPlayer(var2), PlayerUtil.getPlayer(var3));
+    public Duel(StrikePractice plugin, String firstPlayerName, String secondPlayerName) {
+        this(plugin, PlayerUtil.getPlayer(firstPlayerName), PlayerUtil.getPlayer(secondPlayerName));
     }
 
     public void handleStart() {
-        DuelStartEvent var1 =
-                new DuelStartEvent(
-                        this,
-                        this.firstPlayer.getPlayer(),
-                        this.secondPlayer.getPlayer(),
-                        this.kit);
-        Bukkit.getPluginManager().callEvent(var1);
-        this.cancelled = var1.isCancelled();
-        super.kit = var1.getKit();
+        DuelStartEvent event = new DuelStartEvent(this, this.firstPlayer.getPlayer(),
+                this.secondPlayer.getPlayer(), this.kit);
+        Bukkit.getPluginManager().callEvent(event);
+        this.cancelled = event.isCancelled();
+        super.kit = event.getKit();
         if (this.kit != null && this.bestOf == null) {
             this.bestOf = new BestOf(this.kit.getBestOf());
         }
@@ -132,125 +113,91 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
 
     @Override
     public void start() {
-        if (!this.cancelled) {
-            Player var1 = this.firstPlayer.getPlayer();
-            Player var2 = this.secondPlayer.getPlayer();
-            super.start();
-            this.setStartedAfterCountdown();
-            this.plugin.getFileManager().addFight(this.kit);
-            Fight var3 = AbstractFight.getCurrentFight(var1);
-            boolean var4 = false;
-            if (var3 != null) {
-                Bukkit.getLogger()
-                        .warning(
-                                var1.getName()
-                                        + " was kicked because they were in 2 different fights.");
-                var4 = true;
-            }
-            Fight var5 = AbstractFight.getCurrentFight(var2);
-            if (var5 != null) {
-                Bukkit.getLogger()
-                        .warning(
-                                var2.getName()
-                                        + " was kicked because they were in 2 different fights.");
-                var4 = true;
-            }
-            if (this.arena.isUsing()) {
-                Bukkit.getLogger()
-                        .warning(
-                                "Both players were kicked because somehow the arena was already in use.");
-                var4 = true;
-            }
-            if (var4) {
-                String var10 =
-                        "Fight ended ("
-                                + this.secondPlayer.getName()
-                                + " and "
-                                + this.firstPlayer.getName()
-                                + ") because player was already in another fight.";
-                var1.sendMessage(var10);
-                var2.sendMessage(var10);
-                Bukkit.broadcast(var10, Permission.STAFF.getNode());
-                var1.kickPlayer("Something went wrong... Please relog");
-                var2.kickPlayer("Something went wrong... Please relog");
-                Bukkit.getLogger().warning("Some debug: ");
-                Bukkit.getLogger().warning("New fight " + this);
-                Bukkit.getLogger().warning("f1: " + var3 + ", f2: " + var5);
-                throw new IllegalStateException(var10);
-            }
-            QueueManager.leaveQueue(var1, true);
-            QueueManager.leaveQueue(var2, true);
-            DefaultPlayerStats var6 = DefaultPlayerStats.getStats(var1.getUniqueId(), true, true);
-            DefaultPlayerStats var7 = DefaultPlayerStats.getStats(var2.getUniqueId(), true, true);
-            if (this.premiumQueue) {
-                var6.setPremiumMatches(var6.getPremiumMatches() - 1);
-                var7.setPremiumMatches(var7.getPremiumMatches() - 1);
-            } else if (this.queue) {
-                if (this.kit.isElo()) {
-                    if (this.plugin.getConfiguration().getBoolean("limit-rankeds")) {
-                        var6.removeRanked();
-                        var7.removeRanked();
-                    }
-                } else if (this.plugin.getConfiguration().getBoolean("limit-unrankeds")) {
-                    var6.removeUnranked();
-                    var7.removeUnranked();
-                }
-            }
-            this.startRound(var1, var2, false);
+        if (this.cancelled) {
+            return;
+        }
+
+        Player player = this.firstPlayer.getPlayer();
+        Player targetPlayer = this.secondPlayer.getPlayer();
+        super.start();
+        this.setStartedAfterCountdown();
+        this.plugin.getFileManager().addFight(this.kit);
+        Fight fight = AbstractFight.getCurrentFight(player);
+        boolean started = false;
+        if (fight != null) {
+            Bukkit.getLogger().warning(player.getName() + " was kicked because they were in 2 different fights.");
+            started = true;
+        }
+        Fight opponentFight = AbstractFight.getCurrentFight(targetPlayer);
+        if (opponentFight != null) {
+            Bukkit.getLogger().warning(targetPlayer.getName()
+                    + " was kicked because they were in 2 different fights.");
+            started = true;
+        }
+        if (this.arena.isUsing()) {
+            Bukkit.getLogger().warning("Both players were kicked because somehow the arena was already in use.");
+            started = true;
+        }
+        if (started) {
+            String message = "Fight ended (" + this.secondPlayer.getName()
+                    + " and " + this.firstPlayer.getName() + ") because player was already in another fight.";
+            player.sendMessage(message);
+            targetPlayer.sendMessage(message);
+            Bukkit.broadcast(message, Permission.STAFF.getNode());
+            player.kickPlayer("Something went wrong... Please relog");
+            targetPlayer.kickPlayer("Something went wrong... Please relog");
+            Bukkit.getLogger().warning("Some debug: ");
+            Bukkit.getLogger().warning("New fight " + this);
+            Bukkit.getLogger().warning("f1: " + fight + ", f2: " + opponentFight);
+            throw new IllegalStateException(message);
+        }
+        QueueManager.leaveQueue(player, true);
+        QueueManager.leaveQueue(targetPlayer, true);
+        DefaultPlayerStats stats = DefaultPlayerStats.getStats(player.getUniqueId(), true, true);
+        DefaultPlayerStats opponentStats = DefaultPlayerStats.getStats(targetPlayer.getUniqueId(), true, true);
+        if (this.premiumQueue) {
+            stats.setPremiumMatches(stats.getPremiumMatches() - 1);
+            opponentStats.setPremiumMatches(opponentStats.getPremiumMatches() - 1);
+        } else if (this.queue) {
             if (this.kit.isElo()) {
-                int var8 = var6.getElo(this.kit);
-                int var9 = var7.getElo(this.kit);
-                this.plugin.sendMessage(
-                        var1,
-                        "fight-start-message.elo",
-                        MapUtil.mapOf(
-                                "<your_elo>",
-                                var8,
-                                "<opponent_elo>",
-                                var9,
-                                "<you>",
-                                var1.getName(),
-                                "<opponent>",
-                                var2.getName()));
-                this.plugin.sendMessage(
-                        var2,
-                        "fight-start-message.elo",
-                        MapUtil.mapOf(
-                                "<your_elo>",
-                                var9,
-                                "<opponent_elo>",
-                                var8,
-                                "<you>",
-                                var2.getName(),
-                                "<opponent>",
-                                var1.getName()));
-            } else {
-                this.plugin.sendMessage(
-                        var1,
-                        "fight-start-message.duel",
-                        MapUtil.mapOf("<opponent>", var2.getName()));
-                this.plugin.sendMessage(
-                        var2,
-                        "fight-start-message.duel",
-                        MapUtil.mapOf("<opponent>", var1.getName()));
-            }
-            this.kit.sendFightInfo(var1);
-            this.kit.sendFightInfo(var2);
-            if (this.kit.isElo()
-                    && this.plugin.getConfiguration().getBoolean("record-elo-fights")) {
-                this.recorder =
-                        new FightRecorder(
-                                this, Arrays.asList(var1.getUniqueId(), var2.getUniqueId()));
-                this.recorder.startRecording();
-            }
-            if (this.recorder == null
-                    && this.plugin.getConfiguration().getBoolean("record-all-fights")) {
-                this.recorder =
-                        new FightRecorder(
-                                this, Arrays.asList(var1.getUniqueId(), var2.getUniqueId()));
-                this.recorder.startRecording();
+                if (this.plugin.getConfiguration().getBoolean("limit-rankeds")) {
+                    stats.removeRanked();
+                    opponentStats.removeRanked();
+                }
+            } else if (this.plugin.getConfiguration().getBoolean("limit-unrankeds")) {
+                stats.removeUnranked();
+                opponentStats.removeUnranked();
             }
         }
+        this.startRound(player, targetPlayer, false);
+        if (this.kit.isElo()) {
+            int elo = stats.getElo(this.kit);
+            int opponentElo = opponentStats.getElo(this.kit);
+            this.plugin.sendMessage(player, "fight-start-message.elo", MapUtil.mapOf("<your_elo>",
+                    elo, "<opponent_elo>", opponentElo, "<you>", player.getName(),
+                    "<opponent>", targetPlayer.getName()));
+            this.plugin.sendMessage(targetPlayer, "fight-start-message.elo",
+                    MapUtil.mapOf("<your_elo>", opponentElo, "<opponent_elo>",
+                    elo, "<you>", targetPlayer.getName(), "<opponent>", player.getName()));
+        } else {
+            this.plugin.sendMessage(player, "fight-start-message.duel",
+                    MapUtil.mapOf("<opponent>", targetPlayer.getName()));
+            this.plugin.sendMessage(targetPlayer, "fight-start-message.duel",
+                    MapUtil.mapOf("<opponent>", player.getName()));
+        }
+        this.kit.sendFightInfo(player);
+        this.kit.sendFightInfo(targetPlayer);
+        if (this.kit.isElo() && this.plugin.getConfiguration().getBoolean("record-elo-fights")) {
+            this.recorder =
+                    new FightRecorder(this, Arrays.asList(player.getUniqueId(), targetPlayer.getUniqueId()));
+            this.recorder.startRecording();
+        }
+        if (!(this.recorder == null && this.plugin.getConfiguration().getBoolean("record-all-fights"))) {
+            return;
+        }
+
+        this.recorder = new FightRecorder(this, Arrays.asList(player.getUniqueId(), targetPlayer.getUniqueId()));
+        this.recorder.startRecording();
     }
 
     @Override
@@ -259,13 +206,13 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
     }
 
     @Override
-    public void setArena(Arena var1) {
-        this.arena = var1;
+    public void setArena(Arena arena) {
+        this.arena = arena;
     }
 
     @Override
-    public void setKit(BattleKit var1) {
-        this.kit = var1;
+    public void setKit(BattleKit kit) {
+        this.kit = kit;
     }
 
     @Override
@@ -276,345 +223,208 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
     @Override
     public boolean canStart() {
         if (super.arena == null) {
-            this.arena =
-                    this.plugin
-                            .getArenasManager()
-                            .getRandomArenaForKit(this.firstPlayer.getPlayer(), this.kit);
+            this.arena = this.plugin.getArenasManager()
+                    .getRandomArenaForKit(this.firstPlayer.getPlayer(), this.kit);
         }
-        return this.firstPlayer.isOnline()
-                && this.secondPlayer.isOnline()
-                && this.arena != null
-                && !this.arena.needsRollback()
-                && !this.arena.isUsing()
-                && this.arena.getLoc1() != null
-                && this.arena.getLoc2() != null
-                && this.arena.getLoc1().getWorld() != null;
+        return this.firstPlayer.isOnline() && this.secondPlayer.isOnline() && this.arena != null
+                && !this.arena.needsRollback() && !this.arena.isUsing() && this.arena.getLoc1() != null
+                && this.arena.getLoc2() != null && this.arena.getLoc1().getWorld() != null;
     }
 
     @Override
-    public void handleDeath(Player var1) {
-        SPDebugger.debug(var1.getName() + " handling death in " + this);
+    public void handleDeath(Player loser) {
+        SPDebugger.debug(loser.getName() + " handling death in " + this);
         if (!this.ended && (!this.breaktime || this.bestOf == null)) {
-            WrappedPlayer var2 =
-                    var1.getUniqueId().equals(this.firstPlayer.getUuid())
-                            ? this.secondPlayer
-                            : this.firstPlayer;
-            if (!var2.isOnline()) {
-                AbstractFight.setCurrentFight(var1, null);
-                this.plugin.clear(var1, true, true);
+            WrappedPlayer wrappedOpponent = loser.getUniqueId().equals(this.firstPlayer.getUuid())
+                    ? this.secondPlayer : this.firstPlayer;
+            if (!wrappedOpponent.isOnline()) {
+                AbstractFight.setCurrentFight(loser, null);
+                this.plugin.clear(loser, true, true);
                 this.arena.setUsing(false, null);
-                var1.sendMessage(ChatColor.RED + "An error occurred: opponent was not found");
-                Bukkit.getLogger()
-                        .warning(
-                                var2.getName()
-                                        + " player was not found. "
-                                        + var1.getName()
-                                        + " was teleported from fight alone: "
-                                        + this);
+                loser.sendMessage(ChatColor.RED + "An error occurred: opponent was not found");
+                Bukkit.getLogger().warning(wrappedOpponent.getName() + " player was not found. "
+                        + loser.getName() + " was teleported from fight alone: " + this);
             } else {
-                Player var3 = var2.getPlayer();
+                Player winner = wrappedOpponent.getPlayer();
                 if (this.bestOf != null) {
-                    boolean var4;
+                    boolean roundResult;
                     if (this.bestOf.getRounds() > 1) {
-                        boolean var5 = this.bestOf.endsNow(var1.getUniqueId());
-                        Bukkit.getPluginManager()
-                                .callEvent(
-                                        new RoundEndEvent(
-                                                this,
-                                                var5,
-                                                Collections.singletonList(var3),
-                                                Collections.singletonList(var1)));
-                        var4 = this.bestOf.handleWin(var3.getUniqueId());
-                        if (!var4) {
-                            this.sendRoundEndTitles(var3, var1);
-                            this.breaktime = true;
-                            this.arena.rollbackArena(this);
-                            int var6 = BestOf.getTicksBeforeNextRound();
-                            if (var6 > 3) {
-                                this.plugin.getSpectatorHandler().addSpectator(var1, this);
-                            }
-                            SPDebugger.debug("bestof duel arena resetting (if set so)...");
-                            (new BukkitRunnable() {
-
-                                        public void run() {
-                                            if (!Duel.this.ended
-                                                    && Duel.this.firstPlayer.isOnline()
-                                                    && Duel.this.secondPlayer.isOnline()) {
-                                                SPDebugger.debug(
-                                                        "duel next round starting in " + this);
-                                                Duel.this.startRound(
-                                                        Duel.this.firstPlayer.getPlayer(),
-                                                        Duel.this.secondPlayer.getPlayer(),
-                                                        true);
-                                                Duel.this.breaktime = false;
-                                            } else {
-                                                SPDebugger.debug(
-                                                        "could not start next round in "
-                                                                + this
-                                                                + " (ended="
-                                                                + Duel.this.ended
-                                                                + ")");
-                                            }
-                                        }
-                                    })
-                                    .runTaskLater(this.plugin, var6);
+                        boolean matchPoint = this.bestOf.endsNow(loser.getUniqueId());
+                        Bukkit.getPluginManager().callEvent(new RoundEndEvent(this, matchPoint,
+                                Collections.singletonList(winner), Collections.singletonList(loser)));
+                        roundResult = this.bestOf.handleWin(winner.getUniqueId());
+                        if (!roundResult) {
+                            scheduleNextRound(winner, loser);
                             return;
                         }
                     } else {
-                        var4 = this.bestOf.handleWin(var3.getUniqueId());
+                        roundResult = this.bestOf.handleWin(winner.getUniqueId());
                     }
-                    if (!var4) {
+                    if (!roundResult) {
                         return;
                     }
                 }
                 SPDebugger.debug("Ending fight " + this);
                 this.ended = true;
                 super.ended = System.currentTimeMillis();
-                Bukkit.getPluginManager().callEvent(new DuelEndEvent(this, var3, var1));
-                FightInventory var9 = new FightInventory(var1, this.plugin);
-                FightInventory var10 = new FightInventory(var3, this.plugin);
-                var9.setNextInventory(var10);
-                var10.setNextInventory(var9);
-                this.plugin.clear(
-                        var1,
-                        !this.allowSpectating()
-                                || this.kit.isBedwars()
-                                || this.kit.isBridges()
-                                || this.kit.isParkour(),
-                        true);
+                Bukkit.getPluginManager().callEvent(new DuelEndEvent(this, winner, loser));
+                FightInventory loserInventory = new FightInventory(loser, this.plugin);
+                FightInventory winnerInventory = new FightInventory(winner, this.plugin);
+                loserInventory.setNextInventory(winnerInventory);
+                winnerInventory.setNextInventory(loserInventory);
+                this.plugin.clear(loser, !this.allowSpectating() || this.kit.isBedwars()
+                        || this.kit.isBridges() || this.kit.isParkour(), true);
                 if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                    this.plugin.getTagManager().removeFromTeams(var1);
-                    this.plugin.getTagManager().removeFromTeams(var3);
+                    this.plugin.getTagManager().removeFromTeams(loser);
+                    this.plugin.getTagManager().removeFromTeams(winner);
                 }
-                UUID var11 = var1.getUniqueId();
-                UUID var7 = var3.getUniqueId();
-                SpectatorHandler var8 = this.plugin.getSpectatorHandler();
+                UUID loserId = loser.getUniqueId();
+                UUID winnerId = winner.getUniqueId();
+                SpectatorHandler spectatorHandler = this.plugin.getSpectatorHandler();
                 if (!this.doNotTeleport) {
-                    Scheduler.runLater(
-                            () -> {
-                                this.arena.setUsing(false, null);
-                                AbstractFight.setCurrentFight(var3, null);
-                                this.plugin.clear(var3, true, true);
-                                if (var8.getSpectatedFight(var1) == this) {
-                                    var8.removeSpectator(var1, true);
-                                }
-                            },
-                            20L
-                                            * this.plugin
-                                                    .getConfiguration()
-                                                    .getInt("wait-before-teleport")
-                                                    .intValue()
-                                    + 1L);
+                    Scheduler.runLater(() -> {
+                        this.arena.setUsing(false, null);
+                        AbstractFight.setCurrentFight(winner, null);
+                        this.plugin.clear(winner, true, true);
+                        if (spectatorHandler.getSpectatedFight(loser) == this) {
+                            spectatorHandler.removeSpectator(loser, true);
+                        }
+                    },
+                    20L * this.plugin.getConfiguration().getInt("wait-before-teleport").intValue() + 1L);
                 } else {
-                    if (var8.isSpectator(var1)) {
-                        var8.removeSpectator(var1, false);
+                    if (spectatorHandler.isSpectator(loser)) {
+                        spectatorHandler.removeSpectator(loser, false);
                     }
-                    AbstractFight.setCurrentFight(var1, null);
-                    AbstractFight.setCurrentFight(var3, null);
-                    this.plugin.clear(var3, false, true);
+                    AbstractFight.setCurrentFight(loser, null);
+                    AbstractFight.setCurrentFight(winner, null);
+                    this.plugin.clear(winner, false, true);
                     this.arena.setUsing(false, null);
                 }
-                SoundManager.playSound(var3, "fight-win");
-                SoundManager.playSound(var1, "fight-loss");
-                Scheduler.execute(
-                        this.plugin.getConfiguration().getBoolean("async-match-end"),
-                        () -> {
-                            Map var7x =
-                                    MapUtil.mapOf(
-                                            "<winner>",
-                                            var3.getName(),
-                                            "<loser>",
-                                            var1.getName(),
-                                            "<health>",
-                                            Math.round(var10.getHealth()) + "");
-                            this.plugin.sendMessage(var3, "you-won", var7x);
-                            this.plugin.sendTitle(var3, "you-won-title", "you-won-subtitle", var7x);
-                            this.plugin.sendMessage(var1, "did-not-win", var7x);
-                            this.plugin.sendTitle(
-                                    var1, "did-not-win-title", "did-not-win-subtitle", var7x);
-                            if (this.kit.isElo()) {
-                                var1.setMetadata(
-                                        "StrikePracticeEloFightsCooldown",
-                                        new FixedMetadataValue(
-                                                this.plugin, System.currentTimeMillis()));
-                                var3.setMetadata(
-                                        "StrikePracticeEloFightsCooldown",
-                                        new FixedMetadataValue(
-                                                this.plugin, System.currentTimeMillis()));
-                                int var8x = DefaultPlayerStats.getStats(var7).getElo(this.kit);
-                                int var9x = DefaultPlayerStats.getStats(var11).getElo(this.kit);
-                                this.doElo(var3, var8x, var1, var9x);
-                            }
-                            FightInventory.duelMessage(this, var3, var1, var10, var9);
-                            if (!this.doNotTeleport) {
-                                AbstractFight.setCurrentFight(var1, null);
-                            }
-                            if (this.isQueue()) {
-                                var1.setMetadata(
-                                        "StrikePracticeQueueFightsCooldown",
-                                        new FixedMetadataValue(
-                                                this.plugin, System.currentTimeMillis()));
-                                var3.setMetadata(
-                                        "StrikePracticeQueueFightsCooldown",
-                                        new FixedMetadataValue(
-                                                this.plugin, System.currentTimeMillis()));
-                            }
-                            boolean var12 =
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getBoolean("match-link-after-fight");
-                            if (var12) {
-                                String var13 =
-                                        CommonUtil.translateColors(
-                                                        this.plugin
-                                                                .getConfiguration()
-                                                                .getString("match-link"))
-                                                .replace("<ended>", Long.toString(this.getEnded()))
-                                                .replace(
-                                                        "<started>",
-                                                        Long.toString(this.getStarted()));
-                                var1.sendMessage(var13);
-                                var3.sendMessage(var13);
-                            }
-                            final boolean var10x =
-                                    this.plugin.getConfiguration().getBoolean("save-all-fights")
-                                            || this.kit.isElo()
-                                                    && this.plugin
-                                                            .getConfiguration()
-                                                            .getBoolean("save-elo-fights");
-                            SPDebugger.debug("fight saving enabled: " + var10x);
-                            if (this.recorder != null
-                                    && this.recorder.getRecordedMatch() != null
-                                    && this.recorder.isRecording()) {
-                                (new BukkitRunnable() {
+                SoundManager.playSound(winner, "fight-win");
+                SoundManager.playSound(loser, "fight-loss");
+                Scheduler.execute(this.plugin.getConfiguration().getBoolean("async-match-end"), () -> {
+                    Map replacements = MapUtil.mapOf("<winner>", winner.getName(), "<loser>",
+                            loser.getName(), "<health>", Math.round(winnerInventory.getHealth()) + "");
+                    this.plugin.sendMessage(winner, "you-won", replacements);
+                    this.plugin.sendTitle(winner, "you-won-title", "you-won-subtitle", replacements);
+                    this.plugin.sendMessage(loser, "did-not-win", replacements);
+                    this.plugin.sendTitle(loser, "did-not-win-title", "did-not-win-subtitle", replacements);
+                    if (this.kit.isElo()) {
+                        loser.setMetadata("StrikePracticeEloFightsCooldown",
+                                new FixedMetadataValue(this.plugin, System.currentTimeMillis()));
+                        winner.setMetadata("StrikePracticeEloFightsCooldown",
+                                new FixedMetadataValue(this.plugin, System.currentTimeMillis()));
+                        int winnerElo = DefaultPlayerStats.getStats(winnerId).getElo(this.kit);
+                        int loserElo = DefaultPlayerStats.getStats(loserId).getElo(this.kit);
+                        this.doElo(winner, winnerElo, loser, loserElo);
+                    }
+                    FightInventory.duelMessage(this, winner, loser, winnerInventory, loserInventory);
+                    if (!this.doNotTeleport) {
+                        AbstractFight.setCurrentFight(loser, null);
+                    }
+                    if (this.isQueue()) {
+                        loser.setMetadata("StrikePracticeQueueFightsCooldown",
+                                new FixedMetadataValue(this.plugin, System.currentTimeMillis()));
+                        winner.setMetadata("StrikePracticeQueueFightsCooldown",
+                                new FixedMetadataValue(this.plugin, System.currentTimeMillis()));
+                    }
+                    boolean matchLinkAfterFight = this.plugin.getConfiguration()
+                            .getBoolean("match-link-after-fight");
+                    if (matchLinkAfterFight) {
+                        String matchLink = CommonUtil.translateColors(this.plugin.getConfiguration()
+                                .getString("match-link")).replace("<ended>", Long.toString(this.getEnded()))
+                                .replace("<started>", Long.toString(this.getStarted()));
+                        loser.sendMessage(matchLink);
+                        winner.sendMessage(matchLink);
+                    }
+                    final boolean saveAllFights = this.plugin.getConfiguration().getBoolean("save-all-fights")
+                            || this.kit.isElo() && this.plugin.getConfiguration().getBoolean("save-elo-fights");
+                    SPDebugger.debug("fight saving enabled: " + saveAllFights);
+                    if (this.recorder != null && this.recorder.getRecordedMatch() != null
+                            && this.recorder.isRecording()) {
+                        (new BukkitRunnable() {
+                            public void run() {
+                                ArrayList participants = new ArrayList();
+                                participants.add(loserInventory);
+                                participants.add(winnerInventory);
+                                UUID playbackId = Duel.this.recorder.stopRecording(participants).getUUID();
+                                if (saveAllFights) {
+                                    SPDebugger.debug("Saving with replays...");
+                                    LegacySavedFight legacySavedFight = Duel.this.saveFight(
+                                        Collections.singletonList(winnerId), Collections.singletonList(loserId),
+                                        Collections.singletonList(winnerInventory),
+                                        Collections.singletonList(loserInventory), playbackId);
+                                    Duel.this.saveSavedFight(legacySavedFight);
+                                }
+                                if (!(playbackId != null && Duel.this.plugin.getConfiguration()
+                                        .getBoolean("kill-cam"))) {
+                                    return;
+                                }
 
-                                            public void run() {
-                                                ArrayList var1x = new ArrayList();
-                                                var1x.add(var9);
-                                                var1x.add(var10);
-                                                UUID var2 =
-                                                        Duel.this
-                                                                .recorder
-                                                                .stopRecording(var1x)
-                                                                .getUUID();
-                                                if (var10x) {
-                                                    SPDebugger.debug("Saving with replays...");
-                                                    LegacySavedFight var3x =
-                                                            Duel.this.saveFight(
-                                                                    Collections.singletonList(var7),
-                                                                    Collections.singletonList(
-                                                                            var11),
-                                                                    Collections.singletonList(
-                                                                            var10),
-                                                                    Collections.singletonList(var9),
-                                                                    var2);
-                                                    Duel.this.saveSavedFight(var3x);
-                                                }
-                                                if (var2 != null
-                                                        && Duel.this
-                                                                .plugin
-                                                                .getConfiguration()
-                                                                .getBoolean("kill-cam")) {
-                                                    ClickableMessage.sendMessage(
-                                                            var3,
-                                                            Duel.this
-                                                                    .plugin
-                                                                    .translateMessageLines(
-                                                                            var3,
-                                                                            "kill-cam",
-                                                                            true,
-                                                                            null)[0],
-                                                            "/replay " + var2 + " killcam 20");
-                                                    ClickableMessage.sendMessage(
-                                                            var1,
-                                                            Duel.this
-                                                                    .plugin
-                                                                    .translateMessageLines(
-                                                                            var1,
-                                                                            "kill-cam",
-                                                                            true,
-                                                                            null)[0],
-                                                            "/replay " + var2 + " killcam 20");
-                                                }
-                                            }
-                                        })
-                                        .runTaskLaterAsynchronously(this.plugin, 40L);
-                            } else if (var10x) {
-                                SPDebugger.debug("Saving without replays...");
-                                LegacySavedFight var11x =
-                                        this.saveFight(
-                                                Collections.singletonList(var7),
-                                                Collections.singletonList(var11),
-                                                Collections.singletonList(var10),
-                                                Collections.singletonList(var9),
-                                                null);
-                                this.saveSavedFight(var11x);
+                                ClickableMessage.sendMessage(winner, Duel.this.plugin.translateMessageLines(winner,
+                                        "kill-cam", true, null)[0], "/replay " + playbackId + " killcam 20");
+                                ClickableMessage.sendMessage(loser, Duel.this.plugin.translateMessageLines(loser,
+                                        "kill-cam", true, null)[0], "/replay " + playbackId + " killcam 20");
                             }
-                        });
+                        }).runTaskLaterAsynchronously(this.plugin, 40L);
+                    } else if (saveAllFights) {
+                        SPDebugger.debug("Saving without replays...");
+                        LegacySavedFight legacySavedFight = this.saveFight(Collections.singletonList(winnerId),
+                                Collections.singletonList(loserId), Collections.singletonList(winnerInventory),
+                                Collections.singletonList(loserInventory), null);
+                        this.saveSavedFight(legacySavedFight);
+                    }
+                });
             }
         } else {
-            SPDebugger.debug(
-                    var1.getName()
-                            + " died but not handled because ended="
-                            + this.ended
-                            + ", breaktime="
-                            + this.breaktime
-                            + ". This may be a bug.");
+            SPDebugger.debug(loser.getName() + " died but not handled because ended="
+                    + this.ended + ", breaktime=" + this.breaktime + ". This may be a bug.");
         }
     }
 
-    private void saveSavedFight(LegacySavedFight var1) {
-        SPDebugger.debug(
-                "Saving SavedFight "
-                        + var1
-                        + ", total players:"
-                        + var1.getLosers().size()
-                        + "/"
-                        + var1.getWinners().size());
+    private void saveSavedFight(LegacySavedFight legacySavedFight) {
+        SPDebugger.debug("Saving SavedFight " + legacySavedFight + ", total players:"
+                + legacySavedFight.getLosers().size() + "/" + legacySavedFight.getWinners().size());
         if (StrikePractice.getInstance().mySQL == null) {
             SPDebugger.debug("Never mind, SQL database is disabled...");
         } else {
             if (this.plugin.getConfiguration().getBoolean("legacy-fight-format")) {
                 SPDebugger.debug("Saving legacy");
-                var1.saveToDatabase();
+                legacySavedFight.saveToDatabase();
             } else {
                 SPDebugger.debug("Saving non-legacy");
-                var1.toSavedFight().saveToDatabase();
+                legacySavedFight.toSavedFight().saveToDatabase();
             }
         }
     }
 
     @Override
-    public void forceEnd(String var1) {
+    public void forceEnd(String reason) {
         try {
             if (this.firstPlayer.isOnline()) {
-                this.sendEndReasonAndClear(var1, this.firstPlayer.getPlayer());
+                this.sendEndReasonAndClear(reason, this.firstPlayer.getPlayer());
             }
             if (this.secondPlayer.isOnline()) {
-                this.sendEndReasonAndClear(var1, this.secondPlayer.getPlayer());
+                this.sendEndReasonAndClear(reason, this.secondPlayer.getPlayer());
             }
             Bukkit.getPluginManager().callEvent(new DuelEndEvent(this, null, null));
-            Brackets var2 = BracketsCommand.brackets;
-            if (var2 != null
-                    && (var2.getP1() != null && var2.getP1().equals(this.firstPlayer.getName())
-                            || var2.getP1() != null
-                                    && var2.getP1().equals(this.secondPlayer.getName())
-                            || var2.getP2() != null
-                                    && var2.getP2().equals(this.firstPlayer.getName())
-                            || var2.getP2() != null
-                                    && var2.getP2().equals(this.secondPlayer.getName()))) {
-                if (var1 != null) {
-                    for (String var4 : var2.getPlayers().keySet()) {
-                        Player var5 = PlayerUtil.getPlayer(var4);
-                        if (var5 != null) {
-                            var5.sendMessage(var1);
+            Brackets brackets = BracketsCommand.brackets;
+            if (brackets != null && (brackets.getP1() != null && brackets.getP1().equals(this.firstPlayer.getName())
+                    || brackets.getP1() != null && brackets.getP1().equals(this.secondPlayer.getName())
+                    || brackets.getP2() != null && brackets.getP2().equals(this.firstPlayer.getName())
+                    || brackets.getP2() != null && brackets.getP2().equals(this.secondPlayer.getName()))) {
+                if (reason != null) {
+                    for (String playerName : brackets.getPlayers().keySet()) {
+                        Player player = PlayerUtil.getPlayer(playerName);
+                        if (player != null) {
+                            player.sendMessage(reason);
                         }
                     }
                 }
-                var2.stop();
+                brackets.stop();
             }
-        } catch (Exception var9) {
-            var9.printStackTrace();
+        } catch (Exception failure) {
+            failure.printStackTrace();
         } finally {
             this.arena.setUsing(false, null);
             this.ended = true;
@@ -622,150 +432,139 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
         }
     }
 
-    private void sendEndReasonAndClear(String var1, Player var2) {
-        if (var2 != null) {
-            if (var1 != null) {
-                var2.sendMessage(var1);
-            }
-            AbstractFight.setCurrentFight(var2, null);
-            this.plugin.resetPlayer(var2, true, true, true);
-            if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                this.plugin.getTagManager().removeFromTeams(var2);
-            }
+    private void sendEndReasonAndClear(String reason, Player player) {
+        if (player == null) {
+            return;
+        }
+
+        if (reason != null) {
+            player.sendMessage(reason);
+        }
+        AbstractFight.setCurrentFight(player, null);
+        this.plugin.resetPlayer(player, true, true, true);
+        if (this.plugin.getTagManager().isColoredTagsEnabled()) {
+            this.plugin.getTagManager().removeFromTeams(player);
         }
     }
 
     @Override
-    public LegacySavedFight saveFight(
-            List<UUID> var1,
-            List<UUID> var2,
-            List<FightInventory> var3,
-            List<FightInventory> var4,
-            UUID var5) {
-        LegacySavedFight var6 = new LegacySavedFight();
-        var6.getWinners()
-                .put((UUID) var1.get(0), Bukkit.getOfflinePlayer((UUID) var1.get(0)).getName());
-        var6.getLosers()
-                .put((UUID) var2.get(0), Bukkit.getOfflinePlayer((UUID) var2.get(0)).getName());
-        var6.setArena(this.arena.getDisplayName());
-        var6.setKit(this.kit.getName());
-        var6.setCombo(this.kit.isCombo());
-        var6.setElo(this.kit.isElo());
-        var6.setBuild(this.kit.isBuild());
-        var6.setHorse(this.kit.isHorse());
-        var6.setOnlyBow(this.kit.isOnlyBow());
-        var6.setLosersInventories(var4);
-        var6.setWinnersInventories(var3);
-        var6.getLosersNewElo().add(this.loserOldElo + this.loserEloChange);
-        var6.getLosersOldElo().add(this.loserOldElo);
-        var6.getWinnersNewElo().add(this.winnerOldElo + this.winnerEloChange);
-        var6.getWinnersOldElo().add(this.winnerOldElo);
-        var6.setStarted(this.getStarted());
-        var6.setEnded(this.getEnded());
-        var6.setPlaybackUUID(var5);
-        this.createSavedFight(var1, var6);
-        this.createSavedFight(var2, var6);
-        var6.fightStatistics = this.getFightStatistics();
-        return var6;
+    public LegacySavedFight saveFight(List<UUID> winnerIds, List<UUID> loserIds,
+            List<FightInventory> winnerInventories, List<FightInventory> loserInventories, UUID playbackId) {
+        LegacySavedFight legacySavedFight = new LegacySavedFight();
+        legacySavedFight.getWinners().put((UUID) winnerIds.get(0),
+                Bukkit.getOfflinePlayer((UUID) winnerIds.get(0)).getName());
+        legacySavedFight.getLosers().put((UUID) loserIds.get(0),
+                Bukkit.getOfflinePlayer((UUID) loserIds.get(0)).getName());
+        legacySavedFight.setArena(this.arena.getDisplayName());
+        legacySavedFight.setKit(this.kit.getName());
+        legacySavedFight.setCombo(this.kit.isCombo());
+        legacySavedFight.setElo(this.kit.isElo());
+        legacySavedFight.setBuild(this.kit.isBuild());
+        legacySavedFight.setHorse(this.kit.isHorse());
+        legacySavedFight.setOnlyBow(this.kit.isOnlyBow());
+        legacySavedFight.setLosersInventories(loserInventories);
+        legacySavedFight.setWinnersInventories(winnerInventories);
+        legacySavedFight.getLosersNewElo().add(this.loserOldElo + this.loserEloChange);
+        legacySavedFight.getLosersOldElo().add(this.loserOldElo);
+        legacySavedFight.getWinnersNewElo().add(this.winnerOldElo + this.winnerEloChange);
+        legacySavedFight.getWinnersOldElo().add(this.winnerOldElo);
+        legacySavedFight.setStarted(this.getStarted());
+        legacySavedFight.setEnded(this.getEnded());
+        legacySavedFight.setPlaybackUUID(playbackId);
+        this.createSavedFight(winnerIds, legacySavedFight);
+        this.createSavedFight(loserIds, legacySavedFight);
+        legacySavedFight.fightStatistics = this.getFightStatistics();
+        return legacySavedFight;
     }
 
     @Override
-    public List<String> getTeammates(Player var1) {
-        return Collections.singletonList(var1.getName());
+    public List<String> getTeammates(Player player) {
+        return Collections.singletonList(player.getName());
     }
 
     @Override
-    public List<String> getOpponents(Player var1) {
-        return Collections.singletonList(
-                var1.getName().equals(this.firstPlayer.getName())
-                        ? this.secondPlayer.getName()
-                        : this.firstPlayer.getName());
+    public List<String> getOpponents(Player player) {
+        return Collections.singletonList(player.getName().equals(this.firstPlayer.getName())
+                ? this.secondPlayer.getName() : this.firstPlayer.getName());
     }
 
     @Nullable
-    public Player getOpponent(Player var1) {
-        if (var1 == null) {
+    public Player getOpponent(Player player) {
+        if (player == null) {
             return null;
-        } else if (var1.getUniqueId().equals(this.firstPlayer.getUuid())) {
-            return this.secondPlayer.getPlayer();
-        } else {
-            return var1.getUniqueId().equals(this.secondPlayer.getUuid())
-                    ? this.firstPlayer.getPlayer()
-                    : null;
         }
+        if (player.getUniqueId().equals(this.firstPlayer.getUuid())) {
+            return this.secondPlayer.getPlayer();
+        }
+        return player.getUniqueId().equals(this.secondPlayer.getUuid()) ? this.firstPlayer.getPlayer() : null;
     }
 
     @Override
-    public boolean playersAreTeammates(Player var1, Player var2) {
+    public boolean playersAreTeammates(Player firstPlayer, Player secondPlayer) {
         return false;
     }
 
     @Override
-    public boolean playersAreOpponents(Player var1, Player var2) {
-        return var1.getUniqueId().equals(this.firstPlayer.getUuid())
-                        && var2.getUniqueId().equals(this.secondPlayer.getUuid())
-                ? true
-                : var2.getUniqueId().equals(this.firstPlayer.getUuid())
-                        && var1.getUniqueId().equals(this.secondPlayer.getUuid());
+    public boolean playersAreOpponents(Player firstPlayer, Player secondPlayer) {
+        return firstPlayer.getUniqueId().equals(this.firstPlayer.getUuid())
+                && secondPlayer.getUniqueId().equals(this.secondPlayer.getUuid())
+                ? true : secondPlayer.getUniqueId().equals(this.firstPlayer.getUuid())
+                && firstPlayer.getUniqueId().equals(this.secondPlayer.getUuid());
     }
 
-    private void createSavedFight(List<UUID> var1, LegacySavedFight var2) {
-        for (UUID var4 : var1) {
-            FightStatistics var5 = this.getStatistics(var4);
-            var2.getHits().add(var5.getHits());
-            var2.getLongestCombo().add(var5.getLongestCombo());
-            var2.getPotionsThrown().add(var5.getPotionsThrown());
-            var2.getPotionsMissed().add(var5.getPotionsMissed());
-            var2.getPotionAccuracy().add(var5.getAccuracy());
+    private void createSavedFight(List<UUID> playerIds, LegacySavedFight legacySavedFight) {
+        for (UUID playerId : playerIds) {
+            FightStatistics fightStatistics = this.getStatistics(playerId);
+            legacySavedFight.getHits().add(fightStatistics.getHits());
+            legacySavedFight.getLongestCombo().add(fightStatistics.getLongestCombo());
+            legacySavedFight.getPotionsThrown().add(fightStatistics.getPotionsThrown());
+            legacySavedFight.getPotionsMissed().add(fightStatistics.getPotionsMissed());
+            legacySavedFight.getPotionAccuracy().add(fightStatistics.getAccuracy());
         }
     }
 
-    private void startRound(Player var1, Player var2, boolean var3) {
+    private void startRound(Player firstPlayer, Player secondPlayer, boolean teleportDirectly) {
         Bukkit.getPluginManager().callEvent(new RoundStartEvent(this));
-        if (var1.isDead()) {
-            var1.spigot().respawn();
+        if (firstPlayer.isDead()) {
+            firstPlayer.spigot().respawn();
         }
-        if (var2.isDead()) {
-            var2.spigot().respawn();
+        if (secondPlayer.isDead()) {
+            secondPlayer.spigot().respawn();
         }
-        if (this.plugin.getSpectatorHandler().isSpectator(var1)) {
-            this.plugin.getSpectatorHandler().removeSpectator(var1, false);
+        if (this.plugin.getSpectatorHandler().isSpectator(firstPlayer)) {
+            this.plugin.getSpectatorHandler().removeSpectator(firstPlayer, false);
         }
-        if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-            this.plugin.getSpectatorHandler().removeSpectator(var2, false);
+        if (this.plugin.getSpectatorHandler().isSpectator(secondPlayer)) {
+            this.plugin.getSpectatorHandler().removeSpectator(secondPlayer, false);
         }
-        this.plugin.clear(var1, false, false);
-        this.plugin.clear(var2, false, false);
+        this.plugin.clear(firstPlayer, false, false);
+        this.plugin.clear(secondPlayer, false, false);
         this.arena.setUsing(true, this);
         if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-            this.plugin
-                    .getTagManager()
-                    .setTagForUUIDs(var1, "team2", Collections.singletonList(var2.getUniqueId()));
-            this.plugin
-                    .getTagManager()
-                    .setTagForUUIDs(var2, "team2", Collections.singletonList(var1.getUniqueId()));
-            this.plugin
-                    .getTagManager()
-                    .setTagForUUIDs(var1, "team1", Collections.singletonList(var1.getUniqueId()));
-            this.plugin
-                    .getTagManager()
-                    .setTagForUUIDs(var2, "team1", Collections.singletonList(var2.getUniqueId()));
+            this.plugin.getTagManager().setTagForUUIDs(firstPlayer, "team2",
+                    Collections.singletonList(secondPlayer.getUniqueId()));
+            this.plugin.getTagManager().setTagForUUIDs(secondPlayer, "team2",
+                    Collections.singletonList(firstPlayer.getUniqueId()));
+            this.plugin.getTagManager().setTagForUUIDs(firstPlayer, "team1",
+                    Collections.singletonList(firstPlayer.getUniqueId()));
+            this.plugin.getTagManager().setTagForUUIDs(secondPlayer, "team1",
+                    Collections.singletonList(secondPlayer.getUniqueId()));
         }
-        if (Teleporter.teleport(var1, this.arena.getLoc1(), var3)
-                && Teleporter.teleport(var2, this.arena.getLoc2(), var3)) {
-            var1.hidePlayer(var2);
-            var2.hidePlayer(var1);
-            var1.showPlayer(var2);
-            var2.showPlayer(var1);
-            AbstractFight.setCurrentFight(var1, this);
-            AbstractFight.setCurrentFight(var2, this);
-            this.kit.giveKit(var1);
-            this.kit.giveKit(var2);
+        if (Teleporter.teleport(firstPlayer, this.arena.getLoc1(), teleportDirectly)
+                && Teleporter.teleport(secondPlayer, this.arena.getLoc2(), teleportDirectly)) {
+            firstPlayer.hidePlayer(secondPlayer);
+            secondPlayer.hidePlayer(firstPlayer);
+            firstPlayer.showPlayer(secondPlayer);
+            secondPlayer.showPlayer(firstPlayer);
+            AbstractFight.setCurrentFight(firstPlayer, this);
+            AbstractFight.setCurrentFight(secondPlayer, this);
+            this.kit.giveKit(firstPlayer);
+            this.kit.giveKit(secondPlayer);
             this.startCountdown();
-            var1.updateInventory();
-            var2.updateInventory();
+            firstPlayer.updateInventory();
+            secondPlayer.updateInventory();
             if (this.bestOf != null && this.bestOf.getRounds() > 1) {
-                this.bestOf.message(var1, var2);
+                this.bestOf.message(firstPlayer, secondPlayer);
             }
             if (this.kit.isBedwars()) {
                 this.bed1Broken = this.bed2Broken = false;
@@ -774,136 +573,88 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
                 this.resetFightStatisticsForNextRound();
             }
         } else {
-            this.forceEndDelayed(
-                    ChatColor.RED
-                            + "An error occurred in your fight and the fight was forced to end!");
+            this.forceEndDelayed(ChatColor.RED
+                    + "An error occurred in your fight and the fight was forced to end!");
         }
     }
 
-    private void sendRoundEndTitles(Player var1, Player var2) {
-        if (this.bestOf != null) {
-            int var3 = Math.max(1, this.bestOf.getCurrentRound() - 1);
-            int var4 = this.bestOf.getRounds();
-            int var5 = this.bestOf.getWins(var1);
-            int var6 = this.bestOf.getWins(var2);
-            Map var7 =
-                    MapUtil.mapOf(
-                            "<round>",
-                            var3,
-                            "<total_rounds>",
-                            var4,
-                            "<own_wins>",
-                            var5,
-                            "<opponent_wins>",
-                            var6,
-                            "<opponent>",
-                            var2.getName());
-            this.plugin.sendTitle(var1, "round-won-title", "round-won-subtitle", var7);
-            SoundManager.playSound(var1, "round-win");
-            Map var8 =
-                    MapUtil.mapOf(
-                            "<round>",
-                            var3,
-                            "<total_rounds>",
-                            var4,
-                            "<own_wins>",
-                            var6,
-                            "<opponent_wins>",
-                            var5,
-                            "<opponent>",
-                            var1.getName());
-            this.plugin.sendTitle(var2, "round-lost-title", "round-lost-subtitle", var8);
-            SoundManager.playSound(var2, "round-loss");
+    private void sendRoundEndTitles(Player winner, Player loser) {
+        if (this.bestOf == null) {
+            return;
         }
+
+        int round = Math.max(1, this.bestOf.getCurrentRound() - 1);
+        int rounds = this.bestOf.getRounds();
+        int wins = this.bestOf.getWins(winner);
+        int loserWins = this.bestOf.getWins(loser);
+        Map replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
+                rounds, "<own_wins>", wins, "<opponent_wins>", loserWins, "<opponent>", loser.getName());
+        this.plugin.sendTitle(winner, "round-won-title", "round-won-subtitle", replacements);
+        SoundManager.playSound(winner, "round-win");
+        Map loserReplacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
+                rounds, "<own_wins>", loserWins, "<opponent_wins>", wins, "<opponent>", winner.getName());
+        this.plugin.sendTitle(loser, "round-lost-title", "round-lost-subtitle", loserReplacements);
+        SoundManager.playSound(loser, "round-loss");
     }
 
     private void startCountdown() {
-        Countdown.startCountdown(
-                this,
-                Arrays.asList(this.firstPlayer.getPlayer(), this.secondPlayer.getPlayer()),
+        Countdown.startCountdown(this, Arrays.asList(this.firstPlayer.getPlayer(), this.secondPlayer.getPlayer()),
                 this.kit == null || this.kit.isStickSpawn());
     }
 
-    private void doElo(Player var1, int var2, Player var3, int var4) {
-        this.winnerOldElo = var2;
-        this.loserOldElo = var4;
-        EloChanges var5 =
-                new EloChanges(
-                        this.winnerOldElo, this.loserOldElo, this.winnerOldElo, this.loserOldElo);
-        EloCalculator.getEloCalculator().calculateElo(var5);
-        int var6 = var5.getWinnerNewElo();
-        int var7 = var5.getLoserNewElo();
-        int var8 = var5.getWinnerChange();
-        int var9 = var5.getLoserChange();
-        this.winnerEloChange = var8;
-        this.loserEloChange = var9;
-        UUID var10 = var1.getUniqueId();
-        UUID var11 = var3.getUniqueId();
-        DefaultPlayerStats var12 = DefaultPlayerStats.getStats(var10);
-        DefaultPlayerStats var13 = DefaultPlayerStats.getStats(var11);
+    private void doElo(Player firstPlayer, int firstElo, Player secondPlayer, int secondElo) {
+        this.winnerOldElo = firstElo;
+        this.loserOldElo = secondElo;
+        EloChanges eloChanges =
+                new EloChanges(this.winnerOldElo, this.loserOldElo, this.winnerOldElo, this.loserOldElo);
+        EloCalculator.getEloCalculator().calculateElo(eloChanges);
+        int winnerNewElo = eloChanges.getWinnerNewElo();
+        int loserNewElo = eloChanges.getLoserNewElo();
+        int winnerEloChange = eloChanges.getWinnerChange();
+        int loserEloChange = eloChanges.getLoserChange();
+        this.winnerEloChange = winnerEloChange;
+        this.loserEloChange = loserEloChange;
+        UUID playerId = firstPlayer.getUniqueId();
+        UUID targetId = secondPlayer.getUniqueId();
+        DefaultPlayerStats stats = DefaultPlayerStats.getStats(playerId);
+        DefaultPlayerStats opponentStats = DefaultPlayerStats.getStats(targetId);
         if (this.plugin.getConfiguration().getBoolean("elo-is-global-elo")) {
-            this.plugin.kits.forEach(
-                    var4x -> {
-                        if (var4x.isElo()) {
-                            var12.getPlayerElos().put(Stats.eloColumn(var4x), var6);
-                            var13.getPlayerElos().put(Stats.eloColumn(var4x), var7);
-                        }
-                    });
+            this.plugin.kits.forEach(kit -> {
+                if (kit.isElo()) {
+                    stats.getPlayerElos().put(Stats.eloColumn(kit), winnerNewElo);
+                    opponentStats.getPlayerElos().put(Stats.eloColumn(kit), loserNewElo);
+                }
+            });
         } else {
-            var12.getPlayerElos().put(Stats.eloColumn(this.kit), var6);
-            var13.getPlayerElos().put(Stats.eloColumn(this.kit), var7);
+            stats.getPlayerElos().put(Stats.eloColumn(this.kit), winnerNewElo);
+            opponentStats.getPlayerElos().put(Stats.eloColumn(this.kit), loserNewElo);
         }
-        this.sendEloChangeMsg(var1, var3, var2, var4, var6, var7, var8, var9, var3.getName());
-        this.sendEloChangeMsg(var1, var1, var2, var4, var6, var7, var8, var9, var3.getName());
-        this.saveEloHistory(var10, var8);
-        this.saveEloHistory(var11, var9);
+        this.sendEloChangeMsg(firstPlayer, secondPlayer, firstElo, secondElo,
+                winnerNewElo, loserNewElo, winnerEloChange, loserEloChange, secondPlayer.getName());
+        this.sendEloChangeMsg(firstPlayer, firstPlayer, firstElo, secondElo,
+                winnerNewElo, loserNewElo, winnerEloChange, loserEloChange, secondPlayer.getName());
+        this.saveEloHistory(playerId, winnerEloChange);
+        this.saveEloHistory(targetId, loserEloChange);
     }
 
-    private void sendEloChangeMsg(
-            Player var1,
-            Player var2,
-            int var3,
-            int var4,
-            int var5,
-            int var6,
-            int var7,
-            int var8,
-            String var9) {
-        this.plugin.sendMessage(
-                var2,
-                "elo-fight",
-                MapUtil.mapOf(
-                        "<player1>",
-                        var1.getName(),
-                        "<player2>",
-                        var9,
-                        "<elo1>",
-                        var5,
-                        "<elo2>",
-                        var6,
-                        "<old1>",
-                        var3,
-                        "<old2>",
-                        var4,
-                        "<diff1>",
-                        var7,
-                        "<diff2>",
-                        var8));
+    private void sendEloChangeMsg(Player player, Player opponent, int oldElo, int opponentOldElo,
+            int newElo, int opponentNewElo, int eloChange, int opponentChange, String opponentName) {
+        this.plugin.sendMessage(opponent, "elo-fight", MapUtil.mapOf("<player1>", player.getName(),
+                "<player2>", opponentName, "<elo1>", newElo, "<elo2>", opponentNewElo, "<old1>",
+                oldElo, "<old2>", opponentOldElo, "<diff1>", eloChange, "<diff2>", opponentChange));
     }
 
-    private void saveEloHistory(UUID var1, int var2) {
-        eloFights.compute(
-                var1,
-                (var2x, var3) -> {
-                    if (var3 == null) {
-                        var3 = new ArrayList<>();
-                    }
-                    if (var3.size() >= 10) {
-                        var3.remove(0);
-                    }
-                    var3.add(new EloChange(this.kit, var2));
-                    return var3;
-                });
+    private void saveEloHistory(UUID playerId, int elo) {
+        eloFights.compute(playerId, (candidatePlayerId, eloChanges) -> {
+            if (eloChanges == null) {
+                eloChanges = new ArrayList<>();
+            }
+            if (eloChanges.size() >= 10) {
+                eloChanges.remove(0);
+            }
+            eloChanges.add(new EloChange(this.kit, elo));
+            return eloChanges;
+        });
     }
 
     @Override
@@ -915,8 +666,8 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
         return this.premiumQueue;
     }
 
-    public void setPremiumQueue(boolean var1) {
-        this.premiumQueue = var1;
+    public void setPremiumQueue(boolean premiumQueue) {
+        this.premiumQueue = premiumQueue;
     }
 
     public Player getFirstPlayer() {
@@ -946,24 +697,24 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
     }
 
     @Override
-    public void setBestOf(BestOf var1) {
-        this.bestOf = var1;
+    public void setBestOf(BestOf bestOf) {
+        this.bestOf = bestOf;
     }
 
     public boolean isQueue() {
         return this.queue;
     }
 
-    public void setQueue(boolean var1) {
-        this.queue = var1;
+    public void setQueue(boolean queue) {
+        this.queue = queue;
     }
 
     public boolean isDoNotTeleport() {
         return this.doNotTeleport;
     }
 
-    public void setDoNotTeleport(boolean var1) {
-        this.doNotTeleport = var1;
+    public void setDoNotTeleport(boolean doNotTeleport) {
+        this.doNotTeleport = doNotTeleport;
     }
 
     @Override
@@ -984,32 +735,36 @@ public class Duel extends AbstractFight implements BestOfFight, Recordable {
     @Deprecated
     @Override
     public String toString() {
-        return "Duel{p1='"
-                + this.firstPlayer.getName()
-                + 39
-                + ", p2='"
-                + this.secondPlayer.getName()
-                + 39
-                + ", breaktime="
-                + this.breaktime
-                + ", cancelled="
-                + this.cancelled
-                + ", doNotTeleport="
-                + this.doNotTeleport
-                + ", queue="
-                + this.queue
-                + ", ended="
-                + this.ended
-                + ", premiumQueue="
-                + this.premiumQueue
-                + ", winnerEloChange="
-                + this.winnerEloChange
-                + ", loserEloChange="
-                + this.loserEloChange
-                + ", winnerOldElo="
-                + this.winnerOldElo
-                + ", loserOldElo="
-                + this.loserOldElo
-                + 125;
+        return "Duel{p1='" + this.firstPlayer.getName() + 39 + ", p2='" + this.secondPlayer.getName()
+                + 39 + ", breaktime=" + this.breaktime + ", cancelled=" + this.cancelled
+                + ", doNotTeleport=" + this.doNotTeleport + ", queue=" + this.queue
+                + ", ended=" + this.ended + ", premiumQueue=" + this.premiumQueue
+                + ", winnerEloChange=" + this.winnerEloChange + ", loserEloChange=" + this.loserEloChange
+                + ", winnerOldElo=" + this.winnerOldElo + ", loserOldElo=" + this.loserOldElo + 125;
     }
+
+    private void scheduleNextRound(Player winner, Player loser) {
+        this.sendRoundEndTitles(winner, loser);
+        this.breaktime = true;
+        this.arena.rollbackArena(this);
+        int ticksBeforeNextRound = BestOf.getTicksBeforeNextRound();
+        if (ticksBeforeNextRound > 3) {
+            this.plugin.getSpectatorHandler().addSpectator(loser, this);
+        }
+        SPDebugger.debug("bestof duel arena resetting (if set so)...");
+        (new BukkitRunnable() {
+            public void run() {
+                if (!Duel.this.ended && Duel.this.firstPlayer.isOnline() && Duel.this.secondPlayer.isOnline()) {
+                    SPDebugger.debug("duel next round starting in " + this);
+                    Duel.this.startRound(Duel.this.firstPlayer.getPlayer(),
+                            Duel.this.secondPlayer.getPlayer(), true);
+                    Duel.this.breaktime = false;
+                } else {
+                    SPDebugger.debug("could not start next round in " + this + " (ended=" + Duel.this.ended + ")");
+                }
+            }
+        }).runTaskLater(this.plugin, ticksBeforeNextRound);
+
+    }
+
 }

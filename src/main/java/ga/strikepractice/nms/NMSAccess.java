@@ -17,66 +17,69 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
 public interface NMSAccess {
+    int getPing(Player player);
 
-    int getPing(Player var1);
+    Object getChannel(Player player);
 
-    Object getChannel(Player var1);
+    void sendJsonMessage(Player player, String json);
 
-    void sendJsonMessage(Player var1, String var2);
+    void openSignEditor(Player player, Location location);
 
-    void openSignEditor(Player var1, Location var2);
+    SignUpdate getSignUpdate(Object packet);
 
-    SignUpdate getSignUpdate(Object var1);
+    void breakBlockWithAnimation(Block block, int progress);
 
-    void breakBlockWithAnimation(Block var1, int var2);
+    int getVersion(Player player);
 
-    int getVersion(Player var1);
+    void strikeLightning(Player player, Location location);
 
-    void strikeLightning(Player var1, Location var2);
+    String getLanguage(Player player);
 
-    String getLanguage(Player var1);
+    void sendKnockback(Player player, double x, double y, double z);
 
-    void sendKnockback(Player var1, double var2, double var4, double var6);
+    void clearArrows(Player player);
 
-    void clearArrows(Player var1);
+    void moveEntity(Entity entity, float yaw, float pitch);
 
-    void moveEntity(Entity var1, float var2, float var3);
-
-    default ItemStack getItemInOffHand(Player var1) {
+    default ItemStack getItemInOffHand(Player player) {
         try {
-            Method var2 = PlayerInventory.class.getMethod("getItemInOffHand");
-            return (ItemStack) var2.invoke(var1.getInventory());
-        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException var3) {
+            Method method = PlayerInventory.class.getMethod("getItemInOffHand");
+            return (ItemStack) method.invoke(player.getInventory());
+        } catch (NoSuchMethodException | IllegalAccessException
+                | InvocationTargetException reflectiveOperationException) {
             if (SPDebugger.getDEBUG()) {
                 SPDebugger.debug("getItemInOffHand failed");
-                var3.printStackTrace();
+                reflectiveOperationException.printStackTrace();
             }
             return null;
         }
     }
 
-    default void setItemInOffHand(Player var1, ItemStack var2) {
+    default void setItemInOffHand(Player player, ItemStack item) {
         try {
-            Method var3 = PlayerInventory.class.getMethod("setItemInOffHand", ItemStack.class);
-            var3.invoke(var1.getInventory(), var2);
-        } catch (NoSuchMethodException | IllegalAccessException | InvocationTargetException var4) {
+            Method method = PlayerInventory.class.getMethod("setItemInOffHand", ItemStack.class);
+            method.invoke(player.getInventory(), item);
+        } catch (NoSuchMethodException | IllegalAccessException
+                | InvocationTargetException reflectiveOperationException) {
             if (SPDebugger.getDEBUG()) {
                 SPDebugger.debug("setItemInOffHand failed");
-                var4.printStackTrace();
+                reflectiveOperationException.printStackTrace();
             }
         }
     }
 
-    default void playDamageParticles(Damage var1, Location var2) {
-        if (var1.isCritical()) {
-            for (int var3 = 0; var3 < StrikePractice.random.nextInt(5) + 10; var3++) {
-                var2.getWorld().playEffect(var2, Effect.CRIT, 1);
+    default void playDamageParticles(Damage damage, Location location) {
+        if (damage.isCritical()) {
+            for (int index = 0; index < StrikePractice.random.nextInt(5) + 10; index++) {
+                location.getWorld().playEffect(location, Effect.CRIT, 1);
             }
         }
-        if (var1.isSharpness()) {
-            for (int var4 = 0; var4 < StrikePractice.random.nextInt(5) + 10; var4++) {
-                var2.getWorld().playEffect(var2, Effect.MAGIC_CRIT, 1);
-            }
+        if (!damage.isSharpness()) {
+            return;
+        }
+
+        for (int index = 0; index < StrikePractice.random.nextInt(5) + 10; index++) {
+            location.getWorld().playEffect(location, Effect.MAGIC_CRIT, 1);
         }
     }
 }

@@ -9,11 +9,11 @@ public class EloChanges {
     private int winnerNewElo;
     private int loserNewElo;
 
-    public EloChanges(int var1, int var2, int var3, int var4) {
-        this.winnerOldElo = var1;
-        this.loserOldElo = var2;
-        this.winnerNewElo = var3;
-        this.loserNewElo = var4;
+    public EloChanges(int winnerOldElo, int loserOldElo, int winnerNewElo, int loserNewElo) {
+        this.winnerOldElo = winnerOldElo;
+        this.loserOldElo = loserOldElo;
+        this.winnerNewElo = winnerNewElo;
+        this.loserNewElo = loserNewElo;
     }
 
     public int getWinnerChange() {
@@ -40,11 +40,11 @@ public class EloChanges {
         return this.winnerOldElo;
     }
 
-    public void setLoserNewElo(int var1) {
-        this.loserNewElo = var1;
+    public void setLoserNewElo(int loserNewElo) {
+        this.loserNewElo = loserNewElo;
     }
 
-    public void setWinnerNewElo(int var1) {
-        this.winnerNewElo = var1;
+    public void setWinnerNewElo(int winnerNewElo) {
+        this.winnerNewElo = winnerNewElo;
     }
 }

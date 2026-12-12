@@ -13,141 +13,132 @@ import java.util.Objects;
 public class CheckKitItemsHelper {
     private CheckKitItemsHelper() {}
 
-    public static boolean isValidEditedKit(BattleKit var0, BattleKit var1) {
-        return var1 == null || validateItems(var0, var1);
+    public static boolean isValidEditedKit(BattleKit editedKit, BattleKit originalKit) {
+        return originalKit == null || validateItems(editedKit, originalKit);
     }
 
-    private static boolean validateItems(BattleKit var0, BattleKit var1) {
-        for (int var2 = 0; var2 < var0.getInv().length; var2++) {
-            ItemStack var3 = var0.getInv()[var2];
-            if (!var1.isChestAccess() && var3 != null) {
-                int var4 = countMatchingItems(var3, var0.getInv());
-                int var5 = countMatchingItems(var3, var1.getInv());
-                if (var4 > var5) {
-                    Bukkit.getLogger()
-                            .warning(
-                                    "Edited kit has "
-                                            + var4
-                                            + "x while the original kit has "
-                                            + var5
-                                            + "x "
-                                            + var3
-                                            + ". Not saving the kit.");
+    private static boolean validateItems(BattleKit editedKit, BattleKit originalKit) {
+        for (int index = 0; index < editedKit.getInv().length; index++) {
+            ItemStack item = editedKit.getInv()[index];
+            if (!originalKit.isChestAccess() && item != null) {
+                int expectedCount = countMatchingItems(item, editedKit.getInv());
+                int actualCount = countMatchingItems(item, originalKit.getInv());
+                if (expectedCount > actualCount) {
+                    Bukkit.getLogger().warning("Edited kit has " + expectedCount + "x while the original kit has "
+                            + actualCount + "x " + item + ". Not saving the kit.");
                     return false;
                 }
             }
-            if (!isItemAllowed(var1, var3)) {
+            if (!isItemAllowed(originalKit, item)) {
                 return false;
             }
         }
-        int var6 = countMatchingItems(var0.getHelmet(), var0.getInv());
-        int var7 = countMatchingItems(var0.getChestplate(), var0.getInv());
-        int var8 = countMatchingItems(var0.getLeggings(), var0.getInv());
-        int var9 = countMatchingItems(var0.getBoots(), var0.getInv());
-        return isItemAllowed(var1, var0.getHelmet())
-                && (var6 == 0 || countMatchingItems(var0.getHelmet(), var1.getInv()) > 0)
-                && isItemAllowed(var1, var0.getChestplate())
-                && (var7 == 0 || countMatchingItems(var0.getChestplate(), var1.getInv()) > 0)
-                && isItemAllowed(var1, var0.getLeggings())
-                && (var8 == 0 || countMatchingItems(var0.getLeggings(), var1.getInv()) > 0)
-                && isItemAllowed(var1, var0.getBoots())
-                && (var9 == 0 || countMatchingItems(var0.getBoots(), var1.getInv()) > 0);
+        int helmetCount = countMatchingItems(editedKit.getHelmet(), editedKit.getInv());
+        int chestplateCount = countMatchingItems(editedKit.getChestplate(), editedKit.getInv());
+        int leggingsCount = countMatchingItems(editedKit.getLeggings(), editedKit.getInv());
+        int bootsCount = countMatchingItems(editedKit.getBoots(), editedKit.getInv());
+        return isItemAllowed(originalKit, editedKit.getHelmet()) && (helmetCount == 0
+                || countMatchingItems(editedKit.getHelmet(), originalKit.getInv()) > 0)
+                && isItemAllowed(originalKit, editedKit.getChestplate()) && (chestplateCount == 0
+                || countMatchingItems(editedKit.getChestplate(), originalKit.getInv()) > 0)
+                && isItemAllowed(originalKit, editedKit.getLeggings()) && (leggingsCount == 0
+                || countMatchingItems(editedKit.getLeggings(), originalKit.getInv()) > 0)
+                && isItemAllowed(originalKit, editedKit.getBoots()) && (bootsCount == 0
+                || countMatchingItems(editedKit.getBoots(), originalKit.getInv()) > 0);
     }
 
-    private static int countMatchingItems(ItemStack var0, ItemStack... var1) {
-        int var2 = 0;
-        if (var0 != null && !ItemStackUtil.getItemTypeName(var0).equals("AIR")) {
-            for (ItemStack var6 : var1) {
-                if (var6 != null
-                        && ItemStackUtil.getItemTypeName(var6)
-                                .equals(ItemStackUtil.getItemTypeName(var0))) {
-                    var2 += var6.getAmount();
-                }
-            }
-            return var2;
-        } else {
+    private static int countMatchingItems(ItemStack item, ItemStack... items) {
+        int count = 0;
+        if (!(item != null && !ItemStackUtil.getItemTypeName(item).equals("AIR"))) {
             return 0;
         }
+
+        for (ItemStack currentItem : items) {
+            if (currentItem != null && ItemStackUtil.getItemTypeName(currentItem)
+                    .equals(ItemStackUtil.getItemTypeName(item))) {
+                count += currentItem.getAmount();
+            }
+        }
+        return count;
     }
 
-    private static boolean isItemAllowed(BattleKit var0, ItemStack var1) {
-        if (var1 == null) {
+    private static boolean isItemAllowed(BattleKit kit, ItemStack item) {
+        if (item == null) {
             return true;
         }
-        ItemStack var2 = var1.clone();
-        for (ItemStack var6 : var0.getInv()) {
-            if (var6 != null) {
-                var2.setAmount(var6.getAmount());
-                if (itemEqualsIgnoringCustomizations(var2, var6)) {
+        ItemStack otherItem = item.clone();
+        for (ItemStack currentItem : kit.getInv()) {
+            if (currentItem != null) {
+                otherItem.setAmount(currentItem.getAmount());
+                if (itemEqualsIgnoringCustomizations(otherItem, currentItem)) {
                     return true;
                 }
             }
         }
-        if (var0.getHelmet() != null) {
-            var2.setAmount(var0.getHelmet().getAmount());
-            if (itemEqualsIgnoringCustomizations(var2, var0.getHelmet())) {
+        if (kit.getHelmet() != null) {
+            otherItem.setAmount(kit.getHelmet().getAmount());
+            if (itemEqualsIgnoringCustomizations(otherItem, kit.getHelmet())) {
                 return true;
             }
         }
-        if (var0.getChestplate() != null) {
-            var2.setAmount(var0.getChestplate().getAmount());
-            if (itemEqualsIgnoringCustomizations(var2, var0.getChestplate())) {
+        if (kit.getChestplate() != null) {
+            otherItem.setAmount(kit.getChestplate().getAmount());
+            if (itemEqualsIgnoringCustomizations(otherItem, kit.getChestplate())) {
                 return true;
             }
         }
-        if (var0.getLeggings() != null) {
-            var2.setAmount(var0.getLeggings().getAmount());
-            if (itemEqualsIgnoringCustomizations(var2, var0.getLeggings())) {
+        if (kit.getLeggings() != null) {
+            otherItem.setAmount(kit.getLeggings().getAmount());
+            if (itemEqualsIgnoringCustomizations(otherItem, kit.getLeggings())) {
                 return true;
             }
         }
-        if (var0.getBoots() != null) {
-            var2.setAmount(var0.getBoots().getAmount());
-            return itemEqualsIgnoringCustomizations(var2, var0.getBoots());
-        } else {
+        if (kit.getBoots() == null) {
             return false;
         }
+
+        otherItem.setAmount(kit.getBoots().getAmount());
+        return itemEqualsIgnoringCustomizations(otherItem, kit.getBoots());
     }
 
-    private static boolean itemEqualsIgnoringCustomizations(ItemStack var0, ItemStack var1) {
-        if (var0 != null && var1 != null) {
-            if (var0.getType() != var1.getType()) {
-                if (SPDebugger.getTRACE()) {
-                    SPDebugger.trace(
-                            "itemEqualsIgnoringCustomizations: item1.getType() != item2.getType()");
-                }
-                return false;
-            } else if (var0.getDurability() != var1.getDurability()) {
-                if (SPDebugger.getTRACE()) {
-                    SPDebugger.trace(
-                            "itemEqualsIgnoringCustomizations: item1.getDurability() != item2.getDurability()");
-                }
-                return false;
-            } else if (var0.getEnchantments().size() != var1.getEnchantments().size()) {
-                if (SPDebugger.getTRACE()) {
-                    SPDebugger.trace(
-                            "itemEqualsIgnoringCustomizations: item1.getEnchantments().size() != item2.getEnchantments().size()");
-                }
-                return false;
-            } else {
-                for (Entry var3 : var0.getEnchantments().entrySet()) {
-                    if (!var1.getEnchantments().containsKey(var3.getKey())
-                            || !Objects.equals(
-                                    var1.getEnchantments().get(var3.getKey()), var3.getValue())) {
-                        if (SPDebugger.getTRACE()) {
-                            SPDebugger.trace(
-                                    "itemEqualsIgnoringCustomizations: !item2.getEnchantments().containsKey(entry.getKey()) || !Objects.equals(item2.getEnchantments().get(entry.getKey()), entry.getValue())");
-                        }
-                        return false;
-                    }
-                }
-                return true;
-            }
-        } else {
+    private static boolean itemEqualsIgnoringCustomizations(ItemStack firstItem, ItemStack secondItem) {
+        if (!(firstItem != null && secondItem != null)) {
             if (SPDebugger.getTRACE()) {
                 SPDebugger.trace("itemEqualsIgnoringCustomizations: item1 or item2 is null");
             }
-            return var0 == var1;
+            return firstItem == secondItem;
         }
+
+        if (firstItem.getType() != secondItem.getType()) {
+            if (SPDebugger.getTRACE()) {
+                SPDebugger.trace("itemEqualsIgnoringCustomizations: item1.getType() != item2.getType()");
+            }
+            return false;
+        }
+        if (firstItem.getDurability() != secondItem.getDurability()) {
+            if (SPDebugger.getTRACE()) {
+                SPDebugger.trace(
+                        "itemEqualsIgnoringCustomizations: item1.getDurability() != item2.getDurability()");
+            }
+            return false;
+        }
+        if (firstItem.getEnchantments().size() != secondItem.getEnchantments().size()) {
+            if (SPDebugger.getTRACE()) {
+                SPDebugger.trace(
+                        "itemEqualsIgnoringCustomizations: item1.getEnchantments().size() != item2.getEnchantments().size()");
+            }
+            return false;
+        }
+        for (Entry entry : firstItem.getEnchantments().entrySet()) {
+            if (!secondItem.getEnchantments().containsKey(entry.getKey())
+                    || !Objects.equals(secondItem.getEnchantments().get(entry.getKey()), entry.getValue())) {
+                if (SPDebugger.getTRACE()) {
+                    SPDebugger.trace(
+                            "itemEqualsIgnoringCustomizations: !item2.getEnchantments().containsKey(entry.getKey()) || !Objects.equals(item2.getEnchantments().get(entry.getKey()), entry.getValue())");
+                }
+                return false;
+            }
+        }
+        return true;
     }
 }

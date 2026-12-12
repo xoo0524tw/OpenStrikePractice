@@ -19,74 +19,60 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Map.Entry;
 
 public class DifficultySelectionMenu extends PaginatedMenu {
-
     private final BotFight botFight;
-
     private final FileConfiguration config;
 
-    public DifficultySelectionMenu(Player var1, BotFight var2) {
-        this(
-                var1,
-                StrikePractice.getInstance().getMenuManager().do_("bot/difficulty-selector.yml"),
-                var2);
+    public DifficultySelectionMenu(Player player, BotFight botFight) {
+        this(player, StrikePractice.getInstance().getMenuManager().do_("bot/difficulty-selector.yml"), botFight);
     }
 
-    private DifficultySelectionMenu(Player var1, FileConfiguration var2, BotFight var3) {
-        super(
-                var1,
-                var2.getString("general.title"),
-                MenuSize.parse(var2.getString("general.rows")));
-        this.config = var2;
-        this.botFight = var3;
-        for (String var5 : var2.getConfigurationSection("general.base-buttons").getKeys(false)) {
-            this.loadButton(var2.getConfigurationSection("general.base-buttons." + var5));
+    private DifficultySelectionMenu(Player player, FileConfiguration config, BotFight botFight) {
+        super(player, config.getString("general.title"), MenuSize.parse(config.getString("general.rows")));
+        this.config = config;
+        this.botFight = botFight;
+        for (String key : config.getConfigurationSection("general.base-buttons").getKeys(false)) {
+            this.loadButton(config.getConfigurationSection("general.base-buttons." + key));
         }
-        for (Entry var9 : this.getPlugin().getBotManager().getSettings().entrySet()) {
-            String var6 = (String) var9.getKey();
-            BotSettings var7 = (BotSettings) var9.getValue();
-            this.addButton(this.createDifficultyButton(var6, var7));
+        for (Entry entry : this.getPlugin().getBotManager().getSettings().entrySet()) {
+            String key = (String) entry.getKey();
+            BotSettings entryValue = (BotSettings) entry.getValue();
+            this.addButton(this.createDifficultyButton(key, entryValue));
         }
     }
 
-    public StrikeButton createDifficultyButton(String var1, BotSettings var2) {
-        ItemStack var3 = var2.getIcon();
-        if (var3 == null) {
+    public StrikeButton createDifficultyButton(String name, BotSettings botSettings) {
+        ItemStack icon = botSettings.getIcon();
+        if (icon == null) {
             return null;
         }
-        TextResolver var4 = this.deserializeActions(var1, var2);
-        ItemStack var5 = var3.clone();
-        ItemMeta var6 = var5.getItemMeta();
-        if (var6 != null) {
-            var6.setLore(var4.resolveList(this.config.getStringList("difficulties.lore")));
-            var5.setItemMeta(var6);
+        TextResolver textResolver = this.deserializeActions(name, botSettings);
+        ItemStack item = icon.clone();
+        ItemMeta meta = item.getItemMeta();
+        if (meta != null) {
+            meta.setLore(textResolver.resolveList(this.config.getStringList("difficulties.lore")));
+            item.setItemMeta(meta);
         }
-        return new StrikeButton(
-                var5,
-                this.deserializeActions(
-                        this.config.getConfigurationSection("difficulties.actions"), var4));
+        return new StrikeButton(item,
+                this.deserializeActions(this.config.getConfigurationSection("difficulties.actions"), textResolver));
     }
 
-    private TextResolver deserializeActions(String var1, BotSettings var2) {
-        return new TextResolver()
-                .replace("<difficulty>", var1)
-                .replaceObject("<cps>", var2.getCps())
-                .replaceObject("<wtap>", var2.getWTap())
-                .replaceObject("<reach>", var2.getReach())
-                .replaceObject("<strafe>", var2.getStrafe())
-                .replaceObject("<attack-delay>", var2.getAttackDelay())
-                .replaceObject("<miss-chance>", var2.getHitMissChance())
-                .replaceObject("<pot-miss-chance>", var2.getPotMissChance());
+    private TextResolver deserializeActions(String actionName, BotSettings actionData) {
+        return new TextResolver().replace("<difficulty>", actionName).replaceObject("<cps>", actionData.getCps())
+                .replaceObject("<wtap>", actionData.getWTap()).replaceObject("<reach>", actionData.getReach())
+                .replaceObject("<strafe>", actionData.getStrafe())
+                .replaceObject("<attack-delay>", actionData.getAttackDelay())
+                .replaceObject("<miss-chance>", actionData.getHitMissChance())
+                .replaceObject("<pot-miss-chance>", actionData.getPotMissChance());
     }
 
     @Override
-    public StrikeAction deserializeAction(String var1, String var2, ClickType... var3) {
-        return "SELECT".equals(var1)
-                ? new StrikeAction(() -> this.selectDifficulty(var2), var3)
-                : super.deserializeAction(var1, var2, var3);
+    public StrikeAction deserializeAction(String actionName, String actionData, ClickType... clickType) {
+        return "SELECT".equals(actionName) ? new StrikeAction(() -> this.selectDifficulty(actionData), clickType)
+                : super.deserializeAction(actionName, actionData, clickType);
     }
 
-    public void selectDifficulty(String var1) {
-        this.botFight.setDifficulty(var1);
+    public void selectDifficulty(String difficultyName) {
+        this.botFight.setDifficulty(difficultyName);
         if (this.botFight.canStart()) {
             this.botFight.start();
         } else {

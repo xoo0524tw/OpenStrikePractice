@@ -10,15 +10,16 @@ import org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason;
 
 public class RegenListener implements Listener {
     @EventHandler
-    public void onRegen(EntityRegainHealthEvent var1) {
-        if (var1.getEntity() instanceof Player && var1.getRegainReason() == RegainReason.SATIATED) {
-            Player var2 = (Player) var1.getEntity();
-            BattleKit var3 = BattleKit.getCurrentKit(var2);
-            if (var3 != null
-                    && var3.getName() != null
-                    && var3.getName().toLowerCase().contains("uhc")) {
-                var1.setCancelled(true);
-            }
+    public void onRegen(EntityRegainHealthEvent event) {
+        if (!(event.getEntity() instanceof Player && event.getRegainReason() == RegainReason.SATIATED)) {
+            return;
+        }
+
+        Player entity = (Player) event.getEntity();
+        BattleKit currentKit = BattleKit.getCurrentKit(entity);
+        if (currentKit != null && currentKit.getName() != null
+                && currentKit.getName().toLowerCase().contains("uhc")) {
+            event.setCancelled(true);
         }
     }
 }

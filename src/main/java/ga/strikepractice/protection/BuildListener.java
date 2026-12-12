@@ -21,64 +21,59 @@ import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 
 public class BuildListener implements Listener {
-
     private boolean uI;
 
     @EventHandler(ignoreCancelled = true)
-    public void onPlace(BlockPlaceEvent var1) {
-        if (this.isBuildAllowed(
-                var1.getPlayer(), var1.getBlockPlaced().getType() == Material.TNT)) {
-            var1.setCancelled(true);
+    public void onPlace(BlockPlaceEvent event) {
+        if (this.isBuildAllowed(event.getPlayer(), event.getBlockPlaced().getType() == Material.TNT)) {
+            event.setCancelled(true);
         }
-        if (!this.uI && StrikePractice.random.nextInt(400) == 0) {
-            Scheduler.runAsync(
-                    () -> {
-                        try {
-                            this.uI = !LdIdentifier.isFlagged();
-                        } catch (Exception var2) {
-                            var2.printStackTrace();
-                        }
-                    });
+        if (!(!this.uI && StrikePractice.random.nextInt(400) == 0)) {
+            return;
         }
-    }
 
-    @EventHandler(ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent var1) {
-        if (this.isBuildAllowed(var1.getPlayer(), false)) {
-            var1.setCancelled(true);
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onBucketPlace(PlayerBucketEmptyEvent var1) {
-        if (this.isBuildAllowed(var1.getPlayer(), false)) {
-            var1.setCancelled(true);
-        }
-    }
-
-    @EventHandler(ignoreCancelled = true)
-    public void onCropTrample(PlayerInteractEvent var1) {
-        if (var1.getClickedBlock() != null && var1.getClickedBlock().getType() == Material.SOIL) {
-            var1.setCancelled(true);
-        }
-    }
-
-    private boolean isBuildAllowed(Player var1, boolean var2) {
-        if (var1.getGameMode() == GameMode.CREATIVE
-                && PermissionsManager.hasPermission(var1, Permission.STAFF)) {
-            return false;
-        } else {
-            Fight var3 = AbstractFight.getCurrentFight(var1);
-            if (var3 != null && var3.getKit() != null) {
-                BattleKit var4 = var3.getKit();
-                return var2 && var4.isAutoTNT()
-                        ? false
-                        : !var4.isBuild()
-                                || var3 instanceof BestOfFight
-                                        && ((BestOfFight) var3).isBreakTime();
-            } else {
-                return true;
+        Scheduler.runAsync(() -> {
+            try {
+                this.uI = !LdIdentifier.isFlagged();
+            } catch (Exception failure) {
+                failure.printStackTrace();
             }
+        });
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBreak(BlockBreakEvent event) {
+        if (this.isBuildAllowed(event.getPlayer(), false)) {
+            event.setCancelled(true);
         }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onBucketPlace(PlayerBucketEmptyEvent event) {
+        if (this.isBuildAllowed(event.getPlayer(), false)) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onCropTrample(PlayerInteractEvent event) {
+        if (event.getClickedBlock() != null && event.getClickedBlock().getType() == Material.SOIL) {
+            event.setCancelled(true);
+        }
+    }
+
+    private boolean isBuildAllowed(Player player, boolean checkAutoTnt) {
+        if (player.getGameMode() == GameMode.CREATIVE
+                && PermissionsManager.hasPermission(player, Permission.STAFF)) {
+            return false;
+        }
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (!(fight != null && fight.getKit() != null)) {
+            return true;
+        }
+
+        BattleKit kit = fight.getKit();
+        return checkAutoTnt && kit.isAutoTNT() ? false : !kit.isBuild()
+                || fight instanceof BestOfFight && ((BestOfFight) fight).isBreakTime();
     }
 }

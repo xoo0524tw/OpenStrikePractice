@@ -11,21 +11,21 @@ public final class WrappedPlayer {
     private final UUID uuid;
     private transient WeakReference<Player> playerRef;
 
-    public WrappedPlayer(Player var1) {
-        this.name = var1.getName();
-        this.uuid = var1.getUniqueId();
-        this.playerRef = new WeakReference<>(var1);
+    public WrappedPlayer(Player player) {
+        this.name = player.getName();
+        this.uuid = player.getUniqueId();
+        this.playerRef = new WeakReference<>(player);
     }
 
-    public WrappedPlayer(String var1, UUID var2) {
-        this.name = var1;
-        this.uuid = var2;
-        this.playerRef = new WeakReference<>(Bukkit.getPlayer(var2));
+    public WrappedPlayer(String name, UUID uuid) {
+        this.name = name;
+        this.uuid = uuid;
+        this.playerRef = new WeakReference<>(Bukkit.getPlayer(uuid));
     }
 
     public String getName() {
-        Player var1 = this.getPlayer();
-        return var1 != null ? (this.name = var1.getName()) : this.name;
+        Player player = this.getPlayer();
+        return player != null ? (this.name = player.getName()) : this.name;
     }
 
     public UUID getUuid() {
@@ -33,21 +33,20 @@ public final class WrappedPlayer {
     }
 
     public Player getPlayer() {
-        Player var1 = this.playerRef.get();
-        if (var1 == null) {
-            var1 = Bukkit.getPlayer(this.uuid);
-            this.playerRef = new WeakReference<>(var1);
+        Player player = this.playerRef.get();
+        if (player == null) {
+            player = Bukkit.getPlayer(this.uuid);
+            this.playerRef = new WeakReference<>(player);
         }
-        return var1;
+        return player;
     }
 
     public Player getPlayerOrThrow() {
-        Player var1 = this.getPlayer();
-        if (var1 == null) {
+        Player player = this.getPlayer();
+        if (player == null) {
             throw new IllegalStateException("Player is not online: " + this.uuid);
-        } else {
-            return var1;
         }
+        return player;
     }
 
     public boolean isOnline() {

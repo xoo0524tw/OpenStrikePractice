@@ -37,103 +37,92 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Set;
 
 public final class BotDuelCommand implements CommandExecutor, Listener {
-
     private final StrikePractice plugin;
 
-    public BotDuelCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public BotDuelCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
     public final void onClick(InventoryClickEvent e) {
-        if (e.getWhoClicked() instanceof Player) {
-            HumanEntity var10000 = e.getWhoClicked();
-            Intrinsics.checkNotNull(
-                    var10000, "null cannot be cast to non-null type org.bukkit.entity.Player");
-            Player var2 = (Player) var10000;
-            InventoryHolder var3 = e.getInventory().getHolder();
-            if (var3 instanceof BotDuelHolder) {
-                String var10 = e.getView().getTitle();
-                String var10001 = this.plugin.getConfiguration().getString("inventory-title");
-                if (Intrinsics.areEqual(var10, CommonUtilKt.translateColors(var10001))) {
-                    if (e.getClickedInventory() == null
-                            || Intrinsics.areEqual(e.getClickedInventory(), var2.getInventory())) {
-                        return;
-                    }
-                    if (ItemStackUtil.isValid(e.getCurrentItem())) {
-                        e.setCancelled(true);
-                        ItemMeta var11 = e.getCurrentItem().getItemMeta();
-                        if ((var11 != null ? var11.hasDisplayName() : false)
-                                && e.getSlot() == e.getInventory().getSize() - 1) {
-                            Boolean var12 =
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getBoolean("kit-editor-in-kit-selector");
-                            if (var12) {
-                                this.plugin.getPlayerKitsHandler().openKitEditor(var2);
-                                return;
-                            }
-                        }
-                        BattleKit var4 = BattleKit.getKit(var2, e.getCurrentItem(), false);
-                        BattleKit var5 =
-                                this.plugin
-                                        .getPlayerKitsHandler()
-                                        .getPlayerKits(var2)
-                                        .getCustomKit();
-                        if (var5 != null) {
-                            String var13;
-                            label61:
-                            {
-                                var13 = var5.getName();
-                                ItemStack var15 = e.getCurrentItem();
-                                if (var15 != null) {
-                                    ItemMeta var16 = var15.getItemMeta();
-                                    if (var16 != null) {
-                                        var10001 = var16.getDisplayName();
-                                        break label61;
-                                    }
-                                }
-                                var10001 = null;
-                            }
-                            if (Intrinsics.areEqual(var13, var10001)) {
-                                var4 = var5;
-                            }
-                        }
-                        if (var4 == null) {
-                            var2.sendMessage(
-                                    ChatColor.RED.toString()
-                                            + "Error: invalid kit.. please try another kit and contact admins!");
-                            return;
-                        }
-                        if (e.getClick() == ClickType.SHIFT_LEFT
-                                || e.getClick() == ClickType.SHIFT_RIGHT) {
-                            Boolean var14 =
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getBoolean("preview.shift-click-preview");
-                            if (var14) {
-                                KitPreview.openPreview(var2, var4, this.plugin);
-                                return;
-                            }
-                        }
-                        int var6 = ((BotDuelHolder) var3).getRounds();
-                        BattleKitType[] var8 =
-                                new BattleKitType[] {BattleKitType.BOT_FIGHT, BattleKitType.ANY};
-                        BattleKit var7 = RandomKitHelper.selectRandomKit(var4, false, var8);
-                        BotDuel var9 = new BotDuel(this.plugin, var2, var7);
-                        if (var6 > 0) {
-                            var9.setBestOf(new BestOf(var6));
-                        }
-                        ArenaSelector.open(
-                                var2,
-                                var7,
-                                var2x ->
-                                        BotDuelCommand.selectArenaAndOpenDifficulty(
-                                                var9, var2, var2x));
-                    }
-                }
+        if (!(e.getWhoClicked() instanceof Player)) {
+            return;
+        }
+
+        HumanEntity humanEntity = e.getWhoClicked();
+        Intrinsics.checkNotNull(humanEntity, "null cannot be cast to non-null type org.bukkit.entity.Player");
+        Player player = (Player) humanEntity;
+        InventoryHolder inventoryHolder = e.getInventory().getHolder();
+        if (!(inventoryHolder instanceof BotDuelHolder)) {
+            return;
+        }
+
+        String title = e.getView().getTitle();
+        String inventoryTitle = this.plugin.getConfiguration().getString("inventory-title");
+        if (!Intrinsics.areEqual(title, CommonUtilKt.translateColors(inventoryTitle))) {
+            return;
+        }
+
+        if (e.getClickedInventory() == null
+                || Intrinsics.areEqual(e.getClickedInventory(), player.getInventory())) {
+            return;
+        }
+        if (!ItemStackUtil.isValid(e.getCurrentItem())) {
+            return;
+        }
+
+        e.setCancelled(true);
+        ItemMeta meta = e.getCurrentItem().getItemMeta();
+        if ((meta != null ? meta.hasDisplayName() : false) && e.getSlot() == e.getInventory().getSize() - 1) {
+            Boolean kitEditorInKitSelector =
+                    this.plugin.getConfiguration().getBoolean("kit-editor-in-kit-selector");
+            if (kitEditorInKitSelector) {
+                this.plugin.getPlayerKitsHandler().openKitEditor(player);
+                return;
             }
         }
+        BattleKit kit = BattleKit.getKit(player, e.getCurrentItem(), false);
+        BattleKit customKit = this.plugin.getPlayerKitsHandler().getPlayerKits(player).getCustomKit();
+        if (customKit != null) {
+            String kitName;
+            label61: {
+                kitName = customKit.getName();
+                ItemStack clickedItem = e.getCurrentItem();
+                if (clickedItem != null) {
+                    ItemMeta clickedMeta = clickedItem.getItemMeta();
+                    if (clickedMeta != null) {
+                        inventoryTitle = clickedMeta.getDisplayName();
+                        break label61;
+                    }
+                }
+                inventoryTitle = null;
+            }
+            if (Intrinsics.areEqual(kitName, inventoryTitle)) {
+                kit = customKit;
+            }
+        }
+        if (kit == null) {
+            player.sendMessage(ChatColor.RED.toString()
+                    + "Error: invalid kit.. please try another kit and contact admins!");
+            return;
+        }
+        if (e.getClick() == ClickType.SHIFT_LEFT || e.getClick() == ClickType.SHIFT_RIGHT) {
+            Boolean previewShiftClickPreview =
+                    this.plugin.getConfiguration().getBoolean("preview.shift-click-preview");
+            if (previewShiftClickPreview) {
+                KitPreview.openPreview(player, kit, this.plugin);
+                return;
+            }
+        }
+        int rounds = ((BotDuelHolder) inventoryHolder).getRounds();
+        BattleKitType[] battleKitTypes = new BattleKitType[] {BattleKitType.BOT_FIGHT, BattleKitType.ANY};
+        BattleKit selectedKit = RandomKitHelper.selectRandomKit(kit, false, battleKitTypes);
+        BotDuel botDuel = new BotDuel(this.plugin, player, selectedKit);
+        if (rounds > 0) {
+            botDuel.setBestOf(new BestOf(rounds));
+        }
+        ArenaSelector.open(player, selectedKit,
+                arena -> BotDuelCommand.selectArenaAndOpenDifficulty(botDuel, player, arena));
     }
 
     public boolean onCommand(CommandSender p, Command cmd, String label, String[] args) {
@@ -149,81 +138,71 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
             return true;
         }
         if (!this.plugin.citizens) {
-            p.sendMessage(
-                    ChatColor.RED.toString()
-                            + "Bot fights are disabled because Citizens plugin is not installed!");
+            p.sendMessage(ChatColor.RED.toString()
+                    + "Bot fights are disabled because Citizens plugin is not installed!");
             return true;
         }
-        String var10000 = (String) ArraysKt.getOrNull(args, 0);
-        Integer var5 = var10000 != null ? StringsKt.toIntOrNull(var10000) : null;
-        BattleKit var6 = null;
-        SPDebugger.Companion var7 = SPDebugger.Companion;
-        SPDebugger.debug("Custom rounds in /botduel command: " + var5);
-        label118:
-        {
+        String argument = (String) ArraysKt.getOrNull(args, 0);
+        Integer normalizedArgument = argument != null ? StringsKt.toIntOrNull(argument) : null;
+        BattleKit kit = null;
+        SPDebugger.Companion companion = SPDebugger.Companion;
+        SPDebugger.debug("Custom rounds in /botduel command: " + normalizedArgument);
+        label118: {
             if (args.length > 1) {
-                var6 = StrikePractice.getAPI().getKit(args[1]);
-                SPDebugger.debug(
-                        "Kit in /botduel command: " + (var6 != null ? var6.getName() : null));
-                boolean var26;
-                label89:
-                {
-                    if (var6 != null) {
-                        Set var25 = var6.getKitTypes();
-                        if (var25 != null) {
-                            var26 = var25.contains(BattleKitType.BOT_FIGHT);
+                kit = StrikePractice.getAPI().getKit(args[1]);
+                SPDebugger.debug("Kit in /botduel command: " + (kit != null ? kit.getName() : null));
+                boolean hasKitType;
+                label89: {
+                    if (kit != null) {
+                        Set kitTypes = kit.getKitTypes();
+                        if (kitTypes != null) {
+                            hasKitType = kitTypes.contains(BattleKitType.BOT_FIGHT);
                             break label89;
                         }
                     }
-                    var26 = false;
+                    hasKitType = false;
                 }
-                if (var26) {
+                if (hasKitType) {
                     break label118;
                 }
-                boolean var28;
-                label83:
-                {
-                    if (var6 != null) {
-                        Set var27 = var6.getKitTypes();
-                        if (var27 != null) {
-                            var28 = var27.contains(BattleKitType.ANY);
+                boolean matchesType;
+                label83: {
+                    if (kit != null) {
+                        Set kitTypes = kit.getKitTypes();
+                        if (kitTypes != null) {
+                            matchesType = kitTypes.contains(BattleKitType.ANY);
                             break label83;
                         }
                     }
-                    var28 = false;
+                    matchesType = false;
                 }
-                if (var28) {
+                if (matchesType) {
                     break label118;
                 }
             }
-            this.plugin.practiceUtils.openKitSelector(
-                    (Player) p,
-                    new BotDuelHolder(var5 != null ? var5 : -1),
+            this.plugin.practiceUtils.openKitSelector((Player) p,
+                    new BotDuelHolder(normalizedArgument != null ? normalizedArgument : -1),
                     BattleKitType.BOT_FIGHT);
             return true;
         }
-        BattleKitType[] var17 = new BattleKitType[] {BattleKitType.BOT_FIGHT, BattleKitType.ANY};
-        BattleKit var15 = RandomKitHelper.selectRandomKit(var6, false, var17);
-        BotDuel var18 = new BotDuel(this.plugin, (Player) p, var15);
-        if (var5 != null && var5 > 0) {
-            var18.setBestOf(new BestOf(var5));
+        BattleKitType[] battleKitTypes = new BattleKitType[] {BattleKitType.BOT_FIGHT, BattleKitType.ANY};
+        BattleKit selectedKit = RandomKitHelper.selectRandomKit(kit, false, battleKitTypes);
+        BotDuel botDuel = new BotDuel(this.plugin, (Player) p, selectedKit);
+        if (normalizedArgument != null && normalizedArgument > 0) {
+            botDuel.setBestOf(new BestOf(normalizedArgument));
         }
-        ArenaSelector.open(
-                (Player) p,
-                var15,
-                var2x -> BotDuelCommand.selectArenaAndOpenDifficulty(var18, p, var2x));
+        ArenaSelector.open((Player) p, selectedKit,
+                arena -> BotDuelCommand.selectArenaAndOpenDifficulty(botDuel, p, arena));
         return true;
     }
 
-    private static final void selectArenaAndOpenDifficulty(
-            BotDuel $botDuel, Player $p, Arena var2) {
-        $botDuel.setArena(var2);
+    private static final void selectArenaAndOpenDifficulty(BotDuel $botDuel, Player $p, Arena arena) {
+        $botDuel.setArena(arena);
         DifficultySelector.open($p, $botDuel);
     }
 
-    private static final void selectArenaAndOpenDifficulty(
-            BotDuel $botDuel, CommandSender $p, Arena var2) {
-        $botDuel.setArena(var2);
+    private static final void selectArenaAndOpenDifficulty(BotDuel $botDuel, CommandSender $p, Arena arena) {
+        $botDuel.setArena(arena);
         DifficultySelector.open((Player) $p, $botDuel);
     }
 }

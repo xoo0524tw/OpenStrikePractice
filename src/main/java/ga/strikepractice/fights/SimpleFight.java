@@ -29,28 +29,28 @@ public class SimpleFight extends AbstractFight {
     }
 
     @Override
-    public void handleDeath(Player var1) {
-        AbstractFight.setCurrentFight(var1, null);
+    public void handleDeath(Player player) {
+        AbstractFight.setCurrentFight(player, null);
     }
 
     @Override
-    public void forceEnd(String var1) {
-        for (Player var3 : this.getPlayersInFight()) {
-            if (var1 != null) {
-                var3.sendMessage(var1);
+    public void forceEnd(String reason) {
+        for (Player player : this.getPlayersInFight()) {
+            if (reason != null) {
+                player.sendMessage(reason);
             }
-            AbstractFight.setCurrentFight(var3, null);
-            StrikePractice.getInstance().clear(var3, true, true);
+            AbstractFight.setCurrentFight(player, null);
+            StrikePractice.getInstance().clear(player, true, true);
         }
     }
 
     @Override
-    public List<String> getOpponents(Player var1) {
+    public List<String> getOpponents(Player player) {
         return Collections.emptyList();
     }
 
     @Override
-    public List<String> getTeammates(Player var1) {
+    public List<String> getTeammates(Player player) {
         return Collections.emptyList();
     }
 }

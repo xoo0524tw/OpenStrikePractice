@@ -13,21 +13,18 @@ import java.util.HashMap;
 import java.util.Map;
 
 public abstract class PaginatedMenu extends Menu {
-
     private final Inventory templateInventory;
-
     private int currentPage = 1;
-
     private int totalPages = 1;
 
     private final Map<Integer, PaginatedMenu.MenuPage> pages = new HashMap<>();
 
     private final Map<Integer, StrikeButton> staticButtons = new HashMap<>();
 
-    public PaginatedMenu(Player var1, String var2, MenuSize var3) {
-        super(var1, var3, CommonUtil.translateColors(var2));
-        this.templateInventory =
-                this.getPlugin().getServer().createInventory(this, var3.getSize(), this.getTitle());
+    public PaginatedMenu(Player player, String title, MenuSize menuSize) {
+        super(player, menuSize, CommonUtil.translateColors(title));
+        this.templateInventory = this.getPlugin().getServer()
+                .createInventory(this, menuSize.getSize(), this.getTitle());
     }
 
     @Override
@@ -47,12 +44,12 @@ public abstract class PaginatedMenu extends Menu {
         return false;
     }
 
-    public void openPage(int var1) {
-        int var2 = var1 < 1 ? 1 : Math.min(this.totalPages, var1);
-        PaginatedMenu.MenuPage var3 = this.pages.get(var2);
-        if (var3 != null) {
-            this.currentPage = var2;
-            var3.open();
+    public void openPage(int page) {
+        int currentPage = page < 1 ? 1 : Math.min(this.totalPages, page);
+        PaginatedMenu.MenuPage menuPage = this.pages.get(currentPage);
+        if (menuPage != null) {
+            this.currentPage = currentPage;
+            menuPage.open();
         }
     }
 
@@ -65,24 +62,26 @@ public abstract class PaginatedMenu extends Menu {
     }
 
     @Override
-    public void addButton(StrikeButton var1, int... var2) {
-        for (int var6 : var2) {
-            this.staticButtons.put(var6, var1);
-            this.templateInventory.setItem(var6, var1.getItem());
+    public void addButton(StrikeButton strikeButton, int... indices) {
+        for (int slot : indices) {
+            this.staticButtons.put(slot, strikeButton);
+            this.templateInventory.setItem(slot, strikeButton.getItem());
         }
     }
 
-    protected void addButton(StrikeButton var1) {
-        if (var1 != null) {
-            PaginatedMenu.MenuPage var2 = this.pages.get(this.totalPages);
-            if (var2 == null) {
-                var2 = new PaginatedMenu.MenuPage(this.createPageInventory());
-                this.pages.put(this.totalPages, var2);
-            }
-            if (!var2.addButton(var1)) {
-                this.totalPages++;
-                this.addButton(var1);
-            }
+    protected void addButton(StrikeButton strikeButton) {
+        if (strikeButton == null) {
+            return;
+        }
+
+        PaginatedMenu.MenuPage menuPage = this.pages.get(this.totalPages);
+        if (menuPage == null) {
+            menuPage = new PaginatedMenu.MenuPage(this.createPageInventory());
+            this.pages.put(this.totalPages, menuPage);
+        }
+        if (!menuPage.addButton(strikeButton)) {
+            this.totalPages++;
+            this.addButton(strikeButton);
         }
     }
 
@@ -109,74 +108,65 @@ public abstract class PaginatedMenu extends Menu {
     }
 
     @Override
-    public boolean handleClick(int var1, ClickType var2) {
-        StrikeButton var3 = this.staticButtons.get(var1);
-        if (var3 != null) {
-            var3.execute(var2);
+    public boolean handleClick(int slot, ClickType clickType) {
+        StrikeButton strikeButton = this.staticButtons.get(slot);
+        if (strikeButton != null) {
+            strikeButton.execute(clickType);
         } else {
-            this.getCurrentPage().handleClick(var1, var2);
+            this.getCurrentPage().handleClick(slot, clickType);
         }
         return true;
     }
 
     @Override
     public TextResolver menuResolver() {
-        return super.menuResolver()
-                .replaceObject("<page>", this.currentPage)
-                .replaceObject("<maxpages>", this.totalPages)
-                .replaceObject("<has_next>", this.hasNext())
+        return super.menuResolver().replaceObject("<page>", this.currentPage)
+                .replaceObject("<maxpages>", this.totalPages).replaceObject("<has_next>", this.hasNext())
                 .replaceObject("<has_previous>", this.hasPrevious());
     }
 
     public Inventory createPageInventory() {
-        Inventory var1 =
-                this.getPlugin()
-                        .getServer()
-                        .createInventory(
-                                this,
-                                this.templateInventory.getSize(),
-                                this.getTitle().replace("<page>", String.valueOf(this.totalPages)));
-        ItemStack[] var2 = this.templateInventory.getContents();
-        for (int var3 = 0; var3 < var2.length; var3++) {
-            if (var2[var3] != null) {
-                var1.setItem(var3, var2[var3].clone());
+        Inventory inventory = this.getPlugin().getServer().createInventory(this, this.templateInventory.getSize(),
+                this.getTitle().replace("<page>", String.valueOf(this.totalPages)));
+        ItemStack[] items = this.templateInventory.getContents();
+        for (int index = 0; index < items.length; index++) {
+            if (items[index] != null) {
+                inventory.setItem(index, items[index].clone());
             }
         }
-        return var1;
+        return inventory;
     }
 
     @Override
-    public StrikeAction deserializeAction(String var1, String var2, ClickType... var3) {
-        return "PAGE".equals(var1)
-                ? new PageAction(this, var2)
-                : super.deserializeAction(var1, var2, var3);
+    public StrikeAction deserializeAction(String actionName, String actionData, ClickType... clickType) {
+        return "PAGE".equals(actionName) ? new PageAction(this, actionData)
+                : super.deserializeAction(actionName, actionData, clickType);
     }
 
     public class MenuPage {
-
         private final Inventory inventory;
 
         private final Map<Integer, StrikeButton> buttons = new HashMap<>();
 
-        private MenuPage(Inventory var2) {
-            this.inventory = var2;
+        private MenuPage(Inventory inventory) {
+            this.inventory = inventory;
         }
 
-        private boolean addButton(StrikeButton var1) {
-            int var2 = this.inventory.firstEmpty();
-            if (var2 != -1) {
-                this.inventory.setItem(var2, var1.getItem());
-                this.buttons.put(var2, var1);
-                return true;
-            } else {
+        private boolean addButton(StrikeButton strikeButton) {
+            int slot = this.inventory.firstEmpty();
+            if (slot == -1) {
                 return false;
             }
+
+            this.inventory.setItem(slot, strikeButton.getItem());
+            this.buttons.put(slot, strikeButton);
+            return true;
         }
 
-        public void handleClick(int var1, ClickType var2) {
-            StrikeButton var3 = this.buttons.get(var1);
-            if (var3 != null) {
-                var3.execute(var2);
+        public void handleClick(int slot, ClickType clickType) {
+            StrikeButton strikeButton = this.buttons.get(slot);
+            if (strikeButton != null) {
+                strikeButton.execute(clickType);
             }
         }
 
@@ -186,14 +176,12 @@ public abstract class PaginatedMenu extends Menu {
         }
 
         private void refresh() {
-            this.buttons.forEach(
-                    (var1, var2) -> {
-                        String var3 = PaginatedMenu.this.resolveText(var2.getEnabled());
-                        if ("true".equalsIgnoreCase(var3)) {
-                            this.inventory.setItem(
-                                    var1, PaginatedMenu.this.resolveItem(var2.getItem()));
-                        }
-                    });
+            this.buttons.forEach((slot, strikeButton) -> {
+                String enabledText = PaginatedMenu.this.resolveText(strikeButton.getEnabled());
+                if ("true".equalsIgnoreCase(enabledText)) {
+                    this.inventory.setItem(slot, PaginatedMenu.this.resolveItem(strikeButton.getItem()));
+                }
+            });
         }
     }
 }

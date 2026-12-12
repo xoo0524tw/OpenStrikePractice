@@ -13,8 +13,8 @@ public class FightStartEvent extends Event implements Cancellable {
     private final Fight fight;
     private boolean cancelled;
 
-    public FightStartEvent(Fight var1) {
-        this.fight = var1;
+    public FightStartEvent(Fight fight) {
+        this.fight = fight;
     }
 
     public Fight getFight() {
@@ -25,8 +25,8 @@ public class FightStartEvent extends Event implements Cancellable {
         return this.cancelled;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public HandlerList getHandlers() {

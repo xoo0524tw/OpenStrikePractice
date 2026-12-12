@@ -11,17 +11,19 @@ import org.bukkit.event.entity.FoodLevelChangeEvent;
 public class HungerListener implements Listener {
     private final StrikePractice plugin;
 
-    public HungerListener(StrikePractice var1) {
-        this.plugin = var1;
+    public HungerListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
-    public void onHunger(FoodLevelChangeEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            Player var2 = (Player) var1.getEntity();
-            if (!AbstractFight.isInFight(var2)) {
-                var1.setFoodLevel(20);
-            }
+    public void onHunger(FoodLevelChangeEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player entity = (Player) event.getEntity();
+        if (!AbstractFight.isInFight(entity)) {
+            event.setFoodLevel(20);
         }
     }
 }

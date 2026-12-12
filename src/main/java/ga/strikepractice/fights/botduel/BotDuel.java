@@ -46,33 +46,23 @@ import java.util.UUID;
 
 @APIClass
 public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Recordable {
-
     private final StrikePractice plugin;
-
     private final WrappedPlayer p1;
-
     private String botName;
-
     private PracticeBot p2;
-
     private boolean ended;
-
     private String difficulty;
-
     private BestOf bestOf;
-
     private UUID fakeBotUUIDForBestOf;
-
     private boolean breaktime;
-
     private FightRecorder recorder;
 
-    public BotDuel(StrikePractice var1, Player var2, BattleKit var3) {
-        this.plugin = var1;
-        this.p1 = new WrappedPlayer(var2);
-        super.kit = var3;
-        if (var3 != null) {
-            this.bestOf = new BestOf(var3.getBestOf());
+    public BotDuel(StrikePractice plugin, Player player, BattleKit kit) {
+        this.plugin = plugin;
+        this.p1 = new WrappedPlayer(player);
+        super.kit = kit;
+        if (kit != null) {
+            this.bestOf = new BestOf(kit.getBestOf());
             this.fakeBotUUIDForBestOf = UUID.randomUUID();
         }
     }
@@ -80,122 +70,88 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
     @Override
     public boolean canStart() {
         if (super.arena == null) {
-            this.arena =
-                    this.plugin
-                            .getArenasManager()
-                            .getRandomArenaForKit(this.p1.getPlayer(), this.kit);
+            this.arena = this.plugin.getArenasManager().getRandomArenaForKit(this.p1.getPlayer(), this.kit);
         }
-        return this.p1 != null
-                && this.arena != null
-                && !this.arena.needsRollback()
-                && !this.arena.isUsing()
-                && this.arena.getLoc1() != null
-                && this.arena.getLoc2() != null
-                && this.arena.getLoc1().getWorld() != null
-                && this.arena
-                        .getLoc1()
-                        .getWorld()
-                        .getName()
-                        .equals(this.arena.getLoc2().getWorld().getName());
+        return this.p1 != null && this.arena != null && !this.arena.needsRollback()
+                && !this.arena.isUsing() && this.arena.getLoc1() != null && this.arena.getLoc2() != null
+                && this.arena.getLoc1().getWorld() != null && this.arena.getLoc1()
+                .getWorld().getName().equals(this.arena.getLoc2().getWorld().getName());
     }
 
     @Override
     public void start() {
         super.start();
-        Player var1 = this.p1.getPlayer();
-        BotDuelStartEvent var2 = new BotDuelStartEvent(this, var1, this.p2);
-        Bukkit.getPluginManager().callEvent(var2);
-        if (!var2.isCancelled()) {
-            this.setStartedAfterCountdown();
-            QueueManager.leaveQueue(var1, true);
-            if (this.plugin.getSpectatorHandler().isSpectator(var1)) {
-                this.plugin.getSpectatorHandler().removeSpectator(var1, false);
+        Player player = this.p1.getPlayer();
+        BotDuelStartEvent event = new BotDuelStartEvent(this, player, this.p2);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
+        this.setStartedAfterCountdown();
+        QueueManager.leaveQueue(player, true);
+        if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+            this.plugin.getSpectatorHandler().removeSpectator(player, false);
+        }
+        if (player.isDead()) {
+            player.spigot().respawn();
+        }
+        this.plugin.clear(player, false, false);
+        this.arena.setUsing(true, this);
+        this.doStuff(player);
+        this.plugin.getFileManager().addFight(this.kit);
+        if (this.p2 == null) {
+            this.forceEndDelayed(ChatColor.RED + "Failed to create bot. The fight has been cancelled.");
+        } else {
+            this.plugin.sendMessage(player, "fight-start-message.duel",
+                    MapUtil.mapOf("<opponent>", this.p2.getNPC().getName()));
+            this.kit.sendFightInfo(player);
+            if (!(this.recorder == null && this.plugin.getConfiguration().getBoolean("record-all-fights"))) {
+                return;
             }
-            if (var1.isDead()) {
-                var1.spigot().respawn();
-            }
-            this.plugin.clear(var1, false, false);
-            this.arena.setUsing(true, this);
-            this.doStuff(var1);
-            this.plugin.getFileManager().addFight(this.kit);
-            if (this.p2 == null) {
-                this.forceEndDelayed(
-                        ChatColor.RED + "Failed to create bot. The fight has been cancelled.");
-            } else {
-                this.plugin.sendMessage(
-                        var1,
-                        "fight-start-message.duel",
-                        MapUtil.mapOf("<opponent>", this.p2.getNPC().getName()));
-                this.kit.sendFightInfo(var1);
-                if (this.recorder == null
-                        && this.plugin.getConfiguration().getBoolean("record-all-fights")) {
-                    this.recorder =
-                            new FightRecorder(
-                                    this,
-                                    Collections.singletonList(var1.getUniqueId()),
-                                    Collections.singletonList(this.p2));
-                    Scheduler.runLater(
-                            () -> {
-                                if (!this.hasEnded()) {
-                                    this.recorder.startRecording();
-                                }
-                            },
-                            100L);
+
+            this.recorder = new FightRecorder(this, Collections.singletonList(player.getUniqueId()),
+                    Collections.singletonList(this.p2));
+            Scheduler.runLater(() -> {
+                if (!this.hasEnded()) {
+                    this.recorder.startRecording();
                 }
-            }
+            },
+            100L);
         }
     }
 
-    private void doStuff(Player var1) {
-        if (!Teleporter.teleport(var1, this.arena.getLoc1())) {
-            this.forceEndDelayed(
-                    ChatColor.RED
-                            + "An error occurred in your fight and the fight was forced to end!");
+    private void doStuff(Player player) {
+        if (!Teleporter.teleport(player, this.arena.getLoc1())) {
+            this.forceEndDelayed(ChatColor.RED
+                    + "An error occurred in your fight and the fight was forced to end!");
         } else {
             Bukkit.getPluginManager().callEvent(new RoundStartEvent(this));
-            if (this.plugin.getSpectatorHandler().isSpectator(var1)) {
-                this.plugin.getSpectatorHandler().removeSpectator(var1, false);
+            if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                this.plugin.getSpectatorHandler().removeSpectator(player, false);
             }
-            var1.setHealth(var1.getMaxHealth());
-            var1.setFoodLevel(20);
-            var1.setFireTicks(0);
-            this.kit.giveKit(var1);
+            player.setHealth(player.getMaxHealth());
+            player.setFoodLevel(20);
+            player.setFireTicks(0);
+            this.kit.giveKit(player);
             if (this.plugin.getBotManager().isModernBotsEnabled()) {
-                this.p2 =
-                        this.plugin
-                                .getBotManager()
-                                .spawnModernBot(
-                                        this.difficulty,
-                                        this.arena.getLoc2(),
-                                        Collections.singletonList(var1.getUniqueId()),
-                                        this);
+                this.p2 = this.plugin.getBotManager().spawnModernBot(this.difficulty,
+                        this.arena.getLoc2(), Collections.singletonList(player.getUniqueId()), this);
             } else {
-                this.p2 =
-                        this.plugin
-                                .getBotManager()
-                                .spawnLegacyBot(
-                                        CommonUtil.translateColors(
-                                                this.plugin
-                                                        .getConfiguration()
-                                                        .getString("bot-name")
-                                                        .replace("<player>", var1.getName())),
-                                        var1.getName(),
-                                        this.arena.getLoc2(),
-                                        this,
-                                        Collections.singletonList(var1.getUniqueId()),
-                                        CitizensNPC.Difficulty.of(this.difficulty));
+                this.p2 = this.plugin.getBotManager().spawnLegacyBot(CommonUtil.translateColors(this.plugin
+                        .getConfiguration().getString("bot-name").replace("<player>", player.getName())),
+                        player.getName(), this.arena.getLoc2(), this,
+                        Collections.singletonList(player.getUniqueId()),
+                        CitizensNPC.Difficulty.of(this.difficulty));
             }
             if (this.p2 != null && this.p2.getNPC() != null) {
                 this.botName = ChatColor.stripColor(this.p2.getNPC().getName());
             }
             this.startCountdown();
-            AbstractFight.setCurrentFight(var1, this);
-            var1.updateInventory();
-            if (this.bestOf != null
-                    && this.bestOf.getRounds() > 1
-                    && this.p2 != null
-                    && this.p2.getNPC() != null) {
-                this.bestOf.message(var1, this.fakeBotUUIDForBestOf, this.p2.getNPC().getName());
+            AbstractFight.setCurrentFight(player, this);
+            player.updateInventory();
+            if (this.bestOf != null && this.bestOf.getRounds() > 1 && this.p2 != null && this.p2.getNPC() != null) {
+                this.bestOf.message(player, this.fakeBotUUIDForBestOf, this.p2.getNPC().getName());
             }
             if (this.kit.isBedwars()) {
                 this.bed1Broken = this.bed2Broken = false;
@@ -207,340 +163,237 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
     }
 
     private void startCountdown() {
-        Countdown.startCountdown(
-                this,
-                Arrays.asList(this.p1.getPlayer(), this.p2.getBukkitEntity()),
+        Countdown.startCountdown(this, Arrays.asList(this.p1.getPlayer(), this.p2.getBukkitEntity()),
                 this.kit == null || this.kit.isStickSpawn());
     }
 
-    private void sendBotRoundEndTitle(Player var1, boolean var2) {
-        if (this.bestOf != null) {
-            int var3 = Math.max(1, this.bestOf.getCurrentRound() - 1);
-            int var4 = this.bestOf.getRounds();
-            int var5 = this.bestOf.getWins(var1);
-            int var6 = this.bestOf.getBotWins(var1);
-            String var7 =
-                    this.p2 != null && this.p2.getNPC() != null
-                            ? this.p2.getNPC().getName()
-                            : "Bot";
-            Map var8 =
-                    MapUtil.mapOf(
-                            "<round>",
-                            var3,
-                            "<total_rounds>",
-                            var4,
-                            "<own_wins>",
-                            var5,
-                            "<opponent_wins>",
-                            var6,
-                            "<opponent>",
-                            var7);
-            String var9 = var2 ? "round-won-title" : "round-lost-title";
-            String var10 = var2 ? "round-won-subtitle" : "round-lost-subtitle";
-            this.plugin.sendTitle(var1, var9, var10, var8);
-            SoundManager.playSound(var1, var2 ? "round-win" : "round-loss");
+    private void sendBotRoundEndTitle(Player player, boolean won) {
+        if (this.bestOf == null) {
+            return;
         }
+
+        int round = Math.max(1, this.bestOf.getCurrentRound() - 1);
+        int rounds = this.bestOf.getRounds();
+        int wins = this.bestOf.getWins(player);
+        int botWins = this.bestOf.getBotWins(player);
+        String opponentName = this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getName() : "Bot";
+        Map replacements = MapUtil.mapOf("<round>", round, "<total_rounds>",
+                rounds, "<own_wins>", wins, "<opponent_wins>", botWins, "<opponent>", opponentName);
+        String titleKey = won ? "round-won-title" : "round-lost-title";
+        String subtitleKey = won ? "round-won-subtitle" : "round-lost-subtitle";
+        this.plugin.sendTitle(player, titleKey, subtitleKey, replacements);
+        SoundManager.playSound(player, won ? "round-win" : "round-loss");
     }
 
     @Override
-    public void handleDeath(Player var1) {
+    public void handleDeath(Player player) {
         try {
             if (this.ended || this.breaktime && this.bestOf != null) {
                 return;
             }
             if (this.bestOf != null) {
-                boolean var2;
+                boolean roundResult;
                 if (this.bestOf.getRounds() > 1) {
-                    boolean var3 = this.bestOf.endsNow(var1.getUniqueId());
-                    Bukkit.getPluginManager()
-                            .callEvent(
-                                    new RoundEndEvent(
-                                            this,
-                                            var3,
-                                            this.p2 != null && this.p2.getBukkitEntity() != null
-                                                    ? Collections.singletonList(
-                                                            this.p2.getBukkitEntity())
-                                                    : Collections.emptyList(),
-                                            Collections.singletonList(var1)));
-                    var2 = this.bestOf.handleWin(this.fakeBotUUIDForBestOf);
-                    if (!var2) {
-                        this.sendBotRoundEndTitle(var1, false);
+                    boolean matchPoint = this.bestOf.endsNow(player.getUniqueId());
+                    Bukkit.getPluginManager().callEvent(new RoundEndEvent(this,
+                            matchPoint, this.p2 != null && this.p2.getBukkitEntity() != null
+                            ? Collections.singletonList(this.p2.getBukkitEntity()) : Collections.emptyList(),
+                            Collections.singletonList(player)));
+                    roundResult = this.bestOf.handleWin(this.fakeBotUUIDForBestOf);
+                    if (!roundResult) {
+                        this.sendBotRoundEndTitle(player, false);
                         this.breaktime = true;
                         this.p2.destroy();
                         this.arena.rollbackArena(this);
-                        int var4 = BestOf.getTicksBeforeNextRound();
-                        if (var4 > 3) {
-                            this.plugin.getSpectatorHandler().addSpectator(var1, this);
+                        int ticksBeforeNextRound = BestOf.getTicksBeforeNextRound();
+                        if (ticksBeforeNextRound > 3) {
+                            this.plugin.getSpectatorHandler().addSpectator(player, this);
                         }
-                        Scheduler.runLater(
-                                () -> {
-                                    if (!this.ended && var1 != null) {
-                                        this.doStuff(this.p1.getPlayer());
-                                        this.breaktime = false;
-                                    }
-                                },
-                                var4);
+                        Scheduler.runLater(() -> {
+                            if (!this.ended && player != null) {
+                                this.doStuff(this.p1.getPlayer());
+                                this.breaktime = false;
+                            }
+                        },
+                        ticksBeforeNextRound);
                         return;
                     }
                 } else {
-                    var2 = this.bestOf.handleWin(this.fakeBotUUIDForBestOf);
+                    roundResult = this.bestOf.handleWin(this.fakeBotUUIDForBestOf);
                 }
-                if (!var2) {
+                if (!roundResult) {
                     return;
                 }
             }
             this.ended = true;
             super.ended = System.currentTimeMillis();
             if (this.p2 != null) {
-                Bukkit.getPluginManager()
-                        .callEvent(
-                                new BotDuelEndEvent(
-                                        this,
-                                        var1,
-                                        this.p2,
-                                        this.p2.getNPC() != null
-                                                ? this.p2.getNPC().getName()
-                                                : "Unknown Bot",
-                                        BotDuelEndEvent.WinnerType.BOT));
+                Bukkit.getPluginManager().callEvent(new BotDuelEndEvent(this, player,
+                        this.p2, this.p2.getNPC() != null ? this.p2.getNPC().getName() : "Unknown Bot",
+                        BotDuelEndEvent.WinnerType.BOT));
             } else {
-                Bukkit.getPluginManager()
-                        .callEvent(
-                                new BotDuelEndEvent(
-                                        this,
-                                        var1,
-                                        null,
-                                        "Unknown Bot",
-                                        BotDuelEndEvent.WinnerType.BOT));
+                Bukkit.getPluginManager().callEvent(new BotDuelEndEvent(this,
+                        player, null, "Unknown Bot", BotDuelEndEvent.WinnerType.BOT));
             }
-            FightInventory var9 = new FightInventory(var1, this.plugin);
-            FightInventory var10 = null;
+            FightInventory fightInventory = new FightInventory(player, this.plugin);
+            FightInventory botInventory = null;
             try {
-                if (this.p2 != null
-                        && this.p2.getBukkitEntity() != null
-                        && this.p2.getNPC() != null) {
-                    var10 =
-                            new FightInventory(
-                                    this.p2.getBukkitEntity(),
-                                    this.p2.getNPC().getName(),
-                                    this.p2.getBukkitEntity().getInventory(),
-                                    this.plugin);
+                if (this.p2 != null && this.p2.getBukkitEntity() != null && this.p2.getNPC() != null) {
+                    botInventory = new FightInventory(this.p2.getBukkitEntity(), this.p2.getNPC().getName(),
+                            this.p2.getBukkitEntity().getInventory(), this.plugin);
                 }
-            } catch (Exception var7) {
+            } catch (Exception failure) {
                 if (SPDebugger.getDEBUG()) {
-                    var7.printStackTrace();
+                    failure.printStackTrace();
                 }
             }
             try {
                 if (this.p2 != null) {
                     this.p2.destroy();
                 }
-            } catch (Exception var6) {
+            } catch (Exception failure) {
                 Bukkit.getLogger().warning("Failed to destroy bot");
-                var6.printStackTrace();
+                failure.printStackTrace();
             }
-            if (var10 != null) {
-                var9.setNextInventory(var10);
-                var10.setNextInventory(var9);
+            if (botInventory != null) {
+                fightInventory.setNextInventory(botInventory);
+                botInventory.setNextInventory(fightInventory);
             }
-            this.plugin.clear(var1, true, true);
+            this.plugin.clear(player, true, true);
             this.arena.setUsing(false, null);
-            Map var11 =
-                    MapUtil.mapOf(
-                            "<loser>",
-                            var1.getName(),
-                            "<winner>",
-                            this.p2 != null && this.p2.getNPC() != null
-                                    ? this.p2.getNPC().getName()
-                                    : "Unknown Bot",
-                            "<health>",
-                            var10 == null ? "--" : String.valueOf(var10.getHealth()));
-            this.plugin.sendMessage(var1, "did-not-win", var11);
-            this.plugin.sendTitle(var1, "did-not-win-title", "did-not-win-subtitle", var11);
-            SoundManager.playSound(var1, "fight-loss");
-            if (var10 != null) {
-                FightInventory var5 = var10;
-                Scheduler.runAsync(
-                        () -> {
-                            FightInventory.duelMessage(
-                                    this, null, var1, this.botName, var1.getName(), var5, var9);
-                            AbstractFight.setCurrentFight(var1, null);
-                        });
+            Map replacements = MapUtil.mapOf("<loser>", player.getName(), "<winner>",
+                    this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getName() : "Unknown Bot",
+                    "<health>", botInventory == null ? "--" : String.valueOf(botInventory.getHealth()));
+            this.plugin.sendMessage(player, "did-not-win", replacements);
+            this.plugin.sendTitle(player, "did-not-win-title", "did-not-win-subtitle", replacements);
+            SoundManager.playSound(player, "fight-loss");
+            if (botInventory != null) {
+                FightInventory savedInventory = botInventory;
+                Scheduler.runAsync(() -> {
+                    FightInventory.duelMessage(this, null, player, this.botName,
+                            player.getName(), savedInventory, fightInventory);
+                    AbstractFight.setCurrentFight(player, null);
+                });
             }
-            this.endRecording(
-                    var9,
-                    var10,
-                    var1.getUniqueId(),
-                    this.p2 != null && this.p2.getNPC() != null
-                            ? this.p2.getNPC().getUniqueId()
-                            : null,
-                    var1);
+            this.endRecording(fightInventory, botInventory, player.getUniqueId(),
+                    this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getUniqueId() : null, player);
             this.p2 = null;
-        } catch (Exception var8) {
-            var8.printStackTrace();
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
     }
 
     @Override
-    public void handleBotDeath(Metadatable var1) {
-        if (!this.ended && !this.breaktime) {
-            final Player var2 = PlayerUtil.getPlayer(this.getP1());
-            if (this.bestOf != null && this.bestOf.getRounds() > 0) {
-                boolean var3 = this.bestOf.endsNow(this.fakeBotUUIDForBestOf);
-                Bukkit.getPluginManager()
-                        .callEvent(
-                                new RoundEndEvent(
-                                        this,
-                                        var3,
-                                        Collections.singletonList(var2),
-                                        this.p2 != null && this.p2.getBukkitEntity() != null
-                                                ? Collections.singletonList(
-                                                        this.p2.getBukkitEntity())
-                                                : Collections.emptyList()));
-                boolean var4 = this.bestOf.handleWin(var2.getUniqueId());
-                if (!var4) {
-                    this.sendBotRoundEndTitle(var2, true);
-                    this.breaktime = true;
-                    this.arena.rollbackArena(this);
-                    if (this.p2 != null) {
-                        try {
-                            this.p2.destroy();
-                        } catch (Exception var7) {
-                            Bukkit.getLogger().warning("Failed to destroy bot");
-                            var7.printStackTrace();
+    public void handleBotDeath(Metadatable metadatable) {
+        if (!(!this.ended && !this.breaktime)) {
+            return;
+        }
+
+        final Player player = PlayerUtil.getPlayer(this.getP1());
+        if (this.bestOf != null && this.bestOf.getRounds() > 0) {
+            boolean matchPoint = this.bestOf.endsNow(this.fakeBotUUIDForBestOf);
+            Bukkit.getPluginManager().callEvent(new RoundEndEvent(this, matchPoint,
+                    Collections.singletonList(player), this.p2 != null && this.p2.getBukkitEntity() != null
+                    ? Collections.singletonList(this.p2.getBukkitEntity()) : Collections.emptyList()));
+            boolean roundResult = this.bestOf.handleWin(player.getUniqueId());
+            if (!roundResult) {
+                this.sendBotRoundEndTitle(player, true);
+                this.breaktime = true;
+                this.arena.rollbackArena(this);
+                if (this.p2 != null) {
+                    try {
+                        this.p2.destroy();
+                    } catch (Exception failure) {
+                        Bukkit.getLogger().warning("Failed to destroy bot");
+                        failure.printStackTrace();
+                    }
+                }
+                (new BukkitRunnable() {
+                    public void run() {
+                        if (!BotDuel.this.ended) {
+                            BotDuel.this.doStuff(player);
+                            BotDuel.this.breaktime = false;
                         }
                     }
-                    (new BukkitRunnable() {
-
-                                public void run() {
-                                    if (!BotDuel.this.ended) {
-                                        BotDuel.this.doStuff(var2);
-                                        BotDuel.this.breaktime = false;
-                                    }
-                                }
-                            })
-                            .runTaskLater(this.plugin, BestOf.getTicksBeforeNextRound());
-                    return;
-                }
+                }).runTaskLater(this.plugin, BestOf.getTicksBeforeNextRound());
+                return;
             }
-            this.ended = true;
-            super.ended = System.currentTimeMillis();
-            Bukkit.getPluginManager()
-                    .callEvent(
-                            new BotDuelEndEvent(
-                                    this,
-                                    var2,
-                                    this.p2,
-                                    var2.getName(),
-                                    BotDuelEndEvent.WinnerType.PLAYER));
-            FightInventory var9 = null;
-            try {
-                Player var10 = (Player) var1;
-                var9 = new FightInventory(var10, this.botName, var10.getInventory(), this.plugin);
-            } catch (Exception var8) {
-                if (SPDebugger.getDEBUG()) {
-                    var8.printStackTrace();
-                }
-            }
-            FightInventory var11 = new FightInventory(var2, this.plugin);
-            if (var9 != null && var11 != null) {
-                var9.setNextInventory(var11);
-                var11.setNextInventory(var9);
-            }
-            Bukkit.getScheduler()
-                    .scheduleSyncDelayedTask(
-                            this.plugin,
-                            () -> {
-                                this.arena.setUsing(false, null);
-                                if (var2 != null) {
-                                    AbstractFight.setCurrentFight(var2, null);
-                                    this.plugin.clear(var2, true, true);
-                                }
-                            },
-                            20L
-                                    * this.plugin
-                                            .getConfiguration()
-                                            .getInt("wait-before-teleport")
-                                            .intValue());
-            Map var5 =
-                    MapUtil.mapOf(
-                            "<winner>",
-                            var2.getName(),
-                            "<loser>",
-                            this.p2 != null && this.p2.getNPC() != null
-                                    ? this.p2.getNPC().getName()
-                                    : "Unknown Bot");
-            this.plugin.sendMessage(var2, "you-won", var5);
-            this.plugin.sendTitle(var2, "you-won-title", "you-won-subtitle", var5);
-            SoundManager.playSound(var2, "fight-win");
-            if (var9 != null) {
-                FightInventory var6 = var9;
-                Scheduler.runAsync(
-                        () ->
-                                FightInventory.duelMessage(
-                                        this,
-                                        var2,
-                                        null,
-                                        var2.getName(),
-                                        this.botName,
-                                        var11,
-                                        var6));
-            }
-            this.endRecording(
-                    var9,
-                    var11,
-                    this.p2 != null && this.p2.getNPC() != null
-                            ? this.p2.getNPC().getUniqueId()
-                            : null,
-                    var2.getUniqueId(),
-                    var2);
-            if (this.p2 != null) {
-                this.p2.destroy();
-            }
-            this.p2 = null;
         }
+        this.ended = true;
+        super.ended = System.currentTimeMillis();
+        Bukkit.getPluginManager().callEvent(new BotDuelEndEvent(this, player,
+                this.p2, player.getName(), BotDuelEndEvent.WinnerType.PLAYER));
+        FightInventory fightInventory = null;
+        try {
+            Player targetPlayer = (Player) metadatable;
+            fightInventory =
+                    new FightInventory(targetPlayer, this.botName, targetPlayer.getInventory(), this.plugin);
+        } catch (Exception failure) {
+            if (SPDebugger.getDEBUG()) {
+                failure.printStackTrace();
+            }
+        }
+        FightInventory playerInventory = new FightInventory(player, this.plugin);
+        if (fightInventory != null && playerInventory != null) {
+            fightInventory.setNextInventory(playerInventory);
+            playerInventory.setNextInventory(fightInventory);
+        }
+        Bukkit.getScheduler().scheduleSyncDelayedTask(this.plugin, () -> {
+            this.arena.setUsing(false, null);
+            if (player != null) {
+                AbstractFight.setCurrentFight(player, null);
+                this.plugin.clear(player, true, true);
+            }
+        },
+        20L * this.plugin.getConfiguration().getInt("wait-before-teleport").intValue());
+        Map replacements = MapUtil.mapOf("<winner>", player.getName(), "<loser>",
+                this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getName() : "Unknown Bot");
+        this.plugin.sendMessage(player, "you-won", replacements);
+        this.plugin.sendTitle(player, "you-won-title", "you-won-subtitle", replacements);
+        SoundManager.playSound(player, "fight-win");
+        if (fightInventory != null) {
+            FightInventory savedInventory = fightInventory;
+            Scheduler.runAsync(() -> FightInventory.duelMessage(this, player,
+                    null, player.getName(), this.botName, playerInventory, savedInventory));
+        }
+        this.endRecording(fightInventory, playerInventory,
+                this.p2 != null && this.p2.getNPC() != null ? this.p2.getNPC().getUniqueId() : null,
+                player.getUniqueId(), player);
+        if (this.p2 != null) {
+            this.p2.destroy();
+        }
+        this.p2 = null;
     }
 
-    private void endRecording(
-            final FightInventory var1,
-            final FightInventory var2,
-            UUID var3,
-            UUID var4,
-            final Player var5) {
+    private void endRecording(final FightInventory fightInventory, final FightInventory opponentInventory,
+            UUID playerId, UUID opponentId, final Player player) {
         SPDebugger.debug("Recording ending soon: " + this.recorder);
-        if (this.recorder != null
-                && this.recorder.getRecordedMatch() != null
-                && this.recorder.isRecording()) {
-            (new BukkitRunnable() {
-
-                        public void run() {
-                            SPDebugger.debug("Ending recording");
-                            ArrayList var1x = new ArrayList();
-                            var1x.add(var1);
-                            var1x.add(var2);
-                            UUID var2x = BotDuel.this.recorder.stopRecording(var1x).getUUID();
-                            if (var2x != null
-                                    && BotDuel.this
-                                            .plugin
-                                            .getConfiguration()
-                                            .getBoolean("kill-cam")) {
-                                ClickableMessage.sendMessage(
-                                        var5,
-                                        BotDuel.this
-                                                .plugin
-                                                .translateMessageLines(
-                                                        var5, "kill-cam", true, null)[0],
-                                        "/replay " + var2x + " killcam 20");
-                            }
-                        }
-                    })
-                    .runTaskLater(this.plugin, 40L);
+        if (!(this.recorder != null && this.recorder.getRecordedMatch() != null && this.recorder.isRecording())) {
+            return;
         }
+
+        (new BukkitRunnable() {
+            public void run() {
+                SPDebugger.debug("Ending recording");
+                ArrayList participants = new ArrayList();
+                participants.add(fightInventory);
+                participants.add(opponentInventory);
+                UUID playerId = BotDuel.this.recorder.stopRecording(participants).getUUID();
+                if (!(playerId != null && BotDuel.this.plugin.getConfiguration().getBoolean("kill-cam"))) {
+                    return;
+                }
+
+                ClickableMessage.sendMessage(player,
+                        BotDuel.this.plugin.translateMessageLines(player, "kill-cam", true, null)[0],
+                        "/replay " + playerId + " killcam 20");
+            }
+        }).runTaskLater(this.plugin, 40L);
     }
 
     @Override
-    public void forceEnd(String var1) {
-        Player var2 = this.p1.getPlayer();
-        Bukkit.getPluginManager().callEvent(new BotDuelEndEvent(this, var2, this.p2, null, null));
+    public void forceEnd(String reason) {
+        Player player = this.p1.getPlayer();
+        Bukkit.getPluginManager().callEvent(new BotDuelEndEvent(this, player, this.p2, null, null));
         this.arena.setUsing(false, null);
         try {
             if (this.p2 != null) {
@@ -550,16 +403,16 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
                     this.p2.destroy();
                 }
             }
-        } catch (Exception var4) {
+        } catch (Exception failure) {
             Bukkit.getLogger().warning("Failed to destroy bot (forceEnd)");
-            var4.printStackTrace();
+            failure.printStackTrace();
         }
-        if (var2 != null) {
-            if (var1 != null) {
-                var2.sendMessage(var1);
+        if (player != null) {
+            if (reason != null) {
+                player.sendMessage(reason);
             }
-            AbstractFight.setCurrentFight(var2, null);
-            this.plugin.resetPlayer(var2, true, true, true);
+            AbstractFight.setCurrentFight(player, null);
+            this.plugin.resetPlayer(player, true, true, true);
         }
         this.p2 = null;
         this.ended = true;
@@ -577,13 +430,13 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
     }
 
     @Override
-    public void setArena(Arena var1) {
-        this.arena = var1;
+    public void setArena(Arena arena) {
+        this.arena = arena;
     }
 
     @Override
-    public void setBestOf(BestOf var1) {
-        this.bestOf = var1;
+    public void setBestOf(BestOf bestOf) {
+        this.bestOf = bestOf;
     }
 
     @Override
@@ -619,8 +472,8 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
     }
 
     @Override
-    public void setDifficulty(String var1) {
-        this.difficulty = var1.toLowerCase(Locale.ENGLISH);
+    public void setDifficulty(String difficulty) {
+        this.difficulty = difficulty.toLowerCase(Locale.ENGLISH);
     }
 
     @Override
@@ -629,17 +482,17 @@ public class BotDuel extends AbstractFight implements BotFight, BestOfFight, Rec
     }
 
     @Override
-    public List<String> getTeammates(Player var1) {
-        return Collections.singletonList(var1.getName());
+    public List<String> getTeammates(Player player) {
+        return Collections.singletonList(player.getName());
     }
 
     @Override
-    public List<String> getOpponents(Player var1) {
+    public List<String> getOpponents(Player player) {
         return Collections.singletonList(this.botName);
     }
 
     @Override
-    public boolean playersAreTeammates(Player var1, Player var2) {
+    public boolean playersAreTeammates(Player firstPlayer, Player secondPlayer) {
         return false;
     }
 

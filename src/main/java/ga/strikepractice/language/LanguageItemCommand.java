@@ -14,58 +14,52 @@ import java.util.Iterator;
 public class LanguageItemCommand implements CommandExecutor {
     private final StrikePractice plugin;
 
-    public LanguageItemCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public LanguageItemCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var1 instanceof Player) {
-            Player var5 = (Player) var1;
-            if (var4.length < 2) {
-                var5.sendMessage(ChatColor.GRAY + "/langitem create <language> <slot>");
-                var5.sendMessage(ChatColor.GRAY + "/langitem delete <slot>");
-            } else if (var4.length == 3) {
-                if (var4[0].equalsIgnoreCase("create")) {
-                    if (var5.getItemInHand() != null
-                            && var5.getItemInHand().getType() != Material.AIR) {
-                        int var11;
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (args.length < 2) {
+                player.sendMessage(ChatColor.GRAY + "/langitem create <language> <slot>");
+                player.sendMessage(ChatColor.GRAY + "/langitem delete <slot>");
+            } else if (args.length == 3) {
+                if (args[0].equalsIgnoreCase("create")) {
+                    if (player.getItemInHand() != null && player.getItemInHand().getType() != Material.AIR) {
+                        int page;
                         try {
-                            var11 = Integer.parseInt(var4[2]);
-                        } catch (NumberFormatException var10) {
-                            var5.sendMessage(ChatColor.RED + "That's not a number!");
+                            page = Integer.parseInt(args[2]);
+                        } catch (NumberFormatException ignored) {
+                            player.sendMessage(ChatColor.RED + "That's not a number!");
                             return true;
                         }
-                        if (var11 > 54 || var11 < 1) {
-                            var5.sendMessage(ChatColor.RED + "The slot must be between 1 and 54");
+                        if (page > 54 || page < 1) {
+                            player.sendMessage(ChatColor.RED + "The slot must be between 1 and 54");
                             return true;
                         }
-                        LanguageItem var12 =
-                                new LanguageItem(
-                                        var5.getItemInHand(), var4[1].replace("_", " "), var11 - 1);
-                        this.plugin.languageItems.add(var12);
-                        var5.sendMessage(ChatColor.BLUE + "Created a new language item.");
+                        LanguageItem languageItem = new LanguageItem(player.getItemInHand(),
+                                args[1].replace("_", " "), page - 1);
+                        this.plugin.languageItems.add(languageItem);
+                        player.sendMessage(ChatColor.BLUE + "Created a new language item.");
                     } else {
-                        var5.sendMessage(ChatColor.RED + "Hold something in your hand.");
+                        player.sendMessage(ChatColor.RED + "Hold something in your hand.");
                     }
                 }
-            } else if (var4.length == 2 && var4[0].equalsIgnoreCase("delete")) {
-                int var6;
+            } else if (args.length == 2 && args[0].equalsIgnoreCase("delete")) {
+                int index;
                 try {
-                    var6 = Integer.parseInt(var4[1]) - 1;
-                } catch (NumberFormatException var9) {
-                    var5.sendMessage(ChatColor.RED + "That's not a number!");
+                    index = Integer.parseInt(args[1]) - 1;
+                } catch (NumberFormatException ignored) {
+                    player.sendMessage(ChatColor.RED + "That's not a number!");
                     return true;
                 }
-                Iterator var7 = this.plugin.languageItems.iterator();
-                while (var7.hasNext()) {
-                    LanguageItem var8 = (LanguageItem) var7.next();
-                    if (var8.getSlot() == var6) {
-                        var7.remove();
-                        var5.sendMessage(
-                                ChatColor.BLUE
-                                        + "Deleted an old language item. (slot "
-                                        + var4[1]
-                                        + ")");
+                Iterator iterator = this.plugin.languageItems.iterator();
+                while (iterator.hasNext()) {
+                    LanguageItem languageItem = (LanguageItem) iterator.next();
+                    if (languageItem.getSlot() == index) {
+                        iterator.remove();
+                        player.sendMessage(ChatColor.BLUE + "Deleted an old language item. (slot " + args[1] + ")");
                         break;
                     }
                 }

@@ -25,89 +25,88 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.projectiles.ProjectileSource;
 
 public class CitizensListener implements Listener {
-
     @EventHandler
-    public void onDespawn(NPCDespawnEvent var1) {
+    public void onDespawn(NPCDespawnEvent event) {
         try {
-            CitizensNPC var2 = CitizensNPC.npcMap.get(var1.getNPC().getUniqueId());
-            if (var2 != null) {
-                CombatTask var3 = var2.combatTask;
-                if (var3 != null) {
-                    var3.cancel();
-                    if (var1.getReason() == DespawnReason.PENDING_RESPAWN) {
-                        Scheduler.runLater(
-                                () ->
-                                        var2.combatTask =
-                                                new CombatTask(
-                                                        var2,
-                                                        var3.players,
-                                                        var3.fight,
-                                                        var3.difficulty),
-                                5L);
+            CitizensNPC citizensNPC = CitizensNPC.npcMap.get(event.getNPC().getUniqueId());
+            if (citizensNPC != null) {
+                CombatTask combatTask = citizensNPC.combatTask;
+                if (combatTask != null) {
+                    combatTask.cancel();
+                    if (event.getReason() == DespawnReason.PENDING_RESPAWN) {
+                        Scheduler.runLater(() -> citizensNPC.combatTask = new CombatTask(citizensNPC,
+                                combatTask.players, combatTask.fight, combatTask.difficulty), 5L);
                     }
                 }
             }
-        } catch (Exception var4) {
+        } catch (Exception ignored) {
         }
     }
 
     @EventHandler
-    public void onProjectileHit(ProjectileHitEvent var1) {
-        if (var1.getEntity().hasMetadata("BOT_PEARL")
-                && var1.getEntity().getShooter() != null
-                && var1.getEntity().getShooter() instanceof LivingEntity) {
-            LivingEntity var2 = (LivingEntity) var1.getEntity().getShooter();
-            CitizensNPC var3 = CitizensNPC.npcMap.get(var2.getUniqueId());
-            if (var3 != null && var3.getBukkitEntity() == var2) {
-                var3.getNPC().getNavigator().cancelNavigation();
-                Scheduler.runLater(
-                        () -> {
-                            if (var3.getNPC() != null && var3.getBukkitEntity() != null) {
-                                var3.getNPC()
-                                        .teleport(
-                                                var1.getEntity().getLocation().add(0.0, 1.0, 0.0),
-                                                TeleportCause.ENDER_PEARL);
-                                var3.getBukkitEntity().damage(0.2);
-                            }
-                        },
-                        1L);
+    public void onProjectileHit(ProjectileHitEvent event) {
+        if (!(event.getEntity().hasMetadata("BOT_PEARL") && event.getEntity().getShooter() != null
+                && event.getEntity().getShooter() instanceof LivingEntity)) {
+            return;
+        }
+
+        LivingEntity livingEntity = (LivingEntity) event.getEntity().getShooter();
+        CitizensNPC citizensNPC = CitizensNPC.npcMap.get(livingEntity.getUniqueId());
+        if (!(citizensNPC != null && citizensNPC.getBukkitEntity() == livingEntity)) {
+            return;
+        }
+
+        citizensNPC.getNPC().getNavigator().cancelNavigation();
+        Scheduler.runLater(() -> {
+            if (citizensNPC.getNPC() != null && citizensNPC.getBukkitEntity() != null) {
+                citizensNPC.getNPC().teleport(event.getEntity().getLocation().add(0.0, 1.0, 0.0),
+                        TeleportCause.ENDER_PEARL);
+                citizensNPC.getBukkitEntity().damage(0.2);
             }
+        },
+        1L);
+    }
+
+    @EventHandler
+    public void onPotionSplash(PotionSplashEvent event) {
+        ProjectileSource projectileSource = event.getEntity().getShooter();
+        if (!(projectileSource instanceof Player)) {
+            return;
+        }
+
+        Player player = (Player) projectileSource;
+        if (!player.hasMetadata("NPC")) {
+            return;
+        }
+
+        NPC npc = NPCUtil.getNPCRegistry().getByUniqueId(player.getUniqueId());
+        if (!(npc != null && npc.hasTrait(CombatVersion.current().getTraitClass()))) {
+            return;
+        }
+
+        ThrownPotion thrownPotion = event.getPotion();
+        AITrait aiTrait = (AITrait) npc.getOrAddTrait(CombatVersion.current().getTraitClass());
+        if (!thrownPotion.getEffects().stream().map(PotionEffect::getType)
+                .anyMatch(PotionEffectType.HEAL::equals)) {
+            return;
+        }
+
+        if (StrikePractice.random.nextDouble() * 100.0 >= aiTrait.getBotSettings().getHitMissChance()) {
+            event.setIntensity(player, 1.0);
+        } else {
+            event.setIntensity(player, 0.0);
         }
     }
 
     @EventHandler
-    public void onPotionSplash(PotionSplashEvent var1) {
-        ProjectileSource var2 = var1.getEntity().getShooter();
-        if (var2 instanceof Player) {
-            Player var3 = (Player) var2;
-            if (var3.hasMetadata("NPC")) {
-                NPC var4 = NPCUtil.getNPCRegistry().getByUniqueId(var3.getUniqueId());
-                if (var4 != null && var4.hasTrait(CombatVersion.current().getTraitClass())) {
-                    ThrownPotion var5 = var1.getPotion();
-                    AITrait var6 =
-                            (AITrait) var4.getOrAddTrait(CombatVersion.current().getTraitClass());
-                    if (var5.getEffects().stream()
-                            .map(PotionEffect::getType)
-                            .anyMatch(PotionEffectType.HEAL::equals)) {
-                        if (StrikePractice.random.nextDouble() * 100.0
-                                >= var6.getBotSettings().getHitMissChance()) {
-                            var1.setIntensity(var3, 1.0);
-                        } else {
-                            var1.setIntensity(var3, 0.0);
-                        }
-                    }
-                }
-            }
+    public void onSpawn(NPCSpawnEvent event) {
+        if (!(event.getNPC() != null && event.getNPC().getEntity() instanceof Damageable)) {
+            return;
         }
-    }
 
-    @EventHandler
-    public void onSpawn(NPCSpawnEvent var1) {
-        if (var1.getNPC() != null && var1.getNPC().getEntity() instanceof Damageable) {
-            Damageable var2 = (Damageable) var1.getNPC().getEntity();
-            if (var2 != null && var2.getHealth() <= 0.0) {
-                var1.setCancelled(true);
-            }
+        Damageable damageable = (Damageable) event.getNPC().getEntity();
+        if (damageable != null && damageable.getHealth() <= 0.0) {
+            event.setCancelled(true);
         }
     }
 }

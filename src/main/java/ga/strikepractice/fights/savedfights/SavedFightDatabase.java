@@ -27,135 +27,133 @@ public class SavedFightDatabase {
     @Deprecated public static final String COL_POTION_ACCURACY = "potion_accuracy";
     private final StrikePractice plugin;
 
-    public SavedFightDatabase(StrikePractice var1) {
-        this.plugin = var1;
+    public SavedFightDatabase(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public String[] get(UUID var1) {
-        if (this.exists(var1)) {
+    public String[] get(UUID replayId) {
+        if (this.exists(replayId)) {
             try {
-                Connection var2 = this.plugin.mySQL.getConnection();
-                String[] var6;
+                Connection connection = this.plugin.mySQL.getConnection();
+                String[] parts;
                 try {
-                    PreparedStatement var3 =
-                            var2.prepareStatement("SELECT * FROM fights WHERE playback=?");
+                    PreparedStatement statement =
+                            connection.prepareStatement("SELECT * FROM fights WHERE playback=?");
                     try {
-                        var3.setString(1, var1.toString());
-                        ResultSet var4 = var3.executeQuery();
-                        String[] var5 = new String[16];
-                        if (var4.next()) {
-                            var5[0] = var4.getString("winners");
-                            var5[1] = var4.getString("losers");
-                            var5[2] = var4.getString("kit_info");
-                            var5[3] = var4.getString("arena");
-                            var5[4] = var4.getString("started");
-                            var5[5] = var4.getString("ended");
-                            var5[6] = var4.getString("winners_old_elos");
-                            var5[7] = var4.getString("losers_old_elos");
-                            var5[8] = var4.getString("winners_new_elos");
-                            var5[9] = var4.getString("losers_new_elos");
-                            var5[10] = var4.getString("inventories");
-                            var5[11] = var4.getString("hits");
-                            var5[12] = var4.getString("longest_combo");
-                            var5[13] = var4.getString("potions_thrown");
-                            var5[14] = var4.getString("potions_missed");
-                            var5[15] = var4.getString("potion_accuracy");
+                        statement.setString(1, replayId.toString());
+                        ResultSet resultSet = statement.executeQuery();
+                        String[] columns = new String[16];
+                        if (resultSet.next()) {
+                            columns[0] = resultSet.getString("winners");
+                            columns[1] = resultSet.getString("losers");
+                            columns[2] = resultSet.getString("kit_info");
+                            columns[3] = resultSet.getString("arena");
+                            columns[4] = resultSet.getString("started");
+                            columns[5] = resultSet.getString("ended");
+                            columns[6] = resultSet.getString("winners_old_elos");
+                            columns[7] = resultSet.getString("losers_old_elos");
+                            columns[8] = resultSet.getString("winners_new_elos");
+                            columns[9] = resultSet.getString("losers_new_elos");
+                            columns[10] = resultSet.getString("inventories");
+                            columns[11] = resultSet.getString("hits");
+                            columns[12] = resultSet.getString("longest_combo");
+                            columns[13] = resultSet.getString("potions_thrown");
+                            columns[14] = resultSet.getString("potions_missed");
+                            columns[15] = resultSet.getString("potion_accuracy");
                         }
-                        var4.close();
-                        var6 = var5;
-                    } catch (Throwable var9) {
-                        if (var3 != null) {
+                        resultSet.close();
+                        parts = columns;
+                    } catch (Throwable failure) {
+                        if (statement != null) {
                             try {
-                                var3.close();
-                            } catch (Throwable var8) {
-                                var9.addSuppressed(var8);
+                                statement.close();
+                            } catch (Throwable throwable) {
+                                failure.addSuppressed(throwable);
                             }
                         }
-                        throw var9;
+                        throw failure;
                     }
-                    if (var3 != null) {
-                        var3.close();
+                    if (statement != null) {
+                        statement.close();
                     }
-                } catch (Throwable var10) {
-                    if (var2 != null) {
+                } catch (Throwable failure) {
+                    if (connection != null) {
                         try {
-                            var2.close();
-                        } catch (Throwable var7) {
-                            var10.addSuppressed(var7);
+                            connection.close();
+                        } catch (Throwable throwable) {
+                            failure.addSuppressed(throwable);
                         }
                     }
-                    throw var10;
+                    throw failure;
                 }
-                if (var2 != null) {
-                    var2.close();
+                if (connection != null) {
+                    connection.close();
                 }
-                return var6;
-            } catch (Exception var11) {
-                var11.printStackTrace();
+                return parts;
+            } catch (Exception failure) {
+                failure.printStackTrace();
             }
         }
         return null;
     }
 
-    private boolean exists(UUID var1) {
+    private boolean exists(UUID replayId) {
         try {
-            Connection var2 = this.plugin.mySQL.getConnection();
-            boolean var6;
-            label86:
-            {
+            Connection connection = this.plugin.mySQL.getConnection();
+            boolean exists;
+            label86: {
                 try {
-                    PreparedStatement var3 =
-                            var2.prepareStatement("SELECT * FROM fights WHERE playback=?");
-                    label79:
-                    {
+                    PreparedStatement statement =
+                            connection.prepareStatement("SELECT * FROM fights WHERE playback=?");
+                    label79: {
                         try {
-                            var3.setString(1, var1.toString());
-                            ResultSet var4 = var3.executeQuery();
-                            if (!var4.next()) {
+                            statement.setString(1, replayId.toString());
+                            ResultSet resultSet = statement.executeQuery();
+                            if (!resultSet.next()) {
                                 break label79;
                             }
-                            boolean var5 = var4.getString("playback") != null;
-                            var4.close();
-                            var6 = var5;
-                        } catch (Throwable var9) {
-                            if (var3 != null) {
+                            boolean playback = resultSet.getString("playback") != null;
+                            resultSet.close();
+                            exists = playback;
+                        } catch (Throwable failure) {
+                            if (statement != null) {
                                 try {
-                                    var3.close();
-                                } catch (Throwable var8) {
-                                    var9.addSuppressed(var8);
+                                    statement.close();
+                                } catch (Throwable throwable) {
+                                    failure.addSuppressed(throwable);
                                 }
                             }
-                            throw var9;
+                            throw failure;
                         }
-                        if (var3 != null) {
-                            var3.close();
+                        if (statement != null) {
+                            statement.close();
                         }
                         break label86;
                     }
-                    if (var3 != null) {
-                        var3.close();
+                    if (statement != null) {
+                        statement.close();
                     }
-                } catch (Throwable var10) {
-                    if (var2 != null) {
+                } catch (Throwable failure) {
+                    if (connection != null) {
                         try {
-                            var2.close();
-                        } catch (Throwable var7) {
-                            var10.addSuppressed(var7);
+                            connection.close();
+                        } catch (Throwable throwable) {
+                            failure.addSuppressed(throwable);
                         }
                     }
-                    throw var10;
+                    throw failure;
                 }
-                if (var2 != null) {
-                    var2.close();
+                if (connection != null) {
+                    connection.close();
                 }
                 return false;
             }
-            if (var2 != null) {
-                var2.close();
+            if (connection != null) {
+                connection.close();
             }
-            return var6;
-        } catch (SQLException var11) {
-            var11.printStackTrace();
+            return exists;
+        } catch (SQLException sqlException) {
+            sqlException.printStackTrace();
             return false;
         }
     }

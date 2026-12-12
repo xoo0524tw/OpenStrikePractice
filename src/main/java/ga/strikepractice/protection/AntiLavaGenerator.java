@@ -11,20 +11,16 @@ import org.bukkit.event.block.BlockFromToEvent;
 
 public class AntiLavaGenerator implements Listener {
     @EventHandler(ignoreCancelled = true)
-    public void onFromTo(BlockFromToEvent var1) {
-        Material var2 = var1.getBlock().getType();
-        Material var3 =
-                var2 != Material.WATER && var2 != Material.STATIONARY_WATER
-                        ? Material.WATER
-                        : Material.LAVA;
-        Material var4 =
-                var2 != Material.WATER && var2 != Material.STATIONARY_WATER
-                        ? Material.STATIONARY_WATER
-                        : Material.STATIONARY_LAVA;
-        for (BlockFace var8 : BlockUtil.blockFaces) {
-            Block var9 = var1.getBlock().getRelative(var8, 1);
-            if (var9.getType() == var3 || var9.getType() == var4) {
-                var1.setCancelled(true);
+    public void onFromTo(BlockFromToEvent event) {
+        Material type = event.getBlock().getType();
+        Material material = type != Material.WATER && type != Material.STATIONARY_WATER
+                ? Material.WATER : Material.LAVA;
+        Material expectedMaterial = type != Material.WATER && type != Material.STATIONARY_WATER
+                ? Material.STATIONARY_WATER : Material.STATIONARY_LAVA;
+        for (BlockFace blockFace : BlockUtil.blockFaces) {
+            Block relative = event.getBlock().getRelative(blockFace, 1);
+            if (relative.getType() == material || relative.getType() == expectedMaterial) {
+                event.setCancelled(true);
                 return;
             }
         }

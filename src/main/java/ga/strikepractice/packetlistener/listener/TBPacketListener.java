@@ -9,26 +9,26 @@ import ga.strikepractice.utils.signgui.SignUpdate;
 import org.bukkit.entity.Player;
 
 public class TBPacketListener extends PacketListener {
-
     private final StrikePractice plugin;
 
-    public TBPacketListener(StrikePractice var1) {
-        this.plugin = var1;
+    public TBPacketListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @Override
-    public void onPacketOut(PacketEvent var1) {}
+    public void onPacketOut(PacketEvent event) {}
 
     @Override
-    public void onPacketIn(PacketEvent var1) {
-        Player var2 = var1.getPlayer();
-        PacketType var3 = var1.getType();
-        if (var3 != null && var3.equals(PacketType.aiD)) {
-            SignUpdate var4 =
-                    this.plugin.getNMSProvider().getAccess().getSignUpdate(var1.getPacket());
-            if (var4 != null && SignGUI.handleSignUpdate(var2, var4)) {
-                var1.setCancelled(true);
-            }
+    public void onPacketIn(PacketEvent event) {
+        Player player = event.getPlayer();
+        PacketType packetType = event.getType();
+        if (!(packetType != null && packetType.equals(PacketType.aiD))) {
+            return;
+        }
+
+        SignUpdate signUpdate = this.plugin.getNMSProvider().getAccess().getSignUpdate(event.getPacket());
+        if (signUpdate != null && SignGUI.handleSignUpdate(player, signUpdate)) {
+            event.setCancelled(true);
         }
     }
 }

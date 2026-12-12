@@ -6,18 +6,17 @@ import org.bukkit.inventory.Inventory;
 
 @APIClass
 public interface PartySettings {
-
     boolean isPublicParty();
 
-    void setPublicParty(boolean var1);
+    void setPublicParty(boolean publicParty);
 
     int getMaxPlayerLimit();
 
-    void setMaxPlayerLimit(int var1);
+    void setMaxPlayerLimit(int maxPlayerLimit);
 
     boolean isOpenParty();
 
-    void setOpenParty(boolean var1);
+    void setOpenParty(boolean openParty);
 
     void updateMenu();
 

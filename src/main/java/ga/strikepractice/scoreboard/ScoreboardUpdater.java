@@ -19,50 +19,40 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ScoreboardUpdater extends BukkitRunnable {
-
     private static long delay;
-
     private static long lobbyDelay;
-
     public static boolean separateLobbyDelay;
 
     private static final Map<UUID, Integer> updateQueue = new ConcurrentHashMap<>();
 
     public static BukkitTask task;
-
     public static boolean syncSet;
-
     private final StrikePractice plugin;
 
-    public ScoreboardUpdater(StrikePractice var1) {
-        this.plugin = var1;
-        YamlConfiguration var2 = var1.getFileManager().getScoreboardConfig();
-        delay = var2.getLong("scoreboard.update-time");
-        lobbyDelay = var2.getLong("scoreboard.lobby-update-time");
-        syncSet = var2.getBoolean("scoreboard.sync-set");
-        Bukkit.getLogger()
-                .info(
-                        String.format(
-                                "Scoreboard delay: %s, lobby: %s, syncSet: %s",
-                                delay, lobbyDelay, syncSet));
+    public ScoreboardUpdater(StrikePractice plugin) {
+        this.plugin = plugin;
+        YamlConfiguration config = plugin.getFileManager().getScoreboardConfig();
+        delay = config.getLong("scoreboard.update-time");
+        lobbyDelay = config.getLong("scoreboard.lobby-update-time");
+        syncSet = config.getBoolean("scoreboard.sync-set");
+        Bukkit.getLogger().info(String.format("Scoreboard delay: %s, lobby: %s, syncSet: %s",
+                delay, lobbyDelay, syncSet));
         if (delay <= 0L) {
             delay = 1L;
         }
         if (lobbyDelay != delay) {
             separateLobbyDelay = true;
         }
-        task = this.runTaskTimerAsynchronously(var1, 1L, 1L);
-        int var3 = (int) delay;
-        for (Player var5 : Bukkit.getOnlinePlayers()) {
-            addToQueue(var5, var3++);
+        task = this.runTaskTimerAsynchronously(plugin, 1L, 1L);
+        int count = (int) delay;
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            addToQueue(onlinePlayer, count++);
         }
         if (lobbyDelay < 20L) {
-            Bukkit.getLogger()
-                    .warning("It's highly recommended to keep scoreboard.lobby-update-time at 20!");
+            Bukkit.getLogger().warning("It's highly recommended to keep scoreboard.lobby-update-time at 20!");
         }
         if (delay < 20L) {
-            Bukkit.getLogger()
-                    .warning("It's highly recommended to keep scoreboard.update-time at 20!");
+            Bukkit.getLogger().warning("It's highly recommended to keep scoreboard.update-time at 20!");
         }
     }
 
@@ -70,47 +60,48 @@ public class ScoreboardUpdater extends BukkitRunnable {
         return delay;
     }
 
-    public static void addUpdateNextTick(UUID var0) {
-        updateQueue.put(var0, 1);
+    public static void addUpdateNextTick(UUID playerId) {
+        updateQueue.put(playerId, 1);
     }
 
-    public static void addToQueue(Player var0, int var1) {
-        updateQueue.put(var0.getUniqueId(), var1);
+    public static void addToQueue(Player player, int delay) {
+        updateQueue.put(player.getUniqueId(), delay);
     }
 
     public void run() {
         this.tickQueue();
-        if (this.plugin.getTagManager().hasPendingJobs()) {
-            if (syncSet) {
-                if (!StrikePractice.disabling) {
-                    Scheduler.runSync(() -> this.plugin.getTagManager().processTagJobs());
-                }
-            } else {
-                this.plugin.getTagManager().processTagJobs();
+        if (!this.plugin.getTagManager().hasPendingJobs()) {
+            return;
+        }
+
+        if (syncSet) {
+            if (!StrikePractice.disabling) {
+                Scheduler.runSync(() -> this.plugin.getTagManager().processTagJobs());
             }
+        } else {
+            this.plugin.getTagManager().processTagJobs();
         }
     }
 
     private void tickQueue() {
-        Iterator var1 = updateQueue.entrySet().iterator();
-        while (var1.hasNext()) {
-            Entry var2 = (Entry) var1.next();
-            int var3 = (Integer) var2.getValue();
-            if (--var3 <= 0) {
-                Player var4 = Bukkit.getPlayer((UUID) var2.getKey());
-                if (var4 == null) {
-                    var1.remove();
+        Iterator iterator = updateQueue.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Entry entry = (Entry) iterator.next();
+            int entryValue = (Integer) entry.getValue();
+            if (--entryValue <= 0) {
+                Player player = Bukkit.getPlayer((UUID) entry.getKey());
+                if (player == null) {
+                    iterator.remove();
                     continue;
                 }
-                if (ScoreboardManager.getScoreboardManager().updateScoreboard(var4)
-                                == PlaceholderMode.DEFAULT
-                        && !(AbstractFight.getCurrentFight(var4) instanceof FFAFight)) {
-                    var3 = (int) lobbyDelay;
+                if (ScoreboardManager.getScoreboardManager().updateScoreboard(player) == PlaceholderMode.DEFAULT
+                        && !(AbstractFight.getCurrentFight(player) instanceof FFAFight)) {
+                    entryValue = (int) lobbyDelay;
                 } else {
-                    var3 = (int) delay;
+                    entryValue = (int) delay;
                 }
             }
-            updateQueue.put((UUID) var2.getKey(), var3);
+            updateQueue.put((UUID) entry.getKey(), entryValue);
         }
     }
 }

@@ -16,19 +16,14 @@ public final class CacheInitContext {
     private int removedMatches;
     private boolean stopTask;
 
-    public CacheInitContext(
-            StrikePractice var1,
-            long var2,
-            Map<UUID, List<RecordedMatch>> recordedDuels,
-            int var5,
-            int var6,
-            boolean var7) {
-        this.plugin = var1;
-        this.daysToRemove = var2;
+    public CacheInitContext(StrikePractice plugin, long daysToRemove, Map<UUID, List<RecordedMatch>> recordedDuels,
+            int loadedMatches, int removedMatches, boolean stopTask) {
+        this.plugin = plugin;
+        this.daysToRemove = daysToRemove;
         this.recordedDuels = recordedDuels;
-        this.loadedMatches = var5;
-        this.removedMatches = var6;
-        this.stopTask = var7;
+        this.loadedMatches = loadedMatches;
+        this.removedMatches = removedMatches;
+        this.stopTask = stopTask;
     }
 
     public final StrikePractice getPlugin() {
@@ -47,24 +42,24 @@ public final class CacheInitContext {
         return this.loadedMatches;
     }
 
-    public final void setLoadedMatches(int var1) {
-        this.loadedMatches = var1;
+    public final void setLoadedMatches(int loadedMatches) {
+        this.loadedMatches = loadedMatches;
     }
 
     public final int getRemovedMatches() {
         return this.removedMatches;
     }
 
-    public final void setRemovedMatches(int var1) {
-        this.removedMatches = var1;
+    public final void setRemovedMatches(int removedMatches) {
+        this.removedMatches = removedMatches;
     }
 
     public final boolean isStopTask() {
         return this.stopTask;
     }
 
-    public final void setStopTask(boolean var1) {
-        this.stopTask = var1;
+    public final void setStopTask(boolean stopTask) {
+        this.stopTask = stopTask;
     }
 
     public final StrikePractice component1() {
@@ -91,88 +86,67 @@ public final class CacheInitContext {
         return this.stopTask;
     }
 
-    public final CacheInitContext copy(
-            StrikePractice var1,
-            long var2,
-            Map<UUID, List<RecordedMatch>> recordedDuels,
-            int var5,
-            int var6,
-            boolean var7) {
-        return new CacheInitContext(var1, var2, recordedDuels, var5, var6, var7);
+    public final CacheInitContext copy(StrikePractice plugin, long daysToRemove,
+            Map<UUID, List<RecordedMatch>> recordedDuels, int loadedMatches, int removedMatches, boolean stopTask) {
+        return new CacheInitContext(plugin, daysToRemove, recordedDuels, loadedMatches, removedMatches, stopTask);
     }
 
     @Override
     public String toString() {
-        return "CacheInitContext(plugin="
-                + this.plugin
-                + ", daysToRemove="
-                + this.daysToRemove
-                + ", recordedDuels="
-                + this.recordedDuels
-                + ", loadedMatches="
-                + this.loadedMatches
-                + ", removedMatches="
-                + this.removedMatches
-                + ", stopTask="
-                + this.stopTask
-                + 41;
+        return "CacheInitContext(plugin=" + this.plugin + ", daysToRemove=" + this.daysToRemove
+                + ", recordedDuels=" + this.recordedDuels + ", loadedMatches=" + this.loadedMatches
+                + ", removedMatches=" + this.removedMatches + ", stopTask=" + this.stopTask + 41;
     }
 
     @Override
     public int hashCode() {
-        int var1 = this.plugin.hashCode();
-        var1 = var1 * 31 + Long.hashCode(this.daysToRemove);
-        var1 = var1 * 31 + this.recordedDuels.hashCode();
-        var1 = var1 * 31 + Integer.hashCode(this.loadedMatches);
-        var1 = var1 * 31 + Integer.hashCode(this.removedMatches);
-        int var10000 = var1 * 31;
-        int var10001 = this.stopTask ? 1 : 0;
-        return var10000 + var10001;
+        int hash = this.plugin.hashCode();
+        hash = hash * 31 + Long.hashCode(this.daysToRemove);
+        hash = hash * 31 + this.recordedDuels.hashCode();
+        hash = hash * 31 + Integer.hashCode(this.loadedMatches);
+        hash = hash * 31 + Integer.hashCode(this.removedMatches);
+        int weightedHash = hash * 31;
+        int stopTaskHash = this.stopTask ? 1 : 0;
+        return weightedHash + stopTaskHash;
     }
 
     @Override
-    public boolean equals(Object var1) {
-        if (this == var1) {
+    public boolean equals(Object other) {
+        if (this == other) {
             return true;
-        } else if (!(var1 instanceof CacheInitContext)) {
-            return false;
-        } else {
-            CacheInitContext var2 = (CacheInitContext) var1;
-            if (!Intrinsics.areEqual(this.plugin, var2.plugin)) {
-                return false;
-            } else if (this.daysToRemove != var2.daysToRemove) {
-                return false;
-            } else if (!Intrinsics.areEqual(this.recordedDuels, var2.recordedDuels)) {
-                return false;
-            } else if (this.loadedMatches != var2.loadedMatches) {
-                return false;
-            } else {
-                return this.removedMatches != var2.removedMatches
-                        ? false
-                        : this.stopTask == var2.stopTask;
-            }
         }
+        if (!(other instanceof CacheInitContext)) {
+            return false;
+        }
+        CacheInitContext cacheInitContext = (CacheInitContext) other;
+        if (!Intrinsics.areEqual(this.plugin, cacheInitContext.plugin)) {
+            return false;
+        }
+        if (this.daysToRemove != cacheInitContext.daysToRemove) {
+            return false;
+        }
+        if (!Intrinsics.areEqual(this.recordedDuels, cacheInitContext.recordedDuels)) {
+            return false;
+        }
+        if (this.loadedMatches != cacheInitContext.loadedMatches) {
+            return false;
+        }
+        return this.removedMatches != cacheInitContext.removedMatches ? false
+                : this.stopTask == cacheInitContext.stopTask;
     }
 
-    public CacheInitContext(
-            StrikePractice var1,
-            long var2,
-            Map<UUID, List<RecordedMatch>> recordedDuels,
-            int var5,
-            int var6) {
-        this(var1, var2, recordedDuels, var5, var6, false);
+    public CacheInitContext(StrikePractice plugin, long daysToRemove,
+            Map<UUID, List<RecordedMatch>> recordedDuels, int loadedMatches, int removedMatches) {
+        this(plugin, daysToRemove, recordedDuels, loadedMatches, removedMatches, false);
     }
 
-    public CacheInitContext(
-            StrikePractice var1,
-            long var2,
-            Map<UUID, List<RecordedMatch>> recordedDuels,
-            int var5) {
-        this(var1, var2, recordedDuels, var5, 0, false);
+    public CacheInitContext(StrikePractice plugin, long daysToRemove,
+            Map<UUID, List<RecordedMatch>> recordedDuels, int loadedMatches) {
+        this(plugin, daysToRemove, recordedDuels, loadedMatches, 0, false);
     }
 
-    public CacheInitContext(
-            StrikePractice var1, long var2, Map<UUID, List<RecordedMatch>> recordedDuels) {
-        this(var1, var2, recordedDuels, 0, 0, false);
+    public CacheInitContext(StrikePractice plugin, long daysToRemove,
+            Map<UUID, List<RecordedMatch>> recordedDuels) {
+        this(plugin, daysToRemove, recordedDuels, 0, 0, false);
     }
 }

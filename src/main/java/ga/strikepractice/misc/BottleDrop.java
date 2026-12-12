@@ -14,19 +14,18 @@ import org.bukkit.inventory.ItemStack;
 public class BottleDrop implements Listener {
     private final StrikePractice plugin;
 
-    public BottleDrop(StrikePractice var1) {
-        this.plugin = var1;
+    public BottleDrop(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onConsume(PlayerItemConsumeEvent var1) {
-        if (var1.getItem().getType() == Material.POTION) {
-            Player var2 = var1.getPlayer();
-            Scheduler.runLater(
-                    () ->
-                            ItemStackUtil.removeItems(
-                                    var2.getInventory(), new ItemStack(Material.GLASS_BOTTLE), 1),
-                    2L);
+    public void onConsume(PlayerItemConsumeEvent event) {
+        if (event.getItem().getType() != Material.POTION) {
+            return;
         }
+
+        Player player = event.getPlayer();
+        Scheduler.runLater(() ->
+                ItemStackUtil.removeItems(player.getInventory(), new ItemStack(Material.GLASS_BOTTLE), 1), 2L);
     }
 }

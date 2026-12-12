@@ -16,94 +16,96 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ArenaChunkTicketManager implements Listener {
+    private final ConcurrentHashMap<String, Set<ChunkKey>> pendingArenaChunks = new ConcurrentHashMap<>();
 
-    private final ConcurrentHashMap<String, Set<ChunkKey>> pendingArenaChunks =
-            new ConcurrentHashMap<>();
-
-    private final ConcurrentHashMap<ChunkKey, Set<String>> pendingChunkArenas =
-            new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<ChunkKey, Set<String>> pendingChunkArenas = new ConcurrentHashMap<>();
 
     private final StrikePractice plugin;
-
     private final boolean enabled;
 
-    public ArenaChunkTicketManager(StrikePractice var1) {
-        this.plugin = var1;
-        this.enabled =
-                VersionUtil.isOrOver(1, 15, 0)
-                        && !var1.getConfiguration().getBoolean("keep-arenas-loaded");
+    public ArenaChunkTicketManager(StrikePractice plugin) {
+        this.plugin = plugin;
+        this.enabled = VersionUtil.isOrOver(1, 15, 0)
+                && !plugin.getConfiguration().getBoolean("keep-arenas-loaded");
     }
 
-    public void addTickets(String var1, Set<ChunkKey> var2) {
-        if (this.enabled) {
-            HashSet var3 = new HashSet();
-            HashSet var4 = new HashSet();
-            for (ChunkKey var6 : var2) {
-                Chunk var7 = var6.getChunkIfLoaded();
-                if (var7 != null) {
-                    var4.add(var7);
-                } else {
-                    var3.add(var6);
-                    this.pendingChunkArenas
-                            .computeIfAbsent(var6, var0 -> ConcurrentHashMap.newKeySet())
-                            .add(var1);
-                }
+    public void addTickets(String arenaName, Set<ChunkKey> chunkKeys) {
+        if (!this.enabled) {
+            return;
+        }
+
+        HashSet pendingChunks = new HashSet();
+        HashSet tickets = new HashSet();
+        for (ChunkKey chunkKey : chunkKeys) {
+            Chunk chunk = chunkKey.getChunkIfLoaded();
+            if (chunk != null) {
+                tickets.add(chunk);
+            } else {
+                pendingChunks.add(chunkKey);
+                this.pendingChunkArenas.computeIfAbsent(
+                        chunkKey, candidateChunkKey -> ConcurrentHashMap.newKeySet()).add(arenaName);
             }
-            if (!var4.isEmpty()) {
-                WorldTools.addChunkTickets(var4, this.plugin);
-                var4.clear();
-            }
-            if (!var3.isEmpty()) {
-                this.pendingArenaChunks.put(var1, var3);
-            }
+        }
+        if (!tickets.isEmpty()) {
+            WorldTools.addChunkTickets(tickets, this.plugin);
+            tickets.clear();
+        }
+        if (!pendingChunks.isEmpty()) {
+            this.pendingArenaChunks.put(arenaName, pendingChunks);
         }
     }
 
-    public void removeTickets(String var1, Set<ChunkKey> var2) {
-        if (this.enabled) {
-            Set var3 = this.pendingArenaChunks.remove(var1);
-            if (var3 != null) {
-                for (ChunkKey var5 : (Iterable<ChunkKey>) (var3)) {
-                    Set var6 = this.pendingChunkArenas.get(var5);
-                    if (var6 != null) {
-                        var6.remove(var1);
-                        if (var6.isEmpty()) {
-                            this.pendingChunkArenas.remove(var5);
-                        }
+    public void removeTickets(String arenaName, Set<ChunkKey> chunkKeys) {
+        if (!this.enabled) {
+            return;
+        }
+
+        Set members = this.pendingArenaChunks.remove(arenaName);
+        if (members != null) {
+            for (ChunkKey chunkKey : (Iterable<ChunkKey>) (members)) {
+                Set pendingArenas = this.pendingChunkArenas.get(chunkKey);
+                if (pendingArenas != null) {
+                    pendingArenas.remove(arenaName);
+                    if (pendingArenas.isEmpty()) {
+                        this.pendingChunkArenas.remove(chunkKey);
                     }
                 }
             }
-            HashSet var8 = new HashSet();
-            for (ChunkKey var10 : var2) {
-                Chunk var7 = var10.getChunkIfLoaded();
-                if (var7 != null) {
-                    var8.add(var7);
-                }
+        }
+        HashSet tickets = new HashSet();
+        for (ChunkKey chunkKey : chunkKeys) {
+            Chunk chunk = chunkKey.getChunkIfLoaded();
+            if (chunk != null) {
+                tickets.add(chunk);
             }
-            if (!var8.isEmpty()) {
-                WorldTools.removeChunkTickets(var8, this.plugin);
-            }
+        }
+        if (!tickets.isEmpty()) {
+            WorldTools.removeChunkTickets(tickets, this.plugin);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onChunkLoad(ChunkLoadEvent var1) {
-        if (this.enabled) {
-            Chunk var2 = var1.getChunk();
-            ChunkKey var3 = new ChunkKey(var2);
-            Set var4 = this.pendingChunkArenas.remove(var3);
-            if (var4 != null) {
-                for (String var6 : (Iterable<String>) (var4)) {
-                    Set var7 = this.pendingArenaChunks.get(var6);
-                    if (var7 != null) {
-                        var7.remove(var3);
-                        if (var7.isEmpty()) {
-                            this.pendingArenaChunks.remove(var6);
-                        }
-                    }
-                    WorldTools.addChunkTicket(var2, this.plugin);
+    public void onChunkLoad(ChunkLoadEvent event) {
+        if (!this.enabled) {
+            return;
+        }
+
+        Chunk chunk = event.getChunk();
+        ChunkKey chunkKey = new ChunkKey(chunk);
+        Set members = this.pendingChunkArenas.remove(chunkKey);
+        if (members == null) {
+            return;
+        }
+
+        for (String arenaName : (Iterable<String>) (members)) {
+            Set pendingChunks = this.pendingArenaChunks.get(arenaName);
+            if (pendingChunks != null) {
+                pendingChunks.remove(chunkKey);
+                if (pendingChunks.isEmpty()) {
+                    this.pendingArenaChunks.remove(arenaName);
                 }
             }
+            WorldTools.addChunkTicket(chunk, this.plugin);
         }
     }
 }

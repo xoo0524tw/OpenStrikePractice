@@ -12,13 +12,13 @@ import java.util.Map;
 public final class CommonUtilKt {
     private static final Type MAP_TYPE;
 
-    public static final String translateColors(String var0) {
-        return CommonUtil.Companion.translateColors(var0);
+    public static final String translateColors(String text) {
+        return CommonUtil.Companion.translateColors(text);
     }
 
-    public static final String toReadableLocation(Location var0) {
-        String var10000 = new SerializableLocation(var0).toReadableString();
-        return var10000;
+    public static final String toReadableLocation(Location location) {
+        String serialized = new SerializableLocation(location).toReadableString();
+        return serialized;
     }
 
     public static final Type getMAP_TYPE() {
@@ -26,9 +26,8 @@ public final class CommonUtilKt {
     }
 
     static {
-        Type var10000 = (new TypeToken<Map<String, ? extends Object>>() {}).getType();
-        Intrinsics.checkNotNullExpressionValue(
-                var10000, "object : TypeToken<Map<String?, Any?>>() {}.type");
-        MAP_TYPE = var10000;
+        Type type = (new TypeToken<Map<String, ? extends Object>>() {}).getType();
+        Intrinsics.checkNotNullExpressionValue(type, "object : TypeToken<Map<String?, Any?>>() {}.type");
+        MAP_TYPE = type;
     }
 }

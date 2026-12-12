@@ -11,31 +11,29 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 public class KitPreviewMenu extends SingularMenu {
-
     private final BattleKit kit;
 
-    public KitPreviewMenu(BattleKit var1, Player var2) {
-        this(StrikePractice.getInstance().getMenuManager().do_("kit-preview.yml"), var1, var2);
+    public KitPreviewMenu(BattleKit kit, Player player) {
+        this(StrikePractice.getInstance().getMenuManager().do_("kit-preview.yml"), kit, player);
     }
 
-    private KitPreviewMenu(FileConfiguration var1, BattleKit var2, Player var3) {
-        super(var1.getString("general.title"), var3, MenuSize.SIX_ROWS);
-        this.kit = var2;
-        for (String var5 : var1.getConfigurationSection("general.base-buttons").getKeys(false)) {
-            this.loadButton(var1.getConfigurationSection("general.base-buttons." + var5));
+    private KitPreviewMenu(FileConfiguration config, BattleKit kit, Player player) {
+        super(config.getString("general.title"), player, MenuSize.SIX_ROWS);
+        this.kit = kit;
+        for (String key : config.getConfigurationSection("general.base-buttons").getKeys(false)) {
+            this.loadButton(config.getConfigurationSection("general.base-buttons." + key));
         }
-        this.getInventory().setItem(var1.getInt("kit-preview.helmet.slot"), var2.getHelmet());
-        this.getInventory()
-                .setItem(var1.getInt("kit-preview.chestplate.slot"), var2.getChestplate());
-        this.getInventory().setItem(var1.getInt("kit-preview.leggings.slot"), var2.getLeggings());
-        this.getInventory().setItem(var1.getInt("kit-preview.boots.slot"), var2.getBoots());
-        int var9 = var1.getInt("kit-preview.content.start-slot");
-        int var10 = var1.getInt("kit-preview.content.end-slot");
-        int var6 = 0;
-        ItemStack[] var7 = var2.getInv();
-        for (int var8 = var9; var8 <= var10; var8++) {
-            this.getInventory().setItem(var8, var7[var6]);
-            var6++;
+        this.getInventory().setItem(config.getInt("kit-preview.helmet.slot"), kit.getHelmet());
+        this.getInventory().setItem(config.getInt("kit-preview.chestplate.slot"), kit.getChestplate());
+        this.getInventory().setItem(config.getInt("kit-preview.leggings.slot"), kit.getLeggings());
+        this.getInventory().setItem(config.getInt("kit-preview.boots.slot"), kit.getBoots());
+        int kitPreviewContentStartSlot = config.getInt("kit-preview.content.start-slot");
+        int kitPreviewContentEndSlot = config.getInt("kit-preview.content.end-slot");
+        int index = 0;
+        ItemStack[] items = kit.getInv();
+        for (int i = kitPreviewContentStartSlot; i <= kitPreviewContentEndSlot; i++) {
+            this.getInventory().setItem(i, items[index]);
+            index++;
         }
     }
 

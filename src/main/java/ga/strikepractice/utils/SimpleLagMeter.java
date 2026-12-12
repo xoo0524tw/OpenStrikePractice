@@ -9,8 +9,7 @@ public class SimpleLagMeter extends BukkitRunnable {
     private static long lastTickDuration;
 
     public SimpleLagMeter() {
-        this.runTaskTimer(
-                StrikePractice.getInstance(), 20L, StrikePractice.performanceMode ? 100L : 20L);
+        this.runTaskTimer(StrikePractice.getInstance(), 20L, StrikePractice.performanceMode ? 100L : 20L);
         lastTickTime = System.currentTimeMillis();
     }
 
@@ -21,10 +20,9 @@ public class SimpleLagMeter extends BukkitRunnable {
 
     public static long getDelay() {
         if (StrikePractice.performanceMode) {
-            long var0 = lastTickDuration / 5L;
-            return Math.max(0L, var0);
-        } else {
-            return lastTickDuration;
+            long delay = lastTickDuration / 5L;
+            return Math.max(0L, delay);
         }
+        return lastTickDuration;
     }
 }

@@ -19,128 +19,120 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 public class HealthBar {
-
     private static final String OBJECTIVE_NAME = "health_dummy";
-
     private static final String HEART_DISPLAY_NAME = ChatColor.RED + "❤";
 
     private static final Queue<UUID> updateQueue = new ConcurrentLinkedQueue<>();
 
     private static final Map<UUID, Integer> lastHealthValues = new ConcurrentHashMap<>();
 
-    public static void setupHealthBar(Player var0) {
-        Scoreboard var1 = var0.getScoreboard();
-        Objective var2 = var1.getObjective("health_dummy");
-        if (var2 != null) {
-            var2.unregister();
+    public static void setupHealthBar(Player player) {
+        Scoreboard scoreboard = player.getScoreboard();
+        Objective objective = scoreboard.getObjective("health_dummy");
+        if (objective != null) {
+            objective.unregister();
         }
-        Objective var3 = var1.registerNewObjective("health_dummy", "dummy");
-        var3.setDisplayName(HEART_DISPLAY_NAME);
-        var3.setDisplaySlot(DisplaySlot.BELOW_NAME);
-        Fight var4 = AbstractFight.getCurrentFight(var0);
-        if (var4 != null) {
-            for (Player var6 : var4.getPlayersInFight()) {
-                if (var6 != null && var6.isOnline()) {
-                    updatePlayerHealthFor(var0, var6);
+        Objective healthObjective = scoreboard.registerNewObjective("health_dummy", "dummy");
+        healthObjective.setDisplayName(HEART_DISPLAY_NAME);
+        healthObjective.setDisplaySlot(DisplaySlot.BELOW_NAME);
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight != null) {
+            for (Player currentPlayer : fight.getPlayersInFight()) {
+                if (currentPlayer != null && currentPlayer.isOnline()) {
+                    updatePlayerHealthFor(player, currentPlayer);
                 }
             }
         } else {
-            for (Player var8 : Bukkit.getOnlinePlayers()) {
-                if (var8 != null && var8.isOnline()) {
-                    updatePlayerHealthFor(var0, var8);
+            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                if (onlinePlayer != null && onlinePlayer.isOnline()) {
+                    updatePlayerHealthFor(player, onlinePlayer);
                 }
             }
         }
     }
 
-    public static void removeHealthBar(Player var0) {
-        Objective var1 = var0.getScoreboard().getObjective("health_dummy");
-        if (var1 != null) {
-            var1.unregister();
+    public static void removeHealthBar(Player player) {
+        Objective objective = player.getScoreboard().getObjective("health_dummy");
+        if (objective != null) {
+            objective.unregister();
         }
-        UUID var2 = var0.getUniqueId();
-        updateQueue.remove(var2);
-        lastHealthValues.remove(var2);
+        UUID playerId = player.getUniqueId();
+        updateQueue.remove(playerId);
+        lastHealthValues.remove(playerId);
     }
 
-    public static void queueHealthUpdate(Player var0) {
-        if (var0 != null && var0.isOnline()) {
-            UUID var1 = var0.getUniqueId();
-            if (!updateQueue.contains(var1)) {
-                updateQueue.offer(var1);
-            }
+    public static void queueHealthUpdate(Player player) {
+        if (!(player != null && player.isOnline())) {
+            return;
+        }
+
+        UUID playerId = player.getUniqueId();
+        if (!updateQueue.contains(playerId)) {
+            updateQueue.offer(playerId);
         }
     }
 
     private static void startUpdateTask() {
-        StrikePractice var0 = StrikePractice.getInstance();
-        var0.getServer()
-                .getScheduler()
-                .runTaskTimer(
-                        var0,
-                        () -> {
-                            if (!updateQueue.isEmpty()) {
-                                UUID var0x;
-                                while ((var0x = updateQueue.poll()) != null) {
-                                    Player var1 = Bukkit.getPlayer(var0x);
-                                    if (var1 != null && var1.isOnline()) {
-                                        int var2 = (int) Math.ceil(var1.getHealth());
-                                        if (!lastHealthValues.containsKey(var0x)
-                                                || lastHealthValues.get(var0x) != var2) {
-                                            lastHealthValues.put(var0x, var2);
-                                            Fight var3 = AbstractFight.getCurrentFight(var1);
-                                            if (var3 != null) {
-                                                for (Player var7 : var3.getPlayersInFight()) {
-                                                    if (var7 != null && var7.isOnline()) {
-                                                        setHealthScore(var7, var1, var2);
-                                                    }
-                                                }
-                                            } else {
-                                                SPDebugger.debug(
-                                                        "Player "
-                                                                + var1.getName()
-                                                                + "'s fight was not found, updating health for all online players.");
-                                                for (Player var5 : Bukkit.getOnlinePlayers()) {
-                                                    if (var5 != null && var5.isOnline()) {
-                                                        setHealthScore(var5, var1, var2);
-                                                    }
-                                                }
-                                            }
-                                        }
+        StrikePractice plugin = StrikePractice.getInstance();
+        plugin.getServer().getScheduler().runTaskTimer(plugin, () -> {
+            if (!updateQueue.isEmpty()) {
+                UUID playerId;
+                while ((playerId = updateQueue.poll()) != null) {
+                    Player player = Bukkit.getPlayer(playerId);
+                    if (player != null && player.isOnline()) {
+                        int health = (int) Math.ceil(player.getHealth());
+                        if (!lastHealthValues.containsKey(playerId) || lastHealthValues.get(playerId) != health) {
+                            lastHealthValues.put(playerId, health);
+                            Fight fight = AbstractFight.getCurrentFight(player);
+                            if (fight != null) {
+                                for (Player currentPlayer : fight.getPlayersInFight()) {
+                                    if (currentPlayer != null && currentPlayer.isOnline()) {
+                                        setHealthScore(currentPlayer, player, health);
+                                    }
+                                }
+                            } else {
+                                SPDebugger.debug("Player " + player.getName()
+                                        + "'s fight was not found, updating health for all online players.");
+                                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                                    if (onlinePlayer != null && onlinePlayer.isOnline()) {
+                                        setHealthScore(onlinePlayer, player, health);
                                     }
                                 }
                             }
-                        },
-                        20L,
-                        10L);
+                        }
+                    }
+                }
+            }
+        },
+        20L, 10L);
     }
 
-    private static void updatePlayerHealthFor(Player var0, Player var1) {
-        if (var1 != null && var1.isOnline()) {
-            setHealthScore(var0, var1, (int) Math.ceil(var1.getHealth()));
+    private static void updatePlayerHealthFor(Player viewer, Player target) {
+        if (target != null && target.isOnline()) {
+            setHealthScore(viewer, target, (int) Math.ceil(target.getHealth()));
         }
     }
 
-    private static void setHealthScore(Player var0, Player var1, int var2) {
-        if (var0 != null && var0.isOnline() && var1 != null) {
-            Scoreboard var3 = var0.getScoreboard();
-            Objective var4 = var3.getObjective("health_dummy");
-            if (var4 != null) {
-                try {
-                    var4.getScore(var1.getName()).setScore(var2);
-                } catch (IllegalStateException var6) {
-                    if (SPDebugger.getDEBUG()) {
-                        SPDebugger.debug(
-                                "Error updating health bar for "
-                                        + var1.getName()
-                                        + " on "
-                                        + var0.getName()
-                                        + "'s scoreboard");
-                    }
-                    if (SPDebugger.getTRACE()) {
-                        var6.printStackTrace();
-                    }
-                }
+    private static void setHealthScore(Player viewer, Player target, int health) {
+        if (!(viewer != null && viewer.isOnline() && target != null)) {
+            return;
+        }
+
+        Scoreboard scoreboard = viewer.getScoreboard();
+        Objective objective = scoreboard.getObjective("health_dummy");
+        if (objective == null) {
+            return;
+        }
+
+        try {
+            objective.getScore(target.getName()).setScore(health);
+        } catch (IllegalStateException illegalStateException) {
+            if (SPDebugger.getDEBUG()) {
+                SPDebugger.debug("Error updating health bar for " + target.getName()
+                        + " on " + viewer.getName() + "'s scoreboard");
+            }
+            if (SPDebugger.getTRACE()) {
+                illegalStateException.printStackTrace();
             }
         }
     }

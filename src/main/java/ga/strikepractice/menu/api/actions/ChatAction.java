@@ -6,7 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
 public class ChatAction extends StrikeAction {
-    public ChatAction(Player var1, String var2, ClickType... var3) {
-        super(() -> var1.chat(var2), var3);
+    public ChatAction(Player player, String message, ClickType... clickTypes) {
+        super(() -> player.chat(message), clickTypes);
     }
 }

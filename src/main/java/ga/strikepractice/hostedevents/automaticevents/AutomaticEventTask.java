@@ -13,73 +13,61 @@ import java.util.Map;
 import java.util.Map.Entry;
 
 public class AutomaticEventTask extends BukkitRunnable {
-
-    public static final Map<AutomaticEvent, String> runningEvents =
-            Collections.synchronizedMap(new HashMap<>());
+    public static final Map<AutomaticEvent, String> runningEvents = Collections.synchronizedMap(new HashMap<>());
 
     private final StrikePractice plugin;
 
-    public AutomaticEventTask(StrikePractice var1) {
-        this.plugin = var1;
+    public AutomaticEventTask(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     public void run() {
-        Calendar var1 = TimeUtil.getCurrentCalendarTime();
-        int var2 = var1.get(11);
-        int var3 = var1.get(12);
-        for (Entry var5 : getScheduledEvents().entrySet()) {
-            String[] var6 = ((String) var5.getKey()).split(":");
+        Calendar calendar = TimeUtil.getCurrentCalendarTime();
+        int hour = calendar.get(11);
+        int minute = calendar.get(12);
+        for (Entry entry : getScheduledEvents().entrySet()) {
+            String[] parts = ((String) entry.getKey()).split(":");
             try {
-                int var7 = Integer.parseInt(var6[0]);
-                int var8 = Integer.parseInt(var6[1]);
-                if (var7 == var2 && var8 == var3) {
-                    if (runningEvents.containsValue(
-                            ((AutomaticEventType) var5.getValue()).toString())) {
+                int scheduledHour = Integer.parseInt(parts[0]);
+                int scheduledMinute = Integer.parseInt(parts[1]);
+                if (scheduledHour == hour && scheduledMinute == minute) {
+                    if (runningEvents.containsValue(((AutomaticEventType) entry.getValue()).toString())) {
                         return;
                     }
-                    runningEvents.put(
-                            new AutomaticEvent(
-                                    this.plugin, ((AutomaticEventType) var5.getValue()).toString()),
-                            ((AutomaticEventType) var5.getValue()).toString());
+                    runningEvents.put(new AutomaticEvent(this.plugin,
+                            ((AutomaticEventType) entry.getValue()).toString()),
+                            ((AutomaticEventType) entry.getValue()).toString());
                 }
-            } catch (NumberFormatException | IndexOutOfBoundsException var9) {
-                Bukkit.getLogger()
-                        .warning(
-                                "Could not start automatic event! The format:"
-                                        + var5
-                                        + " is invalid! Format should be: hours:minutes:event(for example: 15:30:lms)");
+            } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
+                Bukkit.getLogger().warning("Could not start automatic event! The format:" + entry
+                        + " is invalid! Format should be: hours:minutes:event(for example: 15:30:lms)");
             }
         }
     }
 
     public static Map<String, AutomaticEventType> getScheduledEvents() {
-        HashMap var0 = new HashMap();
-        for (String var2 :
-                StrikePractice.getInstance()
-                        .getConfiguration()
-                        .getStringList("automatic-events.times")) {
-            String[] var3 = var2.split(":");
+        HashMap mapping = new HashMap();
+        for (String schedule : StrikePractice.getInstance().getConfiguration()
+                .getStringList("automatic-events.times")) {
+            String[] parts = schedule.split(":");
             try {
-                int var4 = Integer.parseInt(var3[0]);
-                int var5 = Integer.parseInt(var3[1]);
-                AutomaticEventType var6 = AutomaticEventType.fromString(var3[2]);
-                if (var6 != null) {
-                    var0.put((var4 == 0 ? "00" : var4) + ":" + (var5 == 0 ? "00" : var5), var6);
+                int hour = Integer.parseInt(parts[0]);
+                int minute = Integer.parseInt(parts[1]);
+                AutomaticEventType automaticEventType = AutomaticEventType.fromString(parts[2]);
+                if (automaticEventType != null) {
+                    mapping.put((hour == 0 ? "00" : hour) + ":" + (minute == 0 ? "00" : minute),
+                            automaticEventType);
                 }
-            } catch (NumberFormatException | IndexOutOfBoundsException var7) {
-                Bukkit.getLogger()
-                        .warning(
-                                "Could not start automatic event! The format:"
-                                        + var2
-                                        + " is invalid! Format should be: hours:minutes:event(for example: 15:30:lms)");
+            } catch (NumberFormatException | IndexOutOfBoundsException ignored) {
+                Bukkit.getLogger().warning("Could not start automatic event! The format:" + schedule
+                        + " is invalid! Format should be: hours:minutes:event(for example: 15:30:lms)");
             }
         }
-        return var0;
+        return mapping;
     }
 
-    public static void startTask(StrikePractice var0) {
-        new AutomaticEventTask(var0)
-                .runTaskTimerAsynchronously(
-                        var0, 600L, StrikePractice.performanceMode ? 900L : 400L);
+    public static void startTask(StrikePractice plugin) {
+        new AutomaticEventTask(plugin)
+                .runTaskTimerAsynchronously(plugin, 600L, StrikePractice.performanceMode ? 900L : 400L);
     }
 }

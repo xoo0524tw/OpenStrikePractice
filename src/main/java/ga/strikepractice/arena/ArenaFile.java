@@ -8,15 +8,12 @@ import java.io.File;
 import java.io.IOException;
 
 public class ArenaFile {
-
     private final StrikePractice plugin;
-
     private File file;
-
     private YamlConfiguration config;
 
-    public ArenaFile(StrikePractice var1) {
-        this.plugin = var1;
+    public ArenaFile(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     public void create() {
@@ -24,8 +21,8 @@ public class ArenaFile {
         if (!this.file.exists()) {
             try {
                 this.file.createNewFile();
-            } catch (IOException var2) {
-                var2.printStackTrace();
+            } catch (IOException ioException) {
+                ioException.printStackTrace();
                 return;
             }
         }
@@ -43,8 +40,8 @@ public class ArenaFile {
     public void save() {
         try {
             this.getConfig().save(this.getFile());
-        } catch (IOException var2) {
-            var2.printStackTrace();
+        } catch (IOException ioException) {
+            ioException.printStackTrace();
         }
     }
 }

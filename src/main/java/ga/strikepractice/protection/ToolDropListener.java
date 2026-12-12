@@ -13,18 +13,20 @@ public class ToolDropListener implements Listener {
     private final String[] toolTypeSuffixes = new String[] {"SWORD", "PICKAXE", "_AXE", "SPADE"};
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
-    public void onPlayerDropItem(PlayerDropItemEvent var1) {
-        if (AbstractFight.isInFight(var1.getPlayer())) {
-            Material var2 = var1.getItemDrop().getItemStack().getType();
-            if (var2 == Material.BOW) {
-                var1.setCancelled(true);
-            } else {
-                String var3 = ItemStackUtil.getItemTypeName(var1.getItemDrop().getItemStack());
-                for (String var7 : this.toolTypeSuffixes) {
-                    if (var3.contains(var7)) {
-                        var1.setCancelled(true);
-                        break;
-                    }
+    public void onPlayerDropItem(PlayerDropItemEvent event) {
+        if (!AbstractFight.isInFight(event.getPlayer())) {
+            return;
+        }
+
+        Material type = event.getItemDrop().getItemStack().getType();
+        if (type == Material.BOW) {
+            event.setCancelled(true);
+        } else {
+            String itemType = ItemStackUtil.getItemTypeName(event.getItemDrop().getItemStack());
+            for (String suffix : this.toolTypeSuffixes) {
+                if (itemType.contains(suffix)) {
+                    event.setCancelled(true);
+                    break;
                 }
             }
         }

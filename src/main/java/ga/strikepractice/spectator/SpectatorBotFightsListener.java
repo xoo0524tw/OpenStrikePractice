@@ -7,20 +7,19 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
 public class SpectatorBotFightsListener implements Listener {
-
     private final SpectatorFightsListener fightsListener;
 
-    public SpectatorBotFightsListener(SpectatorFightsListener var1) {
-        this.fightsListener = var1;
+    public SpectatorBotFightsListener(SpectatorFightsListener fightsListener) {
+        this.fightsListener = fightsListener;
     }
 
     @EventHandler
-    public void onBotEnd(BotDuelEndEvent var1) {
-        this.fightsListener.onFightEnd(var1);
+    public void onBotEnd(BotDuelEndEvent event) {
+        this.fightsListener.onFightEnd(event);
     }
 
     @EventHandler
-    public void onPartyVsBotsEnd(PartyVsBotsEndEvent var1) {
-        this.fightsListener.onFightEnd(var1);
+    public void onPartyVsBotsEnd(PartyVsBotsEndEvent event) {
+        this.fightsListener.onFightEnd(event);
     }
 }

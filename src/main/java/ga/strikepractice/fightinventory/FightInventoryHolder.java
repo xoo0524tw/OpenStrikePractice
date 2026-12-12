@@ -4,11 +4,10 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 
 class FightInventoryHolder implements InventoryHolder {
-
     private final FightInventory fightInventory;
 
-    public FightInventoryHolder(FightInventory var1) {
-        this.fightInventory = var1;
+    public FightInventoryHolder(FightInventory fightInventory) {
+        this.fightInventory = fightInventory;
     }
 
     public FightInventory getFightInventory() {

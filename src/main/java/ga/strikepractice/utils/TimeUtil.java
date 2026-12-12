@@ -7,15 +7,12 @@ import java.util.Calendar;
 import java.util.Date;
 
 public final class TimeUtil {
-    private static final ThreadLocal<SimpleDateFormat> DATE_FORMAT =
-            new ThreadLocal<SimpleDateFormat>() {
-                protected SimpleDateFormat initialValue() {
-                    return new SimpleDateFormat(
-                            StrikePractice.getInstance()
-                                    .getConfiguration()
-                                    .getString("current-time-format"));
-                }
-            };
+    private static final ThreadLocal<SimpleDateFormat> DATE_FORMAT = new ThreadLocal<SimpleDateFormat>() {
+        protected SimpleDateFormat initialValue() {
+            return new SimpleDateFormat(StrikePractice.getInstance().getConfiguration()
+                    .getString("current-time-format"));
+        }
+    };
 
     private static int offset = -1;
 
@@ -39,8 +36,8 @@ public final class TimeUtil {
     }
 
     public static Calendar getCurrentCalendarTime() {
-        Calendar var0 = Calendar.getInstance();
-        var0.setTimeInMillis(getCurrentDisplayTime());
-        return var0;
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTimeInMillis(getCurrentDisplayTime());
+        return calendar;
     }
 }

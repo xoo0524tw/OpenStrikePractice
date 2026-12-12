@@ -26,8 +26,8 @@ public class FFAFight extends AbstractFight {
     private final Collection<UUID> players = Collections.newSetFromMap(new ConcurrentHashMap<>());
     private boolean ended;
 
-    public FFAFight(StrikePractice var1) {
-        this.plugin = var1;
+    public FFAFight(StrikePractice plugin) {
+        this.plugin = plugin;
         this.setStartedAfterCountdown();
     }
 
@@ -38,42 +38,43 @@ public class FFAFight extends AbstractFight {
         }
     }
 
-    public void joinPlayer(Player var1, BattleKit var2) {
-        if (var1.isOnline()) {
-            this.players.add(var1.getUniqueId());
-            QueueManager.leaveQueue(var1, true);
-            if (this.plugin.getSpectatorHandler().isSpectator(var1)) {
-                this.plugin.getSpectatorHandler().removeSpectator(var1, false);
-            }
-            if (var1.isDead()) {
-                var1.spigot().respawn();
-                Scheduler.runLater(() -> this.joinPlayer(var1, var2), 2L);
+    public void joinPlayer(Player player, BattleKit kit) {
+        if (!player.isOnline()) {
+            return;
+        }
+
+        this.players.add(player.getUniqueId());
+        QueueManager.leaveQueue(player, true);
+        if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+            this.plugin.getSpectatorHandler().removeSpectator(player, false);
+        }
+        if (player.isDead()) {
+            player.spigot().respawn();
+            Scheduler.runLater(() -> this.joinPlayer(player, kit), 2L);
+        } else {
+            this.plugin.clear(player, false, false);
+            if (!Teleporter.teleport(player, this.arena.getCenter())) {
+                this.forceEnd(ChatColor.RED + "An error occurred when joining the FFA arena!");
             } else {
-                this.plugin.clear(var1, false, false);
-                if (!Teleporter.teleport(var1, this.arena.getCenter())) {
-                    this.forceEnd(ChatColor.RED + "An error occurred when joining the FFA arena!");
-                } else {
-                    var1.setHealth(var1.getMaxHealth());
-                    var1.setFoodLevel(20);
-                    var1.setFireTicks(0);
-                    AbstractFight.setCurrentFight(var1, this);
-                    var2.giveKit(var1);
-                    int var3 = this.plugin.getConfiguration().getInt("ffa-countdown");
-                    if (var3 >= 0) {
-                        Countdown.startCountdown(
-                                Collections.singletonList(var1), var3, var2.isStickSpawn());
-                    }
-                    var1.closeInventory();
-                    var2.sendFightInfo(var1);
+                player.setHealth(player.getMaxHealth());
+                player.setFoodLevel(20);
+                player.setFireTicks(0);
+                AbstractFight.setCurrentFight(player, this);
+                kit.giveKit(player);
+                int ffaCountdown = this.plugin.getConfiguration().getInt("ffa-countdown");
+                if (ffaCountdown >= 0) {
+                    Countdown.startCountdown(Collections.singletonList(player), ffaCountdown, kit.isStickSpawn());
                 }
+                player.closeInventory();
+                kit.sendFightInfo(player);
             }
         }
     }
 
     @Override
-    public boolean addBlockChange(DefaultCachedBlockChange var1) {
-        this.blockChanges.putIfAbsent(var1.getLocation(), var1);
-        this.handleDisappear(var1);
+    public boolean addBlockChange(DefaultCachedBlockChange defaultCachedBlockChange) {
+        this.blockChanges.putIfAbsent(defaultCachedBlockChange.getLocation(), defaultCachedBlockChange);
+        this.handleDisappear(defaultCachedBlockChange);
         return true;
     }
 
@@ -88,19 +89,16 @@ public class FFAFight extends AbstractFight {
     }
 
     @Override
-    public void setArena(Arena var1) {
-        super.setArena(var1);
-        this.kit = StrikePractice.getAPI().getKit(var1.getKits().get(0));
-        Bukkit.getLogger()
-                .info(
-                        var1.getName()
-                                + " (ffa arena) main kit: "
-                                + (this.kit == null ? "null" : this.kit.getName()));
-        Bukkit.getLogger().info(var1.getName() + " (ffa arena) all kit options: " + var1.getKits());
+    public void setArena(Arena arena) {
+        super.setArena(arena);
+        this.kit = StrikePractice.getAPI().getKit(arena.getKits().get(0));
+        Bukkit.getLogger().info(arena.getName() + " (ffa arena) main kit: "
+                + (this.kit == null ? "null" : this.kit.getName()));
+        Bukkit.getLogger().info(arena.getName() + " (ffa arena) all kit options: " + arena.getKits());
     }
 
-    public void setEnded(boolean var1) {
-        this.ended = var1;
+    public void setEnded(boolean ended) {
+        this.ended = ended;
     }
 
     @Override
@@ -109,43 +107,45 @@ public class FFAFight extends AbstractFight {
     }
 
     @Override
-    public void handleDeath(Player var1) {
-        if (AbstractFight.getCurrentFight(var1) == this) {
-            BattleKit var2 = BattleKit.getCurrentKit(var1);
-            AbstractFight.setCurrentFight(var1, null);
-            this.plugin.clear(var1, true, true);
-            this.players.remove(var1.getUniqueId());
-            if (this.plugin.getConfiguration().getBoolean("ffa-rejoin-automatically")) {
-                Scheduler.runLater(() -> this.joinPlayer(var1, var2), 4L);
+    public void handleDeath(Player player) {
+        if (AbstractFight.getCurrentFight(player) != this) {
+            return;
+        }
+
+        BattleKit currentKit = BattleKit.getCurrentKit(player);
+        AbstractFight.setCurrentFight(player, null);
+        this.plugin.clear(player, true, true);
+        this.players.remove(player.getUniqueId());
+        if (this.plugin.getConfiguration().getBoolean("ffa-rejoin-automatically")) {
+            Scheduler.runLater(() -> this.joinPlayer(player, currentKit), 4L);
+        }
+    }
+
+    @Override
+    public void forceEnd(String reason) {
+        for (Player player : this.getPlayersInFight()) {
+            this.handleDeath(player);
+            if (reason != null) {
+                player.sendMessage(reason);
             }
         }
     }
 
     @Override
-    public void forceEnd(String var1) {
-        for (Player var3 : this.getPlayersInFight()) {
-            this.handleDeath(var3);
-            if (var1 != null) {
-                var3.sendMessage(var1);
-            }
-        }
+    public List<String> getTeammates(Player player) {
+        return Collections.singletonList(player.getName());
     }
 
     @Override
-    public List<String> getTeammates(Player var1) {
-        return Collections.singletonList(var1.getName());
-    }
-
-    @Override
-    public List<String> getOpponents(Player var1) {
-        ArrayList var2 = new ArrayList(this.players.size() - 1);
-        for (UUID var4 : this.players) {
-            Player var5 = Bukkit.getPlayer(var4);
-            if (var5 != null && var5 != var1) {
-                var2.add(var5.getName());
+    public List<String> getOpponents(Player player) {
+        ArrayList opponents = new ArrayList(this.players.size() - 1);
+        for (UUID playerId : this.players) {
+            Player targetPlayer = Bukkit.getPlayer(playerId);
+            if (targetPlayer != null && targetPlayer != player) {
+                opponents.add(targetPlayer.getName());
             }
         }
-        return var2;
+        return opponents;
     }
 
     public Collection<UUID> getPlayers() {

@@ -16,18 +16,14 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.concurrent.TimeUnit;
 
 public class ModernAttackBehavior implements Behavior {
-
     private final ModernTrait trait;
-
     private final long attackDelayMs;
-
     private boolean jumpingForCrit;
-
     private long nextAttackTime;
 
-    public ModernAttackBehavior(ModernTrait var1) {
-        this.trait = var1;
-        this.attackDelayMs = TimeUnit.MILLISECONDS.toMillis(var1.getBotSettings().getAttackDelay());
+    public ModernAttackBehavior(ModernTrait trait) {
+        this.trait = trait;
+        this.attackDelayMs = TimeUnit.MILLISECONDS.toMillis(trait.getBotSettings().getAttackDelay());
     }
 
     public void reset() {
@@ -35,34 +31,33 @@ public class ModernAttackBehavior implements Behavior {
     }
 
     public BehaviorStatus run() {
-        Player var1 = this.trait.getTarget();
-        Player var2 = this.trait.getBotPlayer();
-        if (var2 != null && var1 != null) {
-            if (StrikePractice.random.nextDouble() * 100.0
-                    < this.trait.getBotSettings().getHitMissChance()) {
-                PlayerAnimation.ARM_SWING.play(var2);
-                return BehaviorStatus.SUCCESS;
-            }
-            if (!this.jumpingForCrit && this.shouldJumpForCrit(var2, var1)) {
-                NMS.setShouldJump(var2);
-                this.jumpingForCrit = true;
-                return BehaviorStatus.RUNNING;
-            }
-            if (this.jumpingForCrit) {
-                boolean var3 = var2.getVelocity().getY() > 0.0;
-                if (var3) {
-                    return BehaviorStatus.RUNNING;
-                }
-            }
-            NMS.attack(var2, var1);
-            if (this.trait.getBotSettings().getWTap()) {
-                NMS.cancelMoveDestination(var2);
-            }
-            this.nextAttackTime = System.currentTimeMillis() + this.attackDelayMs;
-            return BehaviorStatus.SUCCESS;
-        } else {
+        Player target = this.trait.getTarget();
+        Player botPlayer = this.trait.getBotPlayer();
+        if (!(botPlayer != null && target != null)) {
             return BehaviorStatus.FAILURE;
         }
+
+        if (StrikePractice.random.nextDouble() * 100.0 < this.trait.getBotSettings().getHitMissChance()) {
+            PlayerAnimation.ARM_SWING.play(botPlayer);
+            return BehaviorStatus.SUCCESS;
+        }
+        if (!this.jumpingForCrit && this.shouldJumpForCrit(botPlayer, target)) {
+            NMS.setShouldJump(botPlayer);
+            this.jumpingForCrit = true;
+            return BehaviorStatus.RUNNING;
+        }
+        if (this.jumpingForCrit) {
+            boolean movingUp = botPlayer.getVelocity().getY() > 0.0;
+            if (movingUp) {
+                return BehaviorStatus.RUNNING;
+            }
+        }
+        NMS.attack(botPlayer, target);
+        if (this.trait.getBotSettings().getWTap()) {
+            NMS.cancelMoveDestination(botPlayer);
+        }
+        this.nextAttackTime = System.currentTimeMillis() + this.attackDelayMs;
+        return BehaviorStatus.SUCCESS;
     }
 
     public boolean shouldExecute() {
@@ -72,60 +67,52 @@ public class ModernAttackBehavior implements Behavior {
         if (!this.trait.getNPC().getNavigator().isNavigating()) {
             return false;
         }
-        Player var1 = this.trait.getTarget();
-        Player var2 = this.trait.getBotPlayer();
-        if (var2 == null || var1 == null) {
+        Player target = this.trait.getTarget();
+        Player botPlayer = this.trait.getBotPlayer();
+        if (botPlayer == null || target == null) {
             return false;
         }
         if (this.trait.getShieldBlockBehavior().isBlocking()) {
             return false;
         }
-        if (NPCUtil.getAttackCooldown(var2) < 1.0F) {
+        if (NPCUtil.getAttackCooldown(botPlayer) < 1.0F) {
             return false;
         }
         if (System.currentTimeMillis() < this.nextAttackTime) {
             return false;
         }
-        double var3 = var2.getLocation().distance(var1.getLocation());
-        return var3 <= this.trait.getBotSettings().getReach();
+        double distance = botPlayer.getLocation().distance(target.getLocation());
+        return distance <= this.trait.getBotSettings().getReach();
     }
 
-    private boolean shouldJumpForCrit(Player var1, Player var2) {
+    private boolean shouldJumpForCrit(Player player, Player target) {
         if (!this.trait.getBotSettings().getCriticalHits()) {
             return false;
         }
-        if (var2.isBlocking()) {
+        if (target.isBlocking()) {
             return false;
         }
-        Material var3 = var1.getLocation().getBlock().getType();
-        if (var3 != Material.WATER
-                && var3 != Material.LAVA
-                && var3 != Material.LADDER
-                && var3 != Material.VINE) {
-            if (var1.getVelocity().getY() >= 0.0) {
-                return false;
-            } else if (var1.hasPotionEffect(PotionEffectType.BLINDNESS)) {
-                return false;
-            } else if (this.trait.getCurrentCombo()
-                    < this.trait.getBotSettings().getCritRequiredCombo()) {
-                return false;
-            } else if (var1.getLocation().clone().subtract(0.0, 1.0, 0.0).getBlock().getType()
-                    != Material.AIR) {
-                return false;
-            } else {
-                return this.trait.getBotSettings().getCriticalHitChance() < 100.0
-                        ? StrikePractice.random.nextDouble() * 100.0
-                                < this.trait.getBotSettings().getCriticalHitChance()
-                        : var1.getLocation().getBlock().getType() == Material.AIR
-                                && var1.getLocation()
-                                                .clone()
-                                                .subtract(0.0, 1.0, 0.0)
-                                                .getBlock()
-                                                .getType()
-                                        == Material.AIR;
-            }
-        } else {
+        Material type = player.getLocation().getBlock().getType();
+        if (!(type != Material.WATER && type != Material.LAVA && type != Material.LADDER
+                && type != Material.VINE)) {
             return false;
         }
+
+        if (player.getVelocity().getY() >= 0.0) {
+            return false;
+        }
+        if (player.hasPotionEffect(PotionEffectType.BLINDNESS)) {
+            return false;
+        }
+        if (this.trait.getCurrentCombo() < this.trait.getBotSettings().getCritRequiredCombo()) {
+            return false;
+        }
+        if (player.getLocation().clone().subtract(0.0, 1.0, 0.0).getBlock().getType() != Material.AIR) {
+            return false;
+        }
+        return this.trait.getBotSettings().getCriticalHitChance() < 100.0
+                ? StrikePractice.random.nextDouble() * 100.0 < this.trait.getBotSettings().getCriticalHitChance()
+                : player.getLocation().getBlock().getType() == Material.AIR
+                && player.getLocation().clone().subtract(0.0, 1.0, 0.0).getBlock().getType() == Material.AIR;
     }
 }

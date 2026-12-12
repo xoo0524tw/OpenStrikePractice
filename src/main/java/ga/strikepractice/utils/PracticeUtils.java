@@ -28,153 +28,128 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 public class PracticeUtils {
-
     public static String lastLobby;
-
     private final StrikePractice plugin;
-
     private Location lobbyLocation;
-
     public double lobbyY;
-
     private String inventoryTitle;
 
-    public PracticeUtils(StrikePractice var1) {
-        this.plugin = var1;
+    public PracticeUtils(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     public String getInventoryTitle() {
         if (this.inventoryTitle == null) {
             this.inventoryTitle =
-                    CommonUtil.translateColors(
-                            this.plugin.getConfiguration().getString("inventory-title"));
+                    CommonUtil.translateColors(this.plugin.getConfiguration().getString("inventory-title"));
         }
         return this.inventoryTitle;
     }
 
-    public void openKitSelector(
-            Player var1, InventoryHolder var2, BattleKitType var3, boolean var4) {
-        this.openKitSelector(var1, var2, var3, var4, null);
+    public void openKitSelector(Player player, InventoryHolder inventoryHolder,
+            BattleKitType battleKitType, boolean includeKitEditor) {
+        this.openKitSelector(player, inventoryHolder, battleKitType, includeKitEditor, null);
     }
 
-    public void openKitSelector(
-            Player var1,
-            InventoryHolder var2,
-            BattleKitType var3,
-            boolean var4,
-            Predicate<BattleKit> var5) {
-        int var6 = 0;
-        ItemStack var7 = null;
-        if (var4 && this.plugin.getConfiguration().getBoolean("kit-editor-in-kit-selector")) {
-            var6 = 1;
-            var7 =
-                    new ItemStack(
-                            Material.getMaterial(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("kit-selector-editor-material")));
-            ItemMeta var8 = var7.getItemMeta();
-            var8.setDisplayName(
-                    CommonUtil.translateColors(
-                            this.plugin.getConfiguration().getString("kit-selector-editor-name")));
-            var7.setItemMeta(var8);
+    public void openKitSelector(Player player, InventoryHolder inventoryHolder,
+            BattleKitType battleKitType, boolean includeKitEditor, Predicate<BattleKit> predicate) {
+        int extraSlots = 0;
+        ItemStack item = null;
+        if (includeKitEditor && this.plugin.getConfiguration().getBoolean("kit-editor-in-kit-selector")) {
+            extraSlots = 1;
+            item = new ItemStack(Material.getMaterial(this.plugin.getConfiguration()
+                    .getString("kit-selector-editor-material")));
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(CommonUtil.translateColors(
+                    this.plugin.getConfiguration().getString("kit-selector-editor-name")));
+            item.setItemMeta(meta);
         }
-        boolean var13 =
-                var4
-                        && this.plugin.getConfiguration().getBoolean("custom-kit.enabled")
-                        && PermissionsManager.hasPermission(var1, Permission.CUSTOM_KIT);
-        Inventory var9 =
-                Bukkit.createInventory(
-                        var2,
-                        this.getKitSelectorSize(var13, false, var3, var6),
-                        this.getInventoryTitle());
-        if (var13) {
-            BattleKit var10 = this.plugin.getPlayerKitsHandler().getPlayerKits(var1).getCustomKit();
-            if (var10 != null && var10.getIcon() != null) {
-                var9.addItem(new ItemStack[] {var10.getIcon()});
+        boolean customKitEnabled = includeKitEditor
+                && this.plugin.getConfiguration().getBoolean("custom-kit.enabled")
+                && PermissionsManager.hasPermission(player, Permission.CUSTOM_KIT);
+        Inventory inventory = Bukkit.createInventory(inventoryHolder,
+                this.getKitSelectorSize(customKitEnabled, false, battleKitType, extraSlots),
+                this.getInventoryTitle());
+        if (customKitEnabled) {
+            BattleKit customKit = this.plugin.getPlayerKitsHandler().getPlayerKits(player).getCustomKit();
+            if (customKit != null && customKit.getIcon() != null) {
+                inventory.addItem(new ItemStack[] {customKit.getIcon()});
             }
         }
-        for (BattleKit var11 : this.plugin.kits) {
-            if (var11.getIcon() != null && !var11.isElo()) {
-                Set var12 = var11.getKitTypes();
-                if ((var3 == null
-                                || var12 != null
-                                        && (var12.contains(var3)
-                                                || var4 && var12.contains(BattleKitType.ANY)))
-                        && (var5 == null || var5.test(var11))) {
-                    var9.addItem(new ItemStack[] {var11.getIcon()});
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit.getIcon() != null && !kit.isElo()) {
+                Set kitTypes = kit.getKitTypes();
+                if ((battleKitType == null || kitTypes != null && (kitTypes.contains(battleKitType)
+                        || includeKitEditor && kitTypes.contains(BattleKitType.ANY)))
+                        && (predicate == null || predicate.test(kit))) {
+                    inventory.addItem(new ItemStack[] {kit.getIcon()});
                 }
             }
         }
-        if (var7 != null) {
-            var9.setItem(var9.getSize() - 1, var7);
+        if (item != null) {
+            inventory.setItem(inventory.getSize() - 1, item);
         }
-        var1.openInventory(var9);
+        player.openInventory(inventory);
     }
 
-    public void openKitSelector(Player var1, InventoryHolder var2, BattleKitType var3) {
-        this.openKitSelector(var1, var2, var3, true);
+    public void openKitSelector(Player player, InventoryHolder inventoryHolder, BattleKitType battleKitType) {
+        this.openKitSelector(player, inventoryHolder, battleKitType, true);
     }
 
-    public void lobby(Player var1) {
-        this.lobby(var1, false);
+    public void lobby(Player player) {
+        this.lobby(player, false);
     }
 
-    public void lobby(final Player var1, boolean var2) {
+    public void lobby(final Player player, boolean teleportToLobby) {
         if (this.plugin.getConfiguration().getBoolean("disable-lobby-teleport")) {
-            SPDebugger.debug(
-                    "Lobby teleport is disabled, not teleporting " + var1.getName() + " to lobby.");
+            SPDebugger.debug("Lobby teleport is disabled, not teleporting " + player.getName() + " to lobby.");
         } else {
-            Location var3 = this.getLobby();
-            if (!var2
-                    || var3 != null && var3.getWorld() != null && Teleporter.teleport(var1, var3)) {
-                var1.setFallDistance(0.0F);
-                var1.setVelocity(new Vector(0, 0, 0));
-                Teleporter.teleport(var1, var3);
-                var1.updateInventory();
-                if (!StrikePractice.disabling) {
-                    try {
-                        (new BukkitRunnable() {
+            Location lobby = this.getLobby();
+            if (!teleportToLobby || lobby != null && lobby.getWorld() != null
+                    && Teleporter.teleport(player, lobby)) {
+                player.setFallDistance(0.0F);
+                player.setVelocity(new Vector(0, 0, 0));
+                Teleporter.teleport(player, lobby);
+                player.updateInventory();
+                if (StrikePractice.disabling) {
+                    return;
+                }
 
-                                    public void run() {
-                                        if (!PracticeUtils.this
-                                                        .plugin
-                                                        .getSpectatorHandler()
-                                                        .isSpectator(var1)
-                                                && !AbstractFight.isInFight(var1)) {
-                                            PracticeUtils.this.giveSpawnItems(var1);
-                                        }
-                                    }
-                                })
-                                .runTaskLaterAsynchronously(this.plugin, 2L);
-                    } catch (Exception var5) {
-                        var5.printStackTrace();
-                        this.giveSpawnItems(var1);
-                    }
+                try {
+                    (new BukkitRunnable() {
+                        public void run() {
+                            if (!PracticeUtils.this.plugin.getSpectatorHandler()
+                                    .isSpectator(player) && !AbstractFight.isInFight(player)) {
+                                PracticeUtils.this.giveSpawnItems(player);
+                            }
+                        }
+                    }).runTaskLaterAsynchronously(this.plugin, 2L);
+                } catch (Exception failure) {
+                    failure.printStackTrace();
+                    this.giveSpawnItems(player);
                 }
             } else {
-                var1.kickPlayer(
+                player.kickPlayer(
                         "[StrikePractice]\nAn error occurred and you were kicked to prevent bugs.\nYou may login again.");
             }
         }
     }
 
     public Location getLobby() {
-        Location var1 = this.resolveLobby();
-        if (var1 == null || var1.getWorld() == null) {
-            Bukkit.getLogger()
-                    .warning("StrikePractice lobby is not set. Set with /sprac setlobby!!!!!!");
+        Location lobby = this.resolveLobby();
+        if (lobby == null || lobby.getWorld() == null) {
+            Bukkit.getLogger().warning("StrikePractice lobby is not set. Set with /sprac setlobby!!!!!!");
         }
-        return var1;
+        return lobby;
     }
 
     private Location resolveLobby() {
         if (this.lobbyLocation != null) {
             return this.lobbyLocation.clone();
         }
-        String var1 = this.plugin.getConfiguration().getString("lobby");
-        if (var1 != null) {
-            this.lobbyLocation = SerializableLocation.fromString(var1).toLocation();
+        String lobby = this.plugin.getConfiguration().getString("lobby");
+        if (lobby != null) {
+            this.lobbyLocation = SerializableLocation.fromString(lobby).toLocation();
             if (this.lobbyLocation != null) {
                 return this.lobbyLocation.clone();
             }
@@ -183,239 +158,226 @@ public class PracticeUtils {
     }
 
     public void updateLobby() {
-        String var1 = this.plugin.getConfiguration().getString("lobby");
-        if (var1 != null) {
-            this.lobbyLocation = SerializableLocation.fromString(var1).toLocation();
+        String lobby = this.plugin.getConfiguration().getString("lobby");
+        if (lobby != null) {
+            this.lobbyLocation = SerializableLocation.fromString(lobby).toLocation();
         }
     }
 
-    public void giveSpawnItems(Player var1) {
-        if (Bukkit.getPlayer(var1.getUniqueId()) != null
-                && !PlayerInventory.isInventoryModDisabled()) {
-            Scheduler.ensureMainThread(
-                    () -> {
-                        this.plugin.clear(var1, false, false);
-                        Party var2 = Party.getParty(var1);
-                        boolean var3 = var2 != null;
-                        boolean var4 =
-                                var1.hasMetadata("StrikePracticeWaitingQueue")
-                                        || var1.hasMetadata("StrikePracticeWaiting2v2Queue");
-                        boolean var5 = var2 != null && var2.getOwner().equals(var1.getName());
-                        for (SpawnItem var7 : this.plugin.spawnItems) {
-                            if (!var7.hasPermission() || var1.hasPermission(var7.getPermission())) {
-                                if (var7.isQueue() == var4 && !var3 && !var7.isParty()) {
-                                    var1.getInventory().setItem(var7.getSlot(), var7.getItem());
-                                } else if (var3 && var7.isParty()) {
-                                    if (var7.isQueue()) {
-                                        if (var4 && var5) {
-                                            var1.getInventory()
-                                                    .setItem(var7.getSlot(), var7.getItem());
-                                        }
-                                    } else if ((!var5 || !var4)
-                                            && (var5 || !var7.isPartyOwnerOnly())) {
-                                        var1.getInventory().setItem(var7.getSlot(), var7.getItem());
-                                    }
-                                }
-                            }
-                        }
-                        if (this.plugin.getRematchItem() != null
-                                && !var1.hasMetadata("StrikePracticeWaitingQueue")) {
-                            long var11 = this.plugin.getRematchItem().getRemoveAfterMs() * 1000L;
-                            if (System.currentTimeMillis()
-                                            - this.plugin.getRematchItem().getRematchTimestamp(var1)
-                                    < var11 - 2000L) {
-                                ItemStack var8 =
-                                        this.plugin.getRematchItem().createRematchItem(var1);
-                                int var9 = this.plugin.getRematchItem().getSlot();
-                                var1.getInventory().setItem(var9, var8);
-                                UUID var10 = var1.getUniqueId();
-                                if (var11 < 1200000L) {
-                                    Scheduler.runLater(
-                                            () -> {
-                                                this.plugin
-                                                        .getRematchItem()
-                                                        .getRematchTimestamps()
-                                                        .remove(var10);
-                                                if (AbstractFight.getCurrentFight(var1) == null
-                                                        && !KitEditorManager.isEditing(var1)
-                                                        && !PvPEvent.isInEvent(var1)
-                                                        && !this.plugin
-                                                                .getSpectatorHandler()
-                                                                .isSpectator(var1)) {
-                                                    this.giveSpawnItems(var1);
-                                                }
-                                            },
-                                            var11 / 50L);
-                                }
-                            }
-                        }
-                        var1.updateInventory();
-                        if (this.plugin.getPlayerHider() != null) {
-                            Scheduler.runSync(
-                                    () -> this.plugin.getPlayerHider().updateVisibility(var1));
-                        }
-                    });
+    public void giveSpawnItems(Player player) {
+        if (!(Bukkit.getPlayer(player.getUniqueId()) != null && !PlayerInventory.isInventoryModDisabled())) {
+            return;
         }
+
+        Scheduler.ensureMainThread(() -> {
+            this.plugin.clear(player, false, false);
+            Party party = Party.getParty(player);
+            boolean hasMatch = party != null;
+            boolean hasMetadata = player.hasMetadata("StrikePracticeWaitingQueue")
+                    || player.hasMetadata("StrikePracticeWaiting2v2Queue");
+            boolean partyOwner = party != null && party.getOwner().equals(player.getName());
+            for (SpawnItem spawnItem : this.plugin.spawnItems) {
+                if (!spawnItem.hasPermission() || player.hasPermission(spawnItem.getPermission())) {
+                    if (spawnItem.isQueue() == hasMetadata && !hasMatch && !spawnItem.isParty()) {
+                        player.getInventory().setItem(spawnItem.getSlot(), spawnItem.getItem());
+                    } else if (hasMatch && spawnItem.isParty()) {
+                        if (spawnItem.isQueue()) {
+                            if (hasMetadata && partyOwner) {
+                                player.getInventory().setItem(spawnItem.getSlot(), spawnItem.getItem());
+                            }
+                        } else if ((!partyOwner || !hasMetadata) && (partyOwner || !spawnItem.isPartyOwnerOnly())) {
+                            player.getInventory().setItem(spawnItem.getSlot(), spawnItem.getItem());
+                        }
+                    }
+                }
+            }
+            if (this.plugin.getRematchItem() != null && !player.hasMetadata("StrikePracticeWaitingQueue")) {
+                long rematchType = this.plugin.getRematchItem().getRemoveAfterMs() * 1000L;
+                if (System.currentTimeMillis() - this.plugin.getRematchItem().getRematchTimestamp(player)
+                        < rematchType - 2000L) {
+                    ItemStack rematchItem = this.plugin.getRematchItem().createRematchItem(player);
+                    int slot = this.plugin.getRematchItem().getSlot();
+                    player.getInventory().setItem(slot, rematchItem);
+                    UUID playerId = player.getUniqueId();
+                    if (rematchType < 1200000L) {
+                        Scheduler.runLater(() -> {
+                            this.plugin.getRematchItem().getRematchTimestamps().remove(playerId);
+                            if (AbstractFight.getCurrentFight(player) == null
+                                    && !KitEditorManager.isEditing(player) && !PvPEvent.isInEvent(player)
+                                    && !this.plugin.getSpectatorHandler().isSpectator(player)) {
+                                this.giveSpawnItems(player);
+                            }
+                        },
+                        rematchType / 50L);
+                    }
+                }
+            }
+            player.updateInventory();
+            if (this.plugin.getPlayerHider() != null) {
+                Scheduler.runSync(() -> this.plugin.getPlayerHider().updateVisibility(player));
+            }
+        });
     }
 
-    public int getKitSelectorSize(boolean var1, boolean var2, BattleKitType var3) {
-        int var4 = 0;
-        int var5 = 0;
-        for (BattleKit var7 : this.plugin.kits) {
-            if (var7 != null
-                    && var7.getIcon() != null
-                    && var7.getKitTypes() != null
-                    && (var7.getKitTypes().contains(BattleKitType.ANY)
-                            || var7.getKitTypes().contains(var3))) {
-                if (var7.isElo()) {
-                    var5++;
+    public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked, BattleKitType battleKitType) {
+        int baseCount = 0;
+        int rankedCount = 0;
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit != null && kit.getIcon() != null && kit.getKitTypes() != null
+                    && (kit.getKitTypes().contains(BattleKitType.ANY)
+                    || kit.getKitTypes().contains(battleKitType))) {
+                if (kit.isElo()) {
+                    rankedCount++;
                 } else {
-                    var4++;
+                    baseCount++;
                 }
             }
         }
-        return this.calculateInventorySize(var1, var2, var4, var5);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
     }
 
-    public int getKitSelectorSize(boolean var1, boolean var2, int var3) {
-        int var4 = var3;
-        int var5 = 0;
-        for (BattleKit var7 : this.plugin.kits) {
-            if (var7 != null && var7.getIcon() != null && var7.getKitTypes() != null) {
-                if (var7.isElo()) {
-                    var5++;
+    public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked, int extraSlots) {
+        int baseCount = extraSlots;
+        int rankedCount = 0;
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit != null && kit.getIcon() != null && kit.getKitTypes() != null) {
+                if (kit.isElo()) {
+                    rankedCount++;
                 } else {
-                    var4++;
+                    baseCount++;
                 }
             }
         }
-        return this.calculateInventorySize(var1, var2, var4, var5);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
     }
 
-    public int getKitSelectorSize(boolean var1, boolean var2, BattleKitType var3, int var4) {
-        int var5 = var4;
-        int var6 = 0;
-        for (BattleKit var8 : this.plugin.kits) {
-            if (var8 != null && var8.getIcon() != null) {
-                Set var9 = var8.getKitTypes();
-                if (var3 == null
-                        || var9 != null
-                                && (var9.contains(BattleKitType.ANY) || var9.contains(var3))) {
-                    if (var8.isElo()) {
-                        var6++;
+    public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked,
+            BattleKitType battleKitType, int extraSlots) {
+        int baseCount = extraSlots;
+        int rankedCount = 0;
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit != null && kit.getIcon() != null) {
+                Set kitTypes = kit.getKitTypes();
+                if (battleKitType == null || kitTypes != null && (kitTypes.contains(BattleKitType.ANY)
+                        || kitTypes.contains(battleKitType))) {
+                    if (kit.isElo()) {
+                        rankedCount++;
                     } else {
-                        var5++;
+                        baseCount++;
                     }
                 }
             }
         }
-        return this.calculateInventorySize(var1, var2, var5, var6);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
     }
 
-    public int getKitSelectorSize(boolean var1, boolean var2) {
-        int var3 = 0;
-        int var4 = 0;
-        for (BattleKit var6 : this.plugin.kits) {
-            if (var6 != null && var6.getIcon() != null && var6.getKitTypes() != null) {
-                if (var6.isElo()) {
-                    var4++;
+    public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked) {
+        int baseCount = 0;
+        int rankedCount = 0;
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit != null && kit.getIcon() != null && kit.getKitTypes() != null) {
+                if (kit.isElo()) {
+                    rankedCount++;
                 } else {
-                    var3++;
+                    baseCount++;
                 }
             }
         }
-        return this.calculateInventorySize(var1, var2, var3, var4);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
     }
 
-    public int getEditableKitSelectorSize(boolean var1, boolean var2, boolean var3) {
-        int var4 = 0;
-        int var5 = 0;
-        for (BattleKit var7 : this.plugin.kits) {
-            if (var7 != null
-                    && var7.getIcon() != null
-                    && var7.getKitTypes() != null
-                    && (var3 && var7.isEditable() || !var3 && !var7.isEditable())) {
-                if (var7.isElo()) {
-                    var5++;
+    public int getEditableKitSelectorSize(boolean includeExtraSlot, boolean includeRanked, boolean editable) {
+        int baseCount = 0;
+        int rankedCount = 0;
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit != null && kit.getIcon() != null && kit.getKitTypes() != null
+                    && (editable && kit.isEditable() || !editable && !kit.isEditable())) {
+                if (kit.isElo()) {
+                    rankedCount++;
                 } else {
-                    var4++;
+                    baseCount++;
                 }
             }
         }
-        return this.calculateInventorySize(var1, var2, var4, var5);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
     }
 
-    private int calculateInventorySize(boolean var1, boolean var2, int var3, int var4) {
-        if (var2) {
-            var3 += var4;
+    private int calculateInventorySize(
+            boolean includeExtraSlot, boolean includeRanked, int kitCount, int additionalCount) {
+        if (includeRanked) {
+            kitCount += additionalCount;
         }
-        if (var1) {
-            var3++;
+        if (includeExtraSlot) {
+            kitCount++;
         }
-        if (var3 <= 9) {
+        if (kitCount <= 9) {
             return 9;
-        } else if (var3 <= 18) {
-            return 18;
-        } else if (var3 <= 27) {
-            return 27;
-        } else if (var3 <= 36) {
-            return 36;
-        } else {
-            return var3 <= 45 ? 45 : 54;
         }
+        if (kitCount <= 18) {
+            return 18;
+        }
+        if (kitCount <= 27) {
+            return 27;
+        }
+        if (kitCount <= 36) {
+            return 36;
+        }
+        return kitCount <= 45 ? 45 : 54;
     }
 
-    public int getKitSelectorSize(
-            boolean var1, boolean var2, boolean var3, BattleKitType var4, int var5) {
-        int var6 = var5;
-        int var7 = 0;
-        for (BattleKit var9 : this.plugin.kits) {
-            if (var9 != null
-                    && var9.getIcon() != null
-                    && var9.getKitTypes() != null
-                    && (var9.getKitTypes().contains(BattleKitType.ANY)
-                            || var9.getKitTypes().contains(var4))) {
-                if (var9.isElo()) {
-                    var7++;
-                } else if (!var3) {
-                    var6++;
+    public int getKitSelectorSize(boolean includeExtraSlot, boolean includeRanked,
+            boolean rankedOnly, BattleKitType battleKitType, int extraSlots) {
+        int baseCount = extraSlots;
+        int rankedCount = 0;
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit != null && kit.getIcon() != null && kit.getKitTypes() != null
+                    && (kit.getKitTypes().contains(BattleKitType.ANY)
+                    || kit.getKitTypes().contains(battleKitType))) {
+                if (kit.isElo()) {
+                    rankedCount++;
+                } else if (!rankedOnly) {
+                    baseCount++;
                 }
             }
         }
-        return this.calculateInventorySize(var1, var2, var6, var7);
+        return this.calculateInventorySize(includeExtraSlot, includeRanked, baseCount, rankedCount);
     }
 
-    public int getEditorInventorySize(int var1) {
-        int var2 = var1;
-        for (BattleKit var4 : this.plugin.kits) {
-            if (var4.isEditable() && var4.getMergedEditor() == null && var4.getIcon() != null) {
-                var2++;
+    public int getEditorInventorySize(int kitCount) {
+        int count = kitCount;
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit.isEditable() && kit.getMergedEditor() == null && kit.getIcon() != null) {
+                count++;
             }
         }
-        if (var2 <= 9) {
+        if (count <= 9) {
             return 9;
-        } else if (var2 <= 18) {
-            return 18;
-        } else if (var2 <= 27) {
-            return 27;
-        } else if (var2 <= 36) {
-            return 36;
-        } else {
-            return var2 <= 45 ? 45 : 54;
         }
+        if (count <= 18) {
+            return 18;
+        }
+        if (count <= 27) {
+            return 27;
+        }
+        if (count <= 36) {
+            return 36;
+        }
+        return count <= 45 ? 45 : 54;
     }
 
-    public int roundInventorySize(int var1) {
-        if (var1 <= 9) {
+    public int roundInventorySize(int size) {
+        if (size <= 9) {
             return 9;
-        } else if (var1 <= 18) {
-            return 18;
-        } else if (var1 <= 27) {
-            return 27;
-        } else if (var1 <= 36) {
-            return 36;
-        } else {
-            return var1 <= 45 ? 45 : 54;
         }
+        if (size <= 18) {
+            return 18;
+        }
+        if (size <= 27) {
+            return 27;
+        }
+        if (size <= 36) {
+            return 36;
+        }
+        return size <= 45 ? 45 : 54;
     }
 }

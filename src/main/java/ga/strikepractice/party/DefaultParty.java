@@ -24,11 +24,8 @@ import java.util.List;
 import java.util.Set;
 
 public class DefaultParty implements Party {
-
     private String owner;
-
     private Party opponent;
-
     private final StrikePractice plugin;
 
     private Set<String> invitedNames = new HashSet<>(2);
@@ -43,15 +40,15 @@ public class DefaultParty implements Party {
 
     public static void onEnable() {}
 
-    public DefaultParty(Player var1, StrikePractice var2) {
-        this.plugin = var2;
-        this.owner = var1.getName();
-        this.membersNames.add(var1.getName());
-        PartyCreatedEvent var3 = new PartyCreatedEvent(this);
-        Bukkit.getPluginManager().callEvent(var3);
-        this.saveParty(var1);
-        var2.practiceUtils.giveSpawnItems(var1);
-        ScoreboardUpdater.addUpdateNextTick(var1.getUniqueId());
+    public DefaultParty(Player player, StrikePractice plugin) {
+        this.plugin = plugin;
+        this.owner = player.getName();
+        this.membersNames.add(player.getName());
+        PartyCreatedEvent event = new PartyCreatedEvent(this);
+        Bukkit.getPluginManager().callEvent(event);
+        this.saveParty(player);
+        plugin.practiceUtils.giveSpawnItems(player);
+        ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
     }
 
     @Override
@@ -60,8 +57,8 @@ public class DefaultParty implements Party {
     }
 
     @Override
-    public void setOpponent(Party var1) {
-        this.opponent = var1;
+    public void setOpponent(Party opponent) {
+        this.opponent = opponent;
     }
 
     @Override
@@ -75,8 +72,8 @@ public class DefaultParty implements Party {
     }
 
     @Override
-    public void setInvited(HashSet<String> var1) {
-        this.invitedNames = var1;
+    public void setInvited(HashSet<String> invitedPlayers) {
+        this.invitedNames = invitedPlayers;
     }
 
     @Override
@@ -85,8 +82,8 @@ public class DefaultParty implements Party {
     }
 
     @Override
-    public void setFight(Fight var1) {
-        this.fight = var1;
+    public void setFight(Fight fight) {
+        this.fight = fight;
     }
 
     @Override
@@ -111,8 +108,8 @@ public class DefaultParty implements Party {
     }
 
     @Override
-    public void setMembers(Set<String> var1) {
-        this.membersNames = var1;
+    public void setMembers(Set<String> memberNames) {
+        this.membersNames = memberNames;
     }
 
     @Override
@@ -136,48 +133,47 @@ public class DefaultParty implements Party {
     }
 
     @Override
-    public void setBroadcastTask(BukkitTask var1) {
-        this.broadcastTask = var1;
+    public void setBroadcastTask(BukkitTask broadcastTask) {
+        this.broadcastTask = broadcastTask;
     }
 
     @Override
-    public void setOwner(String var1) {
-        Player var2 = Bukkit.getPlayer(var1);
-        this.getMembersNames().add(var2.getName());
+    public void setOwner(String owner) {
+        Player player = Bukkit.getPlayer(owner);
+        this.getMembersNames().add(player.getName());
         if (this.broadcastTask != null) {
             this.broadcastTask.cancel();
             this.broadcastTask = null;
         }
-        this.owner = var1;
+        this.owner = owner;
     }
 
     @Override
     public void disbandParty() {
-        PartyDisbandEvent var1 = new PartyDisbandEvent(this);
-        Bukkit.getPluginManager().callEvent(var1);
-        for (String var3 : this.membersNames) {
-            Player var4 = PlayerUtil.getPlayer(var3);
-            if (var4 != null) {
+        PartyDisbandEvent event = new PartyDisbandEvent(this);
+        Bukkit.getPluginManager().callEvent(event);
+        for (String playerName : this.membersNames) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null) {
                 if (this.isInFight()) {
-                    Fight var5 = AbstractFight.getCurrentFight(var4);
-                    if (var5 != null && !StrikePractice.disabling) {
-                        if (var5 instanceof PartyVsParty) {
-                            ((PartyVsParty) var5).forceEnd(this);
+                    Fight fight = AbstractFight.getCurrentFight(player);
+                    if (fight != null && !StrikePractice.disabling) {
+                        if (fight instanceof PartyVsParty) {
+                            ((PartyVsParty) fight).forceEnd(this);
                         } else {
-                            var5.forceEnd(
-                                    ChatColor.RED
-                                            + "The fight was forced to end because the party has been disbanded!");
+                            fight.forceEnd(ChatColor.RED
+                                    + "The fight was forced to end because the party has been disbanded!");
                         }
                     }
                 }
-                var4.removeMetadata("StrikePracticeParty", this.plugin);
-                if (!AbstractFight.isInFight(var4)) {
-                    this.plugin.practiceUtils.giveSpawnItems(var4);
+                player.removeMetadata("StrikePracticeParty", this.plugin);
+                if (!AbstractFight.isInFight(player)) {
+                    this.plugin.practiceUtils.giveSpawnItems(player);
                 }
-                ScoreboardUpdater.addUpdateNextTick(var4.getUniqueId());
+                ScoreboardUpdater.addUpdateNextTick(player.getUniqueId());
             }
             if (this.plugin.getPlayerHider() != null) {
-                this.plugin.getPlayerHider().updateVisibility(var4);
+                this.plugin.getPlayerHider().updateVisibility(player);
             }
         }
         this.membersNames.clear();
@@ -187,28 +183,28 @@ public class DefaultParty implements Party {
     }
 
     @Override
-    public void saveParty(Metadatable var1) {
-        var1.setMetadata("StrikePracticeParty", new FixedMetadataValue(this.plugin, this));
+    public void saveParty(Metadatable metadatable) {
+        metadatable.setMetadata("StrikePracticeParty", new FixedMetadataValue(this.plugin, this));
     }
 
     @Override
     public List<Player> getPlayers() {
-        ArrayList var1 = new ArrayList(this.membersNames.size());
-        for (String var3 : this.membersNames) {
-            Player var4 = Bukkit.getPlayer(var3);
-            if (var4 != null) {
-                var1.add(var4);
+        ArrayList players = new ArrayList(this.membersNames.size());
+        for (String playerName : this.membersNames) {
+            Player player = Bukkit.getPlayer(playerName);
+            if (player != null) {
+                players.add(player);
             }
         }
-        return var1;
+        return players;
     }
 
     @Override
-    public void partyMessage(String var1) {
-        for (String var4 : this.getMembersNames()) {
-            Player var5 = Bukkit.getPlayer(var4);
-            if (var5 != null) {
-                var5.sendMessage(var1);
+    public void partyMessage(String message) {
+        for (String playerName : this.getMembersNames()) {
+            Player player = Bukkit.getPlayer(playerName);
+            if (player != null) {
+                player.sendMessage(message);
             }
         }
     }

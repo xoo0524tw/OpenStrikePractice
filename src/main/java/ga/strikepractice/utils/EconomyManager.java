@@ -11,41 +11,40 @@ public class EconomyManager {
     private Economy economy;
 
     public boolean setupEconomy() {
-        RegisteredServiceProvider var1 =
+        RegisteredServiceProvider registeredServiceProvider =
                 Bukkit.getServer().getServicesManager().getRegistration(Economy.class);
-        if (var1 == null) {
+        if (registeredServiceProvider == null) {
             return false;
         }
-        this.economy = (Economy) var1.getProvider();
+        this.economy = (Economy) registeredServiceProvider.getProvider();
         return this.economy != null;
     }
 
-    public double getMoney(Player var1) {
-        return this.isEnabled() ? this.economy.getBalance(var1, var1.getWorld().getName()) : 0.0;
+    public double getMoney(Player player) {
+        return this.isEnabled() ? this.economy.getBalance(player, player.getWorld().getName()) : 0.0;
     }
 
-    public boolean hasMoney(Player var1, double var2) {
-        return this.isEnabled() ? this.economy.has(var1, var1.getWorld().getName(), var2) : false;
+    public boolean hasMoney(Player player, double amount) {
+        return this.isEnabled() ? this.economy.has(player, player.getWorld().getName(), amount) : false;
     }
 
-    public boolean addMoney(Player var1, double var2) {
-        if (this.isEnabled()) {
-            EconomyResponse var4 =
-                    this.economy.depositPlayer(var1, var1.getWorld().getName(), var2);
-            return var4.transactionSuccess();
-        } else {
+    public boolean addMoney(Player player, double amount) {
+        if (!this.isEnabled()) {
             return false;
         }
+
+        EconomyResponse economyResponse = this.economy.depositPlayer(player, player.getWorld().getName(), amount);
+        return economyResponse.transactionSuccess();
     }
 
-    public boolean withdrawMoney(Player var1, double var2) {
+    public boolean withdrawMoney(Player player, double amount) {
         if (this.isEnabled()) {
-            EconomyResponse var4 =
-                    this.economy.withdrawPlayer(var1, var1.getWorld().getName(), var2);
-            if (var4.transactionSuccess()) {
+            EconomyResponse economyResponse =
+                    this.economy.withdrawPlayer(player, player.getWorld().getName(), amount);
+            if (economyResponse.transactionSuccess()) {
                 return true;
             }
-            var1.sendMessage(var4.errorMessage);
+            player.sendMessage(economyResponse.errorMessage);
         }
         return false;
     }

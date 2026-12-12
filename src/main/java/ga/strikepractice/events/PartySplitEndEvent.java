@@ -12,12 +12,11 @@ public class PartySplitEndEvent extends FightEndEvent {
     private final HashSet<String> losers;
     private final HashSet<String> winners;
 
-    public PartySplitEndEvent(
-            PartySplit var1, Party var2, HashSet<String> var3, HashSet<String> var4) {
-        super(var1);
-        this.party = var2;
-        this.losers = var4;
-        this.winners = var3;
+    public PartySplitEndEvent(PartySplit partySplit, Party party, HashSet<String> winners, HashSet<String> losers) {
+        super(partySplit);
+        this.party = party;
+        this.losers = losers;
+        this.winners = winners;
     }
 
     public Party getParty() {

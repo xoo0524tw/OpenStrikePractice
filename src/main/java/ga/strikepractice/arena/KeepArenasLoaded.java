@@ -12,63 +12,48 @@ import java.util.Set;
 
 public final class KeepArenasLoaded {
     public KeepArenasLoaded() {
-        StrikePractice var1 = StrikePractice.getInstance();
-        Set var2 = var1.getArenasManager().getArenas();
-        Integer var5 = var1.getConfiguration().getInt("arena-chunk-radius");
-        Integer var6 = var5;
-        Integer var10000 = var6 > 0 ? var5 : null;
-        int var3 = var10000 != null ? var10000 : 10;
-        SPDebugger.debug(
-                "Enabling chunk keeping (chunkRadius="
-                        + var3
-                        + ", "
-                        + var2.size()
-                        + " arenas, ="
-                        + var2.size() * var3 * var3
-                        + " chunks)");
-        Method var27;
+        StrikePractice plugin = StrikePractice.getInstance();
+        Set arenas = plugin.getArenasManager().getArenas();
+        Integer arenaChunkRadius = plugin.getConfiguration().getInt("arena-chunk-radius");
+        Integer configuredLimit = arenaChunkRadius;
+        Integer positiveLimit = configuredLimit > 0 ? arenaChunkRadius : null;
+        int chunkLimit = positiveLimit != null ? positiveLimit : 10;
+        SPDebugger.debug("Enabling chunk keeping (chunkRadius=" + chunkLimit + ", " + arenas.size()
+                + " arenas, =" + arenas.size() * chunkLimit * chunkLimit + " chunks)");
+        Method method;
         try {
-            Class[] var28 = new Class[] {Plugin.class};
-            var27 = Chunk.class.getMethod("addPluginChunkTicket", var28);
-        } catch (Exception var24) {
+            Class[] classes = new Class[] {Plugin.class};
+            method = Chunk.class.getMethod("addPluginChunkTicket", classes);
+        } catch (Exception failure) {
             if (SPDebugger.Companion.getDEBUG()) {
-                var24.printStackTrace();
+                failure.printStackTrace();
             }
-            Bukkit.getLogger()
-                    .warning(
-                            "keep-arenas-loaded could not be enabled! Probably old server software.");
-            var27 = null;
+            Bukkit.getLogger().warning("keep-arenas-loaded could not be enabled! Probably old server software.");
+            method = null;
         }
-        Method var25 = var27;
-        if (var25 != null) {
-            Iterable var29 = var2;
-            for (Object var8 : var29) {
-                Arena var9 = (Arena) var8;
+        Method resolvedMethod = method;
+        if (resolvedMethod != null) {
+            Iterable source = arenas;
+            for (Object rawArena : source) {
+                Arena arena = (Arena) rawArena;
                 try {
-                    SPDebugger.debug("Keeping " + var9.getName() + " loaded");
-                    Chunk var44 = var9.getCenter().getChunk();
-                    Chunk var33 = var44;
-                    for (int var34 = 0; var34 < var3; var34++) {
-                        for (int var38 = 0; var38 < var3; var38++) {
-                            int var17 = var3 / 2;
-                            Chunk var18 =
-                                    var9.getCenter()
-                                            .getWorld()
-                                            .getChunkAt(
-                                                    var33.getX() + var34 - var17,
-                                                    var33.getZ() + var38 - var17);
-                            Object[] var19 = new Object[] {var1};
-                            var25.invoke(var18, var19);
+                    SPDebugger.debug("Keeping " + arena.getName() + " loaded");
+                    Chunk chunk = arena.getCenter().getChunk();
+                    Chunk currentChunk = chunk;
+                    for (int index = 0; index < chunkLimit; index++) {
+                        for (int i = 0; i < chunkLimit; i++) {
+                            int radius = chunkLimit / 2;
+                            Chunk centerChunk = arena.getCenter().getWorld().getChunkAt(
+                                    currentChunk.getX() + index - radius, currentChunk.getZ() + i - radius);
+                            Object[] arguments = new Object[] {plugin};
+                            resolvedMethod.invoke(centerChunk, arguments);
                         }
                     }
-                    SPDebugger.debug(var9.getName() + " should be kept loaded now");
-                } catch (Exception var23) {
-                    Bukkit.getLogger()
-                            .warning(
-                                    "keep-arenas-loaded failed for arena "
-                                            + var9.getName()
-                                            + "! probably invalid world or center.");
-                    var23.printStackTrace();
+                    SPDebugger.debug(arena.getName() + " should be kept loaded now");
+                } catch (Exception failure) {
+                    Bukkit.getLogger().warning("keep-arenas-loaded failed for arena " + arena.getName()
+                            + "! probably invalid world or center.");
+                    failure.printStackTrace();
                 }
             }
         }

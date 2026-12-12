@@ -6,24 +6,23 @@ import ga.strikepractice.menu.api.StrikeAction;
 import org.bukkit.event.inventory.ClickType;
 
 public class PageAction extends StrikeAction {
-    public PageAction(PaginatedMenu var1, String var2, ClickType... var3) {
-        super(
-                () -> {
-                    switch (var2.toUpperCase()) {
-                        case "NEXT":
-                            var1.nextPage();
-                            break;
-                        case "PREVIOUS":
-                            var1.previousPage();
-                            break;
-                        default:
-                            try {
-                                int var4 = Integer.parseInt(var2);
-                                var1.openPage(var4);
-                            } catch (Exception var5) {
-                            }
+    public PageAction(PaginatedMenu paginatedMenu, String page, ClickType... clickTypes) {
+        super(() -> {
+            switch (page.toUpperCase()) {
+                case "NEXT":
+                    paginatedMenu.nextPage();
+                    break;
+                case "PREVIOUS":
+                    paginatedMenu.previousPage();
+                    break;
+                default:
+                    try {
+                        int pageNumber = Integer.parseInt(page);
+                        paginatedMenu.openPage(pageNumber);
+                    } catch (Exception ignored) {
                     }
-                },
-                var3);
+            }
+        },
+        clickTypes);
     }
 }

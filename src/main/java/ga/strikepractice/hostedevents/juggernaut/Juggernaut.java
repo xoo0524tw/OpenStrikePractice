@@ -23,118 +23,107 @@ import java.util.List;
 import java.util.UUID;
 
 public class Juggernaut implements PvPEvent {
-
     private final StrikePractice plugin;
-
     private boolean hasStarted;
-
     private final BattleKit kit;
-
     public static final String JUGGERNAUT_META = "StrikePracticeJuggernaut";
-
     private final BattleKit juggernautKit;
-
     private final Location spawnLocation;
-
     private String juggernautName;
-
     private long startTime;
-
     private int totalPlayers;
 
-    public Juggernaut(
-            String var1, BattleKit var2, BattleKit var3, Location var4, StrikePractice var5) {
-        this.plugin = var5;
-        this.juggernautKit = var2;
-        this.kit = var3;
-        this.juggernautName = var1;
-        this.spawnLocation = var4;
+    public Juggernaut(String juggernautName, BattleKit juggernautKit, BattleKit kit,
+            Location spawnLocation, StrikePractice plugin) {
+        this.plugin = plugin;
+        this.juggernautKit = juggernautKit;
+        this.kit = kit;
+        this.juggernautName = juggernautName;
+        this.spawnLocation = spawnLocation;
     }
 
     @Override
     public void start() {
-        PvPEventStartEvent var1 = new PvPEventStartEvent(this);
-        Bukkit.getPluginManager().callEvent(var1);
-        if (!var1.isCancelled()) {
-            this.startTime = System.currentTimeMillis();
-            this.setHasStarted(true);
-            Player var2 = Bukkit.getPlayer(this.juggernautName);
-            if (var2 == null) {
-                this.onJuggernautQuit();
-            } else {
-                Teleporter.teleport(var2, this.spawnLocation);
-                this.juggernautKit.giveKit(var2);
-                if (StrikePractice.getInstance().getTagManager().isColoredTagsEnabled()) {
-                    List var3 = this.getParticipantUUIDs();
-                    this.plugin.getTagManager().setTagForUUIDs(var2, "team2", var3);
-                    for (Player var5 : Bukkit.getOnlinePlayers()) {
-                        if (var3.contains(var5.getUniqueId())) {
-                            this.plugin.getTagManager().setTagForUUIDs(var5, "team1", var3);
-                        }
+        PvPEventStartEvent event = new PvPEventStartEvent(this);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
+        this.startTime = System.currentTimeMillis();
+        this.setHasStarted(true);
+        Player player = Bukkit.getPlayer(this.juggernautName);
+        if (player == null) {
+            this.onJuggernautQuit();
+        } else {
+            Teleporter.teleport(player, this.spawnLocation);
+            this.juggernautKit.giveKit(player);
+            if (StrikePractice.getInstance().getTagManager().isColoredTagsEnabled()) {
+                List participantUUIDs = this.getParticipantUUIDs();
+                this.plugin.getTagManager().setTagForUUIDs(player, "team2", participantUUIDs);
+                for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                    if (participantUUIDs.contains(onlinePlayer.getUniqueId())) {
+                        this.plugin.getTagManager().setTagForUUIDs(onlinePlayer, "team1", participantUUIDs);
                     }
                 }
-                Countdown.startCountdownByNames(
-                        Collections.singletonList(var2.getName()),
-                        this.juggernautKit.isStickSpawn());
-                for (Player var8 : Bukkit.getOnlinePlayers()) {
-                    this.plugin.sendMessage(
-                            var8,
-                            "player-is-juggernaut",
-                            MapUtil.mapOf("<player>", var2.getName()));
-                }
-                for (String var9 : JuggernautCommand.juggernautRandom) {
-                    Player var10 = Bukkit.getPlayer(var9);
-                    if (var10 != null
-                            && Party.getParty(var10) == null
-                            && AbstractFight.getCurrentFight(var10) == null
-                            && !PvPEvent.isInEvent(var10)) {
-                        this.addPlayer(var10);
-                    }
+            }
+            Countdown.startCountdownByNames(
+                    Collections.singletonList(player.getName()), this.juggernautKit.isStickSpawn());
+            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                this.plugin.sendMessage(onlinePlayer, "player-is-juggernaut",
+                        MapUtil.mapOf("<player>", player.getName()));
+            }
+            for (String command : JuggernautCommand.juggernautRandom) {
+                Player targetPlayer = Bukkit.getPlayer(command);
+                if (targetPlayer != null && Party.getParty(targetPlayer) == null
+                        && AbstractFight.getCurrentFight(targetPlayer) == null
+                        && !PvPEvent.isInEvent(targetPlayer)) {
+                    this.addPlayer(targetPlayer);
                 }
             }
         }
     }
 
     private List<UUID> getParticipantUUIDs() {
-        ArrayList var1 = new ArrayList();
-        for (Player var3 : Bukkit.getOnlinePlayers()) {
-            if (var3.hasMetadata("StrikePracticeJuggernaut")) {
-                var1.add(var3.getUniqueId());
+        ArrayList results = new ArrayList();
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
+                results.add(onlinePlayer.getUniqueId());
             }
         }
-        return var1;
+        return results;
     }
 
     private List<Player> getParticipants() {
-        ArrayList var1 = new ArrayList();
-        for (Player var3 : Bukkit.getOnlinePlayers()) {
-            if (var3.hasMetadata("StrikePracticeJuggernaut")) {
-                var1.add(var3);
+        ArrayList results = new ArrayList();
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
+                results.add(onlinePlayer);
             }
         }
-        return var1;
+        return results;
     }
 
     @Override
     public void stop() {
-        PvPEventEndEvent var1 = new PvPEventEndEvent(this, null);
-        Bukkit.getPluginManager().callEvent(var1);
-        for (Player var3 : Bukkit.getOnlinePlayers()) {
-            if (var3.hasMetadata("StrikePracticeJuggernaut")) {
-                this.plugin.clear(var3, true, true);
-                var3.removeMetadata("StrikePracticeJuggernaut", this.plugin);
+        PvPEventEndEvent event = new PvPEventEndEvent(this, null);
+        Bukkit.getPluginManager().callEvent(event);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
+                this.plugin.clear(onlinePlayer, true, true);
+                onlinePlayer.removeMetadata("StrikePracticeJuggernaut", this.plugin);
             }
         }
-        for (Player var6 : Bukkit.getOnlinePlayers()) {
-            this.plugin.sendMessage(var6, "event-stopped");
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            this.plugin.sendMessage(onlinePlayer, "event-stopped");
         }
         if (this.juggernautName != null) {
-            Player var5 = Bukkit.getPlayer(this.juggernautName);
+            Player player = Bukkit.getPlayer(this.juggernautName);
             this.juggernautName = "";
-            if (var5 != null) {
-                this.plugin.clear(var5, true, true);
+            if (player != null) {
+                this.plugin.clear(player, true, true);
                 if (StrikePractice.getInstance().getTagManager().isColoredTagsEnabled()) {
-                    this.plugin.getTagManager().removeFromTeams(var5);
+                    this.plugin.getTagManager().removeFromTeams(player);
                 }
             }
         }
@@ -142,82 +131,77 @@ public class Juggernaut implements PvPEvent {
         JuggernautCommand.juggernaut = null;
     }
 
-    public void addPlayer(Player var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1)) {
-            this.plugin.getSpectatorHandler().removeSpectator(var1, false);
+    public void addPlayer(Player player) {
+        if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+            this.plugin.getSpectatorHandler().removeSpectator(player, false);
         }
-        this.plugin.clear(var1, false, true);
-        Teleporter.teleport(var1, this.spawnLocation);
-        var1.setMetadata("StrikePracticeJuggernaut", new FixedMetadataValue(this.plugin, true));
-        Player var2 = Bukkit.getPlayer(this.juggernautName);
-        if (var2 == null) {
+        this.plugin.clear(player, false, true);
+        Teleporter.teleport(player, this.spawnLocation);
+        player.setMetadata("StrikePracticeJuggernaut", new FixedMetadataValue(this.plugin, true));
+        Player targetPlayer = Bukkit.getPlayer(this.juggernautName);
+        if (targetPlayer == null) {
             this.onJuggernautQuit();
         } else {
             if (StrikePractice.getInstance().getTagManager().isColoredTagsEnabled()) {
-                this.plugin
-                        .getTagManager()
-                        .setTagForUUIDs(var2, "team2", this.getParticipantUUIDs());
-                for (Player var4 : this.getParticipants()) {
-                    this.plugin
-                            .getTagManager()
-                            .setTagForUUIDs(var4, "team1", this.getParticipantUUIDs());
+                this.plugin.getTagManager().setTagForUUIDs(targetPlayer, "team2", this.getParticipantUUIDs());
+                for (Player currentPlayer : this.getParticipants()) {
+                    this.plugin.getTagManager().setTagForUUIDs(currentPlayer, "team1", this.getParticipantUUIDs());
                 }
             }
-            Countdown.startCountdownByNames(
-                    Collections.singletonList(var1.getName()), this.kit.isStickSpawn());
-            this.kit.giveKit(var1);
+            Countdown.startCountdownByNames(Collections.singletonList(player.getName()), this.kit.isStickSpawn());
+            this.kit.giveKit(player);
             if (this.getPlayersLeft() > this.totalPlayers) {
                 this.totalPlayers = this.getPlayersLeft();
             }
         }
     }
 
-    public void onJuggernautKilled(String var1) {
-        Player var2 = Bukkit.getPlayer(this.juggernautName);
-        if (var2 != null) {
-            this.plugin.clear(var2, true, true);
+    public void onJuggernautKilled(String playerName) {
+        Player player = Bukkit.getPlayer(this.juggernautName);
+        if (player != null) {
+            this.plugin.clear(player, true, true);
             if (StrikePractice.getInstance().getTagManager().isColoredTagsEnabled()) {
-                this.plugin.getTagManager().removeFromTeams(var2);
+                this.plugin.getTagManager().removeFromTeams(player);
             }
         }
-        for (Player var4 : Bukkit.getOnlinePlayers()) {
-            if (var4.hasMetadata("StrikePracticeJuggernaut")) {
-                this.plugin.clear(var4, true, true);
-                var4.removeMetadata("StrikePracticeJuggernaut", this.plugin);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
+                this.plugin.clear(onlinePlayer, true, true);
+                onlinePlayer.removeMetadata("StrikePracticeJuggernaut", this.plugin);
             }
         }
-        for (Player var7 : Bukkit.getOnlinePlayers()) {
-            this.plugin.sendMessage(
-                    var7,
-                    "juggernaut-eliminated",
-                    MapUtil.mapOf("<player>", this.juggernautName, "<killer>", var1));
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            this.plugin.sendMessage(onlinePlayer, "juggernaut-eliminated",
+                    MapUtil.mapOf("<player>", this.juggernautName, "<killer>", playerName));
         }
         JuggernautCommand.juggernaut = null;
         this.juggernautName = null;
         this.stop();
-        Player var6 = Bukkit.getPlayer(var1);
-        if (var6 != null) {
-            DefaultPlayerStats var8 = DefaultPlayerStats.getStats(var6.getUniqueId());
-            var8.setJuggernautWins(var8.getJuggernautWins() + 1);
+        Player targetPlayer = Bukkit.getPlayer(playerName);
+        if (targetPlayer == null) {
+            return;
         }
+
+        DefaultPlayerStats stats = DefaultPlayerStats.getStats(targetPlayer.getUniqueId());
+        stats.setJuggernautWins(stats.getJuggernautWins() + 1);
     }
 
     public void onJuggernautQuit() {
-        Player var1 = Bukkit.getPlayer(this.juggernautName);
-        if (var1 != null) {
-            this.plugin.clear(var1, true, true);
+        Player player = Bukkit.getPlayer(this.juggernautName);
+        if (player != null) {
+            this.plugin.clear(player, true, true);
             if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                this.plugin.getTagManager().removeFromTeams(var1);
+                this.plugin.getTagManager().removeFromTeams(player);
             }
         }
-        for (Player var3 : Bukkit.getOnlinePlayers()) {
-            if (var3.hasMetadata("StrikePracticeJuggernaut")) {
-                this.plugin.clear(var3, true, true);
-                var3.removeMetadata("StrikePracticeJuggernaut", this.plugin);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (onlinePlayer.hasMetadata("StrikePracticeJuggernaut")) {
+                this.plugin.clear(onlinePlayer, true, true);
+                onlinePlayer.removeMetadata("StrikePracticeJuggernaut", this.plugin);
             }
         }
-        for (Player var5 : Bukkit.getOnlinePlayers()) {
-            this.plugin.sendMessage(var5, "juggernaut-eliminated-logging-out");
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            this.plugin.sendMessage(onlinePlayer, "juggernaut-eliminated-logging-out");
         }
         this.stop();
         JuggernautCommand.juggernaut = null;
@@ -253,8 +237,8 @@ public class Juggernaut implements PvPEvent {
         return this.totalPlayers;
     }
 
-    public void setHasStarted(boolean var1) {
-        this.hasStarted = var1;
+    public void setHasStarted(boolean hasStarted) {
+        this.hasStarted = hasStarted;
     }
 
     public String getJuggernautName() {

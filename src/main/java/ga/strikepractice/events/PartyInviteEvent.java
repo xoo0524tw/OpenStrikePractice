@@ -14,10 +14,10 @@ public class PartyInviteEvent extends Event implements Cancellable {
     private final Party party;
     private boolean cancelled;
 
-    public PartyInviteEvent(Player var1, Player var2, Party var3) {
-        this.sender = var1;
-        this.recipient = var2;
-        this.party = var3;
+    public PartyInviteEvent(Player sender, Player recipient, Party party) {
+        this.sender = sender;
+        this.recipient = recipient;
+        this.party = party;
     }
 
     public Player getSender() {
@@ -44,7 +44,7 @@ public class PartyInviteEvent extends Event implements Cancellable {
         return this.cancelled;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 }

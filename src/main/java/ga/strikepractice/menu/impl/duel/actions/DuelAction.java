@@ -12,40 +12,29 @@ import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.metadata.MetadataValue;
 
 public class DuelAction extends StrikeAction {
-    public DuelAction(
-            Player var1, Player var2, BattleKit var3, Arena var4, int var5, ClickType... var6) {
-        super(
-                () -> {
-                    StrikePractice var5x = StrikePractice.getInstance();
-                    Arena var6x = var4;
-                    if (var6x == null) {
-                        var6x = var5x.getArenasManager().getRandomArenaForKit(var1, var3);
-                    }
-                    long var7 = var5x.getConfiguration().getLong("request-cooldown");
-                    if (var1.hasMetadata("StrikePracticeDuelCooldown")) {
-                        MetadataValue var9 = var5x.getMetadata(var1, "StrikePracticeDuelCooldown");
-                        if (var9 != null
-                                && var9.value() != null
-                                && var9.asLong() + var7 > System.currentTimeMillis()) {
-                            var5x.sendMessage(
-                                    var1,
-                                    "cooldown-message",
-                                    MapUtil.mapOf(
-                                            "<time>",
-                                            (int)
-                                                    ((var9.asLong()
-                                                                    + var7
-                                                                    - System.currentTimeMillis())
-                                                            / 1000L)));
-                            return;
-                        }
-                    }
-                    var1.setMetadata(
-                            "StrikePracticeDuelCooldown",
-                            new FixedMetadataValue(var5x, System.currentTimeMillis()));
-                    int var10 = var5 == 0 ? var3.getBestOf() : var5;
-                    StrikePractice.getAPI().sendDuelRequest(var1, var2, var3, var6x, var10, false);
-                },
-                var6);
+    public DuelAction(Player challenger, Player opponent, BattleKit kit, Arena arena,
+            int bestOf, ClickType... clickTypes) {
+        super(() -> {
+            StrikePractice plugin = StrikePractice.getInstance();
+            Arena otherArena = arena;
+            if (otherArena == null) {
+                otherArena = plugin.getArenasManager().getRandomArenaForKit(challenger, kit);
+            }
+            long requestCooldown = plugin.getConfiguration().getLong("request-cooldown");
+            if (challenger.hasMetadata("StrikePracticeDuelCooldown")) {
+                MetadataValue metadataValue = plugin.getMetadata(challenger, "StrikePracticeDuelCooldown");
+                if (metadataValue != null && metadataValue.value() != null
+                        && metadataValue.asLong() + requestCooldown > System.currentTimeMillis()) {
+                    plugin.sendMessage(challenger, "cooldown-message", MapUtil.mapOf("<time>", (int)
+                            ((metadataValue.asLong() + requestCooldown - System.currentTimeMillis()) / 1000L)));
+                    return;
+                }
+            }
+            challenger.setMetadata("StrikePracticeDuelCooldown",
+                    new FixedMetadataValue(plugin, System.currentTimeMillis()));
+            int effectiveBestOf = bestOf == 0 ? kit.getBestOf() : bestOf;
+            StrikePractice.getAPI().sendDuelRequest(challenger, opponent, kit, otherArena, effectiveBestOf, false);
+        },
+        clickTypes);
     }
 }

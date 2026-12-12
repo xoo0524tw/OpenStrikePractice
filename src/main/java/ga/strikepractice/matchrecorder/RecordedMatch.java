@@ -32,7 +32,6 @@ import java.util.UUID;
 @APIClass
 @SerializableAs("RecordedMatch")
 public class RecordedMatch extends ReplayStarter implements ConfigurationSerializable {
-
     public static boolean FULL_LOAD;
 
     public static Map<RecordedMatch, HashSet<ReplayFight>> fights = new HashMap<>();
@@ -42,285 +41,249 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
     private List<FightInventory> fightInventories = new ArrayList<>();
 
     private Map<UUID, String> players;
-
     private Arena arena;
-
     private String arenaName;
-
     private BattleKit kit;
-
     private StoredReplay storedReplay;
-
     private String dateFormat;
-
     private long started;
-
     private long ended;
-
     private boolean mySQLInventories;
 
-    public RecordedMatch(Map<UUID, String> var1, BattleKit var2, Arena var3) {
-        this.setArena(var3);
-        this.kit = var2;
-        this.players = var1;
+    public RecordedMatch(Map<UUID, String> players, BattleKit kit, Arena arena) {
+        this.setArena(arena);
+        this.kit = kit;
+        this.players = players;
         this.started = System.currentTimeMillis();
     }
 
     @Override
-    public ReplayFight startPlayback(int var1) {
+    public ReplayFight startPlayback(int killCamSeconds) {
         if (this.updateArena()) {
             this.freeMemory();
-            ReplayFight var2 =
-                    new ReplayFight(
-                            new ArrayList<>(this.recordedPlayers),
-                            this,
-                            this.kit,
-                            this.arena,
-                            var1);
-            if (var2.canStart()) {
+            ReplayFight replayFight = new ReplayFight(new ArrayList<>(this.recordedPlayers),
+                    this, this.kit, this.arena, killCamSeconds);
+            if (replayFight.canStart()) {
                 if (this.recordedPlayers.size() == 0) {
-                    this.loadEverythingAsync(
-                            () -> {
-                                if (this.recordedPlayers.isEmpty()) {
-                                    var2.forceEnd(
-                                            ChatColor.RED
-                                                    + "The replay could not be started. The replay might be corrupted.");
-                                    for (UUID var3x : new ArrayList<>(var2.spectators)) {
-                                        Player var4 = Bukkit.getPlayer(var3x);
-                                        if (var4 != null) {
-                                            ReplayFight.removeSpectator(var4);
-                                            var4.sendMessage(
-                                                    ChatColor.RED
-                                                            + "The replay could not be started. The replay might be corrupted.");
-                                        }
-                                    }
-                                    if (fights.containsKey(this)) {
-                                        HashSet var5 = fights.get(this);
-                                        if (var5.remove(var2)) {
-                                            fights.put(this, var5);
-                                        }
-                                    }
-                                    var2.getArena().setUsing(false);
-                                } else {
-                                    var2.setRecordedPlayers(new ArrayList<>(this.recordedPlayers));
-                                    var2.start();
-                                    var2.sendFIMessages(this.fightInventories);
+                    this.loadEverythingAsync(() -> {
+                        if (this.recordedPlayers.isEmpty()) {
+                            replayFight.forceEnd(ChatColor.RED
+                                    + "The replay could not be started. The replay might be corrupted.");
+                            for (UUID playerId : new ArrayList<>(replayFight.spectators)) {
+                                Player player = Bukkit.getPlayer(playerId);
+                                if (player != null) {
+                                    ReplayFight.removeSpectator(player);
+                                    player.sendMessage(ChatColor.RED
+                                        + "The replay could not be started. The replay might be corrupted.");
                                 }
-                            });
+                            }
+                            if (fights.containsKey(this)) {
+                                HashSet members = fights.get(this);
+                                if (members.remove(replayFight)) {
+                                    fights.put(this, members);
+                                }
+                            }
+                            replayFight.getArena().setUsing(false);
+                        } else {
+                            replayFight.setRecordedPlayers(new ArrayList<>(this.recordedPlayers));
+                            replayFight.start();
+                            replayFight.sendFIMessages(this.fightInventories);
+                        }
+                    });
                 } else {
-                    var2.setRecordedPlayers(new ArrayList<>(this.recordedPlayers));
-                    var2.start();
-                    var2.sendFIMessages(this.fightInventories);
+                    replayFight.setRecordedPlayers(new ArrayList<>(this.recordedPlayers));
+                    replayFight.start();
+                    replayFight.sendFIMessages(this.fightInventories);
                 }
-                HashSet var3 = fights.getOrDefault(this, new HashSet<>());
-                var3.add(var2);
-                fights.put(this, var3);
-                return var2;
+                HashSet orDefault = fights.getOrDefault(this, new HashSet<>());
+                orDefault.add(replayFight);
+                fights.put(this, orDefault);
+                return replayFight;
             }
         }
         return null;
     }
 
     @Override
-    public void stopPlayback(final ReplayFight var1) {
-        if (!var1.hasEnded()) {
-            var1.setEnded(true);
-            var1.getArena().setUsing(true);
-            (new BukkitRunnable() {
-
-                        public void run() {
-                            var1.forceEnd(null);
-                            for (UUID var2 : new ArrayList<>(var1.spectators)) {
-                                Player var3 = Bukkit.getPlayer(var2);
-                                if (var3 != null) {
-                                    ReplayFight.removeSpectator(var3);
-                                }
-                            }
-                            if (RecordedMatch.fights.containsKey(RecordedMatch.this)) {
-                                HashSet var4 = RecordedMatch.fights.get(RecordedMatch.this);
-                                if (var4.remove(var1)) {
-                                    RecordedMatch.fights.put(RecordedMatch.this, var4);
-                                }
-                            }
-                            var1.getArena().setUsing(false);
-                        }
-                    })
-                    .runTaskLater(
-                            StrikePractice.getInstance(),
-                            20L
-                                    * StrikePractice.getInstance()
-                                            .getConfiguration()
-                                            .getInt("wait-before-teleport")
-                                            .intValue());
-            this.freeMemory();
+    public void stopPlayback(final ReplayFight replayFight) {
+        if (replayFight.hasEnded()) {
+            return;
         }
+
+        replayFight.setEnded(true);
+        replayFight.getArena().setUsing(true);
+        (new BukkitRunnable() {
+            public void run() {
+                replayFight.forceEnd(null);
+                for (UUID playerId : new ArrayList<>(replayFight.spectators)) {
+                    Player player = Bukkit.getPlayer(playerId);
+                    if (player != null) {
+                        ReplayFight.removeSpectator(player);
+                    }
+                }
+                if (RecordedMatch.fights.containsKey(RecordedMatch.this)) {
+                    HashSet members = RecordedMatch.fights.get(RecordedMatch.this);
+                    if (members.remove(replayFight)) {
+                        RecordedMatch.fights.put(RecordedMatch.this, members);
+                    }
+                }
+                replayFight.getArena().setUsing(false);
+            }
+        }).runTaskLater(StrikePractice.getInstance(), 20L * StrikePractice.getInstance()
+                .getConfiguration().getInt("wait-before-teleport").intValue());
+        this.freeMemory();
     }
 
     public boolean updateArena() {
-        return this.arena == null
-                ? false
-                : (this.arena = this.findArena(this.arena)) != null
-                        && !this.arena.isUsing()
-                        && !this.arena.needsRollback();
+        return this.arena == null ? false : (this.arena = this.findArena(this.arena)) != null
+                && !this.arena.isUsing() && !this.arena.needsRollback();
     }
 
-    private Arena findArena(Arena var1) {
-        if (!var1.getName().toLowerCase().contains("brackets")
-                && !var1.getName().equalsIgnoreCase("koth")) {
-            String var6 = var1.getName();
-            if (var1.getName().contains(":")) {
-                var6 = var1.getName().split(":")[1];
-            }
-            boolean var7 = false;
-            for (Arena var5 : StrikePractice.getInstance().getArenasManager().getArenas()) {
-                if ((var5.getName().equals(var6) || var5.getName().endsWith(":" + var6))
-                        && !var1.getName().equalsIgnoreCase("koth")
-                        && !var1.getName().equalsIgnoreCase("brackets")
-                        && (var5.isBuild() || this.kit != null && !this.kit.isBuild())) {
-                    var7 = true;
-                    if (!var5.isUsing() && !var5.needsRollback()) {
-                        this.arenaName = var5.getDisplayName();
-                        return var5;
-                    }
+    private Arena findArena(Arena arena) {
+        if (!(!arena.getName().toLowerCase().contains("brackets") && !arena.getName().equalsIgnoreCase("koth"))) {
+            for (Arena currentArena : StrikePractice.getInstance().getArenasManager().getArenas()) {
+                if (currentArena.getName().endsWith(":" + arena.getName()) && !currentArena.isUsing()
+                        && (this.kit == null || !currentArena.needsRollback() && this.kit.isBuild())) {
+                    this.arenaName = currentArena.getDisplayName();
+                    return currentArena;
                 }
             }
-            if (!var7) {
-                for (Arena var9 : StrikePractice.getInstance().getArenasManager().getArenas()) {
-                    if ((var9.getName().equals(var6) || var9.getName().endsWith(":" + var6))
-                            && !var1.getName().equalsIgnoreCase("koth")
-                            && !var1.getName().equalsIgnoreCase("brackets")
-                            && !var9.isUsing()
-                            && !var9.needsRollback()) {
-                        this.arenaName = var9.getDisplayName();
-                        return var9;
-                    }
-                }
-            }
-            this.arenaName = var1.getDisplayName();
-            return var1;
-        } else {
-            for (Arena var3 : StrikePractice.getInstance().getArenasManager().getArenas()) {
-                if (var3.getName().endsWith(":" + var1.getName())
-                        && !var3.isUsing()
-                        && (this.kit == null || !var3.needsRollback() && this.kit.isBuild())) {
-                    this.arenaName = var3.getDisplayName();
-                    return var3;
-                }
-            }
-            this.arenaName = var1.getDisplayName();
+            this.arenaName = arena.getDisplayName();
             return null;
         }
+
+        String name = arena.getName();
+        if (arena.getName().contains(":")) {
+            name = arena.getName().split(":")[1];
+        }
+        boolean found = false;
+        for (Arena currentArena : StrikePractice.getInstance().getArenasManager().getArenas()) {
+            if ((currentArena.getName().equals(name) || currentArena.getName().endsWith(":" + name))
+                    && !arena.getName().equalsIgnoreCase("koth") && !arena.getName().equalsIgnoreCase("brackets")
+                    && (currentArena.isBuild() || this.kit != null && !this.kit.isBuild())) {
+                found = true;
+                if (!currentArena.isUsing() && !currentArena.needsRollback()) {
+                    this.arenaName = currentArena.getDisplayName();
+                    return currentArena;
+                }
+            }
+        }
+        if (!found) {
+            for (Arena currentArena : StrikePractice.getInstance().getArenasManager().getArenas()) {
+                if ((currentArena.getName().equals(name) || currentArena.getName().endsWith(":" + name))
+                        && !arena.getName().equalsIgnoreCase("koth")
+                        && !arena.getName().equalsIgnoreCase("brackets") && !currentArena.isUsing()
+                        && !currentArena.needsRollback()) {
+                    this.arenaName = currentArena.getDisplayName();
+                    return currentArena;
+                }
+            }
+        }
+        this.arenaName = arena.getDisplayName();
+        return arena;
     }
 
     public void loadEverything() {
         FULL_LOAD = true;
         this.getStoredMatch().reload();
-        RecordedMatch var1 = (RecordedMatch) this.getStoredMatch().getConfig().get("match");
-        this.recordedPlayers = var1.getRecordedPlayers();
+        RecordedMatch recordedMatch = (RecordedMatch) this.getStoredMatch().getConfig().get("match");
+        this.recordedPlayers = recordedMatch.getRecordedPlayers();
         if (this.mySQLInventories) {
-            if (this.fightInventories.isEmpty()
-                    && (StrikePractice.getInstance()
-                                    .getConfiguration()
-                                    .getBoolean("save-elo-fights")
-                            || StrikePractice.getInstance()
-                                            .getConfiguration()
-                                            .getBoolean("save-all-fights")
-                                    && StrikePractice.getInstance().isMySQL)) {
-                try {
-                    SavedFight var2 = SavedFight.byReplayId(this.getUUID());
-                    if (var2 != null) {
-                        for (FightInventory var4 : var2.getLosersInventories()) {
-                            var4.save();
-                            this.fightInventories.add(var4);
-                        }
-                        for (FightInventory var7 : var2.getWinnersInventories()) {
-                            var7.save();
-                            this.fightInventories.add(var7);
-                        }
+            if (!(this.fightInventories.isEmpty() && (StrikePractice.getInstance().getConfiguration()
+                    .getBoolean("save-elo-fights") || StrikePractice.getInstance().getConfiguration()
+                    .getBoolean("save-all-fights") && StrikePractice.getInstance().isMySQL))) {
+                return;
+            }
+
+            try {
+                SavedFight savedFight = SavedFight.byReplayId(this.getUUID());
+                if (savedFight != null) {
+                    for (FightInventory fightInventory : savedFight.getLosersInventories()) {
+                        fightInventory.save();
+                        this.fightInventories.add(fightInventory);
                     }
-                } catch (Exception var5) {
-                    Bukkit.getLogger().info("Failed to load fight inventories... this is harmless");
-                    var5.printStackTrace();
+                    for (FightInventory fightInventory : savedFight.getWinnersInventories()) {
+                        fightInventory.save();
+                        this.fightInventories.add(fightInventory);
+                    }
                 }
+            } catch (Exception failure) {
+                Bukkit.getLogger().info("Failed to load fight inventories... this is harmless");
+                failure.printStackTrace();
             }
         } else {
-            this.fightInventories = var1.getFightInventories();
+            this.fightInventories = recordedMatch.getFightInventories();
         }
     }
 
-    public void loadEverythingAsync(Runnable var1) {
-        Scheduler.runAsync(
-                () -> {
-                    this.loadEverything();
-                    Scheduler.runSync(var1);
-                });
+    public void loadEverythingAsync(Runnable runnable) {
+        Scheduler.runAsync(() -> {
+            this.loadEverything();
+            Scheduler.runSync(runnable);
+        });
     }
 
-    public RecordedMatch(Map<String, Object> var1) {
-        this.load(var1);
+    public RecordedMatch(Map<String, Object> map) {
+        this.load(map);
     }
 
-    private void load(Map<String, Object> var1) {
-        if (var1 != null) {
-            if (!var1.isEmpty()) {
-                if (var1.containsKey("started") && var1.get("started") instanceof Long) {
-                    this.started = (Long) var1.get("started");
-                }
-                if (var1.containsKey("ended") && var1.get("ended") instanceof Long) {
-                    this.ended = (Long) var1.get("ended");
-                }
-                if (var1.containsKey("arena") && var1.get("arena") instanceof String) {
-                    this.setArena((String) var1.get("arena"));
-                }
-                if (var1.containsKey("match-uuid") && var1.get("match-uuid") instanceof String) {
-                    this.uuid = UUID.fromString((String) var1.get("match-uuid"));
-                }
-                if (var1.containsKey("kit") && var1.get("kit") instanceof String) {
-                    String var2 = (String) var1.get("kit");
-                    for (BattleKit var4 : StrikePractice.getInstance().kits) {
-                        if (var4.getName().equals(var2)) {
-                            this.kit = var4;
-                        }
-                    }
-                    if (this.kit == null) {
-                        this.kit = new DefaultBattleKit("Unknown Kit");
-                    }
-                }
-                if (FULL_LOAD
-                        && var1.containsKey("fight-inventories")
-                        && var1.get("fight-inventories") instanceof List) {
-                    for (Object var8 : (List) var1.get("fight-inventories")) {
-                        if (var8 instanceof String) {
-                            this.fightInventories.add(
-                                    FightInventory.fromLegacyString((String) var8));
-                        }
-                    }
-                } else if (StrikePractice.getInstance()
-                                        .getConfiguration()
-                                        .getBoolean("save-elo-fights")
-                                && this.kit.isElo()
-                        || StrikePractice.getInstance()
-                                .getConfiguration()
-                                .getBoolean("save-all-fights")) {
-                    this.mySQLInventories = true;
-                }
-                this.players = new HashMap<>();
-                if (var1.containsKey("activity")) {
-                    Object var7 = var1.get("activity");
-                    if (var7 instanceof List) {
-                        for (Object var10 : (List) var7) {
-                            if (var10 instanceof RecordedPlayer) {
-                                RecordedPlayer var5 = (RecordedPlayer) var10;
-                                this.recordedPlayers.add(var5);
-                                this.players.put(var5.getUuid(), var5.getName());
-                            }
-                        }
-                    }
-                }
-                if (!FULL_LOAD) {
-                    this.recordedPlayers.clear();
+    private void load(Map<String, Object> map) {
+        if (map == null) {
+            return;
+        }
+
+        if (map.isEmpty()) {
+            return;
+        }
+
+        if (map.containsKey("started") && map.get("started") instanceof Long) {
+            this.started = (Long) map.get("started");
+        }
+        if (map.containsKey("ended") && map.get("ended") instanceof Long) {
+            this.ended = (Long) map.get("ended");
+        }
+        if (map.containsKey("arena") && map.get("arena") instanceof String) {
+            this.setArena((String) map.get("arena"));
+        }
+        if (map.containsKey("match-uuid") && map.get("match-uuid") instanceof String) {
+            this.uuid = UUID.fromString((String) map.get("match-uuid"));
+        }
+        if (map.containsKey("kit") && map.get("kit") instanceof String) {
+            String kit = (String) map.get("kit");
+            for (BattleKit currentKit : StrikePractice.getInstance().kits) {
+                if (currentKit.getName().equals(kit)) {
+                    this.kit = currentKit;
                 }
             }
+            if (this.kit == null) {
+                this.kit = new DefaultBattleKit("Unknown Kit");
+            }
+        }
+        if (FULL_LOAD && map.containsKey("fight-inventories") && map.get("fight-inventories") instanceof List) {
+            for (Object rawString : (List) map.get("fight-inventories")) {
+                if (rawString instanceof String) {
+                    this.fightInventories.add(FightInventory.fromLegacyString((String) rawString));
+                }
+            }
+        } else if (StrikePractice.getInstance().getConfiguration().getBoolean("save-elo-fights") && this.kit.isElo()
+                || StrikePractice.getInstance().getConfiguration().getBoolean("save-all-fights")) {
+            this.mySQLInventories = true;
+        }
+        this.players = new HashMap<>();
+        if (map.containsKey("activity")) {
+            Object activity = map.get("activity");
+            if (activity instanceof List) {
+                for (Object rawRecordedPlayer : (List) activity) {
+                    if (rawRecordedPlayer instanceof RecordedPlayer) {
+                        RecordedPlayer recordedPlayer = (RecordedPlayer) rawRecordedPlayer;
+                        this.recordedPlayers.add(recordedPlayer);
+                        this.players.put(recordedPlayer.getUuid(), recordedPlayer.getName());
+                    }
+                }
+            }
+        }
+        if (!FULL_LOAD) {
+            this.recordedPlayers.clear();
         }
     }
 
@@ -331,63 +294,52 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
     }
 
     public Map<String, Object> serialize() {
-        HashMap var1 = new HashMap();
-        var1.put("arena", this.arena.getName());
-        var1.put("kit", this.kit.getName());
-        var1.put("match-uuid", this.getUUID().toString());
-        var1.put("started", this.started);
-        var1.put("ended", this.ended);
-        var1.put("activity", this.recordedPlayers);
+        HashMap serialized = new HashMap();
+        serialized.put("arena", this.arena.getName());
+        serialized.put("kit", this.kit.getName());
+        serialized.put("match-uuid", this.getUUID().toString());
+        serialized.put("started", this.started);
+        serialized.put("ended", this.ended);
+        serialized.put("activity", this.recordedPlayers);
         if (this.fightInventories != null && this.fightInventories.isEmpty()) {
-            if (StrikePractice.getInstance().getConfiguration().getBoolean("save-elo-fights")
-                            && this.kit.isElo()
-                    || StrikePractice.getInstance()
-                            .getConfiguration()
-                            .getBoolean("save-all-fights")) {
-                return var1;
+            if (StrikePractice.getInstance().getConfiguration().getBoolean("save-elo-fights") && this.kit.isElo()
+                    || StrikePractice.getInstance().getConfiguration().getBoolean("save-all-fights")) {
+                return serialized;
             }
-            ArrayList var2 = new ArrayList();
-            for (FightInventory var4 : this.fightInventories) {
-                var2.add(var4.toLegacyString());
+            ArrayList fightInventories = new ArrayList();
+            for (FightInventory fightInventory : this.fightInventories) {
+                fightInventories.add(fightInventory.toLegacyString());
             }
-            var1.put("fight-inventories", var2);
+            serialized.put("fight-inventories", fightInventories);
         }
-        return var1;
+        return serialized;
     }
 
-    public static RecordedMatch deserialize(Map<String, Object> var0) {
-        return new RecordedMatch(var0);
+    public static RecordedMatch deserialize(Map<String, Object> map) {
+        return new RecordedMatch(map);
     }
 
-    public void saveToStorage(boolean var1) {
+    public void saveToStorage(boolean async) {
         this.ended = System.currentTimeMillis();
-        if (var1) {
+        if (async) {
             Scheduler.runAsync(() -> this.saveToStorage(false));
         } else {
             SPDebugger.debug("Saving replay " + this.getUUID());
-            StoredReplay var2 = this.getStoredMatch();
-            var2.getConfig().set("match", this);
-            var2.save();
-            for (UUID var4 : this.players.keySet()) {
-                List var5;
-                if (StrikePractice.getInstance()
-                        .getRecordedMatchesManager()
-                        .getRecordedDuels()
-                        .containsKey(var4)) {
-                    var5 =
-                            StrikePractice.getInstance()
-                                    .getRecordedMatchesManager()
-                                    .getRecordedDuels()
-                                    .get(var4);
+            StoredReplay storedReplay = this.getStoredMatch();
+            storedReplay.getConfig().set("match", this);
+            storedReplay.save();
+            for (UUID playerId : this.players.keySet()) {
+                List entries;
+                if (StrikePractice.getInstance().getRecordedMatchesManager()
+                        .getRecordedDuels().containsKey(playerId)) {
+                    entries = StrikePractice.getInstance().getRecordedMatchesManager()
+                            .getRecordedDuels().get(playerId);
                 } else {
-                    var5 = new ArrayList();
+                    entries = new ArrayList();
                 }
-                var5.add(this);
-                var5.sort(new RecordedMatchComparatorByDate());
-                StrikePractice.getInstance()
-                        .getRecordedMatchesManager()
-                        .getRecordedDuels()
-                        .put(var4, var5);
+                entries.add(this);
+                entries.sort(new RecordedMatchComparatorByDate());
+                StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().put(playerId, entries);
             }
             this.freeMemory();
         }
@@ -397,58 +349,55 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
         return this.fightInventories;
     }
 
-    public void setFightInventories(List<FightInventory> var1) {
-        this.fightInventories = var1;
+    public void setFightInventories(List<FightInventory> fightInventories) {
+        this.fightInventories = fightInventories;
     }
 
     public List<RecordedPlayer> getRecordedPlayers() {
         return this.recordedPlayers;
     }
 
-    public void setRecordedPlayers(ArrayList<RecordedPlayer> var1) {
-        this.recordedPlayers = var1;
+    public void setRecordedPlayers(ArrayList<RecordedPlayer> recordedPlayers) {
+        this.recordedPlayers = recordedPlayers;
     }
 
     public Map<UUID, String> getPlayers() {
         return this.players;
     }
 
-    public void setPlayers(Map<UUID, String> var1) {
-        this.players = var1;
+    public void setPlayers(Map<UUID, String> players) {
+        this.players = players;
     }
 
     public BattleKit getKit() {
         return this.kit;
     }
 
-    public void setKit(BattleKit var1) {
-        this.kit = var1;
+    public void setKit(BattleKit kit) {
+        this.kit = kit;
     }
 
     public long getStarted() {
         return this.started;
     }
 
-    public void setStarted(long var1) {
-        this.started = var1;
+    public void setStarted(long started) {
+        this.started = started;
     }
 
     public long getEnded() {
         return this.ended;
     }
 
-    public void setEnded(long var1) {
-        this.ended = var1;
+    public void setEnded(long ended) {
+        this.ended = ended;
     }
 
     public String getDateFormat() {
         if (this.dateFormat == null) {
-            SimpleDateFormat var1 =
-                    new SimpleDateFormat(
-                            StrikePractice.getInstance()
-                                    .getConfiguration()
-                                    .getString("date-format"));
-            this.dateFormat = var1.format(new Date(this.started));
+            SimpleDateFormat simpleDateFormat = new SimpleDateFormat(StrikePractice.getInstance()
+                    .getConfiguration().getString("date-format"));
+            this.dateFormat = simpleDateFormat.format(new Date(this.started));
         }
         return this.dateFormat;
     }
@@ -461,26 +410,26 @@ public class RecordedMatch extends ReplayStarter implements ConfigurationSeriali
         return this.arenaName;
     }
 
-    public void setArena(Arena var1) {
-        if (this.setArena(var1.getName()) == null) {
-            this.arena = var1;
+    public void setArena(Arena arena) {
+        if (this.setArena(arena.getName()) == null) {
+            this.arena = arena;
         }
     }
 
-    public Arena setArena(String var1) {
-        if (var1.contains(":") && var1.split(":").length > 1) {
-            String var2 = var1.split(":")[1];
-            for (Arena var4 : StrikePractice.getInstance().getArenasManager().getArenas()) {
-                if (var4.getName().equals(var2)) {
-                    this.arenaName = var4.getDisplayName();
-                    return this.arena = var4;
+    public Arena setArena(String arena) {
+        if (arena.contains(":") && arena.split(":").length > 1) {
+            String arenaName = arena.split(":")[1];
+            for (Arena currentArena : StrikePractice.getInstance().getArenasManager().getArenas()) {
+                if (currentArena.getName().equals(arenaName)) {
+                    this.arenaName = currentArena.getDisplayName();
+                    return this.arena = currentArena;
                 }
             }
         }
-        for (Arena var6 : StrikePractice.getInstance().getArenasManager().getArenas()) {
-            if (var6.getName().equals(var1)) {
-                this.arenaName = var6.getDisplayName();
-                return this.arena = var6;
+        for (Arena currentArena : StrikePractice.getInstance().getArenasManager().getArenas()) {
+            if (currentArena.getName().equals(arena)) {
+                this.arenaName = currentArena.getDisplayName();
+                return this.arena = currentArena;
             }
         }
         return this.arena = null;

@@ -10,17 +10,17 @@ import org.bukkit.entity.Player;
 public class LanguageCommand implements CommandExecutor {
     private final StrikePractice plugin;
 
-    public LanguageCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public LanguageCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var1 instanceof Player) {
-            Player var5 = (Player) var1;
-            if (var4.length == 0) {
-                LanguageManager.open(var5, this.plugin);
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (args.length == 0) {
+                LanguageManager.open(player, this.plugin);
             } else {
-                LanguageManager.openSearched(this.plugin, var5, var4[0]);
+                LanguageManager.openSearched(this.plugin, player, args[0]);
             }
         }
         return true;

@@ -18,100 +18,99 @@ public class PlayerKits {
     private BattleKit customKit;
     private UUID player;
 
-    public PlayerKits(UUID var1) {
-        this.player = var1;
+    public PlayerKits(UUID player) {
+        this.player = player;
     }
 
-    public BattleKit getEditedKit(BattleKit var1, boolean var2) {
-        for (BattleKit var4 : this.editedKits) {
-            if (var1.getName().equals(var4.getName())) {
-                return var4;
+    public BattleKit getEditedKit(BattleKit kit, boolean editedOnly) {
+        for (BattleKit currentKit : this.editedKits) {
+            if (kit.getName().equals(currentKit.getName())) {
+                return currentKit;
             }
         }
-        return var2 ? null : var1;
+        return editedOnly ? null : kit;
     }
 
-    public BattleKit getEditedKit(String var1) {
-        for (BattleKit var3 : this.editedKits) {
-            if (var1.equals(var3.getName())) {
-                return var3;
+    public BattleKit getEditedKit(String kitName) {
+        for (BattleKit kit : this.editedKits) {
+            if (kitName.equals(kit.getName())) {
+                return kit;
             }
         }
         return null;
     }
 
-    public BattleKit[] getEditedKitByFancyName(String var1) {
-        return this.editedKits.stream()
-                .filter(var1x -> var1.equals(var1x.getFancyName()))
+    public BattleKit[] getEditedKitByFancyName(String fancyName) {
+        return this.editedKits.stream().filter(kit -> fancyName.equals(kit.getFancyName()))
                 .toArray(BattleKit[]::new);
     }
 
     public void savePlayerKitsToFile() {
-        StrikePractice var1 = StrikePractice.getInstance();
-        PlayerDataFile var2 = new PlayerDataFile(var1, this.player);
-        YamlConfiguration var3 = var2.getConfig();
-        BattleKit var4 = this.getCustomKit();
-        if (var4 != null) {
-            var3.set("custom-kit", var4);
+        StrikePractice plugin = StrikePractice.getInstance();
+        PlayerDataFile playerDataFile = new PlayerDataFile(plugin, this.player);
+        YamlConfiguration config = playerDataFile.getConfig();
+        BattleKit customKit = this.getCustomKit();
+        if (customKit != null) {
+            config.set("custom-kit", customKit);
         }
-        var3.set("kits", this.editedKits);
-        var2.save();
+        config.set("kits", this.editedKits);
+        playerDataFile.save();
     }
 
-    public boolean removeEditedKitIndex(String var1) {
-        return this.editedKits.removeIf(var1x -> var1x.getName().equals(var1));
+    public boolean removeEditedKitIndex(String name) {
+        return this.editedKits.removeIf(kit -> kit.getName().equals(name));
     }
 
-    public boolean removeEditedKits(String var1) {
-        boolean var2 = false;
-        ArrayList var3 = new ArrayList();
-        for (BattleKit var5 : this.editedKits) {
-            String var6 = var5.getName();
-            if (var6.startsWith(var1 + "-") || var6.equals(var1)) {
-                var3.add(var5);
-                var2 = true;
+    public boolean removeEditedKits(String name) {
+        boolean removed = false;
+        ArrayList removedKits = new ArrayList();
+        for (BattleKit kit : this.editedKits) {
+            String displayName = kit.getName();
+            if (displayName.startsWith(name + "-") || displayName.equals(name)) {
+                removedKits.add(kit);
+                removed = true;
             }
         }
-        this.editedKits.removeAll(var3);
-        return var2;
+        this.editedKits.removeAll(removedKits);
+        return removed;
     }
 
     public List<BattleKit> getEditedKits() {
         return this.editedKits;
     }
 
-    public void setEditedKits(List<BattleKit> var1) {
-        this.editedKits = var1;
+    public void setEditedKits(List<BattleKit> editedKits) {
+        this.editedKits = editedKits;
     }
 
     public BattleKit getCustomKit() {
         return this.customKit;
     }
 
-    public void setCustomKit(BattleKit var1) {
-        this.customKit = var1;
+    public void setCustomKit(BattleKit customKit) {
+        this.customKit = customKit;
     }
 
     public UUID getPlayer() {
         return this.player;
     }
 
-    public void setPlayer(UUID var1) {
-        this.player = var1;
+    public void setPlayer(UUID player) {
+        this.player = player;
     }
 
     @Override
-    public boolean equals(Object var1) {
-        if (this == var1) {
+    public boolean equals(Object other) {
+        if (this == other) {
             return true;
-        } else if (var1 != null && this.getClass() == var1.getClass()) {
-            PlayerKits var2 = (PlayerKits) var1;
-            return this.editedKits.equals(var2.editedKits)
-                    && this.customKit.equals(var2.customKit)
-                    && this.player.equals(var2.player);
-        } else {
+        }
+        if (!(other != null && this.getClass() == other.getClass())) {
             return false;
         }
+
+        PlayerKits playerKits = (PlayerKits) other;
+        return this.editedKits.equals(playerKits.editedKits) && this.customKit.equals(playerKits.customKit)
+                && this.player.equals(playerKits.player);
     }
 
     @Override

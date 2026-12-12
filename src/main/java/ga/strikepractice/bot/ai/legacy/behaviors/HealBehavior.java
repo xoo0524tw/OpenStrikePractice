@@ -30,9 +30,9 @@ public class HealBehavior implements Behavior {
     private boolean done;
     private boolean backedOff;
 
-    public HealBehavior(AITrait var1) {
-        this.aiTrait = var1;
-        this.npc = var1.getNPC();
+    public HealBehavior(AITrait aiTrait) {
+        this.aiTrait = aiTrait;
+        this.npc = aiTrait.getNPC();
     }
 
     public void reset() {
@@ -43,9 +43,9 @@ public class HealBehavior implements Behavior {
     }
 
     public BehaviorStatus run() {
-        Player var1 = this.aiTrait.getTarget();
-        Player var2 = this.aiTrait.getBotPlayer();
-        if (var2 == null || var1 == null) {
+        Player target = this.aiTrait.getTarget();
+        Player botPlayer = this.aiTrait.getBotPlayer();
+        if (botPlayer == null || target == null) {
             return BehaviorStatus.FAILURE;
         }
         if (this.healing) {
@@ -59,106 +59,88 @@ public class HealBehavior implements Behavior {
             return BehaviorStatus.FAILURE;
         }
         this.healing = true;
-        double var3 = var2.getVelocity().getY();
-        boolean var5 = var3 < -0.1 || var3 > 0.1;
-        boolean var6 = var2.getLocation().distance(var1.getLocation()) < 8.0;
-        Runnable var7 =
-                () -> {
-                    if (this.healItem.getType() == Material.POTION) {
-                        if (NPCUtil.consumeItem(this.npc, this.healItem)) {
-                            ((ThrownPotion)
-                                            var2.launchProjectile(
-                                                    ThrownPotion.class, var2.getVelocity()))
-                                    .setItem(this.healItem);
-                        }
-                    } else if (this.healItem.getType() == Material.GOLDEN_APPLE) {
-                        ItemStack var2x =
-                                ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                        .get(EquipmentSlot.HAND);
-                        ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                .set(EquipmentSlot.HAND, this.healItem);
-                        for (int var3x = 0; var3x < 32; var3x += 7) {
-                            Scheduler.runLater(
-                                    () -> {
-                                        PlayerAnimation.EAT_FOOD.play(var2);
-                                        SoundManager.playSoundAt(
-                                                var2.getLocation(),
-                                                "ENTITY_GENERIC_EAT",
-                                                1.0F,
-                                                1.0F);
-                                    },
-                                    var3x);
-                        }
-                        Scheduler.runLater(
-                                () -> {
-                                    ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                                            .set(EquipmentSlot.HAND, var2x);
-                                    NPCUtil.consumeItem(this.npc, this.healItem);
-                                    var2.setHealth(
-                                            Math.min(var2.getMaxHealth(), var2.getHealth() + 4.0));
-                                },
-                                32L);
-                    }
-                };
-        boolean var8 = var6 && (!var5 || !this.aiTrait.getBotSettings().getFastPot());
-        if (var8) {
+        double y = botPlayer.getVelocity().getY();
+        boolean moving = y < -0.1 || y > 0.1;
+        boolean withinEightBlocks = botPlayer.getLocation().distance(target.getLocation()) < 8.0;
+        Runnable runnable = () -> {
+            if (this.healItem.getType() == Material.POTION) {
+                if (NPCUtil.consumeItem(this.npc, this.healItem)) {
+                    ((ThrownPotion) botPlayer.launchProjectile(ThrownPotion.class, botPlayer.getVelocity()))
+                            .setItem(this.healItem);
+                }
+            } else if (this.healItem.getType() == Material.GOLDEN_APPLE) {
+                ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.HAND);
+                ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.healItem);
+                for (int index = 0; index < 32; index += 7) {
+                    Scheduler.runLater(() -> {
+                        PlayerAnimation.EAT_FOOD.play(botPlayer);
+                        SoundManager.playSoundAt(botPlayer.getLocation(), "ENTITY_GENERIC_EAT", 1.0F, 1.0F);
+                    },
+                    index);
+                }
+                Scheduler.runLater(() -> {
+                    ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, item);
+                    NPCUtil.consumeItem(this.npc, this.healItem);
+                    botPlayer.setHealth(Math.min(botPlayer.getMaxHealth(), botPlayer.getHealth() + 4.0));
+                },
+                32L);
+            }
+        };
+        boolean canAttack = withinEightBlocks && (!moving || !this.aiTrait.getBotSettings().getFastPot());
+        if (canAttack) {
             NPCUtil.backOff(this.npc);
             this.backedOff = true;
         } else {
-            this.npc.faceLocation(
-                    var2.getLocation()
-                            .add(var2.getLocation().getDirection().normalize().multiply(-5)));
+            this.npc.faceLocation(botPlayer.getLocation()
+                    .add(botPlayer.getLocation().getDirection().normalize().multiply(-5)));
         }
-        Scheduler.runLater(
-                () -> {
-                    var7.run();
-                    Scheduler.runTaskLaterAsynchronously(
-                            () -> {
-                                this.done = true;
-                                this.healing = false;
-                                this.healItem = null;
-                                this.nextHealTime = System.currentTimeMillis() + 2300L;
-                            },
-                            35L);
-                },
-                var8 ? 10L : 2L);
+        Scheduler.runLater(() -> {
+            runnable.run();
+            Scheduler.runTaskLaterAsynchronously(() -> {
+                this.done = true;
+                this.healing = false;
+                this.healItem = null;
+                this.nextHealTime = System.currentTimeMillis() + 2300L;
+            },
+            35L);
+        },
+        canAttack ? 10L : 2L);
         return BehaviorStatus.RUNNING;
     }
 
     public boolean shouldHeal() {
-        if (this.npc != null && this.npc.isSpawned()) {
-            Player var1 = (Player) this.npc.getEntity();
-            if (var1.getHealth() > var1.getMaxHealth() / 2.0) {
-                return false;
-            }
-            Player var2 = this.aiTrait.getTarget();
-            return var2 != null && this.aiTrait.isBotComboing()
-                    ? var2.getHealth() > var1.getHealth()
-                    : System.currentTimeMillis() >= this.nextHealTime;
-        } else {
+        if (!(this.npc != null && this.npc.isSpawned())) {
             return false;
         }
+
+        Player entity = (Player) this.npc.getEntity();
+        if (entity.getHealth() > entity.getMaxHealth() / 2.0) {
+            return false;
+        }
+        Player target = this.aiTrait.getTarget();
+        return target != null && this.aiTrait.isBotComboing() ? target.getHealth() > entity.getHealth()
+                : System.currentTimeMillis() >= this.nextHealTime;
     }
 
     public ItemStack findHealItem() {
-        if (this.npc != null && this.npc.isSpawned()) {
-            Player var1 = (Player) this.npc.getEntity();
-            PlayerInventory var2 = var1.getInventory();
-            for (ItemStack var6 : var2.getContents()) {
-                if (var6 != null) {
-                    if (var6.getType() == Material.POTION
-                            && (var6.getDurability() == 16453 || var6.getDurability() == 16421)) {
-                        return var6;
-                    }
-                    if (var6.getType() == Material.GOLDEN_APPLE) {
-                        return var6;
-                    }
-                }
-            }
-            return null;
-        } else {
+        if (!(this.npc != null && this.npc.isSpawned())) {
             return null;
         }
+
+        Player entity = (Player) this.npc.getEntity();
+        PlayerInventory inventory = entity.getInventory();
+        for (ItemStack item : inventory.getContents()) {
+            if (item != null) {
+                if (item.getType() == Material.POTION
+                        && (item.getDurability() == 16453 || item.getDurability() == 16421)) {
+                    return item;
+                }
+                if (item.getType() == Material.GOLDEN_APPLE) {
+                    return item;
+                }
+            }
+        }
+        return null;
     }
 
     public boolean shouldExecute() {

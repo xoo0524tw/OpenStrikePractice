@@ -44,127 +44,104 @@ public final class ChangeLogFetcher {
         private Companion() {}
 
         public final void fetchChangelog() {
-            StrikePractice var1 = StrikePractice.getInstance();
+            StrikePractice plugin = StrikePractice.getInstance();
             try {
-                var1.getLogger().info("Checking for StrikePractice updates...");
-                URL var2 =
-                        new URL(
-                                "https://toppe.dev/strikepractice/version.json?ver="
-                                        + var1.getDescription().getVersion());
-                URLConnection var10000 = var2.openConnection();
-                Intrinsics.checkNotNull(
-                        var10000,
+                plugin.getLogger().info("Checking for StrikePractice updates...");
+                URL url = new URL("https://toppe.dev/strikepractice/version.json?ver="
+                + plugin.getDescription().getVersion());
+                URLConnection urlConnection = url.openConnection();
+                Intrinsics.checkNotNull(urlConnection,
                         "null cannot be cast to non-null type java.net.HttpURLConnection");
-                HttpURLConnection var3 = (HttpURLConnection) var10000;
-                var3.setConnectTimeout(10000);
-                var3.setReadTimeout(10000);
-                InputStream var48 = var3.getInputStream();
-                InputStream var5 = var48;
-                Charset var6 = Charsets.UTF_8;
-                Reader var7 = new InputStreamReader(var5, var6);
-                int var8 = 8192;
-                java.io.BufferedReader var26 =
-                        var7 instanceof BufferedReader
-                                ? (BufferedReader) var7
-                                : new BufferedReader(var7, var8);
-                Throwable var28 = null;
-                String var31;
+                HttpURLConnection httpURLConnection = (HttpURLConnection) urlConnection;
+                httpURLConnection.setConnectTimeout(10000);
+                httpURLConnection.setReadTimeout(10000);
+                InputStream inputStream = httpURLConnection.getInputStream();
+                InputStream responseStream = inputStream;
+                Charset charset = Charsets.UTF_8;
+                Reader reader = new InputStreamReader(responseStream, charset);
+                int bufferSize = 8192;
+                java.io.BufferedReader bufferedReader = reader instanceof BufferedReader
+                        ? (BufferedReader) reader : new BufferedReader(reader, bufferSize);
+                Throwable primaryFailure = null;
+                String response;
                 try {
-                    BufferedReader var30 = var26;
-                    var31 = TextStreamsKt.readText(var30);
-                } catch (Throwable var23) {
-                    var28 = var23;
-                    throw var23;
+                    BufferedReader responseReader = bufferedReader;
+                    response = TextStreamsKt.readText(responseReader);
+                } catch (Throwable failure) {
+                    primaryFailure = failure;
+                    throw failure;
                 } finally {
-                    CloseableKt.closeFinally(var26, var28);
+                    CloseableKt.closeFinally(bufferedReader, primaryFailure);
                 }
-                String var4 = var31;
-                Object var49 = new Gson().fromJson(var4, CommonUtilKt.getMAP_TYPE());
-                Map var27 = (Map) var49;
-                String var50 = (String) var27.get("version");
-                if (var50 == null) {
-                    throw new Exception("No 'version' in response: " + var4);
+                String json = response;
+                Object rawMap = new Gson().fromJson(json, CommonUtilKt.getMAP_TYPE());
+                Map mapping = (Map) rawMap;
+                String version = (String) mapping.get("version");
+                if (version == null) {
+                    throw new Exception("No 'version' in response: " + json);
                 }
-                String var29 = var50;
-                String var32 = var1.getDescription().getVersion();
-                if (var29.compareTo(var32) > 0) {
-                    JoinMessages.Companion.getMessages()
-                            .values()
+                String releaseVersion = version;
+                String pluginVersion = plugin.getDescription().getVersion();
+                if (releaseVersion.compareTo(pluginVersion) > 0) {
+                    JoinMessages.Companion.getMessages().values()
                             .removeIf(it -> it == JoinMessages.MessageType.CHANGELOG);
-                    Map var34 = JoinMessages.Companion.getMessages();
-                    Map var9 = var34;
-                    var9.put(
-                            var1.getPrefix()
-                                    + "You're on "
-                                    + var32
-                                    + " and the latest version is "
-                                    + var29
-                                    + 46,
-                            JoinMessages.MessageType.CHANGELOG);
-                    Map var11 = var27;
-                    boolean var12 = false;
-                    Map var13 = var11;
-                    Map var14 = new LinkedHashMap();
-                    for (Entry var17 : (Iterable<Entry>) (var13.entrySet())) {
-                        Entry var18 = var17;
-                        if (StringsKt.startsWith((String) var18.getKey(), "message-v", false)
-                                && ((String) var18.getKey()).compareTo("message-v" + var32) > 0) {
-                            var14.put(var17.getKey(), var17.getValue());
+                    Map messages = JoinMessages.Companion.getMessages();
+                    Map releases = messages;
+                    releases.put(plugin.getPrefix() + "You're on " + pluginVersion + " and the latest version is "
+                            + releaseVersion + 46, JoinMessages.MessageType.CHANGELOG);
+                    Map releaseMap = mapping;
+                    boolean loopFlag = false;
+                    Map changeEntries = releaseMap;
+                    Map changes = new LinkedHashMap();
+                    for (Entry entry : (Iterable<Entry>) (changeEntries.entrySet())) {
+                        Entry otherEntry = entry;
+                        if (StringsKt.startsWith((String) otherEntry.getKey(), "message-v", false)
+                                && ((String) otherEntry.getKey()).compareTo("message-v" + pluginVersion) > 0) {
+                            changes.put(entry.getKey(), entry.getValue());
                         }
                     }
-                    var11 = MapsKt.toSortedMap(var14);
-                    var12 = false;
-                    for (Entry var41 : (Iterable<Entry>) (var11.entrySet())) {
-                        Entry var43 = var41;
-                        var50 = (String) var43.getKey();
-                        String var47 = StringsKt.substringAfter(var50, "message-", var50);
-                        StringBuilder var10001 =
-                                new StringBuilder()
-                                        .append(var1.getPrefix())
-                                        .append(var47)
-                                        .append(": ");
-                        Object var10002 = var43.getValue();
-                        var9.put(
-                                var10001.append(CommonUtilKt.translateColors((String) var10002))
-                                        .toString(),
+                    releaseMap = MapsKt.toSortedMap(changes);
+                    loopFlag = false;
+                    for (Entry entry : (Iterable<Entry>) (releaseMap.entrySet())) {
+                        Entry otherEntry = entry;
+                        version = (String) otherEntry.getKey();
+                        String versionText = StringsKt.substringAfter(version, "message-", version);
+                        StringBuilder builder = new StringBuilder().append(plugin.getPrefix())
+                                .append(versionText).append(": ");
+                        Object entryValue = otherEntry.getValue();
+                        releases.put(builder.append(CommonUtilKt.translateColors((String) entryValue)).toString(),
                                 JoinMessages.MessageType.CHANGELOG);
                     }
-                    var11 = var9;
-                    var12 = false;
-                    for (Entry var42 : (Iterable<Entry>) (var11.entrySet())) {
-                        Entry var44 = var42;
-                        Bukkit.getLogger()
-                                .info(
-                                        var1.getPrefix()
-                                                + CommonUtilKt.translateColors(
-                                                        (String) var44.getKey()));
+                    releaseMap = releases;
+                    loopFlag = false;
+                    for (Entry entry : (Iterable<Entry>) (releaseMap.entrySet())) {
+                        Entry otherEntry = entry;
+                        Bukkit.getLogger().info(plugin.getPrefix()
+                                + CommonUtilKt.translateColors((String) otherEntry.getKey()));
                     }
                 } else {
-                    var1.getLogger().info("You're running latest StrikePractice version!");
+                    plugin.getLogger().info("You're running latest StrikePractice version!");
                 }
-            } catch (Exception var25) {
-                var1.getLogger().info("Failed to fetch version and changelogs. This is harmless.");
-                var25.printStackTrace();
+            } catch (Exception failure) {
+                plugin.getLogger().info("Failed to fetch version and changelogs. This is harmless.");
+                failure.printStackTrace();
             }
         }
 
         public final void scheduleCheck() {
-            StrikePractice var1 = StrikePractice.getInstance();
-            Bukkit.getScheduler()
-                    .runTaskLaterAsynchronously(
-                            (Plugin) var1,
-                            () -> notifyAdmins(var1),
-                            1200L * (Random.Default.nextInt(30) + 20));
+            StrikePractice plugin = StrikePractice.getInstance();
+            Bukkit.getScheduler().runTaskLaterAsynchronously((Plugin) plugin,
+                    () -> notifyAdmins(plugin), 1200L * (Random.Default.nextInt(30) + 20));
         }
 
-        private static final boolean filterPredicate(Function1 $tmp0, Object var1) {
-            return (Boolean) $tmp0.invoke(var1);
+        private static final boolean filterPredicate(Function1 $tmp0, Object argument) {
+            return (Boolean) $tmp0.invoke(argument);
         }
 
-        private static final boolean mapPredicate(Function1 $tmp0, Object var1) {
-            return (Boolean) $tmp0.invoke(var1);
+        private static final boolean mapPredicate(Function1 $tmp0, Object argument) {
+            return (Boolean) $tmp0.invoke(argument);
         }
 
-        private static final void notifyAdmins(StrikePractice var0) {}
+        private static final void notifyAdmins(StrikePractice plugin) {}
     }
 }

@@ -39,200 +39,144 @@ import java.lang.reflect.Field;
 
 public class NMS_1_15_R1 implements NMSAccess {
     @Override
-    public int getPing(Player var1) {
-        CraftPlayer var2 = (CraftPlayer) var1;
-        return (int) (var2.getHandle().ping * NMSProvider.pingMultiplier);
+    public int getPing(Player player) {
+        CraftPlayer craftPlayer = (CraftPlayer) player;
+        return (int) (craftPlayer.getHandle().ping * NMSProvider.pingMultiplier);
     }
 
     @Override
-    public Object getChannel(Player var1) {
-        Field var2 = FieldUtils.getField(NetworkManager.class, "channel");
-        CraftPlayer var3 = (CraftPlayer) var1;
-        NetworkManager var4 = var3.getHandle().playerConnection.networkManager;
-        return FieldUtils.getValue(var2, var4);
+    public Object getChannel(Player player) {
+        Field field = FieldUtils.getField(NetworkManager.class, "channel");
+        CraftPlayer craftPlayer = (CraftPlayer) player;
+        NetworkManager networkManager = craftPlayer.getHandle().playerConnection.networkManager;
+        return FieldUtils.getValue(field, networkManager);
     }
 
     @Override
-    public void sendJsonMessage(Player var1, String var2) {
+    public void sendJsonMessage(Player player, String json) {
         try {
-            IChatBaseComponent var3 = ChatSerializer.a(var2);
-            ((CraftPlayer) var1)
-                    .getHandle()
-                    .playerConnection
-                    .sendPacket(new PacketPlayOutChat(var3));
-        } catch (Exception var4) {
-            Bukkit.getLogger()
-                    .warning(
-                            "StrikePractice >> Failed to parse IChatBaseComponent: "
-                                    + this.getClass().getName());
+            IChatBaseComponent iChatBaseComponent = ChatSerializer.a(json);
+            ((CraftPlayer) player).getHandle().playerConnection
+                    .sendPacket(new PacketPlayOutChat(iChatBaseComponent));
+        } catch (Exception ignored) {
+            Bukkit.getLogger().warning("StrikePractice >> Failed to parse IChatBaseComponent: "
+                    + this.getClass().getName());
         }
     }
 
     @Override
-    public void openSignEditor(Player var1, Location var2) {
-        BlockPosition var3 = new BlockPosition(((CraftPlayer) var1).getHandle());
-        PacketPlayOutOpenSignEditor var4 = new PacketPlayOutOpenSignEditor(var3);
-        ((CraftPlayer) var1).getHandle().playerConnection.sendPacket(var4);
+    public void openSignEditor(Player player, Location location) {
+        BlockPosition blockPosition = new BlockPosition(((CraftPlayer) player).getHandle());
+        PacketPlayOutOpenSignEditor packetPlayOutOpenSignEditor = new PacketPlayOutOpenSignEditor(blockPosition);
+        ((CraftPlayer) player).getHandle().playerConnection.sendPacket(packetPlayOutOpenSignEditor);
     }
 
     @Override
-    public SignUpdate getSignUpdate(Object var1) {
-        PacketPlayInUpdateSign var2 = (PacketPlayInUpdateSign) var1;
-        BlockPosition var3 = var2.b();
-        String[] var4 = var2.c();
-        return new SignUpdate(
-                new Location(
-                        (World) Bukkit.getWorlds().get(0), var3.getX(), var3.getY(), var3.getZ()),
-                var4);
+    public SignUpdate getSignUpdate(Object packet) {
+        PacketPlayInUpdateSign packetPlayInUpdateSign = (PacketPlayInUpdateSign) packet;
+        BlockPosition blockPosition = packetPlayInUpdateSign.b();
+        String[] parts = packetPlayInUpdateSign.c();
+        return new SignUpdate(new Location((World) Bukkit.getWorlds().get(0),
+                blockPosition.getX(), blockPosition.getY(), blockPosition.getZ()), parts);
     }
 
     @Override
-    public void breakBlockWithAnimation(final Block var1, final int var2) {
-        final DimensionManager var3 =
-                ((CraftWorld) var1.getWorld()).getHandle().getWorldProvider().getDimensionManager();
-        if (var2 < 1) {
-            for (int var4 = 0; var4 < 10; var4++) {
-                ((CraftServer) Bukkit.getServer())
-                        .getHandle()
-                        .sendPacketNearby(
-                                null,
-                                var1.getLocation().getX(),
-                                var1.getLocation().getY(),
-                                var1.getLocation().getZ(),
-                                120.0,
-                                var3,
-                                new PacketPlayOutBlockBreakAnimation(
-                                        1,
-                                        new BlockPosition(var1.getX(), var1.getY(), var1.getZ()),
-                                        var4));
+    public void breakBlockWithAnimation(final Block block, final int progress) {
+        final DimensionManager dimensionManager = ((CraftWorld) block.getWorld())
+                .getHandle().getWorldProvider().getDimensionManager();
+        if (progress < 1) {
+            for (int index = 0; index < 10; index++) {
+                ((CraftServer) Bukkit.getServer()).getHandle().sendPacketNearby(null,
+                        block.getLocation().getX(), block.getLocation().getY(), block.getLocation().getZ(),
+                        120.0, dimensionManager, new PacketPlayOutBlockBreakAnimation(1,
+                        new BlockPosition(block.getX(), block.getY(), block.getZ()), index));
             }
-            ((CraftServer) Bukkit.getServer())
-                    .getHandle()
-                    .sendPacketNearby(
-                            null,
-                            var1.getLocation().getX(),
-                            var1.getLocation().getY(),
-                            var1.getLocation().getZ(),
-                            120.0,
-                            var3,
-                            new PacketPlayOutWorldEvent(
-                                    2001,
-                                    new BlockPosition(var1.getX(), var1.getY(), var1.getZ()),
-                                    var1.getType().getId(),
-                                    false));
-            var1.setType(Material.AIR);
+            ((CraftServer) Bukkit.getServer()).getHandle().sendPacketNearby(null,
+                    block.getLocation().getX(), block.getLocation().getY(),
+                    block.getLocation().getZ(), 120.0, dimensionManager, new PacketPlayOutWorldEvent(2001,
+                    new BlockPosition(block.getX(), block.getY(), block.getZ()), block.getType().getId(),
+            false));
+            block.setType(Material.AIR);
         } else {
             (new BukkitRunnable() {
+                double stage = 0.0;
 
-                        double stage = 0.0;
+                final double step = (double) (progress / 10);
 
-                        final double step = (double) (var2 / 10);
+                public void run() {
+                    for (int index = 0; index < this.step; index++) {
+                        ((CraftServer) Bukkit.getServer()).getHandle().sendPacketNearby(null,
+                                block.getLocation().getX(), block.getLocation().getY(),
+                                block.getLocation().getZ(), 120.0, dimensionManager,
+                                new PacketPlayOutBlockBreakAnimation(1, new BlockPosition(block.getX(),
+                        block.getY(), block.getZ()), (int) this.stage));
+                        this.stage = this.stage + this.step;
+                    }
+                    if (!(this.stage >= 10.0)) {
+                        return;
+                    }
 
-                        public void run() {
-                            for (int var1x = 0; var1x < this.step; var1x++) {
-                                ((CraftServer) Bukkit.getServer())
-                                        .getHandle()
-                                        .sendPacketNearby(
-                                                null,
-                                                var1.getLocation().getX(),
-                                                var1.getLocation().getY(),
-                                                var1.getLocation().getZ(),
-                                                120.0,
-                                                var3,
-                                                new PacketPlayOutBlockBreakAnimation(
-                                                        1,
-                                                        new BlockPosition(
-                                                                var1.getX(),
-                                                                var1.getY(),
-                                                                var1.getZ()),
-                                                        (int) this.stage));
-                                this.stage = this.stage + this.step;
-                            }
-                            if (this.stage >= 10.0) {
-                                ((CraftServer) Bukkit.getServer())
-                                        .getHandle()
-                                        .sendPacketNearby(
-                                                null,
-                                                var1.getLocation().getX(),
-                                                var1.getLocation().getY(),
-                                                var1.getLocation().getZ(),
-                                                120.0,
-                                                var3,
-                                                new PacketPlayOutWorldEvent(
-                                                        2001,
-                                                        new BlockPosition(
-                                                                var1.getX(),
-                                                                var1.getY(),
-                                                                var1.getZ()),
-                                                        var1.getType().getId(),
-                                                        false));
-                                var1.setType(Material.AIR);
-                                this.cancel();
-                            }
-                        }
-                    })
-                    .runTaskTimer(StrikePractice.getInstance(), 0L, 1L);
+                    ((CraftServer) Bukkit.getServer()).getHandle().sendPacketNearby(null,
+                            block.getLocation().getX(), block.getLocation().getY(),
+                            block.getLocation().getZ(), 120.0, dimensionManager,
+                            new PacketPlayOutWorldEvent(2001, new BlockPosition(block.getX(),
+                    block.getY(), block.getZ()), block.getType().getId(), false));
+                    block.setType(Material.AIR);
+                    this.cancel();
+                }
+            }).runTaskTimer(StrikePractice.getInstance(), 0L, 1L);
         }
     }
 
     @Override
-    public int getVersion(Player var1) {
+    public int getVersion(Player player) {
         return 0;
     }
 
     @Override
-    public void strikeLightning(Player var1, Location var2) {
-        PacketPlayOutSpawnEntityWeather var3 =
-                new PacketPlayOutSpawnEntityWeather(
-                        new EntityLightning(
-                                ((CraftPlayer) var1).getHandle().getWorld(),
-                                var2.getBlockX(),
-                                var2.getBlockY(),
-                                var2.getBlockZ(),
-                                true,
-                                true));
-        ((CraftPlayer) var1).getHandle().playerConnection.sendPacket(var3);
+    public void strikeLightning(Player player, Location location) {
+        PacketPlayOutSpawnEntityWeather packetPlayOutSpawnEntityWeather = new PacketPlayOutSpawnEntityWeather(
+                new EntityLightning(((CraftPlayer) player).getHandle().getWorld(),
+                location.getBlockX(), location.getBlockY(), location.getBlockZ(), true, true));
+        ((CraftPlayer) player).getHandle().playerConnection.sendPacket(packetPlayOutSpawnEntityWeather);
     }
 
     @Override
-    public String getLanguage(Player var1) {
-        return ((CraftPlayer) var1).getHandle().locale;
+    public String getLanguage(Player player) {
+        return ((CraftPlayer) player).getHandle().locale;
     }
 
     @Override
-    public void sendKnockback(Player var1, double var2, double var4, double var6) {
-        PacketPlayOutEntityVelocity var8 =
-                new PacketPlayOutEntityVelocity(var1.getEntityId(), new Vec3D(var2, var4, var6));
-        CraftPlayer var9 = (CraftPlayer) var1;
-        var9.getHandle().playerConnection.sendPacket(var8);
+    public void sendKnockback(Player player, double x, double y, double z) {
+        PacketPlayOutEntityVelocity packetPlayOutEntityVelocity =
+                new PacketPlayOutEntityVelocity(player.getEntityId(), new Vec3D(x, y, z));
+        CraftPlayer craftPlayer = (CraftPlayer) player;
+        craftPlayer.getHandle().playerConnection.sendPacket(packetPlayOutEntityVelocity);
     }
 
     @Override
-    public void clearArrows(Player var1) {
-        ((CraftPlayer) var1)
-                .getHandle()
-                .getDataWatcher()
+    public void clearArrows(Player player) {
+        ((CraftPlayer) player).getHandle().getDataWatcher()
                 .set(new DataWatcherObject(10, DataWatcherRegistry.i), true);
     }
 
     @Override
-    public void moveEntity(Entity var1, float var2, float var3) {}
+    public void moveEntity(Entity entity, float yaw, float pitch) {}
 
     @Override
-    public void playDamageParticles(Damage var1, Location var2) {
-        if (var1.isSharpness() || var1.isCritical()) {
-            var2.getWorld().getNearbyEntities(var2, 16.0, 16.0, 16.0).stream()
-                    .filter(Player.class::isInstance)
-                    .map(Player.class::cast)
-                    .forEach(
-                            var2x -> {
-                                if (var1.isCritical()) {
-                                    var2x.spawnParticle(Particle.CRIT, var2, 12);
-                                }
-                                if (var1.isSharpness()) {
-                                    var2x.spawnParticle(Particle.CRIT_MAGIC, var2, 12);
-                                }
-                            });
+    public void playDamageParticles(Damage damage, Location location) {
+        if (!(damage.isSharpness() || damage.isCritical())) {
+            return;
         }
+
+        location.getWorld().getNearbyEntities(location, 16.0, 16.0, 16.0).stream()
+                .filter(Player.class::isInstance).map(Player.class::cast).forEach(player -> {
+            if (damage.isCritical()) {
+                player.spawnParticle(Particle.CRIT, location, 12);
+            }
+            if (damage.isSharpness()) {
+                player.spawnParticle(Particle.CRIT_MAGIC, location, 12);
+            }
+        });
     }
 }

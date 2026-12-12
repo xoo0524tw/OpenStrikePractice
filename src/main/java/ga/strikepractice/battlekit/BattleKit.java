@@ -29,126 +29,113 @@ import java.util.Set;
 
 @APIClass
 public interface BattleKit extends ConfigurationSerializable {
-
     String CURRENT_KIT = "StrikPracticeCurrentBattleKit";
 
     String BATTLE_KIT_HORSE = "StrikPracticeBattleKitHorse";
 
     @Nullable
-    static BattleKit getKit(String var0) {
-        for (BattleKit var2 : StrikePractice.getInstance().kits) {
-            if (var2.getName().equalsIgnoreCase(var0)) {
-                return var2;
+    static BattleKit getKit(String kitName) {
+        for (BattleKit kit : StrikePractice.getInstance().kits) {
+            if (kit.getName().equalsIgnoreCase(kitName)) {
+                return kit;
             }
         }
         return null;
     }
 
     @Nullable
-    static BattleKit getKit(Player var0, ItemStack var1, boolean var2) {
-        StrikePractice var3 = StrikePractice.getInstance();
-        BattleKit var4 = var3.getPlayerKitsHandler().getPlayerKits(var0).getCustomKit();
-        if (var4 != null && var4.getIcon() != null && var1.equals(var4.getIcon())) {
-            return var4;
+    static BattleKit getKit(Player player, ItemStack icon, boolean allowRanked) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        BattleKit customKit = plugin.getPlayerKitsHandler().getPlayerKits(player).getCustomKit();
+        if (customKit != null && customKit.getIcon() != null && icon.equals(customKit.getIcon())) {
+            return customKit;
         }
-        for (BattleKit var6 : getKits(var1)) {
-            if (var6.isElo() && var2 || !var6.isElo()) {
-                return var6;
+        for (BattleKit kit : getKits(icon)) {
+            if (kit.isElo() && allowRanked || !kit.isElo()) {
+                return kit;
             }
         }
         return null;
     }
 
     @Nullable
-    static BattleKit getKit(ItemStack var0) {
-        for (BattleKit var2 : StrikePractice.getInstance().kits) {
-            if (var2.getIcon() != null
-                    && var2.getIcon().getType().equals(var0.getType())
-                    && var2.getIcon().getDurability() == var0.getDurability()
-                    && (!var2.getIcon().getItemMeta().hasDisplayName()
-                            || !var0.getItemMeta().hasDisplayName()
-                            || var2.getIcon()
-                                    .getItemMeta()
-                                    .getDisplayName()
-                                    .equals(var0.getItemMeta().getDisplayName()))) {
-                return var2;
+    static BattleKit getKit(ItemStack item) {
+        for (BattleKit kit : StrikePractice.getInstance().kits) {
+            if (kit.getIcon() != null && kit.getIcon().getType().equals(item.getType())
+                    && kit.getIcon().getDurability() == item.getDurability()
+                    && (!kit.getIcon().getItemMeta().hasDisplayName() || !item.getItemMeta().hasDisplayName()
+                    || kit.getIcon().getItemMeta().getDisplayName().equals(item.getItemMeta().getDisplayName()))) {
+                return kit;
             }
         }
         return null;
     }
 
-    static List<BattleKit> getKits(ItemStack var0) {
-        ArrayList var1 = new ArrayList(1);
-        if (var0 != null
-                && var0.getType() != null
-                && var0.hasItemMeta()
-                && var0.getItemMeta().hasDisplayName()) {
-            for (BattleKit var3 : StrikePractice.getInstance().kits) {
-                if (var3.getIcon() != null
-                        && var3.getIcon().getType() != null
-                        && var3.getIcon().getItemMeta() != null
-                        && var3.getIcon().getType().equals(var0.getType())
-                        && var3.getIcon().getDurability() == var0.getDurability()
-                        && (!var3.getIcon().getItemMeta().hasDisplayName()
-                                || var3.getIcon()
-                                        .getItemMeta()
-                                        .getDisplayName()
-                                        .equals(var0.getItemMeta().getDisplayName()))) {
-                    var1.add(var3);
-                }
-            }
-            return var1;
-        } else {
-            return var1;
+    static List<BattleKit> getKits(ItemStack item) {
+        ArrayList kits = new ArrayList(1);
+        if (!(item != null && item.getType() != null && item.hasItemMeta()
+                && item.getItemMeta().hasDisplayName())) {
+            return kits;
         }
+
+        for (BattleKit kit : StrikePractice.getInstance().kits) {
+            if (kit.getIcon() != null && kit.getIcon().getType() != null
+                    && kit.getIcon().getItemMeta() != null && kit.getIcon().getType().equals(item.getType())
+                    && kit.getIcon().getDurability() == item.getDurability()
+                    && (!kit.getIcon().getItemMeta().hasDisplayName() || kit.getIcon()
+                    .getItemMeta().getDisplayName().equals(item.getItemMeta().getDisplayName()))) {
+                kits.add(kit);
+            }
+        }
+        return kits;
     }
 
     @Nullable
-    static BattleKit getCurrentKit(Metadatable var0) {
-        MetadataValue var1 =
-                StrikePractice.getInstance().getMetadata(var0, "StrikPracticeCurrentBattleKit");
-        if (var1 != null && var1.value() != null && var1.value() instanceof BattleKit) {
-            return (BattleKit) var1.value();
+    static BattleKit getCurrentKit(Metadatable metadatable) {
+        MetadataValue metadataValue = StrikePractice.getInstance()
+                .getMetadata(metadatable, "StrikPracticeCurrentBattleKit");
+        if (metadataValue != null && metadataValue.value() != null && metadataValue.value() instanceof BattleKit) {
+            return (BattleKit) metadataValue.value();
         }
-        if (var0 instanceof Player) {
-            Fight var2 = AbstractFight.getCurrentFight((Player) var0);
-            if (var2 != null) {
-                return var2.getKit();
+        if (metadatable instanceof Player) {
+            Fight fight = AbstractFight.getCurrentFight((Player) metadatable);
+            if (fight != null) {
+                return fight.getKit();
             }
         }
         return null;
     }
 
-    static void deselectKit(Player var0) {
-        BattleKit var1 = getCurrentKit(var0);
-        KitDeselectEvent var2 = new KitDeselectEvent(var0);
-        Bukkit.getPluginManager().callEvent(var2);
-        if (!var2.isCancelled()) {
-            if (var1 != null && var1.isHorse()) {
-                for (World var4 : Bukkit.getWorlds()) {
-                    for (Horse var6 : var4.getEntitiesByClass(Horse.class)) {
-                        if (var6.hasMetadata("StrikPracticeBattleKitHorse")) {
-                            MetadataValue var7 =
-                                    StrikePractice.getInstance()
-                                            .getMetadata(var6, "StrikPracticeBattleKitHorse");
-                            if (var7 != null
-                                    && var7.value() != null
-                                    && var7.asString().equals(var0.getName())) {
-                                var6.remove();
-                            }
+    static void deselectKit(Player player) {
+        BattleKit currentKit = getCurrentKit(player);
+        KitDeselectEvent event = new KitDeselectEvent(player);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
+        if (currentKit != null && currentKit.isHorse()) {
+            for (World world : Bukkit.getWorlds()) {
+                for (Horse horse : world.getEntitiesByClass(Horse.class)) {
+                    if (horse.hasMetadata("StrikPracticeBattleKitHorse")) {
+                        MetadataValue metadataValue =
+                                StrikePractice.getInstance().getMetadata(horse, "StrikPracticeBattleKitHorse");
+                        if (metadataValue != null && metadataValue.value() != null
+                                && metadataValue.asString().equals(player.getName())) {
+                            horse.remove();
                         }
                     }
                 }
             }
-            StrikePractice var8 = StrikePractice.getInstance();
-            var0.setMaximumNoDamageTicks(BattleKit.InventorySlotPair.DEFAULT_NO_DAMAGE_TICKS);
-            var0.removeMetadata("StrikPracticeCurrentBattleKit", var8);
-            HealthBar.removeHealthBar(var0);
         }
+        StrikePractice plugin = StrikePractice.getInstance();
+        player.setMaximumNoDamageTicks(BattleKit.InventorySlotPair.DEFAULT_NO_DAMAGE_TICKS);
+        player.removeMetadata("StrikPracticeCurrentBattleKit", plugin);
+        HealthBar.removeHealthBar(player);
     }
 
-    static BattleKit createKit(String var0) {
-        return new DefaultBattleKit(var0);
+    static BattleKit createKit(String kitName) {
+        return new DefaultBattleKit(kitName);
     }
 
     void saveForStrikePractice();
@@ -157,9 +144,9 @@ public interface BattleKit extends ConfigurationSerializable {
 
     boolean isStrikePracticeKit();
 
-    void giveKitMeta(Metadatable var1);
+    void giveKitMeta(Metadatable metadatable);
 
-    void giveKit(Player var1);
+    void giveKit(Player player);
 
     @Deprecated
     HashSet<Material> getBlocks();
@@ -168,76 +155,76 @@ public interface BattleKit extends ConfigurationSerializable {
 
     void fillEmptySlotsWithAir();
 
-    boolean canBreakBlock(Block var1);
+    boolean canBreakBlock(Block block);
 
-    void setOnlyBow(boolean var1);
+    void setOnlyBow(boolean onlyBow);
 
-    void setBoots(ItemStack var1);
+    void setBoots(ItemStack item);
 
     @Deprecated
     HashSet<BattleKitType> getTypes();
 
     Set<BattleKitType> getKitTypes();
 
-    void setTypes(Set<BattleKitType> var1);
+    void setTypes(Set<BattleKitType> battleKitTypes);
 
-    void setChestplate(ItemStack var1);
+    void setChestplate(ItemStack item);
 
-    void setHelmet(ItemStack var1);
+    void setHelmet(ItemStack item);
 
-    void setLeggings(ItemStack var1);
+    void setLeggings(ItemStack item);
 
     boolean isChestAccess();
 
-    void setChestAccess(boolean var1);
+    void setChestAccess(boolean chestAccess);
 
     String getMergedEditor();
 
-    void setMergedEditor(String var1);
+    void setMergedEditor(String mergedEditor);
 
-    void setInventory(List<ItemStack> var1);
+    void setInventory(List<ItemStack> items);
 
-    void setBestOf(int var1);
+    void setBestOf(int bestOf);
 
     int getBestOf();
 
-    void setBlockDisappear(int var1);
+    void setBlockDisappear(int blockDisappear);
 
     int getBlockDisappear();
 
-    void setPearlCooldown(int var1);
+    void setPearlCooldown(int pearlCooldown);
 
     int getPearlCooldown();
 
-    void setNoDamage(boolean var1);
+    void setNoDamage(boolean noDamage);
 
     boolean isNoDamage();
 
-    void setAutoTNT(boolean var1);
+    void setAutoTNT(boolean autoTNT);
 
     boolean isAutoTNT();
 
-    void setShootFireballs(boolean var1);
+    void setShootFireballs(boolean shootFireballs);
 
     boolean isShootFireballs();
 
-    void setTNTJumps(boolean var1);
+    void setTNTJumps(boolean tntJumps);
 
     boolean isTNTJumps();
 
-    void setFireballJumps(boolean var1);
+    void setFireballJumps(boolean fireballJumps);
 
     boolean isFireballJumps();
 
     boolean isEditable();
 
-    void setEditable(boolean var1);
+    void setEditable(boolean editable);
 
-    void setPotions(Collection<PotionEffect> var1);
+    void setPotions(Collection<PotionEffect> potionEffects);
 
-    void setBuild(boolean var1);
+    void setBuild(boolean build);
 
-    void setName(String var1);
+    void setName(String name);
 
     ItemStack getBoots();
 
@@ -257,19 +244,19 @@ public interface BattleKit extends ConfigurationSerializable {
 
     boolean isAnticheatProtected();
 
-    void setAnticheatProtected(boolean var1);
+    void setAnticheatProtected(boolean anticheatProtected);
 
-    void setIcon(ItemStack var1);
+    void setIcon(ItemStack item);
 
     String getName();
 
     boolean isOnlyBow();
 
-    void setCombo(boolean var1);
+    void setCombo(boolean combo);
 
-    void setElo(boolean var1);
+    void setElo(boolean elo);
 
-    void setHorse(boolean var1);
+    void setHorse(boolean horse);
 
     boolean isCombo();
 
@@ -280,17 +267,17 @@ public interface BattleKit extends ConfigurationSerializable {
 
     Set<String> getExtraMaterialNames();
 
-    void addExtraRollbackMaterial(Material var1);
+    void addExtraRollbackMaterial(Material material);
 
-    void addExtraRollbackMaterial(String var1);
+    void addExtraRollbackMaterial(String materialName);
 
-    void setRollbackExtraMaterials(Set<Material> var1);
+    void setRollbackExtraMaterials(Set<Material> materials);
 
     boolean isElo();
 
     boolean isHorse();
 
-    void setNoHunger(boolean var1);
+    void setNoHunger(boolean noHunger);
 
     boolean isNoHunger();
 
@@ -300,45 +287,45 @@ public interface BattleKit extends ConfigurationSerializable {
 
     boolean isBedwars();
 
-    void setBedwars(boolean var1);
+    void setBedwars(boolean bedwars);
 
     boolean isBridges();
 
-    void setBridges(boolean var1);
+    void setBridges(boolean bridges);
 
     boolean isParkour();
 
-    void setParkour(boolean var1);
+    void setParkour(boolean parkour);
 
     boolean isHealthbar();
 
-    void setHealthbar(boolean var1);
+    void setHealthbar(boolean healthbar);
 
     boolean isNoFallDamage();
 
-    void setNoFallDamage(boolean var1);
+    void setNoFallDamage(boolean noFallDamage);
 
-    void setStickSpawn(boolean var1);
+    void setStickSpawn(boolean stickSpawn);
 
     boolean isNoBestOfRollback();
 
-    void setNoDeathCountdown(boolean var1);
+    void setNoDeathCountdown(boolean noDeathCountdown);
 
-    void setNoBestOfRollback(boolean var1);
+    void setNoBestOfRollback(boolean noBestOfRollback);
 
     boolean isNoDeathCountdown();
 
-    void sendFightInfo(Player var1);
+    void sendFightInfo(Player player);
 
     String getFancyName();
 
-    void giveKitStuff(Player var1, BattleKit var2);
+    void giveKitStuff(Player player, BattleKit kit);
 
     boolean isBoxing();
 
-    void setBoxing(boolean var1);
+    void setBoxing(boolean boxing);
 
-    void setBedExplosion(Explosion var1);
+    void setBedExplosion(Explosion explosion);
 
     default boolean isRandomKit() {
         return this.getName().contains("randomkit");
@@ -347,20 +334,19 @@ public interface BattleKit extends ConfigurationSerializable {
     @Nullable
     Explosion getBedExplosion();
 
-    void setKillRegen(boolean var1);
+    void setKillRegen(boolean killRegen);
 
     boolean isKillRegen();
 
-    void setCraftingEnabled(boolean var1);
+    void setCraftingEnabled(boolean craftingEnabled);
 
     boolean isCraftingEnabled();
 
-    void setSaturation(float var1);
+    void setSaturation(float saturation);
 
     float getSaturation();
 
     final class InventorySlotPair {
-
         public static int COMBO_NO_DAMAGE_TICKS = 3;
         public static int DEFAULT_NO_DAMAGE_TICKS = 20;
 

@@ -31,27 +31,21 @@ import java.util.List;
 import java.util.Locale;
 
 public abstract class Menu implements InventoryHolder {
-
     private final Player player;
-
     private final MenuSize size;
-
     private final String title;
-
     private final StrikePractice plugin;
-
     private final MenuManager manager;
-
     private Menu previousMenu;
 
-    public Menu(Player var1, MenuSize var2, String var3) {
-        this.player = var1;
-        this.size = var2;
-        this.title = var3;
-        StrikePractice var10001 = StrikePractice.getInstance();
-        this.plugin = var10001;
-        MenuManager var4 = this.plugin.getMenuManager();
-        this.manager = var4;
+    public Menu(Player player, MenuSize size, String title) {
+        this.player = player;
+        this.size = size;
+        this.title = title;
+        StrikePractice plugin = StrikePractice.getInstance();
+        this.plugin = plugin;
+        MenuManager manager = this.plugin.getMenuManager();
+        this.manager = manager;
     }
 
     public final Player getPlayer() {
@@ -78,8 +72,8 @@ public abstract class Menu implements InventoryHolder {
         return this.previousMenu;
     }
 
-    public final void setPreviousMenu(Menu var1) {
-        this.previousMenu = var1;
+    public final void setPreviousMenu(Menu previousMenu) {
+        this.previousMenu = previousMenu;
     }
 
     public abstract void open();
@@ -88,9 +82,9 @@ public abstract class Menu implements InventoryHolder {
 
     public abstract boolean refreshable();
 
-    public abstract boolean handleClick(int var1, ClickType var2);
+    public abstract boolean handleClick(int slot, ClickType clickType);
 
-    public abstract void addButton(StrikeButton var1, int... var2);
+    public abstract void addButton(StrikeButton strikeButton, int... indices);
 
     public final void openAsync() {
         Scheduler.runAsync(() -> Menu.deserializeActions(this));
@@ -107,210 +101,196 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public void loadButton(ConfigurationSection section, TextResolver... resolvers) {
-        String var3 = section.getString("enabled");
-        String var10001 = var3.toLowerCase(Locale.ROOT);
-        if (!Intrinsics.areEqual("false", var10001)) {
-            ItemStack var4 = section.getItemStack("item");
-            List var5 = section.getIntegerList("slots");
-            ConfigurationSection var10005 = section.getConfigurationSection("actions");
-            StrikeButton var7 = new StrikeButton(var4, this.deserializeActions(var10005), var3);
-            int[] var6 = CollectionsKt.toIntArray(var5);
-            this.addButton(var7, Arrays.copyOf(var6, var6.length));
+        String enabled = section.getString("enabled");
+        String lowerCase = enabled.toLowerCase(Locale.ROOT);
+        if (Intrinsics.areEqual("false", lowerCase)) {
+            return;
         }
+
+        ItemStack itemStack = section.getItemStack("item");
+        List integerList = section.getIntegerList("slots");
+        ConfigurationSection actions = section.getConfigurationSection("actions");
+        StrikeButton strikeButton = new StrikeButton(itemStack, this.deserializeActions(actions), enabled);
+        int[] indices = CollectionsKt.toIntArray(integerList);
+        this.addButton(strikeButton, Arrays.copyOf(indices, indices.length));
     }
 
     public final ItemStack resolveItem(ItemStack item, TextResolver... resolvers) {
-        ItemStack var10000 = item.clone();
-        ItemStack var3 = var10000;
-        ItemMeta var7 = var3.getItemMeta();
-        if (var7 == null) {
-            return var3;
+        ItemStack otherItem = item.clone();
+        ItemStack currentItem = otherItem;
+        ItemMeta meta = currentItem.getItemMeta();
+        if (meta == null) {
+            return currentItem;
         }
-        ItemMeta var4 = var7;
-        String var5 = var4.getDisplayName();
-        if (var5 != null) {
-            var4.setDisplayName(this.resolveText(var5, Arrays.copyOf(resolvers, resolvers.length)));
+        ItemMeta iconMeta = meta;
+        String displayName = iconMeta.getDisplayName();
+        if (displayName != null) {
+            iconMeta.setDisplayName(this.resolveText(displayName, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        List var6 = var4.getLore();
-        if (var6 != null) {
-            var4.setLore(this.resolveLines(var6, Arrays.copyOf(resolvers, resolvers.length)));
+        List lore = iconMeta.getLore();
+        if (lore != null) {
+            iconMeta.setLore(this.resolveLines(lore, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        var3.setItemMeta(var4);
-        return var3;
+        currentItem.setItemMeta(iconMeta);
+        return currentItem;
     }
 
     public TextResolver menuResolver() {
-        TextResolver var10000;
-        String var10002;
-        label11:
-        {
-            var10000 = new TextResolver().replaceObject("<has_back>", this.canGoBack());
+        TextResolver textResolver;
+        String title;
+        label11: {
+            textResolver = new TextResolver().replaceObject("<has_back>", this.canGoBack());
             if (this.previousMenu != null) {
-                var10002 = this.previousMenu.title;
+                title = this.previousMenu.title;
                 if (this.previousMenu.title != null) {
                     break label11;
                 }
             }
-            var10002 = "";
+            title = "";
         }
-        var10000 = var10000.replace("<previous_title>", var10002);
-        return var10000;
+        textResolver = textResolver.replace("<previous_title>", title);
+        return textResolver;
     }
 
     public final TextResolver kitResolver(BattleKit kit) {
-        TextResolver var10000 =
-                new TextResolver()
-                        .replace("<kit_name>", kit.getName())
-                        .replace("<kit_fancyname>", kit.getFancyName())
-                        .replaceObject("<kit_is_ranked>", kit.isElo())
-                        .replaceObject("<kit_is_unranked>", !kit.isElo())
-                        .replaceObject("<kit_is_build>", kit.isBuild())
-                        .replaceObject("<kit_is_combo>", kit.isCombo())
-                        .replaceObject("<kit_is_damage>", !kit.isNoDamage())
-                        .replaceObject("<kit_is_nodamage>", kit.isNoDamage())
-                        .replaceObject("<kit_is_falldamage>", !kit.isNoFallDamage())
-                        .replaceObject("<kit_is_nofalldamage>", kit.isNoFallDamage())
-                        .replace("<kit_in_queue>", "<in_queue_count_" + kit.getName() + 62)
-                        .replace("<kit_in_fight>", "<in_fight_count_" + kit.getName() + 62);
-        TextResolver var2 = var10000;
-        for (int var3 = 1; var3 < 11; var3++) {
-            var2.replace("<kit_top" + var3 + "_elo>", "<top_elo_" + kit.getName() + var3 + 62);
-            var2.replace("<kit_top" + var3 + "_wins>", "<top_wins_" + kit.getName() + var3 + 62);
-            var2.replace(
-                    "<kit_top" + var3 + "_elo_value>",
-                    "<top_elo_" + kit.getName() + var3 + "_value>");
-            var2.replace(
-                    "<kit_top" + var3 + "_wins_value>",
-                    "<top_wins_" + kit.getName() + var3 + "_value>");
+        TextResolver textResolver = new TextResolver().replace("<kit_name>", kit.getName())
+                .replace("<kit_fancyname>", kit.getFancyName()).replaceObject("<kit_is_ranked>", kit.isElo())
+                .replaceObject("<kit_is_unranked>", !kit.isElo()).replaceObject("<kit_is_build>", kit.isBuild())
+                .replaceObject("<kit_is_combo>", kit.isCombo()).replaceObject("<kit_is_damage>", !kit.isNoDamage())
+                .replaceObject("<kit_is_nodamage>", kit.isNoDamage())
+                .replaceObject("<kit_is_falldamage>", !kit.isNoFallDamage())
+                .replaceObject("<kit_is_nofalldamage>", kit.isNoFallDamage())
+                .replace("<kit_in_queue>", "<in_queue_count_" + kit.getName() + 62)
+                .replace("<kit_in_fight>", "<in_fight_count_" + kit.getName() + 62);
+        TextResolver kitTextResolver = textResolver;
+        for (int index = 1; index < 11; index++) {
+            kitTextResolver.replace("<kit_top" + index + "_elo>", "<top_elo_" + kit.getName() + index + 62);
+            kitTextResolver.replace("<kit_top" + index + "_wins>", "<top_wins_" + kit.getName() + index + 62);
+            kitTextResolver.replace("<kit_top" + index + "_elo_value>",
+                    "<top_elo_" + kit.getName() + index + "_value>");
+            kitTextResolver.replace("<kit_top" + index + "_wins_value>",
+                    "<top_wins_" + kit.getName() + index + "_value>");
         }
-        return var2;
+        return kitTextResolver;
     }
 
-    public List<StrikeAction> deserializeActions(
-            ConfigurationSection section, TextResolver... resolvers) {
-        ArrayList var3 = new ArrayList();
-        for (String var5 : section.getKeys(false)) {
-            ConfigurationSection var10001 = section.getConfigurationSection(var5);
-            StrikeAction var6 =
-                    this.deserializeAction(var10001, Arrays.copyOf(resolvers, resolvers.length));
-            if (var6 != null) {
-                var3.add(var6);
+    public List<StrikeAction> deserializeActions(ConfigurationSection section, TextResolver... resolvers) {
+        ArrayList actions = new ArrayList();
+        for (String key : section.getKeys(false)) {
+            ConfigurationSection configurationSection = section.getConfigurationSection(key);
+            StrikeAction strikeAction =
+                    this.deserializeAction(configurationSection, Arrays.copyOf(resolvers, resolvers.length));
+            if (strikeAction != null) {
+                actions.add(strikeAction);
             }
         }
-        return var3;
+        return actions;
     }
 
     public StrikeAction deserializeAction(ConfigurationSection section, TextResolver... resolvers) {
-        String var3 = section.getString("type");
-        String var10001 = section.getString("value", "");
-        String var4 = this.resolveText(var10001, Arrays.copyOf(resolvers, resolvers.length));
-        List var10000 = section.getStringList("click-types");
-        List var6 = var10000;
-        Collection var8 = var6;
-        ArrayList var9 = new ArrayList();
-        Iterable var11 = var8;
-        for (Object var14 : var11) {
-            Object var15 = var14;
-            String var17 = (String) var15;
-            ClickType var30;
+        String type = section.getString("type");
+        String value = section.getString("value", "");
+        String resolvedText = this.resolveText(value, Arrays.copyOf(resolvers, resolvers.length));
+        List clickTypes = section.getStringList("click-types");
+        List entries = clickTypes;
+        Collection elements = entries;
+        ArrayList arguments = new ArrayList();
+        Iterable source = elements;
+        for (Object element : source) {
+            Object rawString = element;
+            String actionText = (String) rawString;
+            ClickType clickType;
             try {
-                var30 = ClickType.valueOf(var17);
-            } catch (Throwable var24) {
-                var30 = null;
+                clickType = ClickType.valueOf(actionText);
+            } catch (Throwable ignored) {
+                clickType = null;
             }
-            if (var30 != null) {
-                ClickType var22 = var30;
-                var9.add(var22);
+            if (clickType != null) {
+                ClickType resolvedClick = clickType;
+                arguments.add(resolvedClick);
             }
         }
-        ClickType[] var5 = (ClickType[]) var9.toArray(new ClickType[0]);
-        return this.deserializeAction(var3, var4, Arrays.copyOf(var5, var5.length));
+        ClickType[] resolvedClicks = (ClickType[]) arguments.toArray(new ClickType[0]);
+        return this.deserializeAction(type, resolvedText, Arrays.copyOf(resolvedClicks, resolvedClicks.length));
     }
 
     public StrikeAction deserializeAction(String type, String value, ClickType... clickTypes) {
-        String var4 = type;
-        switch (var4.hashCode()) {
+        String actionType = type;
+        switch (actionType.hashCode()) {
             case -830962856:
-                if (var4.equals("LANGUAGE")) {
-                    return new LanguageAction(
-                            this.plugin,
-                            this.player,
-                            value,
+                if (actionType.equals("LANGUAGE")) {
+                    return new LanguageAction(this.plugin, this.player, value,
                             Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 2030823:
-                if (var4.equals("BACK")) {
+                if (actionType.equals("BACK")) {
                     return new BackAction(this, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 2067288:
-                if (var4.equals("CHAT")) {
-                    return new ChatAction(
-                            this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
+                if (actionType.equals("CHAT")) {
+                    return new ChatAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 64218584:
-                if (var4.equals("CLOSE")) {
-                    return new CloseAction(
-                            this.player, Arrays.copyOf(clickTypes, clickTypes.length));
+                if (actionType.equals("CLOSE")) {
+                    return new CloseAction(this.player, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 1668377387:
-                if (var4.equals("COMMAND")) {
-                    return new CommandAction(
-                            this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
+                if (actionType.equals("COMMAND")) {
+                    return new CommandAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 1669493047:
-                if (var4.equals("CONSOLE")) {
+                if (actionType.equals("CONSOLE")) {
                     return new ConsoleAction(value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
                 break;
             case 1672907751:
-                if (var4.equals("MESSAGE")) {
-                    return new MessageAction(
-                            this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
+                if (actionType.equals("MESSAGE")) {
+                    return new MessageAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
                 }
         }
         return null;
     }
 
     public String resolveText(String text, TextResolver... resolvers) {
-        String var10000 = this.menuResolver().resolve(text);
-        String var3 = var10000;
-        int var4 = 0;
-        for (int var5 = resolvers.length; var4 < var5; var4++) {
-            TextResolver var6 = resolvers[var4];
-            var10000 = var6.resolve(var3);
-            var3 = var10000;
+        String resolvedText = this.menuResolver().resolve(text);
+        String result = resolvedText;
+        int index = 0;
+        for (int i = resolvers.length; index < i; index++) {
+            TextResolver textResolver = resolvers[index];
+            resolvedText = textResolver.resolve(result);
+            result = resolvedText;
         }
-        var10000 = this.plugin.placeholders.replacePlaceholders(this.player, var3, "", true);
-        var3 = var10000;
-        String var8 = PlaceholderAPIManager.getManager().handlePlaceHolders(this.player, var3);
-        CommonUtil.Companion var11 = CommonUtil.Companion;
-        return var11.translateColors(var8);
+        resolvedText = this.plugin.placeholders.replacePlaceholders(this.player, result, "", true);
+        result = resolvedText;
+        String manager = PlaceholderAPIManager.getManager().handlePlaceHolders(this.player, result);
+        CommonUtil.Companion companion = CommonUtil.Companion;
+        return companion.translateColors(manager);
     }
 
     public List<String> resolveLines(List<String> text, TextResolver... resolvers) {
-        ArrayList var3 = new ArrayList();
-        for (String var5 : text) {
-            var3.add(this.resolveText(var5, Arrays.copyOf(resolvers, resolvers.length)));
+        ArrayList resolvedLines = new ArrayList();
+        for (String line : text) {
+            resolvedLines.add(this.resolveText(line, Arrays.copyOf(resolvers, resolvers.length)));
         }
-        Iterable var19 = var3;
-        Iterable var6 = var19;
-        ArrayList var7 = new ArrayList();
-        Iterable var9 = var6;
-        for (Object var12 : var9) {
-            Object var13 = var12;
-            String var15 = (String) var13;
-            String var10000 = CommonUtil.Companion.stringDisplayFunc(var15);
-            if (var10000 != null) {
-                String var17 = var10000;
-                var7.add(var17);
+        Iterable source = resolvedLines;
+        Iterable lineSource = source;
+        ArrayList formattedLines = new ArrayList();
+        Iterable inputLines = lineSource;
+        for (Object element : inputLines) {
+            Object rawString = element;
+            String rawLine = (String) rawString;
+            String formattedLine = CommonUtil.Companion.stringDisplayFunc(rawLine);
+            if (formattedLine != null) {
+                String resolvedLine = formattedLine;
+                formattedLines.add(resolvedLine);
             }
         }
-        return var7;
+        return formattedLines;
     }
 
     public void onClose() {}

@@ -13,10 +13,10 @@ public class PartyVsPartyRequest implements FightRequest {
     private final Party dueled;
     private final PartyVsParty fight;
 
-    public PartyVsPartyRequest(Party var1, Party var2, PartyVsParty var3) {
-        this.dueler = var1;
-        this.dueled = var2;
-        this.fight = var3;
+    public PartyVsPartyRequest(Party dueler, Party dueled, PartyVsParty fight) {
+        this.dueler = dueler;
+        this.dueled = dueled;
+        this.fight = fight;
     }
 
     @Override

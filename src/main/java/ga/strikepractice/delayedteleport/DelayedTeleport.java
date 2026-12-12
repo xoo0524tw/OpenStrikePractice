@@ -12,53 +12,47 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.util.UUID;
 
 public class DelayedTeleport extends BukkitRunnable {
-
     public static final String TELEPORTING_TAG = "StrikePracticeDelayedTeleport";
-
     private final UUID player;
-
     private final Location startLocation;
-
     private final Location targetLocation;
-
     private int counter;
-
     private final StrikePractice plugin;
-
     private final Runnable onTeleport;
 
-    public DelayedTeleport(
-            StrikePractice var1, int var2, Player var3, Location var4, Runnable var5) {
-        this.player = var3.getUniqueId();
-        this.startLocation = var3.getLocation();
-        this.targetLocation = var4;
-        this.plugin = var1;
-        this.counter = var2;
-        this.onTeleport = var5;
-        if (var2 <= 0) {
+    public DelayedTeleport(StrikePractice plugin, int counter, Player player,
+            Location targetLocation, Runnable onTeleport) {
+        this.player = player.getUniqueId();
+        this.startLocation = player.getLocation();
+        this.targetLocation = targetLocation;
+        this.plugin = plugin;
+        this.counter = counter;
+        this.onTeleport = onTeleport;
+        if (counter <= 0) {
             if (this.onTeleport != null) {
                 this.onTeleport.run();
             }
-            Teleporter.teleportDirect(var3, this.targetLocation);
+            Teleporter.teleportDirect(player, this.targetLocation);
         } else {
-            var1.sendMessage(var3, "teleporting", MapUtil.mapOf("<seconds>", var2));
-            this.runTaskTimer(var1, 20L, 20L);
+            plugin.sendMessage(player, "teleporting", MapUtil.mapOf("<seconds>", counter));
+            this.runTaskTimer(plugin, 20L, 20L);
         }
     }
 
     public void run() {
-        Player var1 = Bukkit.getPlayer(this.player);
-        if (var1 != null
-                && var1.getLocation().getWorld() == this.startLocation.getWorld()
-                && var1.getLocation().distance(this.startLocation) < 1.0) {
+        Player player = Bukkit.getPlayer(this.player);
+        if (player != null && player.getLocation().getWorld() == this.startLocation.getWorld()
+                && player.getLocation().distance(this.startLocation) < 1.0) {
             this.counter--;
-            if (this.counter <= 0) {
-                if (this.onTeleport != null) {
-                    this.onTeleport.run();
-                }
-                Teleporter.teleportDirect(var1, this.targetLocation);
-                this.cancel();
+            if (!(this.counter <= 0)) {
+                return;
             }
+
+            if (this.onTeleport != null) {
+                this.onTeleport.run();
+            }
+            Teleporter.teleportDirect(player, this.targetLocation);
+            this.cancel();
         } else {
             this.cancelTeleport();
         }
@@ -70,10 +64,10 @@ public class DelayedTeleport extends BukkitRunnable {
 
     void cancelTeleport() {
         this.cancel();
-        Player var1 = Bukkit.getPlayer(this.player);
-        if (var1 != null) {
-            this.plugin.sendMessage(var1, "teleport-cancelled");
-            var1.removeMetadata("StrikePracticeDelayedTeleport", this.plugin);
+        Player player = Bukkit.getPlayer(this.player);
+        if (player != null) {
+            this.plugin.sendMessage(player, "teleport-cancelled");
+            player.removeMetadata("StrikePracticeDelayedTeleport", this.plugin);
         }
     }
 }

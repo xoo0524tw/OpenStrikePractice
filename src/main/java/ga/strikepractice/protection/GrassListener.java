@@ -8,9 +8,9 @@ import org.bukkit.event.block.BlockSpreadEvent;
 
 public class GrassListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onBlockSpread(BlockSpreadEvent var1) {
-        if (var1.getBlock().getType() == Material.DIRT) {
-            var1.setCancelled(true);
+    public void onBlockSpread(BlockSpreadEvent event) {
+        if (event.getBlock().getType() == Material.DIRT) {
+            event.setCancelled(true);
         }
     }
 }

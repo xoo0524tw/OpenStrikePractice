@@ -14,29 +14,28 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class LastInteractListener implements Listener {
-
     private static final Map<UUID, Long> lastInteractTimestamps = new ConcurrentHashMap<>();
 
     @EventHandler
-    public void onComsume(PlayerItemConsumeEvent var1) {
-        lastInteractTimestamps.put(var1.getPlayer().getUniqueId(), System.currentTimeMillis());
+    public void onComsume(PlayerItemConsumeEvent event) {
+        lastInteractTimestamps.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
     }
 
     @EventHandler
-    public void onInteract(PlayerInteractEvent var1) {
-        if (var1.getAction() == Action.RIGHT_CLICK_AIR) {
-            lastInteractTimestamps.put(var1.getPlayer().getUniqueId(), System.currentTimeMillis());
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getAction() == Action.RIGHT_CLICK_AIR) {
+            lastInteractTimestamps.put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
         }
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent var1) {
-        lastInteractTimestamps.remove(var1.getPlayer().getUniqueId());
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        lastInteractTimestamps.remove(event.getPlayer().getUniqueId());
     }
 
-    public static boolean hasInteractedRecently(UUID var0, long var1) {
-        return lastInteractTimestamps.containsKey(var0)
-                ? lastInteractTimestamps.get(var0) + var1 > System.currentTimeMillis()
+    public static boolean hasInteractedRecently(UUID playerId, long now) {
+        return lastInteractTimestamps.containsKey(playerId)
+                ? lastInteractTimestamps.get(playerId) + now > System.currentTimeMillis()
                 : StrikePractice.performanceMode;
     }
 }

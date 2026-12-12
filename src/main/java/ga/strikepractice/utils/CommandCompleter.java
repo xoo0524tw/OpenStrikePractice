@@ -8,7 +8,6 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
 public @interface CommandCompleter {
-
     String[] firstArgument() default {};
 
     String[] secondArgument() default {};

@@ -26,66 +26,64 @@ public class PlayerSettings {
     private boolean adminScoreboard;
     private boolean hideOtherPlayers;
 
-    public PlayerSettings(UUID var1) {
-        this.uuid = var1;
-        settings.put(var1, this);
+    public PlayerSettings(UUID uuid) {
+        this.uuid = uuid;
+        settings.put(uuid, this);
         this.load();
     }
 
     private void load() {
-        PlayerDataFile var1 = new PlayerDataFile(StrikePractice.getInstance(), this.uuid);
-        YamlConfiguration var2 = var1.getConfig();
-        String var3 = var2.getString("language");
-        this.setLanguage(var3, StrikePractice.getInstance(), false);
-        this.scoreboardDisabled = var2.getBoolean("scoreboard-disabled");
-        this.duelRequestsDisabled = var2.getBoolean("duel-requests-disabled");
-        this.adminScoreboard = var2.getBoolean("admin-scoreboard");
-        this.hideOtherPlayers = var2.getBoolean("hide-other-players");
+        PlayerDataFile playerDataFile = new PlayerDataFile(StrikePractice.getInstance(), this.uuid);
+        YamlConfiguration config = playerDataFile.getConfig();
+        String language = config.getString("language");
+        this.setLanguage(language, StrikePractice.getInstance(), false);
+        this.scoreboardDisabled = config.getBoolean("scoreboard-disabled");
+        this.duelRequestsDisabled = config.getBoolean("duel-requests-disabled");
+        this.adminScoreboard = config.getBoolean("admin-scoreboard");
+        this.hideOtherPlayers = config.getBoolean("hide-other-players");
     }
 
     public void save() {
-        PlayerDataFile var1 = new PlayerDataFile(StrikePractice.getInstance(), this.uuid);
-        YamlConfiguration var2 = var1.getConfig();
-        var2.set("language", this.language);
-        var2.set("scoreboard-disabled", this.scoreboardDisabled);
-        var2.set("duel-requests-disabled", this.duelRequestsDisabled);
-        if (this.adminScoreboard || var2.getBoolean("admin-scoreboard")) {
-            var2.set("admin-scoreboard", this.adminScoreboard);
+        PlayerDataFile playerDataFile = new PlayerDataFile(StrikePractice.getInstance(), this.uuid);
+        YamlConfiguration config = playerDataFile.getConfig();
+        config.set("language", this.language);
+        config.set("scoreboard-disabled", this.scoreboardDisabled);
+        config.set("duel-requests-disabled", this.duelRequestsDisabled);
+        if (this.adminScoreboard || config.getBoolean("admin-scoreboard")) {
+            config.set("admin-scoreboard", this.adminScoreboard);
         }
-        var2.set("hide-other-players", this.hideOtherPlayers);
-        var1.save();
+        config.set("hide-other-players", this.hideOtherPlayers);
+        playerDataFile.save();
     }
 
     public String getLanguage() {
         return this.language;
     }
 
-    public void setLanguage(String var1, StrikePractice var2, boolean var3) {
-        Player var4 = Bukkit.getPlayer(this.uuid);
-        if (var1 == null || var1.equals("null")) {
-            var1 = LanguageManager.getDefaultLanguage(var4);
+    public void setLanguage(String language, StrikePractice plugin, boolean notifyPlayer) {
+        Player player = Bukkit.getPlayer(this.uuid);
+        if (language == null || language.equals("null")) {
+            language = LanguageManager.getDefaultLanguage(player);
         }
-        String var5 = var1;
-        Scheduler.runSync(
-                () -> {
-                    LanguageSelectEvent var5x = new LanguageSelectEvent(var4, var5);
-                    Bukkit.getPluginManager().callEvent(var5x);
-                    if (!var5x.isCancelled()) {
-                        this.language = var5x.getLanguage();
-                        if (var3 && var4 != null) {
-                            var2.sendMessage(
-                                    var4, "language-set", MapUtil.mapOf("<language>", var5));
-                        }
-                    }
-                });
+        String selectedLanguage = language;
+        Scheduler.runSync(() -> {
+            LanguageSelectEvent event = new LanguageSelectEvent(player, selectedLanguage);
+            Bukkit.getPluginManager().callEvent(event);
+            if (!event.isCancelled()) {
+                this.language = event.getLanguage();
+                if (notifyPlayer && player != null) {
+                    plugin.sendMessage(player, "language-set", MapUtil.mapOf("<language>", selectedLanguage));
+                }
+            }
+        });
     }
 
     public boolean isScoreboardDisabled() {
         return this.scoreboardDisabled;
     }
 
-    public void setScoreboardDisabled(boolean var1) {
-        this.scoreboardDisabled = var1;
+    public void setScoreboardDisabled(boolean scoreboardDisabled) {
+        this.scoreboardDisabled = scoreboardDisabled;
     }
 
     public boolean isDuelRequestsDisabled() {
@@ -96,12 +94,12 @@ public class PlayerSettings {
         return this.hideOtherPlayers;
     }
 
-    public void setHideOtherPlayers(boolean var1) {
-        this.hideOtherPlayers = var1;
+    public void setHideOtherPlayers(boolean hideOtherPlayers) {
+        this.hideOtherPlayers = hideOtherPlayers;
     }
 
-    public void setDuelRequestsDisabled(boolean var1) {
-        this.duelRequestsDisabled = var1;
+    public void setDuelRequestsDisabled(boolean duelRequestsDisabled) {
+        this.duelRequestsDisabled = duelRequestsDisabled;
     }
 
     public static Map<UUID, PlayerSettings> getSettings() {
@@ -112,29 +110,29 @@ public class PlayerSettings {
         return this.adminScoreboard;
     }
 
-    public void setAdminScoreboard(boolean var1) {
-        this.adminScoreboard = var1;
+    public void setAdminScoreboard(boolean adminScoreboard) {
+        this.adminScoreboard = adminScoreboard;
     }
 
     public UUID getUUID() {
         return this.uuid;
     }
 
-    public static PlayerSettings getPlayerSettings(UUID var0) {
-        PlayerSettings var1 = settings.get(var0);
-        if (var1 != null) {
-            return var1;
+    public static PlayerSettings getPlayerSettings(UUID playerId) {
+        PlayerSettings existingSettings = settings.get(playerId);
+        if (existingSettings != null) {
+            return existingSettings;
         }
-        PlayerSettings var2 = new PlayerSettings(var0);
-        settings.put(var0, var2);
-        return var2;
+        PlayerSettings createdSettings = new PlayerSettings(playerId);
+        settings.put(playerId, createdSettings);
+        return createdSettings;
     }
 
-    public static PlayerSettings getPlayerSettings(Player var0) {
-        return getPlayerSettings(var0.getUniqueId());
+    public static PlayerSettings getPlayerSettings(Player player) {
+        return getPlayerSettings(player.getUniqueId());
     }
 
-    public static boolean isStatsLoaded(Player var0) {
-        return settings.containsKey(var0.getUniqueId());
+    public static boolean isStatsLoaded(Player player) {
+        return settings.containsKey(player.getUniqueId());
     }
 }

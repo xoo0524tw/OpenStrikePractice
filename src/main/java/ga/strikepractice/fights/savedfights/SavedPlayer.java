@@ -14,7 +14,6 @@ import java.util.UUID;
 
 @APIClass
 public final class SavedPlayer implements Serializable {
-
     public static final SavedPlayer.Companion Companion = new SavedPlayer.Companion();
 
     @SerializedName("name")
@@ -44,19 +43,19 @@ public final class SavedPlayer implements Serializable {
     @SerializedName("serverVersion")
     private final String serverVersion;
 
-    public SavedPlayer(
-            String var1, UUID var2, FightInventory var3, FightStatistics var4, int var5, int var6) {
-        this.name = var1;
-        this.uuid = var2;
-        this.fightInventory = var3;
-        this.fightStatistics = var4;
-        this.oldElo = var5;
-        this.newElo = var6;
+    public SavedPlayer(String name, UUID uuid, FightInventory fightInventory,
+            FightStatistics fightStatistics, int oldElo, int newElo) {
+        this.name = name;
+        this.uuid = uuid;
+        this.fightInventory = fightInventory;
+        this.fightStatistics = fightStatistics;
+        this.oldElo = oldElo;
+        this.newElo = newElo;
         this.jsonVersion = 1;
-        String var10001 = StrikePractice.getInstance().getDescription().getVersion();
-        this.pluginVersion = var10001;
-        var10001 = Bukkit.getVersion();
-        this.serverVersion = var10001;
+        String pluginVersion = StrikePractice.getInstance().getDescription().getVersion();
+        this.pluginVersion = pluginVersion;
+        pluginVersion = Bukkit.getVersion();
+        this.serverVersion = pluginVersion;
     }
 
     public final String getName() {
@@ -101,20 +100,19 @@ public final class SavedPlayer implements Serializable {
 
     @Override
     public String toString() {
-        String var10000 = this.toJson();
-        return var10000;
+        String json = this.toJson();
+        return json;
     }
 
-    public static final SavedPlayer fromJson(String var0) {
-        return Companion.fromJson(var0);
+    public static final SavedPlayer fromJson(String json) {
+        return Companion.fromJson(json);
     }
 
     public static final class Companion {
-
         private Companion() {}
 
-        public final SavedPlayer fromJson(String var1) {
-            return (SavedPlayer) SavedFightKt.createGson().fromJson(var1, SavedPlayer.class);
+        public final SavedPlayer fromJson(String json) {
+            return (SavedPlayer) SavedFightKt.createGson().fromJson(json, SavedPlayer.class);
         }
     }
 }

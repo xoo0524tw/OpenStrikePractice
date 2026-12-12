@@ -21,106 +21,76 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Objects;
 
 public final class DuelMenu extends PaginatedMenu {
-
     private final int rounds;
-
     private final Player target;
-
     private final FileConfiguration config;
 
-    public DuelMenu(Player var1, Player var2, int var3) {
-        this(
-                var1,
-                var2,
-                var3,
+    public DuelMenu(Player challenger, Player opponent, int bestOf) {
+        this(challenger, opponent, bestOf,
                 StrikePractice.getInstance().getMenuManager().do_("duel/kit-selector.yml"));
     }
 
-    private DuelMenu(Player var1, Player var2, int var3, FileConfiguration var4) {
-        super(
-                var1,
-                var4.getString("general.title").replace("<target>", var2.getName()),
-                MenuSize.parse(var4.getString("general.rows")));
-        this.rounds = var3;
-        this.target = var2;
-        this.config = var4;
-        for (String var6 : var4.getConfigurationSection("general.base-buttons").getKeys(false)) {
-            this.loadButton(var4.getConfigurationSection("general.base-buttons." + var6));
+    private DuelMenu(Player player, Player target, int rounds, FileConfiguration config) {
+        super(player, config.getString("general.title").replace("<target>", target.getName()),
+                MenuSize.parse(config.getString("general.rows")));
+        this.rounds = rounds;
+        this.target = target;
+        this.config = config;
+        for (String key : config.getConfigurationSection("general.base-buttons").getKeys(false)) {
+            this.loadButton(config.getConfigurationSection("general.base-buttons." + key));
         }
-        for (BattleKit var9 : this.getPlugin().kits) {
-            if (!var9.isElo()
-                    && (var9.getKitTypes().contains(BattleKitType.ANY)
-                            || var9.getKitTypes().contains(BattleKitType.DUEL))) {
-                this.addButton(this.createKitButton(var9));
+        for (BattleKit kit : this.getPlugin().kits) {
+            if (!kit.isElo() && (kit.getKitTypes().contains(BattleKitType.ANY)
+                    || kit.getKitTypes().contains(BattleKitType.DUEL))) {
+                this.addButton(this.createKitButton(kit));
             }
         }
         if (this.getPlugin().getConfiguration().getBoolean("custom-kit.enabled")
-                && PermissionsManager.hasPermission(var1, Permission.CUSTOM_KIT)) {
-            BattleKit var8 =
-                    this.getPlugin().getPlayerKitsHandler().getPlayerKits(var1).getCustomKit();
-            if (var8 != null && var8.getIcon() != null) {
-                this.addButton(this.createCustomKitButton(var8));
+                && PermissionsManager.hasPermission(player, Permission.CUSTOM_KIT)) {
+            BattleKit customKit = this.getPlugin().getPlayerKitsHandler().getPlayerKits(player).getCustomKit();
+            if (customKit != null && customKit.getIcon() != null) {
+                this.addButton(this.createCustomKitButton(customKit));
             }
         }
     }
 
-    private StrikeButton createKitButton(BattleKit var1) {
-        ItemStack var2 = var1.getIcon().clone();
-        ItemMeta var3 = var2.getItemMeta();
-        TextResolver var4 = this.kitResolver(var1);
-        if (var3 != null) {
-            var3.setLore(var4.resolveList(this.config.getStringList("kits.lore")));
-            var2.setItemMeta(var3);
+    private StrikeButton createKitButton(BattleKit kit) {
+        ItemStack icon = kit.getIcon().clone();
+        ItemMeta meta = icon.getItemMeta();
+        TextResolver textResolver = this.kitResolver(kit);
+        if (meta != null) {
+            meta.setLore(textResolver.resolveList(this.config.getStringList("kits.lore")));
+            icon.setItemMeta(meta);
         }
-        return new StrikeButton(
-                var2,
-                this.deserializeActions(this.config.getConfigurationSection("kits.actions"), var4));
+        return new StrikeButton(icon,
+                this.deserializeActions(this.config.getConfigurationSection("kits.actions"), textResolver));
     }
 
-    private StrikeButton createCustomKitButton(BattleKit var1) {
-        ItemStack var2 = var1.getIcon().clone();
-        ItemMeta var3 = var2.getItemMeta();
-        TextResolver var4 = this.kitResolver(var1);
-        if (var3 != null) {
-            var3.setLore(var4.resolveList(this.config.getStringList("custom-kit.lore")));
-            var2.setItemMeta(var3);
+    private StrikeButton createCustomKitButton(BattleKit kit) {
+        ItemStack icon = kit.getIcon().clone();
+        ItemMeta meta = icon.getItemMeta();
+        TextResolver textResolver = this.kitResolver(kit);
+        if (meta != null) {
+            meta.setLore(textResolver.resolveList(this.config.getStringList("custom-kit.lore")));
+            icon.setItemMeta(meta);
         }
-        return new StrikeButton(
-                var2,
-                this.deserializeActions(
-                        this.config.getConfigurationSection("custom-kit.actions"), var4));
+        return new StrikeButton(icon,
+                this.deserializeActions(this.config.getConfigurationSection("custom-kit.actions"), textResolver));
     }
 
     @Override
-    public StrikeAction deserializeAction(String var1, String var2, ClickType... var3) {
-        BattleKit var4 =
-                "CUSTOM_KIT".equals(var2)
-                        ? this.getPlugin()
-                                .getPlayerKitsHandler()
-                                .getPlayerKits(this.getPlayer())
-                                .getCustomKit()
-                        : BattleKit.getKit(var2);
-        switch (var1) {
+    public StrikeAction deserializeAction(String actionName, String actionData, ClickType... clickType) {
+        BattleKit kit = "CUSTOM_KIT".equals(actionData) ? this.getPlugin().getPlayerKitsHandler()
+                .getPlayerKits(this.getPlayer()).getCustomKit() : BattleKit.getKit(actionData);
+        switch (actionName) {
             case "DUEL":
-                return new DuelAction(
-                        this.getPlayer(),
-                        this.target,
-                        Objects.requireNonNull(var4),
-                        null,
-                        this.rounds,
-                        var3);
+                return new DuelAction(this.getPlayer(), this.target, Objects.requireNonNull(kit),
+                        null, this.rounds, clickType);
             case "SELECT":
-                return new StrikeAction(
-                        () ->
-                                new DuelArenaMenu(
-                                                this.getPlayer(),
-                                                this.target,
-                                                this.rounds,
-                                                Objects.requireNonNull(var4))
-                                        .openAsync(),
-                        var3);
+                return new StrikeAction(() -> new DuelArenaMenu(this.getPlayer(),
+                        this.target, this.rounds, Objects.requireNonNull(kit)).openAsync(), clickType);
             default:
-                return super.deserializeAction(var1, var2, var3);
+                return super.deserializeAction(actionName, actionData, clickType);
         }
     }
 

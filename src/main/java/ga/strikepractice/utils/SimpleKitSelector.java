@@ -25,74 +25,67 @@ public class SimpleKitSelector implements Listener {
 
     private void registerEventKits() {
         try {
-            String var1 =
-                    StrikePractice.getInstance()
-                            .getConfiguration()
-                            .getString("automatic-events.brackets-kit");
-            StrikePractice.getAPI().getKit(var1).getKitTypes().add(BattleKitType.BRACKETS);
-        } catch (Exception var3) {
-            Bukkit.getLogger()
-                    .warning("Failed to add automatic-events.brackets-kit in event kit selector");
+            String automaticEventsBracketsKit = StrikePractice.getInstance()
+                    .getConfiguration().getString("automatic-events.brackets-kit");
+            StrikePractice.getAPI().getKit(automaticEventsBracketsKit).getKitTypes().add(BattleKitType.BRACKETS);
+        } catch (Exception ignored) {
+            Bukkit.getLogger().warning("Failed to add automatic-events.brackets-kit in event kit selector");
         }
         try {
-            String var4 =
-                    StrikePractice.getInstance()
-                            .getConfiguration()
-                            .getString("automatic-events.lms-kit");
-            StrikePractice.getAPI().getKit(var4).getKitTypes().add(BattleKitType.LMS);
-        } catch (Exception var2) {
-            Bukkit.getLogger()
-                    .warning("Failed to add automatic-events.lms-kit in event kit selector");
+            String automaticEventsLmsKit = StrikePractice.getInstance().getConfiguration()
+                    .getString("automatic-events.lms-kit");
+            StrikePractice.getAPI().getKit(automaticEventsLmsKit).getKitTypes().add(BattleKitType.LMS);
+        } catch (Exception ignored) {
+            Bukkit.getLogger().warning("Failed to add automatic-events.lms-kit in event kit selector");
         }
     }
 
     @EventHandler
-    public void onInventoryClick(InventoryClickEvent var1) {
-        if (var1.getWhoClicked() instanceof Player) {
-            Player var2 = (Player) var1.getWhoClicked();
-            if (var1.getInventory().getHolder() instanceof SimpleKitSelector.SelectorHolder
-                    && var1.getView()
-                            .getTitle()
-                            .equals(
-                                    CommonUtil.translateColors(
-                                            StrikePractice.getInstance()
-                                                    .getConfiguration()
-                                                    .getString("inventory-title")))) {
-                SimpleKitSelector.SelectorHolder var3 =
-                        (SimpleKitSelector.SelectorHolder) var1.getInventory().getHolder();
-                ItemStack var4 = var1.getCurrentItem();
-                if (ItemStackUtil.isValid(var4)) {
-                    Optional var5 =
-                            StrikePractice.getAPI().getKits(var4).stream()
-                                    .filter(var0 -> !var0.isElo())
-                                    .findFirst();
-                    if (var5.isPresent()) {
-                        var3.getCallback().accept((BattleKit) var5.get());
-                    } else {
-                        var2.sendMessage(ChatColor.RED + "Something went wrong...");
-                        var2.closeInventory();
-                    }
-                }
-            }
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
+        }
+
+        Player whoClicked = (Player) event.getWhoClicked();
+        if (!(event.getInventory().getHolder() instanceof SimpleKitSelector.SelectorHolder && event.getView()
+                .getTitle().equals(CommonUtil.translateColors(StrikePractice.getInstance()
+                .getConfiguration().getString("inventory-title"))))) {
+            return;
+        }
+
+        SimpleKitSelector.SelectorHolder selectorHolder =
+                (SimpleKitSelector.SelectorHolder) event.getInventory().getHolder();
+        ItemStack clickedItem = event.getCurrentItem();
+        if (!ItemStackUtil.isValid(clickedItem)) {
+            return;
+        }
+
+        Optional optional = StrikePractice.getAPI().getKits(clickedItem).stream()
+                .filter(kit -> !kit.isElo()).findFirst();
+        if (optional.isPresent()) {
+            selectorHolder.getCallback().accept((BattleKit) optional.get());
+        } else {
+            whoClicked.sendMessage(ChatColor.RED + "Something went wrong...");
+            whoClicked.closeInventory();
         }
     }
 
-    public static void openSelector(Player var0, BattleKitType var1, Consumer<BattleKit> var2) {
-        openSelector(var0, var1, var2, null);
+    public static void openSelector(Player player, BattleKitType battleKitType, Consumer<BattleKit> consumer) {
+        openSelector(player, battleKitType, consumer, null);
     }
 
-    public static void openSelector(
-            Player var0, BattleKitType var1, Consumer<BattleKit> var2, Predicate<BattleKit> var3) {
-        StrikePractice var4 = StrikePractice.getInstance();
-        SimpleKitSelector.SelectorHolder var5 = new SimpleKitSelector.SelectorHolder(var2);
-        var4.practiceUtils.openKitSelector(var0, var5, var1, false, var3);
+    public static void openSelector(Player player, BattleKitType battleKitType,
+            Consumer<BattleKit> consumer, Predicate<BattleKit> predicate) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        SimpleKitSelector.SelectorHolder selectorHolder = new SimpleKitSelector.SelectorHolder(consumer);
+        plugin.practiceUtils.openKitSelector(player, selectorHolder, battleKitType, false, predicate);
     }
 
     static class SelectorHolder implements InventoryHolder {
         private final Consumer<BattleKit> callback;
 
-        public SelectorHolder(Consumer<BattleKit> var1) {
-            this.callback = var1;
+        public SelectorHolder(Consumer<BattleKit> callback) {
+            this.callback = callback;
         }
 
         public Consumer<BattleKit> getCallback() {

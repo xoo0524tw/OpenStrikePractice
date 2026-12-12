@@ -15,8 +15,7 @@ import net.citizensnpcs.api.trait.TraitName;
 
 @TraitName("StrikePracticeLegacyBot")
 public class LegacyTrait extends AITrait {
-
-    private static final AttackStrategy NO_OP_ATTACK_STRATEGY = (var0, var1) -> false;
+    private static final AttackStrategy NO_OP_ATTACK_STRATEGY = (livingEntity, candidateLivingEntity) -> false;
 
     public LegacyTrait() {
         super("StrikePracticeLegacyBot");
@@ -24,19 +23,17 @@ public class LegacyTrait extends AITrait {
 
     @Override
     public void onSettingsApplied() {
-        int var1 = 0;
-        this.npc.getDefaultGoalController().addBehavior(new AlwaysSprintBehavior(this), ++var1);
-        this.npc.getDefaultGoalController().addBehavior(new PotionDrinkBehavior(this), ++var1);
-        this.npc
-                .getDefaultGoalController()
-                .addBehavior(new EnchantedGoldenAppleBehavior(this), ++var1);
-        this.npc.getDefaultGoalController().addBehavior(new HealBehavior(this), ++var1);
+        int count = 0;
+        this.npc.getDefaultGoalController().addBehavior(new AlwaysSprintBehavior(this), ++count);
+        this.npc.getDefaultGoalController().addBehavior(new PotionDrinkBehavior(this), ++count);
+        this.npc.getDefaultGoalController().addBehavior(new EnchantedGoldenAppleBehavior(this), ++count);
+        this.npc.getDefaultGoalController().addBehavior(new HealBehavior(this), ++count);
         if (this.getBotSettings().getStrafe()) {
-            this.npc.getDefaultGoalController().addBehavior(new StrafeBehavior(this), ++var1);
+            this.npc.getDefaultGoalController().addBehavior(new StrafeBehavior(this), ++count);
         }
-        this.npc.getDefaultGoalController().addBehavior(new DramaitcSwingBehavior(this), ++var1);
-        this.npc.getDefaultGoalController().addBehavior(new AttackBehavior(this), ++var1);
-        this.npc.getDefaultGoalController().addBehavior(new ResetAIBehavior(this), ++var1);
+        this.npc.getDefaultGoalController().addBehavior(new DramaitcSwingBehavior(this), ++count);
+        this.npc.getDefaultGoalController().addBehavior(new AttackBehavior(this), ++count);
+        this.npc.getDefaultGoalController().addBehavior(new ResetAIBehavior(this), ++count);
         this.npc.getNavigator().getLocalParameters().attackStrategy(NO_OP_ATTACK_STRATEGY);
     }
 

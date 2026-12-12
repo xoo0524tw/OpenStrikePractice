@@ -8,39 +8,41 @@ import java.util.regex.Pattern;
 public class StringUtil {
     private static final Pattern ALPHANUMERIC_PATTERN = Pattern.compile("^[a-zA-Z0-9]*$");
 
-    public static boolean isAlphaNumeric(String var0) {
-        return ALPHANUMERIC_PATTERN.matcher(var0).matches();
+    public static boolean isAlphaNumeric(String text) {
+        return ALPHANUMERIC_PATTERN.matcher(text).matches();
     }
 
-    public static double similarity(String var0, String var1) {
-        double var2 = var0.length();
-        int var4 = StringUtils.getLevenshteinDistance(var0, var1);
-        return 1.0 - var4 / var2;
+    public static double similarity(String first, String second) {
+        double length = first.length();
+        int levenshteinDistance = StringUtils.getLevenshteinDistance(first, second);
+        return 1.0 - levenshteinDistance / length;
     }
 
-    public static String toMultilineString(Object var0) {
-        if (var0 == null) {
+    public static String toMultilineString(Object input) {
+        if (input == null) {
             return null;
-        } else if (var0 instanceof String) {
-            return (String) var0;
-        } else if (var0 instanceof List) {
-            List var1 = (List) var0;
-            return var1.isEmpty() ? "" : String.join("\n", var1);
-        } else {
-            return String.valueOf(var0);
         }
+        if (input instanceof String) {
+            return (String) input;
+        }
+        if (input instanceof List) {
+            List entries = (List) input;
+            return entries.isEmpty() ? "" : String.join("\n", entries);
+        }
+        return String.valueOf(input);
     }
 
-    public static String toMiniMessageLines(Object var0) {
-        if (var0 == null) {
+    public static String toMiniMessageLines(Object input) {
+        if (input == null) {
             return null;
-        } else if (var0 instanceof String) {
-            return ((String) var0).replace("\\n", "<br>");
-        } else if (var0 instanceof List) {
-            List var1 = (List) var0;
-            return var1.isEmpty() ? "" : String.join("<br>", var1);
-        } else {
-            return String.valueOf(var0);
         }
+        if (input instanceof String) {
+            return ((String) input).replace("\\n", "<br>");
+        }
+        if (input instanceof List) {
+            List entries = (List) input;
+            return entries.isEmpty() ? "" : String.join("<br>", entries);
+        }
+        return String.valueOf(input);
     }
 }

@@ -31,28 +31,26 @@ public abstract class AITrait extends Trait {
     private boolean botComboing;
     private BukkitTask teleportResetTask;
 
-    public AITrait(String var1) {
-        super(var1);
+    public AITrait(String traitName) {
+        super(traitName);
     }
 
     public void resetAI() {
-        Player var1 = this.getTarget();
-        if (var1 != null && this.npc.isSpawned()) {
-            if (!this.npc.getNavigator().isNavigating()
-                    || this.npc.getNavigator().getTargetType() != TargetType.ENTITY
-                    || !var1.getUniqueId()
-                            .equals(
-                                    this.npc
-                                            .getNavigator()
-                                            .getEntityTarget()
-                                            .getTarget()
-                                            .getUniqueId())) {
-                SPDebugger.debug("resetting AI for bot " + this.npc.getName());
-                this.botSettings.applyToNPC(this.npc);
-                this.npc.getNavigator().setPaused(false);
-                this.npc.getNavigator().setTarget(var1, false);
-            }
+        Player target = this.getTarget();
+        if (!(target != null && this.npc.isSpawned())) {
+            return;
         }
+
+        if (!(!this.npc.getNavigator().isNavigating()
+                || this.npc.getNavigator().getTargetType() != TargetType.ENTITY || !target.getUniqueId()
+                .equals(this.npc.getNavigator().getEntityTarget().getTarget().getUniqueId()))) {
+            return;
+        }
+
+        SPDebugger.debug("resetting AI for bot " + this.npc.getName());
+        this.botSettings.applyToNPC(this.npc);
+        this.npc.getNavigator().setPaused(false);
+        this.npc.getNavigator().setTarget(target, false);
     }
 
     public Player getBotPlayer() {
@@ -67,10 +65,9 @@ public abstract class AITrait extends Trait {
             Scheduler.runAsync(this::updateClosestTarget);
             return null;
         }
-        Player var1 = Bukkit.getPlayer(this.currentTarget);
-        if (var1 != null
-                && var1.isOnline()
-                && !StrikePractice.getInstance().getSpectatorHandler().isSpectator(var1)) {
+        Player player = Bukkit.getPlayer(this.currentTarget);
+        if (player != null && player.isOnline()
+                && !StrikePractice.getInstance().getSpectatorHandler().isSpectator(player)) {
             return Bukkit.getPlayer(this.currentTarget);
         }
         this.targets.remove(this.currentTarget);
@@ -85,8 +82,8 @@ public abstract class AITrait extends Trait {
 
     public void onSettingsApplied() {}
 
-    public void applySettings(BotSettings var1) {
-        this.botSettings = var1;
+    public void applySettings(BotSettings botSettings) {
+        this.botSettings = botSettings;
         this.onSettingsApplied();
     }
 
@@ -94,33 +91,22 @@ public abstract class AITrait extends Trait {
         return this.currentCombo;
     }
 
-    public void setTargets(List<UUID> var1) {
+    public void setTargets(List<UUID> playerIds) {
         this.targets.clear();
-        this.targets.addAll(var1);
+        this.targets.addAll(playerIds);
         this.updateClosestTarget();
         this.resetAI();
     }
 
     public void updateClosestTarget() {
         try {
-            this.currentTarget =
-                    this.targets.stream()
-                            .min(
-                                    Comparator.comparingDouble(
-                                            var1 -> {
-                                                Player var2x = Bukkit.getPlayer(var1);
-                                                return var2x != null
-                                                                && var2x.isOnline()
-                                                                && !StrikePractice.getInstance()
-                                                                        .getSpectatorHandler()
-                                                                        .isSpectator(var2x)
-                                                        ? this.getBotPlayer()
-                                                                .getLocation()
-                                                                .distance(var2x.getLocation())
-                                                        : Double.MAX_VALUE;
-                                            }))
-                            .orElse(null);
-        } catch (Throwable var2) {
+            this.currentTarget = this.targets.stream().min(Comparator.comparingDouble(playerId -> {
+                Player player = Bukkit.getPlayer(playerId);
+                return player != null && player.isOnline() && !StrikePractice.getInstance()
+                        .getSpectatorHandler().isSpectator(player) ? this.getBotPlayer()
+                        .getLocation().distance(player.getLocation()) : Double.MAX_VALUE;
+            })).orElse(null);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -128,8 +114,8 @@ public abstract class AITrait extends Trait {
         return this.targets;
     }
 
-    public void setCurrentTarget(UUID var1) {
-        this.currentTarget = var1;
+    public void setCurrentTarget(UUID currentTarget) {
+        this.currentTarget = currentTarget;
     }
 
     public boolean isBotComboing() {
@@ -137,16 +123,16 @@ public abstract class AITrait extends Trait {
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onEntityDamage(EntityDamageByEntityEvent var1) {
-        Entity var2 = var1.getDamager();
-        Entity var3 = var1.getEntity();
-        if (var2.equals(this.npc.getEntity()) && var3.getUniqueId().equals(this.currentTarget)) {
+    public void onEntityDamage(EntityDamageByEntityEvent event) {
+        Entity entity = event.getDamager();
+        Entity damagedEntity = event.getEntity();
+        if (entity.equals(this.npc.getEntity()) && damagedEntity.getUniqueId().equals(this.currentTarget)) {
             if (!this.botComboing) {
                 this.currentCombo = 0;
             }
             this.currentCombo++;
             this.botComboing = true;
-        } else if (var3.equals(this.npc.getEntity())) {
+        } else if (damagedEntity.equals(this.npc.getEntity())) {
             if (this.botComboing) {
                 this.currentCombo = 0;
             }
@@ -156,18 +142,21 @@ public abstract class AITrait extends Trait {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onPlayerTeleport(PlayerTeleportEvent var1) {
-        Player var2 = var1.getPlayer();
-        Player var3 = this.getBotPlayer();
-        if (var3 != null) {
-            if (var2.getUniqueId().equals(this.getBotPlayer().getUniqueId())) {
-                if (this.teleportResetTask != null) {
-                    this.teleportResetTask.cancel();
-                }
-                this.teleportResetTask =
-                        Bukkit.getScheduler()
-                                .runTaskLater(StrikePractice.getInstance(), this::resetAI, 22L);
-            }
+    public void onPlayerTeleport(PlayerTeleportEvent event) {
+        Player player = event.getPlayer();
+        Player botPlayer = this.getBotPlayer();
+        if (botPlayer == null) {
+            return;
         }
+
+        if (!player.getUniqueId().equals(this.getBotPlayer().getUniqueId())) {
+            return;
+        }
+
+        if (this.teleportResetTask != null) {
+            this.teleportResetTask.cancel();
+        }
+        this.teleportResetTask = Bukkit.getScheduler()
+                .runTaskLater(StrikePractice.getInstance(), this::resetAI, 22L);
     }
 }

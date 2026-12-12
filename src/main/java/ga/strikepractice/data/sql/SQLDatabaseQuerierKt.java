@@ -6,19 +6,17 @@ import kotlin.jvm.functions.Function1;
 import java.sql.Connection;
 
 public final class SQLDatabaseQuerierKt {
-
-    public static final <T> T withConnection(
-            MySQL var0, Function1<? super Connection, ? extends T> block) {
-        java.sql.Connection var2 = var0.getConnection();
-        Throwable var3 = null;
+    public static final <T> T withConnection(MySQL mySQL, Function1<? super Connection, ? extends T> block) {
+        java.sql.Connection connection = mySQL.getConnection();
+        Throwable primaryFailure = null;
         try {
-            Connection var4 = (Connection) var2;
-            return (T) block.invoke(var4);
-        } catch (Throwable var8) {
-            var3 = var8;
-            throw var8;
+            Connection activeConnection = (Connection) connection;
+            return (T) block.invoke(activeConnection);
+        } catch (Throwable failure) {
+            primaryFailure = failure;
+            throw failure;
         } finally {
-            AutoCloseableKt.closeFinally(var2, var3);
+            AutoCloseableKt.closeFinally(connection, primaryFailure);
         }
     }
 }

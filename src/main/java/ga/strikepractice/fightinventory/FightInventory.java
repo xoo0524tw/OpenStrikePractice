@@ -45,7 +45,6 @@ import java.util.logging.Level;
 
 @APIClass
 public class FightInventory implements Serializable {
-
     private transient StrikePractice plugin;
 
     @SerializedName("owner")
@@ -53,7 +52,6 @@ public class FightInventory implements Serializable {
 
     @SerializedName("ownerUUID")
     private UUID ownerUUID;
-
     private transient FightStatistics statistics;
 
     @SerializedName("mainInv")
@@ -97,284 +95,244 @@ public class FightInventory implements Serializable {
 
     @SerializedName("leftPotions")
     private boolean leftPotions;
-
     private transient FightInventory nextInventory;
 
-    public FightInventory(Player var1, StrikePractice var2) {
-        if (var1 != null) {
-            this.dead = isStoredDead(var1, var2);
-            this.health = this.dead ? 0.0 : var1.getHealth();
-            this.helmet = var1.getInventory().getHelmet();
-            this.chestplate = var1.getInventory().getChestplate();
-            this.leggings = var1.getInventory().getLeggings();
-            this.boots = var1.getInventory().getBoots();
-            if (var2.getBotManager() != null) {
-                this.owner = NPCUtil.getName(var1);
+    public FightInventory(Player player, StrikePractice plugin) {
+        if (player != null) {
+            this.dead = isStoredDead(player, plugin);
+            this.health = this.dead ? 0.0 : player.getHealth();
+            this.helmet = player.getInventory().getHelmet();
+            this.chestplate = player.getInventory().getChestplate();
+            this.leggings = player.getInventory().getLeggings();
+            this.boots = player.getInventory().getBoots();
+            if (plugin.getBotManager() != null) {
+                this.owner = NPCUtil.getName(player);
             } else {
-                this.owner = var1.getName();
+                this.owner = player.getName();
             }
-            this.food = var1.getFoodLevel();
-            this.effects = var1.getActivePotionEffects();
-            this.mainInv = var1.getInventory().getContents();
-            this.plugin = var2;
+            this.food = player.getFoodLevel();
+            this.effects = player.getActivePotionEffects();
+            this.mainInv = player.getInventory().getContents();
+            this.plugin = plugin;
             this.inventoryUUID = UUID.randomUUID();
-            this.ownerUUID = var1.getUniqueId();
-            Fight var3 = AbstractFight.getCurrentFight(var1);
-            if (var3 != null) {
-                this.statistics = var3.getStatistics(var1.getUniqueId());
-                this.getRecordUUID(var3);
+            this.ownerUUID = player.getUniqueId();
+            Fight fight = AbstractFight.getCurrentFight(player);
+            if (fight != null) {
+                this.statistics = fight.getStatistics(player.getUniqueId());
+                this.getRecordUUID(fight);
             }
             this.save();
         }
     }
 
-    public FightInventory(StrikePractice var1) {
-        this.plugin = var1;
+    public FightInventory(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public FightInventory(Entity var1, String var2, PlayerInventory var3, StrikePractice var4) {
-        this.dead = isStoredDead(var1, var4);
-        if (var1 instanceof Damageable) {
-            this.health = this.dead ? 0.0 : ((Damageable) var1).getHealth();
+    public FightInventory(Entity entity, String owner, PlayerInventory inventory, StrikePractice plugin) {
+        this.dead = isStoredDead(entity, plugin);
+        if (entity instanceof Damageable) {
+            this.health = this.dead ? 0.0 : ((Damageable) entity).getHealth();
         }
-        this.helmet = var3.getHelmet();
-        this.chestplate = var3.getChestplate();
-        this.leggings = var3.getLeggings();
-        this.boots = var3.getBoots();
-        this.owner = var2;
+        this.helmet = inventory.getHelmet();
+        this.chestplate = inventory.getChestplate();
+        this.leggings = inventory.getLeggings();
+        this.boots = inventory.getBoots();
+        this.owner = owner;
         this.food = 20;
-        if (var1 instanceof LivingEntity) {
-            this.effects = ((LivingEntity) var1).getActivePotionEffects();
+        if (entity instanceof LivingEntity) {
+            this.effects = ((LivingEntity) entity).getActivePotionEffects();
         }
-        this.mainInv = var3.getContents();
-        this.plugin = var4;
+        this.mainInv = inventory.getContents();
+        this.plugin = plugin;
         this.inventoryUUID = UUID.randomUUID();
-        this.ownerUUID = var1.getUniqueId();
-        Fight var5 = AbstractFight.getCurrentFight(var1.getUniqueId());
-        if (var5 != null) {
-            this.statistics = var5.getStatistics(var1.getUniqueId());
+        this.ownerUUID = entity.getUniqueId();
+        Fight fight = AbstractFight.getCurrentFight(entity.getUniqueId());
+        if (fight != null) {
+            this.statistics = fight.getStatistics(entity.getUniqueId());
         }
-        this.getRecordUUID(var5);
+        this.getRecordUUID(fight);
         this.save();
     }
 
-    private static boolean isStoredDead(Entity var0, StrikePractice var1) {
-        return !var0.hasMetadata("StrikePracticeFightInventoryDeadOverride")
-                ? var0.isDead()
-                : var0.getMetadata("StrikePracticeFightInventoryDeadOverride").stream()
-                        .filter(var1x -> var1x.getOwningPlugin() == var1)
-                        .<Boolean>map(MetadataValue::asBoolean)
-                        .findFirst()
-                        .orElse(var0.isDead());
+    private static boolean isStoredDead(Entity entity, StrikePractice plugin) {
+        return !entity.hasMetadata("StrikePracticeFightInventoryDeadOverride")
+                ? entity.isDead() : entity.getMetadata("StrikePracticeFightInventoryDeadOverride").stream()
+                .filter(metadataValue -> metadataValue.getOwningPlugin() == plugin)
+                .<Boolean>map(MetadataValue::asBoolean).findFirst().orElse(entity.isDead());
     }
 
     @Deprecated
-    public static FightInventory fromLegacyString(String var0) {
-        FightInventory var1 = new FightInventory(StrikePractice.getInstance());
-        String[] var2 = var0.split(":");
-        var1.setOwner(var2[0]);
-        var1.setUUID(UUID.fromString(var2[1]));
-        var1.setOwnerUUID(UUID.fromString(var2[2]));
-        var1.setHealth(Double.parseDouble(var2[3]));
-        var1.setDead(Boolean.parseBoolean(var2[4]));
-        var1.setFood(Integer.parseInt(var2[5]));
-        var1.setHelmet(ItemStackUtil.fromString(var2[6]));
-        var1.setChestplate(ItemStackUtil.fromString(var2[7]));
-        var1.setLeggings(ItemStackUtil.fromString(var2[8]));
-        var1.setBoots(ItemStackUtil.fromString(var2[9]));
-        ArrayList var3 = new ArrayList();
-        for (String var7 : var2[10].split("; ")) {
-            var3.add(ItemStackUtil.fromString(var7));
+    public static FightInventory fromLegacyString(String serialized) {
+        FightInventory fightInventory = new FightInventory(StrikePractice.getInstance());
+        String[] parts = serialized.split(":");
+        fightInventory.setOwner(parts[0]);
+        fightInventory.setUUID(UUID.fromString(parts[1]));
+        fightInventory.setOwnerUUID(UUID.fromString(parts[2]));
+        fightInventory.setHealth(Double.parseDouble(parts[3]));
+        fightInventory.setDead(Boolean.parseBoolean(parts[4]));
+        fightInventory.setFood(Integer.parseInt(parts[5]));
+        fightInventory.setHelmet(ItemStackUtil.fromString(parts[6]));
+        fightInventory.setChestplate(ItemStackUtil.fromString(parts[7]));
+        fightInventory.setLeggings(ItemStackUtil.fromString(parts[8]));
+        fightInventory.setBoots(ItemStackUtil.fromString(parts[9]));
+        ArrayList items = new ArrayList();
+        for (String serializedItem : parts[10].split("; ")) {
+            items.add(ItemStackUtil.fromString(serializedItem));
         }
-        var1.setMainInv((ItemStack[]) var3.toArray(new ItemStack[36]));
-        var1.setEffects(new ArrayList<>());
-        if (var2.length > 12) {
-            for (String var11 : var2[11].split("; ")) {
-                var1.getEffects().add(EffectUtil.fromString(var11));
+        fightInventory.setMainInv((ItemStack[]) items.toArray(new ItemStack[36]));
+        fightInventory.setEffects(new ArrayList<>());
+        if (parts.length > 12) {
+            for (String serializedEffect : parts[11].split("; ")) {
+                fightInventory.getEffects().add(EffectUtil.fromString(serializedEffect));
             }
         }
-        return var1;
+        return fightInventory;
     }
 
-    public static void message(Fight var0, Collection<String> var1, Collection<String> var2) {
-        for (String var4 : var1) {
-            Player var5 = PlayerUtil.getPlayer(var4);
-            if (var5 != null && var5.isOnline()) {
-                message(var5, var1, var2);
+    public static void message(Fight fight, Collection<String> winners, Collection<String> losers) {
+        for (String playerName : winners) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null && player.isOnline()) {
+                message(player, winners, losers);
             }
         }
-        for (String var8 : var2) {
-            Player var10 = PlayerUtil.getPlayer(var8);
-            if (var10 != null && var10.isOnline()) {
-                message(var10, var1, var2);
+        for (String playerName : losers) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null && player.isOnline()) {
+                message(player, winners, losers);
             }
         }
-        if (var0 != null
-                && StrikePractice.getInstance()
-                        .getConfiguration()
-                        .getBoolean("spectator-inventory-messages")) {
-            for (Player var9 : var0.getSpectators()) {
-                if (!var1.contains(var9.getName()) && !var2.contains(var9.getName())) {
-                    message(var9, var1, var2);
-                }
+        if (!(fight != null && StrikePractice.getInstance().getConfiguration()
+                .getBoolean("spectator-inventory-messages"))) {
+            return;
+        }
+
+        for (Player player : fight.getSpectators()) {
+            if (!winners.contains(player.getName()) && !losers.contains(player.getName())) {
+                message(player, winners, losers);
             }
         }
     }
 
-    public static void message(Player var0, Collection<String> var1, Collection<String> var2) {
+    public static void message(Player player, Collection<String> winners, Collection<String> losers) {
         try {
-            StrikePractice var3 = StrikePractice.getInstance();
-            String var4 = formatPlayers(var0, var1, var3);
-            String var5 = formatPlayers(var0, var2, var3);
-            var3.sendMessage(
-                    var0,
-                    "fight-result",
-                    false,
-                    MapUtil.mapOf("<winners>", var4, "<losers>", var5));
-        } catch (Exception var6) {
-            Bukkit.getLogger()
-                    .log(
-                            Level.WARNING,
-                            "Failed to send fight result message to " + var0.getName(),
-                            var6);
+            StrikePractice plugin = StrikePractice.getInstance();
+            String formattedWinners = formatPlayers(player, winners, plugin);
+            String formattedLosers = formatPlayers(player, losers, plugin);
+            plugin.sendMessage(player, "fight-result", false,
+                    MapUtil.mapOf("<winners>", formattedWinners, "<losers>", formattedLosers));
+        } catch (Exception failure) {
+            Bukkit.getLogger().log(Level.WARNING, "Failed to send fight result message to " + player.getName(),
+                    failure);
         }
     }
 
-    public static void duelMessage(
-            Fight var0, Player var1, Player var2, FightInventory var3, FightInventory var4) {
-        String var5 = var1.getName();
-        String var6 = var2.getName();
-        duelMessage(var0, var1, var2, var5, var6, var3, var4);
+    public static void duelMessage(Fight fight, Player winner, Player loser,
+            FightInventory winnerInventory, FightInventory loserInventory) {
+        String winnerName = winner.getName();
+        String loserName = loser.getName();
+        duelMessage(fight, winner, loser, winnerName, loserName, winnerInventory, loserInventory);
     }
 
-    public static void duelMessage(
-            Fight var0,
-            Player var1,
-            Player var2,
-            String var3,
-            String var4,
-            FightInventory var5,
-            FightInventory var6) {
-        StrikePractice var7 = StrikePractice.getInstance();
-        if (var1 != null && !var3.equalsIgnoreCase(var4)) {
-            sendDuelResult(var7, var1, var3, var4, var5, var6);
+    public static void duelMessage(Fight fight, Player winner, Player loser, String winnerName,
+            String loserName, FightInventory winnerInventory, FightInventory loserInventory) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        if (winner != null && !winnerName.equalsIgnoreCase(loserName)) {
+            sendDuelResult(plugin, winner, winnerName, loserName, winnerInventory, loserInventory);
         }
-        if (var2 != null && !var4.equalsIgnoreCase(var3)) {
-            sendDuelResult(var7, var2, var3, var4, var5, var6);
+        if (loser != null && !loserName.equalsIgnoreCase(winnerName)) {
+            sendDuelResult(plugin, loser, winnerName, loserName, winnerInventory, loserInventory);
         }
-        if (var0 != null
-                && StrikePractice.getInstance()
-                        .getConfiguration()
-                        .getBoolean("spectator-inventory-messages")) {
-            for (Player var9 : var0.getSpectators()) {
-                if ((var1 == null || !var9.getUniqueId().equals(var1.getUniqueId()))
-                        && (var2 == null || !var9.getUniqueId().equals(var2.getUniqueId()))) {
-                    sendDuelResult(var7, var9, var3, var4, var5, var6);
-                }
+        if (!(fight != null && StrikePractice.getInstance().getConfiguration()
+                .getBoolean("spectator-inventory-messages"))) {
+            return;
+        }
+
+        for (Player player : fight.getSpectators()) {
+            if ((winner == null || !player.getUniqueId().equals(winner.getUniqueId()))
+                    && (loser == null || !player.getUniqueId().equals(loser.getUniqueId()))) {
+                sendDuelResult(plugin, player, winnerName, loserName, winnerInventory, loserInventory);
             }
         }
     }
 
-    private static void sendDuelResult(
-            StrikePractice var0,
-            Player var1,
-            String var2,
-            String var3,
-            FightInventory var4,
-            FightInventory var5) {
-        if (var1 != null && var1.isOnline()) {
-            String var6 = formatPlayer(var1, var2, var4);
-            String var7 = formatPlayer(var1, var3, var5);
-            var0.sendMessage(
-                    var1, "duel-result", false, MapUtil.mapOf("<winner>", var6, "<loser>", var7));
+    private static void sendDuelResult(StrikePractice plugin, Player recipient, String winnerName,
+            String loserName, FightInventory winnerInventory, FightInventory loserInventory) {
+        if (!(recipient != null && recipient.isOnline())) {
+            return;
         }
+
+        String player = formatPlayer(recipient, winnerName, winnerInventory);
+        String targetPlayer = formatPlayer(recipient, loserName, loserInventory);
+        plugin.sendMessage(recipient, "duel-result", false,
+                MapUtil.mapOf("<winner>", player, "<loser>", targetPlayer));
     }
 
-    private static String formatPlayers(Player var0, Collection<String> var1, StrikePractice var2) {
-        if (var1 != null && !var1.isEmpty()) {
-            FightInventoryManager var3 = var2.getFightInventoryManager();
-            String var4 = var2.getRawMessage(var0, "player-result-separator", true, null);
-            ArrayList var5 = new ArrayList();
-            for (String var7 : var1) {
-                UUID var8 = var3.getInventoryUUIDByName(var7);
-                FightInventory var9 = var3.getFightInventory(var8);
-                if (var9 != null) {
-                    String var10 = formatPlayer(var0, var7, var9);
-                    var5.add(var10);
-                }
-            }
-            return String.join(var4, var5);
-        } else {
+    private static String formatPlayers(Player player, Collection<String> playerNames, StrikePractice plugin) {
+        if (!(playerNames != null && !playerNames.isEmpty())) {
             return "";
         }
-    }
 
-    private static String formatPlayer(Player var0, String var1, FightInventory var2) {
-        StrikePractice var3 = StrikePractice.getInstance();
-        return var3.getRawMessage(
-                var0,
-                "player-result-format",
-                true,
-                MapUtil.mapOf(
-                        "<player>",
-                        var1 != null ? var1 : var0.getName(),
-                        "<inventoryid>",
-                        var2.getUUID(),
-                        "<remaining>",
-                        getRemaining(var0, var2)));
-    }
-
-    private static String getRemaining(Player var0, FightInventory var1) {
-        StrikePractice var2 = StrikePractice.getInstance();
-        if (var1.getPotionsLeft() > 0) {
-            return var1.leftPotions
-                    ? var2.getRawMessage(
-                            var0,
-                            "inventory-remaining-format.potions",
-                            true,
-                            MapUtil.mapOf("<amount>", String.valueOf(var1.getPotionsLeft())))
-                    : var2.getRawMessage(
-                            var0,
-                            "inventory-remaining-format.soups",
-                            true,
-                            MapUtil.mapOf("<amount>", String.valueOf(var1.getPotionsLeft())));
-        } else {
-            return var2.getRawMessage(
-                    var0,
-                    "inventory-remaining-format.health",
-                    true,
-                    MapUtil.mapOf("<amount>", String.valueOf((int) Math.ceil(var1.getHealth()))));
-        }
-    }
-
-    private void getRecordUUID(Fight var1) {
-        if (var1 instanceof Recordable) {
-            FightRecorder var2 = ((Recordable) var1).getRecorder();
-            if (var2 != null && var2.getRecordedMatch() != null) {
-                this.playbackUUID = var2.getRecordedMatch().getUUID();
+        FightInventoryManager fightInventoryManager = plugin.getFightInventoryManager();
+        String rawMessage = plugin.getRawMessage(player, "player-result-separator", true, null);
+        ArrayList formattedPlayers = new ArrayList();
+        for (String playerName : playerNames) {
+            UUID inventoryUUIDByName = fightInventoryManager.getInventoryUUIDByName(playerName);
+            FightInventory fightInventory = fightInventoryManager.getFightInventory(inventoryUUIDByName);
+            if (fightInventory != null) {
+                String targetPlayer = formatPlayer(player, playerName, fightInventory);
+                formattedPlayers.add(targetPlayer);
             }
+        }
+        return String.join(rawMessage, formattedPlayers);
+    }
+
+    private static String formatPlayer(Player player, String name, FightInventory fightInventory) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        return plugin.getRawMessage(player, "player-result-format", true,
+                MapUtil.mapOf("<player>", name != null ? name : player.getName(), "<inventoryid>",
+                fightInventory.getUUID(), "<remaining>", getRemaining(player, fightInventory)));
+    }
+
+    private static String getRemaining(Player player, FightInventory fightInventory) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        if (fightInventory.getPotionsLeft() > 0) {
+            return fightInventory.leftPotions ? plugin.getRawMessage(player, "inventory-remaining-format.potions",
+                    true, MapUtil.mapOf("<amount>", String.valueOf(fightInventory.getPotionsLeft())))
+                    : plugin.getRawMessage(player, "inventory-remaining-format.soups",
+                    true, MapUtil.mapOf("<amount>", String.valueOf(fightInventory.getPotionsLeft())));
+        }
+        return plugin.getRawMessage(player, "inventory-remaining-format.health",
+                true, MapUtil.mapOf("<amount>", String.valueOf((int) Math.ceil(fightInventory.getHealth()))));
+    }
+
+    private void getRecordUUID(Fight fight) {
+        if (!(fight instanceof Recordable)) {
+            return;
+        }
+
+        FightRecorder fightRecorder = ((Recordable) fight).getRecorder();
+        if (fightRecorder != null && fightRecorder.getRecordedMatch() != null) {
+            this.playbackUUID = fightRecorder.getRecordedMatch().getUUID();
         }
     }
 
     public void save() {
         this.created = System.currentTimeMillis();
-        for (ItemStack var4 : this.mainInv) {
-            if (var4 != null && var4.getType().toString().contains("POTION")) {
-                int var5 = var4.getDurability();
-                if (var5 == 8197
-                        || var5 == 8229
-                        || var5 == 16389
-                        || var5 == 16421
-                        || var5 == 2586
-                        || var4.getType().getId() == 438) {
-                    this.left = this.left + (var4.getAmount() > 0 ? var4.getAmount() : 1);
+        for (ItemStack item : this.mainInv) {
+            if (item != null && item.getType().toString().contains("POTION")) {
+                int durability = item.getDurability();
+                if (durability == 8197 || durability == 8229 || durability == 16389
+                        || durability == 16421 || durability == 2586 || item.getType().getId() == 438) {
+                    this.left = this.left + (item.getAmount() > 0 ? item.getAmount() : 1);
                 }
             }
         }
         if (this.left == 0) {
-            for (ItemStack var9 : this.mainInv) {
-                if (var9 != null && var9.getType() == Material.MUSHROOM_SOUP) {
-                    this.left = this.left + (var9.getAmount() > 0 ? var9.getAmount() : 1);
+            for (ItemStack item : this.mainInv) {
+                if (item != null && item.getType() == Material.MUSHROOM_SOUP) {
+                    this.left = this.left + (item.getAmount() > 0 ? item.getAmount() : 1);
                 }
             }
         } else {
@@ -383,179 +341,126 @@ public class FightInventory implements Serializable {
         this.plugin.getFightInventoryManager().saveInventory(this);
     }
 
-    public Inventory build(Player var1) {
-        int var2 = this.getSlots();
-        Inventory var3 =
-                Bukkit.createInventory(
-                        new FightInventoryHolder(this),
-                        var2,
-                        CommonUtil.translateColors(
-                                this.plugin
-                                        .getConfiguration()
-                                        .getString("fight-inventory.inventory")
-                                        .replace("<player>", this.owner)));
-        int var4 = this.plugin.getConfiguration().getInt("fight-inventory.item-start-slot") - 1;
-        int var5 = 0;
-        for (int var6 = var4; var6 < 36 + var4 && var6 < var2; var6++) {
-            var3.setItem(var6, this.getMainInv()[var5]);
-            var5++;
+    public Inventory build(Player player) {
+        int slots = this.getSlots();
+        Inventory inventory = Bukkit.createInventory(new FightInventoryHolder(this),
+                slots, CommonUtil.translateColors(this.plugin.getConfiguration()
+                .getString("fight-inventory.inventory").replace("<player>", this.owner)));
+        int fightInventoryItemStartSlot =
+                this.plugin.getConfiguration().getInt("fight-inventory.item-start-slot") - 1;
+        int index = 0;
+        for (int i = fightInventoryItemStartSlot;
+        i < 36 + fightInventoryItemStartSlot && i < slots;
+        i++) {
+            inventory.setItem(i, this.getMainInv()[index]);
+            index++;
         }
-        var3.setItem(this.getSlot("helmet"), this.getHelmet());
-        var3.setItem(this.getSlot("chestplate"), this.getChestplate());
-        var3.setItem(this.getSlot("leggings"), this.getLeggings());
-        var3.setItem(this.getSlot("boots"), this.getBoots());
-        if (this.playbackUUID != null
-                && this.plugin.citizens
-                && PermissionsManager.hasPermission(var1, Permission.PLAYBACK)) {
-            for (List var7 :
-                    StrikePractice.getInstance()
-                            .getRecordedMatchesManager()
-                            .getRecordedDuels()
-                            .values()) {
-                for (RecordedMatch var9 : (Iterable<RecordedMatch>) (var7)) {
-                    if (var9 != null && this.playbackUUID == var9.getUUID()) {
-                        var3.setItem(
-                                this.getSlot("playback"),
-                                ReplayInventoryManager.createMatchItem(var9));
+        inventory.setItem(this.getSlot("helmet"), this.getHelmet());
+        inventory.setItem(this.getSlot("chestplate"), this.getChestplate());
+        inventory.setItem(this.getSlot("leggings"), this.getLeggings());
+        inventory.setItem(this.getSlot("boots"), this.getBoots());
+        if (this.playbackUUID != null && this.plugin.citizens
+                && PermissionsManager.hasPermission(player, Permission.PLAYBACK)) {
+            for (List entries : StrikePractice.getInstance().getRecordedMatchesManager()
+                    .getRecordedDuels().values()) {
+                for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
+                    if (recordedMatch != null && this.playbackUUID == recordedMatch.getUUID()) {
+                        inventory.setItem(this.getSlot("playback"),
+                                ReplayInventoryManager.createMatchItem(recordedMatch));
                         break;
                     }
                 }
             }
         }
         if (this.isDead()) {
-            ItemStack var17 = new ItemStack(Material.SKULL_ITEM);
-            ItemMeta var20 = var17.getItemMeta();
-            var20.setDisplayName(
-                    CommonUtil.translateColors(
-                            this.plugin.getConfiguration().getString("fight-inventory.dead")));
-            var17.setItemMeta(var20);
-            var3.setItem(this.getSlot("health"), var17);
+            ItemStack item = new ItemStack(Material.SKULL_ITEM);
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(CommonUtil.translateColors(
+                    this.plugin.getConfiguration().getString("fight-inventory.dead")));
+            item.setItemMeta(meta);
+            inventory.setItem(this.getSlot("health"), item);
         } else {
-            double var18 = Math.ceil(this.getHealth());
-            ItemStack var22 = new ItemStack(Material.MELON, (int) var18);
-            ItemMeta var24 = var22.getItemMeta();
-            var24.setDisplayName(
-                    CommonUtil.translateColors(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("fight-inventory.health"))
-                            .replace("<health>", var18 + ""));
-            var22.setItemMeta(var24);
-            var3.setItem(this.getSlot("health"), var22);
+            double roundedHealth = Math.ceil(this.getHealth());
+            ItemStack item = new ItemStack(Material.MELON, (int) roundedHealth);
+            ItemMeta meta = item.getItemMeta();
+            meta.setDisplayName(CommonUtil.translateColors(this.plugin.getConfiguration()
+                    .getString("fight-inventory.health")).replace("<health>", roundedHealth + ""));
+            item.setItemMeta(meta);
+            inventory.setItem(this.getSlot("health"), item);
         }
-        ItemStack var19 = new ItemStack(Material.COOKED_BEEF, this.getFood());
-        ItemMeta var21 = var19.getItemMeta();
-        var21.setDisplayName(
-                CommonUtil.translateColors(
-                                this.plugin.getConfiguration().getString("fight-inventory.food"))
-                        .replace("<food>", this.getFood() + ""));
-        var19.setItemMeta(var21);
-        var3.setItem(this.getSlot("food"), var19);
-        ItemStack var23 = new ItemStack(Material.POTION);
-        ItemMeta var25 = var19.getItemMeta();
-        var25.setDisplayName(
-                CommonUtil.translateColors(
-                        this.plugin
-                                .getConfiguration()
-                                .getString(
-                                        "fight-inventory.effect-displayname", "&7Potion Effects")));
-        String var10 =
-                CommonUtil.translateColors(
-                        this.plugin.getConfiguration().getString("fight-inventory.pots"));
-        var25.setLore(Collections.singletonList(var10));
-        ArrayList var11 = new ArrayList();
-        for (String var13 : var25.getLore()) {
-            var11.add(var13);
+        ItemStack item = new ItemStack(Material.COOKED_BEEF, this.getFood());
+        ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(CommonUtil.translateColors(
+                this.plugin.getConfiguration().getString("fight-inventory.food"))
+                .replace("<food>", this.getFood() + ""));
+        item.setItemMeta(meta);
+        inventory.setItem(this.getSlot("food"), item);
+        ItemStack otherItem = new ItemStack(Material.POTION);
+        ItemMeta itemMeta = item.getItemMeta();
+        itemMeta.setDisplayName(CommonUtil.translateColors(this.plugin.getConfiguration()
+                .getString("fight-inventory.effect-displayname", "&7Potion Effects")));
+        String fightInventoryPots =
+                CommonUtil.translateColors(this.plugin.getConfiguration().getString("fight-inventory.pots"));
+        itemMeta.setLore(Collections.singletonList(fightInventoryPots));
+        ArrayList lore = new ArrayList();
+        for (String loreLine : itemMeta.getLore()) {
+            lore.add(loreLine);
         }
-        String var26 =
-                CommonUtil.translateColors(
-                        this.plugin.getConfiguration().getString("fight-inventory.effect"));
-        for (PotionEffect var14 : this.getEffects()) {
-            var11.add(FormatUtils.formatPotionEffect(var26, var14));
+        String fightInventoryEffect =
+                CommonUtil.translateColors(this.plugin.getConfiguration().getString("fight-inventory.effect"));
+        for (PotionEffect potionEffect : this.getEffects()) {
+            lore.add(FormatUtils.formatPotionEffect(fightInventoryEffect, potionEffect));
         }
-        var25.setLore(var11);
-        var23.setItemMeta(var25);
-        var3.setItem(this.getSlot("pots"), var23);
+        itemMeta.setLore(lore);
+        otherItem.setItemMeta(itemMeta);
+        inventory.setItem(this.getSlot("pots"), otherItem);
         if (this.getNextInventory() != null) {
-            Material var28 =
-                    Material.getMaterial(
-                            this.plugin
-                                    .getConfiguration()
-                                    .getString("fight-inventory.next-inventory-item"));
-            if (var28 != null) {
-                ItemStack var31 = new ItemStack(var28);
-                ItemMeta var15 = var31.getItemMeta();
-                var15.setDisplayName(
-                        CommonUtil.translateColors(
-                                        this.plugin
-                                                .getConfiguration()
-                                                .getString("fight-inventory.next-inventory-name"))
-                                .replace("<player>", this.getNextInventory().getOwner()));
-                var31.setItemMeta(var15);
-                var3.setItem(this.getSlot("next-inventory"), var31);
+            Material material = Material.getMaterial(this.plugin.getConfiguration()
+                    .getString("fight-inventory.next-inventory-item"));
+            if (material != null) {
+                ItemStack currentItem = new ItemStack(material);
+                ItemMeta iconMeta = currentItem.getItemMeta();
+                iconMeta.setDisplayName(CommonUtil.translateColors(this.plugin.getConfiguration()
+                        .getString("fight-inventory.next-inventory-name"))
+                        .replace("<player>", this.getNextInventory().getOwner()));
+                currentItem.setItemMeta(iconMeta);
+                inventory.setItem(this.getSlot("next-inventory"), currentItem);
             }
         }
         if (!this.leftPotions && this.left != 0) {
-            ItemStack var30 = new ItemStack(Material.MUSHROOM_SOUP);
-            ItemMeta var33 = this.applyStats(var30.getItemMeta());
-            var30.setAmount(this.left == 0 ? 1 : this.left);
-            var33.setDisplayName(
-                    CommonUtil.translateColors(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("fight-inventory.soups-left"))
-                            .replace("<soups>", this.left + ""));
-            var30.setItemMeta(var33);
-            var3.setItem(this.getSlot("pots-left"), var30);
+            ItemStack currentItem = new ItemStack(Material.MUSHROOM_SOUP);
+            ItemMeta statsMeta = this.applyStats(currentItem.getItemMeta());
+            currentItem.setAmount(this.left == 0 ? 1 : this.left);
+            statsMeta.setDisplayName(CommonUtil.translateColors(this.plugin.getConfiguration()
+                    .getString("fight-inventory.soups-left")).replace("<soups>", this.left + ""));
+            currentItem.setItemMeta(statsMeta);
+            inventory.setItem(this.getSlot("pots-left"), currentItem);
         } else {
-            ItemStack var29 = new ItemStack(Material.POTION);
-            ItemMeta var32 = this.applyStats(var29.getItemMeta());
-            var29.setDurability((short) 16421);
-            var29.setAmount(this.left == 0 ? 1 : this.left);
-            var32.setDisplayName(
-                    CommonUtil.translateColors(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("fight-inventory.pots-left"))
-                            .replace("<potions>", this.left + ""));
-            var29.setItemMeta(var32);
-            var3.setItem(this.getSlot("pots-left"), var29);
+            ItemStack currentItem = new ItemStack(Material.POTION);
+            ItemMeta statsMeta = this.applyStats(currentItem.getItemMeta());
+            currentItem.setDurability((short) 16421);
+            currentItem.setAmount(this.left == 0 ? 1 : this.left);
+            statsMeta.setDisplayName(CommonUtil.translateColors(this.plugin.getConfiguration()
+                    .getString("fight-inventory.pots-left")).replace("<potions>", this.left + ""));
+            currentItem.setItemMeta(statsMeta);
+            inventory.setItem(this.getSlot("pots-left"), currentItem);
         }
-        return var3;
+        return inventory;
     }
 
-    private ItemMeta applyStats(ItemMeta var1) {
+    private ItemMeta applyStats(ItemMeta meta) {
         if (this.statistics == null) {
-            return var1;
+            return meta;
         }
-        ArrayList var2 = new ArrayList();
-        this.plugin
-                .getConfiguration()
-                .getStringList("fight-inventory.match-stats-lore")
-                .forEach(
-                        var2x ->
-                                var2.add(
-                                        CommonUtil.translateColors(var2x)
-                                                .replace(
-                                                        "<hits>",
-                                                        Integer.toString(this.statistics.getHits()))
-                                                .replace(
-                                                        "<combo>",
-                                                        Integer.toString(
-                                                                this.statistics.getLongestCombo()))
-                                                .replace(
-                                                        "<potions_thrown>",
-                                                        Integer.toString(
-                                                                this.statistics.getPotionsThrown()))
-                                                .replace(
-                                                        "<potions_missed>",
-                                                        Integer.toString(
-                                                                this.statistics.getPotionsMissed()))
-                                                .replace(
-                                                        "<potion_accuracy>",
-                                                        this.statistics.getAccuracy() + "%")));
-        var1.setLore(var2);
-        return var1;
+        ArrayList lore = new ArrayList();
+        this.plugin.getConfiguration().getStringList("fight-inventory.match-stats-lore").forEach(line -> lore.add(
+                CommonUtil.translateColors(line).replace("<hits>", Integer.toString(this.statistics.getHits()))
+                .replace("<combo>", Integer.toString(this.statistics.getLongestCombo())).replace("<potions_thrown>",
+        Integer.toString(this.statistics.getPotionsThrown())).replace("<potions_missed>",
+                Integer.toString(this.statistics.getPotionsMissed())).replace("<potion_accuracy>",
+                this.statistics.getAccuracy() + "%")));
+        meta.setLore(lore);
+        return meta;
     }
 
     public int getSlots() {
@@ -564,42 +469,42 @@ public class FightInventory implements Serializable {
 
     @Deprecated
     public String toLegacyString() {
-        StringBuilder var1 = new StringBuilder();
-        var1.append(this.owner);
-        var1.append(":").append(this.ownerUUID.toString());
-        var1.append(":").append(this.inventoryUUID.toString());
-        var1.append(":").append(this.health);
-        var1.append(":").append(this.dead);
-        var1.append(":").append(this.food);
-        var1.append(":").append(ItemStackUtil.serializeItem(this.helmet));
-        var1.append(":").append(ItemStackUtil.serializeItem(this.chestplate));
-        var1.append(":").append(ItemStackUtil.serializeItem(this.leggings));
-        var1.append(":").append(ItemStackUtil.serializeItem(this.boots));
-        String var2 = "";
-        var1.append(":");
-        for (ItemStack var6 : this.mainInv) {
-            var1.append(var2);
-            var1.append(ItemStackUtil.serializeItem(var6));
-            var2 = ", ";
+        StringBuilder builder = new StringBuilder();
+        builder.append(this.owner);
+        builder.append(":").append(this.ownerUUID.toString());
+        builder.append(":").append(this.inventoryUUID.toString());
+        builder.append(":").append(this.health);
+        builder.append(":").append(this.dead);
+        builder.append(":").append(this.food);
+        builder.append(":").append(ItemStackUtil.serializeItem(this.helmet));
+        builder.append(":").append(ItemStackUtil.serializeItem(this.chestplate));
+        builder.append(":").append(ItemStackUtil.serializeItem(this.leggings));
+        builder.append(":").append(ItemStackUtil.serializeItem(this.boots));
+        String separator = "";
+        builder.append(":");
+        for (ItemStack item : this.mainInv) {
+            builder.append(separator);
+            builder.append(ItemStackUtil.serializeItem(item));
+            separator = ", ";
         }
         if (!this.effects.isEmpty()) {
-            var2 = "";
-            var1.append(":");
-            for (PotionEffect var9 : this.effects) {
-                var1.append(var2);
-                var1.append(EffectUtil.effectToString(var9));
-                var2 = ", ";
+            separator = "";
+            builder.append(":");
+            for (PotionEffect potionEffect : this.effects) {
+                builder.append(separator);
+                builder.append(EffectUtil.effectToString(potionEffect));
+                separator = ", ";
             }
         }
-        return var1.toString();
+        return builder.toString();
     }
 
     public FightStatistics getStatistics() {
         return this.statistics;
     }
 
-    public void setStatistics(FightStatistics var1) {
-        this.statistics = var1;
+    public void setStatistics(FightStatistics statistics) {
+        this.statistics = statistics;
     }
 
     public int getPotionsLeft() {
@@ -610,78 +515,78 @@ public class FightInventory implements Serializable {
         return this.inventoryUUID;
     }
 
-    public void setUUID(UUID var1) {
-        this.inventoryUUID = var1;
+    public void setUUID(UUID inventoryUUID) {
+        this.inventoryUUID = inventoryUUID;
     }
 
-    private int getSlot(String var1) {
-        int var2 = this.plugin.getConfiguration().getInt("fight-inventory." + var1 + "-slot");
-        int var3 = this.getSlots();
-        return var2 >= var3 ? var3 - 1 : var2;
+    private int getSlot(String name) {
+        int fightInventory = this.plugin.getConfiguration().getInt("fight-inventory." + name + "-slot");
+        int slots = this.getSlots();
+        return fightInventory >= slots ? slots - 1 : fightInventory;
     }
 
     public double getHealth() {
         return this.health;
     }
 
-    public void setHealth(double var1) {
-        this.health = var1;
+    public void setHealth(double health) {
+        this.health = health;
     }
 
     public Collection<PotionEffect> getEffects() {
         return this.effects;
     }
 
-    public void setEffects(Collection<PotionEffect> var1) {
-        this.effects = var1;
+    public void setEffects(Collection<PotionEffect> effects) {
+        this.effects = effects;
     }
 
     public String getOwner() {
         return this.owner;
     }
 
-    public void setOwner(String var1) {
-        this.owner = var1;
+    public void setOwner(String owner) {
+        this.owner = owner;
     }
 
     public ItemStack[] getMainInv() {
         return this.mainInv;
     }
 
-    public void setMainInv(ItemStack[] var1) {
-        this.mainInv = var1;
+    public void setMainInv(ItemStack[] mainInv) {
+        this.mainInv = mainInv;
     }
 
     public boolean isDead() {
         return this.dead;
     }
 
-    public void setDead(boolean var1) {
-        this.dead = var1;
+    public void setDead(boolean dead) {
+        this.dead = dead;
     }
 
     public int getFood() {
         return this.food;
     }
 
-    public void setFood(int var1) {
-        this.food = var1;
+    public void setFood(int food) {
+        this.food = food;
     }
 
     public ItemStack getHelmet() {
         return this.helmet;
     }
 
-    public void setHelmet(ItemStack var1) {
-        this.helmet = var1;
+    public void setHelmet(ItemStack helmet) {
+        this.helmet = helmet;
     }
 
     public ItemStack getChestplate() {
         return this.chestplate;
     }
 
-    public void setChestplate(ItemStack var1) {
-        this.chestplate = var1;
+    public void setChestplate(ItemStack chestplate) {
+        this.chestplate = chestplate;
     }
 
     public boolean createdLongTimeAgo() {
@@ -692,31 +597,31 @@ public class FightInventory implements Serializable {
         return this.leggings;
     }
 
-    public void setLeggings(ItemStack var1) {
-        this.leggings = var1;
+    public void setLeggings(ItemStack leggings) {
+        this.leggings = leggings;
     }
 
     public ItemStack getBoots() {
         return this.boots;
     }
 
-    public void setBoots(ItemStack var1) {
-        this.boots = var1;
+    public void setBoots(ItemStack boots) {
+        this.boots = boots;
     }
 
     public UUID getOwnerUUID() {
         return this.ownerUUID;
     }
 
-    public void setOwnerUUID(UUID var1) {
-        this.ownerUUID = var1;
+    public void setOwnerUUID(UUID ownerUUID) {
+        this.ownerUUID = ownerUUID;
     }
 
     public FightInventory getNextInventory() {
         return this.nextInventory;
     }
 
-    public void setNextInventory(FightInventory var1) {
-        this.nextInventory = var1;
+    public void setNextInventory(FightInventory nextInventory) {
+        this.nextInventory = nextInventory;
     }
 }

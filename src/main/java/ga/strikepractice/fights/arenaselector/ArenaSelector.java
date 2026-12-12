@@ -18,53 +18,48 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 public class ArenaSelector implements InventoryHolder {
-
     public static String inventoryTitle;
-
     public static ItemStack randomArenaIcon;
-
     private final Consumer<Arena> callback;
-
     private BattleKit kit;
 
-    public static void open(Player var0, BattleKit var1, Consumer<Arena> var2) {
+    public static void open(Player player, BattleKit kit, Consumer<Arena> consumer) {
         if (StrikePractice.getInstance().getConfiguration().getBoolean("modern-kit-guis")) {
-            new ArenaSelectorMenu(var0, var1, var2).openAsync();
+            new ArenaSelectorMenu(player, kit, consumer).openAsync();
         } else {
-            new ArenaSelector(var0, var1, var2);
+            new ArenaSelector(player, kit, consumer);
         }
     }
 
-    public ArenaSelector(Player var1, BattleKit var2, Consumer<Arena> var3) {
-        this.callback = var3;
+    public ArenaSelector(Player player, BattleKit kit, Consumer<Arena> callback) {
+        this.callback = callback;
         try {
-            if (inventoryTitle != null
-                    && randomArenaIcon != null
-                    && PermissionsManager.hasPermission(var1, Permission.MAP_SELECTOR)) {
-                this.kit = var2;
-                StrikePractice var4 = StrikePractice.getInstance();
-                Set var5 = var4.getArenasManager().getArenasForKit(var1, var2);
-                int var6 = var4.practiceUtils.roundInventorySize(var5.size() + 18);
-                Inventory var7 = Bukkit.createInventory(this, var6, inventoryTitle);
-                HashSet var8 = new HashSet(var5.size() / 3 + 5);
-                for (Arena var10 : (Iterable<Arena>) (var5)) {
-                    ItemStack var11 = var10.getIcon();
-                    if (var11 == null) {
-                        Bukkit.getLogger().warning("Invalid arena icon " + var10.getName());
+            if (inventoryTitle != null && randomArenaIcon != null
+                    && PermissionsManager.hasPermission(player, Permission.MAP_SELECTOR)) {
+                this.kit = kit;
+                StrikePractice plugin = StrikePractice.getInstance();
+                Set availableArenas = plugin.getArenasManager().getArenasForKit(player, kit);
+                int inventorySize = plugin.practiceUtils.roundInventorySize(availableArenas.size() + 18);
+                Inventory inventory = Bukkit.createInventory(this, inventorySize, inventoryTitle);
+                HashSet usedSlots = new HashSet(availableArenas.size() / 3 + 5);
+                for (Arena arena : (Iterable<Arena>) (availableArenas)) {
+                    ItemStack icon = arena.getIcon();
+                    if (icon == null) {
+                        Bukkit.getLogger().warning("Invalid arena icon " + arena.getName());
                     } else {
-                        var8.add(var11);
+                        usedSlots.add(icon);
                     }
                 }
-                for (ItemStack var14 : (Iterable<ItemStack>) (var8)) {
-                    var7.addItem(new ItemStack[] {var14});
+                for (ItemStack item : (Iterable<ItemStack>) (usedSlots)) {
+                    inventory.addItem(new ItemStack[] {item});
                 }
-                var7.setItem(var7.getSize() - 5, randomArenaIcon);
-                var1.openInventory(var7);
+                inventory.setItem(inventory.getSize() - 5, randomArenaIcon);
+                player.openInventory(inventory);
             } else {
                 this.callback.accept(null);
             }
-        } catch (Exception var12) {
-            var12.printStackTrace();
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
     }
 

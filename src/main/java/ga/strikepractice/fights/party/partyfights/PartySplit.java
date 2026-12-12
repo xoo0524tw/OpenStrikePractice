@@ -35,125 +35,104 @@ import java.util.UUID;
 
 @APIClass
 public class PartySplit extends AbstractFight implements BestOfFight, PartyFight {
-
     private final StrikePractice plugin;
-
     private final Party party;
-
     public final HashSet<String> alive;
-
     public final HashSet<String> alive2;
-
     private HashSet<String> team;
-
     private HashSet<String> team2;
-
     private boolean ended;
-
     private BestOf bestOf;
-
     private boolean breaktime;
-
     private final UUID team1BestOfId;
-
     private final UUID team2BestOfId;
 
     private final Set<String> participants = new LinkedHashSet<>();
 
-    public PartySplit(StrikePractice var1, Party var2, BattleKit var3) {
-        this.plugin = var1;
-        this.party = var2;
-        this.kit = var3;
-        int var4 = (int) Math.ceil(var2.getMembersNames().size() / 2.0);
-        this.alive = new HashSet<>(var4);
-        this.alive2 = new HashSet<>(var4);
+    public PartySplit(StrikePractice plugin, Party party, BattleKit kit) {
+        this.plugin = plugin;
+        this.party = party;
+        this.kit = kit;
+        int teamSize = (int) Math.ceil(party.getMembersNames().size() / 2.0);
+        this.alive = new HashSet<>(teamSize);
+        this.alive2 = new HashSet<>(teamSize);
         this.team1BestOfId = UUID.randomUUID();
         this.team2BestOfId = UUID.randomUUID();
-        if (var3 != null && var3.getBestOf() > 1) {
-            this.bestOf = this.createTeamBestOf(var3.getBestOf());
+        if (kit != null && kit.getBestOf() > 1) {
+            this.bestOf = this.createTeamBestOf(kit.getBestOf());
         }
     }
 
     @Override
     public boolean canStart() {
         if (this.arena == null) {
-            this.arena =
-                    this.plugin
-                            .getArenasManager()
-                            .getRandomArenaForKit(
-                                    PlayerUtil.getPlayer(this.party.getOwner()), this.kit);
+            this.arena = this.plugin.getArenasManager()
+                    .getRandomArenaForKit(PlayerUtil.getPlayer(this.party.getOwner()), this.kit);
         }
-        return this.arena != null
-                && !this.arena.needsRollback()
-                && !this.arena.isUsing()
-                && this.arena.getLoc1() != null
-                && this.arena.getLoc2() != null
-                && this.arena.getLoc1().getWorld() != null
-                && this.arena
-                        .getLoc1()
-                        .getWorld()
-                        .getName()
-                        .equals(this.arena.getLoc2().getWorld().getName());
+        return this.arena != null && !this.arena.needsRollback() && !this.arena.isUsing()
+                && this.arena.getLoc1() != null && this.arena.getLoc2() != null
+                && this.arena.getLoc1().getWorld() != null && this.arena.getLoc1()
+                .getWorld().getName().equals(this.arena.getLoc2().getWorld().getName());
     }
 
     @Override
     public void start() {
         super.start();
-        PartySplitStartEvent var1 = new PartySplitStartEvent(this, this.party);
-        Bukkit.getPluginManager().callEvent(var1);
-        boolean var2 = var1.isCancelled();
-        if (!var2) {
-            this.setStartedAfterCountdown();
-            this.arena.setUsing(true, this);
-            this.party.setFight(this);
-            if (this.participants.isEmpty()) {
-                this.participants.addAll(this.party.getMembersNames());
-            }
-            if (this.kit != null && this.bestOf == null && this.kit.getBestOf() > 1) {
-                this.bestOf = this.createTeamBestOf(this.kit.getBestOf());
-            }
-            if (this.team == null || this.team2 == null) {
-                this.splitTeams();
-            }
-            this.startRound();
-            this.plugin.getFileManager().addFight(this.kit);
+        PartySplitStartEvent event = new PartySplitStartEvent(this, this.party);
+        Bukkit.getPluginManager().callEvent(event);
+        boolean isCancelled = event.isCancelled();
+        if (isCancelled) {
+            return;
         }
+
+        this.setStartedAfterCountdown();
+        this.arena.setUsing(true, this);
+        this.party.setFight(this);
+        if (this.participants.isEmpty()) {
+            this.participants.addAll(this.party.getMembersNames());
+        }
+        if (this.kit != null && this.bestOf == null && this.kit.getBestOf() > 1) {
+            this.bestOf = this.createTeamBestOf(this.kit.getBestOf());
+        }
+        if (this.team == null || this.team2 == null) {
+            this.splitTeams();
+        }
+        this.startRound();
+        this.plugin.getFileManager().addFight(this.kit);
     }
 
-    private void initPlayer(Player var1, Location var2, boolean var3) {
+    private void initPlayer(Player player, Location location, boolean firstTeam) {
         try {
-            if (var1.isDead()) {
-                var1.spigot().respawn();
+            if (player.isDead()) {
+                player.spigot().respawn();
             }
-            this.plugin.clear(var1, false, false);
-            if (!Teleporter.teleport(var1, var2)) {
-                this.forceEndDelayed(
-                        ChatColor.RED
-                                + "An error occurred in your fight and the fight was forced to end!");
+            this.plugin.clear(player, false, false);
+            if (!Teleporter.teleport(player, location)) {
+                this.forceEndDelayed(ChatColor.RED
+                        + "An error occurred in your fight and the fight was forced to end!");
                 return;
             }
-            AbstractFight.setCurrentFight(var1, this);
-            this.kit.giveKit(var1);
+            AbstractFight.setCurrentFight(player, this);
+            this.kit.giveKit(player);
             if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                if (var3) {
-                    this.plugin.getTagManager().setTagForNames(var1, "team1", this.alive);
-                    this.plugin.getTagManager().setTagForNames(var1, "team2", this.alive2);
+                if (firstTeam) {
+                    this.plugin.getTagManager().setTagForNames(player, "team1", this.alive);
+                    this.plugin.getTagManager().setTagForNames(player, "team2", this.alive2);
                 } else {
-                    this.plugin.getTagManager().setTagForNames(var1, "team1", this.alive2);
-                    this.plugin.getTagManager().setTagForNames(var1, "team2", this.alive);
+                    this.plugin.getTagManager().setTagForNames(player, "team1", this.alive2);
+                    this.plugin.getTagManager().setTagForNames(player, "team2", this.alive);
                 }
             }
-            this.plugin.sendMessage(var1, "fight-start-message.party-split");
-            this.kit.sendFightInfo(var1);
-        } catch (Exception var5) {
-            var5.printStackTrace();
+            this.plugin.sendMessage(player, "fight-start-message.party-split");
+            this.kit.sendFightInfo(player);
+        } catch (Exception failure) {
+            failure.printStackTrace();
             this.forceEndDelayed("Something went wrong...");
         }
     }
 
     private void startCountdown() {
-        Countdown.startCountdown(
-                this, this.getRoundPlayers(), this.kit == null || this.kit.isStickSpawn());
+        Countdown.startCountdown(this, this.getRoundPlayers(), this.kit == null || this.kit.isStickSpawn());
     }
 
     private void startRound() {
@@ -166,23 +145,23 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
         }
         this.alive.addAll(this.team);
         this.alive2.addAll(this.team2);
-        boolean var1 = this.plugin.getTagManager().isColoredTagsEnabled();
-        for (String var3 : this.alive) {
-            Player var4 = PlayerUtil.getPlayer(var3);
-            if (var4 != null) {
-                if (this.plugin.getSpectatorHandler().isSpectator(var4)) {
-                    this.plugin.getSpectatorHandler().removeSpectator(var4, false);
+        boolean isColoredTagsEnabled = this.plugin.getTagManager().isColoredTagsEnabled();
+        for (String playerName : this.alive) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null) {
+                if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                    this.plugin.getSpectatorHandler().removeSpectator(player, false);
                 }
-                this.initPlayer(var4, this.arena.getLoc1(), true, var1);
+                this.initPlayer(player, this.arena.getLoc1(), true, isColoredTagsEnabled);
             }
         }
-        for (String var6 : this.alive2) {
-            Player var7 = PlayerUtil.getPlayer(var6);
-            if (var7 != null) {
-                if (this.plugin.getSpectatorHandler().isSpectator(var7)) {
-                    this.plugin.getSpectatorHandler().removeSpectator(var7, false);
+        for (String playerName : this.alive2) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null) {
+                if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                    this.plugin.getSpectatorHandler().removeSpectator(player, false);
                 }
-                this.initPlayer(var7, this.arena.getLoc2(), false, var1);
+                this.initPlayer(player, this.arena.getLoc2(), false, isColoredTagsEnabled);
             }
         }
         this.startCountdown();
@@ -193,134 +172,120 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
     }
 
     @Override
-    public void handleDeath(Player var1) {
-        if (!this.ended && (!this.breaktime || this.bestOf == null)) {
-            Party var2 = Party.getParty(var1);
-            HashSet var3;
-            HashSet var4;
-            HashSet var5;
-            HashSet var6;
-            if (this.alive.contains(var1.getName())) {
-                var3 = this.alive;
-                var4 = this.alive2;
-                var5 = this.team;
-                var6 = this.team2;
-            } else {
-                if (!this.alive2.contains(var1.getName())) {
-                    return;
-                }
-                var3 = this.alive2;
-                var4 = this.alive;
-                var5 = this.team2;
-                var6 = this.team;
+    public void handleDeath(Player player) {
+        if (!(!this.ended && (!this.breaktime || this.bestOf == null))) {
+            return;
+        }
+
+        Party party = Party.getParty(player);
+        HashSet losers;
+        HashSet winners;
+        HashSet loserNames;
+        HashSet winnerNames;
+        if (this.alive.contains(player.getName())) {
+            losers = this.alive;
+            winners = this.alive2;
+            loserNames = this.team;
+            winnerNames = this.team2;
+        } else {
+            if (!this.alive2.contains(player.getName())) {
+                return;
             }
-            new FightInventory(var1, this.plugin);
-            this.plugin.clear(var1, false, true);
-            this.plugin.getSpectatorHandler().addSpectator(var1, this);
-            var3.remove(var1.getName());
-            int var7 = var3.size();
-            for (String var9 : (Iterable<String>) (var5)) {
-                Player var10 = PlayerUtil.getPlayer(var9);
-                if (var10 != null) {
-                    this.plugin.sendMessage(
-                            var10,
-                            "your-member-died",
-                            MapUtil.mapOf("<player>", var1.getName(), "<alive>", var7));
-                }
-            }
-            for (String var14 : (Iterable<String>) (var6)) {
-                Player var18 = PlayerUtil.getPlayer(var14);
-                if (var18 != null) {
-                    this.plugin.sendMessage(
-                            var18,
-                            "opponent-member-died",
-                            MapUtil.mapOf("<player>", var1.getName(), "<alive>", var7));
-                }
-            }
-            if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                this.plugin.getTagManager().removeFromTeams(var1);
-            }
-            if (var7 == 0) {
-                boolean var13 = var4 == this.alive;
-                if (!this.handleRoundOutcome(var13, var1, var4, var3)) {
-                    return;
-                }
-                Bukkit.getPluginManager().callEvent(new PartySplitEndEvent(this, var2, var4, var3));
-                this.ended = true;
-                super.ended = System.currentTimeMillis();
-                for (String var19 : (Iterable<String>) (var4)) {
-                    Player var11 = PlayerUtil.getPlayer(var19);
-                    if (var11 != null) {
-                        new FightInventory(var11, this.plugin);
-                        if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                            this.plugin.getTagManager().removeFromTeams(var11);
-                        }
-                    }
-                }
-                Bukkit.getScheduler()
-                        .scheduleSyncDelayedTask(
-                                this.plugin,
-                                () -> {
-                                    if (AbstractFight.getCurrentFight(var1) == this) {
-                                        AbstractFight.setCurrentFight(var1, null);
-                                    }
-                                    for (String var5x : var2.getMembersNames()) {
-                                        Player var6x = PlayerUtil.getPlayer(var5x);
-                                        if (var6x != null) {
-                                            if (this.plugin
-                                                    .getSpectatorHandler()
-                                                    .isSpectator(var6x)) {
-                                                this.plugin
-                                                        .getSpectatorHandler()
-                                                        .removeSpectator(var6x, true);
-                                            }
-                                            if (AbstractFight.getCurrentFight(var6x) == this) {
-                                                AbstractFight.setCurrentFight(var6x, null);
-                                            }
-                                        }
-                                    }
-                                    for (String var8 : (Iterable<String>) (var4)) {
-                                        Player var9x = PlayerUtil.getPlayer(var8);
-                                        if (var9x != null) {
-                                            this.plugin.clear(var9x, true, true);
-                                        }
-                                    }
-                                    if (var2.getFight() == this) {
-                                        var2.setFight(null);
-                                        var2.setOpponent(null);
-                                    }
-                                    if (this.arena != null) {
-                                        this.arena.setUsing(false, null);
-                                    }
-                                },
-                                20L
-                                        * this.plugin
-                                                .getConfiguration()
-                                                .getInt("wait-before-teleport")
-                                                .intValue());
-                for (String var20 : (Iterable<String>) (var5)) {
-                    Player var22 = Bukkit.getPlayer(var20);
-                    if (var22 != null) {
-                        this.plugin.sendMessage(var22, "your-team-did-not-win");
-                        this.plugin.sendTitle(
-                                var22,
-                                "your-team-did-not-win-title",
-                                "your-team-did-not-win-subtitle");
-                        SoundManager.playSound(var22, "fight-loss");
-                    }
-                }
-                for (String var21 : (Iterable<String>) (var6)) {
-                    Player var23 = Bukkit.getPlayer(var21);
-                    if (var23 != null) {
-                        this.plugin.sendMessage(var23, "your-team-won");
-                        this.plugin.sendTitle(
-                                var23, "your-team-won-title", "your-team-won-subtitle");
-                        SoundManager.playSound(var23, "fight-win");
-                    }
-                }
-                Scheduler.runAsync(() -> FightInventory.message(this, var6, var5));
+            losers = this.alive2;
+            winners = this.alive;
+            loserNames = this.team2;
+            winnerNames = this.team;
+        }
+        new FightInventory(player, this.plugin);
+        this.plugin.clear(player, false, true);
+        this.plugin.getSpectatorHandler().addSpectator(player, this);
+        losers.remove(player.getName());
+        int size = losers.size();
+        for (String playerName : (Iterable<String>) (loserNames)) {
+            Player targetPlayer = PlayerUtil.getPlayer(playerName);
+            if (targetPlayer != null) {
+                this.plugin.sendMessage(targetPlayer, "your-member-died",
+                        MapUtil.mapOf("<player>", player.getName(), "<alive>", size));
             }
         }
+        for (String playerName : (Iterable<String>) (winnerNames)) {
+            Player targetPlayer = PlayerUtil.getPlayer(playerName);
+            if (targetPlayer != null) {
+                this.plugin.sendMessage(targetPlayer, "opponent-member-died",
+                        MapUtil.mapOf("<player>", player.getName(), "<alive>", size));
+            }
+        }
+        if (this.plugin.getTagManager().isColoredTagsEnabled()) {
+            this.plugin.getTagManager().removeFromTeams(player);
+        }
+        if (size != 0) {
+            return;
+        }
+
+        boolean firstTeam = winners == this.alive;
+        if (!this.handleRoundOutcome(firstTeam, player, winners, losers)) {
+            return;
+        }
+        Bukkit.getPluginManager().callEvent(new PartySplitEndEvent(this, party, winners, losers));
+        this.ended = true;
+        super.ended = System.currentTimeMillis();
+        for (String playerName : (Iterable<String>) (winners)) {
+            Player targetPlayer = PlayerUtil.getPlayer(playerName);
+            if (targetPlayer != null) {
+                new FightInventory(targetPlayer, this.plugin);
+                if (this.plugin.getTagManager().isColoredTagsEnabled()) {
+                    this.plugin.getTagManager().removeFromTeams(targetPlayer);
+                }
+            }
+        }
+        Bukkit.getScheduler().scheduleSyncDelayedTask(this.plugin, () -> {
+            if (AbstractFight.getCurrentFight(player) == this) {
+                AbstractFight.setCurrentFight(player, null);
+            }
+            for (String playerName : party.getMembersNames()) {
+                Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                if (targetPlayer != null) {
+                    if (this.plugin.getSpectatorHandler().isSpectator(targetPlayer)) {
+                        this.plugin.getSpectatorHandler().removeSpectator(targetPlayer, true);
+                    }
+                    if (AbstractFight.getCurrentFight(targetPlayer) == this) {
+                        AbstractFight.setCurrentFight(targetPlayer, null);
+                    }
+                }
+            }
+            for (String playerName : (Iterable<String>) (winners)) {
+                Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                if (targetPlayer != null) {
+                    this.plugin.clear(targetPlayer, true, true);
+                }
+            }
+            if (party.getFight() == this) {
+                party.setFight(null);
+                party.setOpponent(null);
+            }
+            if (this.arena != null) {
+                this.arena.setUsing(false, null);
+            }
+        },
+        20L * this.plugin.getConfiguration().getInt("wait-before-teleport").intValue());
+        for (String playerName : (Iterable<String>) (loserNames)) {
+            Player targetPlayer = Bukkit.getPlayer(playerName);
+            if (targetPlayer != null) {
+                this.plugin.sendMessage(targetPlayer, "your-team-did-not-win");
+                this.plugin.sendTitle(targetPlayer, "your-team-did-not-win-title",
+                        "your-team-did-not-win-subtitle");
+                SoundManager.playSound(targetPlayer, "fight-loss");
+            }
+        }
+        for (String playerName : (Iterable<String>) (winnerNames)) {
+            Player targetPlayer = Bukkit.getPlayer(playerName);
+            if (targetPlayer != null) {
+                this.plugin.sendMessage(targetPlayer, "your-team-won");
+                this.plugin.sendTitle(targetPlayer, "your-team-won-title", "your-team-won-subtitle");
+                SoundManager.playSound(targetPlayer, "fight-win");
+            }
+        }
+        Scheduler.runAsync(() -> FightInventory.message(this, winnerNames, loserNames));
     }
 
     @Override
@@ -334,21 +299,17 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
     }
 
     @Override
-    public List<String> getOpponents(Player var1) {
-        String var2 = var1.getName();
-        return this.getTeam1() != null && this.getTeam2() != null
-                ? new ArrayList<>(
-                        this.getTeam1().contains(var2) ? this.getTeam2() : this.getTeam1())
-                : new ArrayList<>(0);
+    public List<String> getOpponents(Player player) {
+        String name = player.getName();
+        return this.getTeam1() != null && this.getTeam2() != null ? new ArrayList<>(
+                this.getTeam1().contains(name) ? this.getTeam2() : this.getTeam1()) : new ArrayList<>(0);
     }
 
     @Override
-    public List<String> getTeammates(Player var1) {
-        String var2 = var1.getName();
-        return this.getTeam1() != null && this.getTeam2() != null
-                ? new ArrayList<>(
-                        this.getTeam1().contains(var2) ? this.getTeam1() : this.getTeam2())
-                : new ArrayList<>(0);
+    public List<String> getTeammates(Player player) {
+        String name = player.getName();
+        return this.getTeam1() != null && this.getTeam2() != null ? new ArrayList<>(
+                this.getTeam1().contains(name) ? this.getTeam1() : this.getTeam2()) : new ArrayList<>(0);
     }
 
     public HashSet<String> getAlive1() {
@@ -378,11 +339,8 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
     }
 
     @Override
-    public void setBestOf(BestOf var1) {
-        this.bestOf =
-                var1 != null && var1.getRounds() > 1
-                        ? this.createTeamBestOf(var1.getRounds())
-                        : null;
+    public void setBestOf(BestOf bestOf) {
+        this.bestOf = bestOf != null && bestOf.getRounds() > 1 ? this.createTeamBestOf(bestOf.getRounds()) : null;
     }
 
     @Override
@@ -391,28 +349,27 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
     }
 
     @Override
-    public void forceEnd(String var1) {
+    public void forceEnd(String reason) {
         Bukkit.getPluginManager()
-                .callEvent(
-                        new PartySplitEndEvent(this, this.party, new HashSet<>(), new HashSet<>()));
-        for (String var3 : this.party.getMembersNames()) {
-            Player var4 = Bukkit.getPlayer(var3);
-            if (var4 != null) {
-                if (var1 != null) {
-                    var4.sendMessage(var1);
+                .callEvent(new PartySplitEndEvent(this, this.party, new HashSet<>(), new HashSet<>()));
+        for (String playerName : this.party.getMembersNames()) {
+            Player player = Bukkit.getPlayer(playerName);
+            if (player != null) {
+                if (reason != null) {
+                    player.sendMessage(reason);
                 }
-                if (AbstractFight.getCurrentFight(var4) == this) {
-                    AbstractFight.setCurrentFight(var4, null);
+                if (AbstractFight.getCurrentFight(player) == this) {
+                    AbstractFight.setCurrentFight(player, null);
                 }
-                if (this.plugin.getSpectatorHandler().isSpectator(var4)) {
-                    this.plugin.getSpectatorHandler().removeSpectator(var4, true);
+                if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                    this.plugin.getSpectatorHandler().removeSpectator(player, true);
                 }
-                this.plugin.resetPlayer(var4, true, true, true);
+                this.plugin.resetPlayer(player, true, true, true);
                 if (this.party.getFight() == this) {
                     this.party.setFight(null);
                 }
                 if (this.plugin.getTagManager().isColoredTagsEnabled()) {
-                    this.plugin.getTagManager().removeFromTeams(var4);
+                    this.plugin.getTagManager().removeFromTeams(player);
                 }
             }
         }
@@ -424,161 +381,139 @@ public class PartySplit extends AbstractFight implements BestOfFight, PartyFight
     }
 
     private void splitTeams() {
-        ArrayList var1 = new ArrayList<>(this.participants);
-        Collections.shuffle(var1);
-        HashSet var2 = new HashSet();
-        HashSet var3 = new HashSet();
-        for (String var5 : (Iterable<String>) (var1)) {
-            if (var3.size() > var2.size()) {
-                var2.add(var5);
+        ArrayList members = new ArrayList<>(this.participants);
+        Collections.shuffle(members);
+        HashSet team = new HashSet();
+        HashSet secondTeam = new HashSet();
+        for (String playerName : (Iterable<String>) (members)) {
+            if (secondTeam.size() > team.size()) {
+                team.add(playerName);
             } else {
-                var3.add(var5);
+                secondTeam.add(playerName);
             }
         }
-        this.team = var2;
-        this.team2 = var3;
+        this.team = team;
+        this.team2 = secondTeam;
     }
 
-    private BestOf createTeamBestOf(int var1) {
-        return new BestOf(var1) {
-
+    private BestOf createTeamBestOf(int bestOf) {
+        return new BestOf(bestOf) {
             @Override
-            public int getWins(Player var1) {
-                UUID var2 = PartySplit.this.getTeamIdFor(var1.getName());
-                return var2 == null ? 0 : super.getRoundsWon().getOrDefault(var2, 0);
+            public int getWins(Player player) {
+                UUID playerId = PartySplit.this.getTeamIdFor(player.getName());
+                return playerId == null ? 0 : super.getRoundsWon().getOrDefault(playerId, 0);
             }
         };
     }
 
-    private UUID getTeamIdFor(String var1) {
-        if (this.team != null && this.team.contains(var1)) {
+    private UUID getTeamIdFor(String playerName) {
+        if (this.team != null && this.team.contains(playerName)) {
             return this.team1BestOfId;
-        } else {
-            return this.team2 != null && this.team2.contains(var1) ? this.team2BestOfId : null;
         }
+        return this.team2 != null && this.team2.contains(playerName) ? this.team2BestOfId : null;
     }
 
     private void sendRoundMessage() {
-        if (this.bestOf != null && this.bestOf.getRounds() > 1) {
-            int var1 = this.bestOf.getRoundsWon().getOrDefault(this.team1BestOfId, 0);
-            int var2 = this.bestOf.getRoundsWon().getOrDefault(this.team2BestOfId, 0);
-            for (String var4 : this.participants) {
-                Player var5 = PlayerUtil.getPlayer(var4);
-                if (var5 != null) {
-                    boolean var6 = this.team != null && this.team.contains(var4);
-                    this.plugin.sendMessage(
-                            var5,
-                            "best-of-round",
-                            MapUtil.mapOf(
-                                    "<player1>",
-                                    "Your Team",
-                                    "<player2>",
-                                    "Opponent Team",
-                                    "<total_rounds>",
-                                    this.bestOf.getRounds(),
-                                    "<round>",
-                                    this.bestOf.getCurrentRound(),
-                                    "<player1_wins>",
-                                    var6 ? var1 : var2,
-                                    "<player2_wins>",
-                                    var6 ? var2 : var1));
-                }
+        if (!(this.bestOf != null && this.bestOf.getRounds() > 1)) {
+            return;
+        }
+
+        int firstTeamWins = this.bestOf.getRoundsWon().getOrDefault(this.team1BestOfId, 0);
+        int secondTeamWins = this.bestOf.getRoundsWon().getOrDefault(this.team2BestOfId, 0);
+        for (String playerName : this.participants) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null) {
+                boolean firstTeam = this.team != null && this.team.contains(playerName);
+                this.plugin.sendMessage(player, "best-of-round", MapUtil.mapOf("<player1>",
+                        "Your Team", "<player2>", "Opponent Team", "<total_rounds>",
+                        this.bestOf.getRounds(), "<round>", this.bestOf.getCurrentRound(), "<player1_wins>",
+                        firstTeam ? firstTeamWins : secondTeamWins, "<player2_wins>",
+                        firstTeam ? secondTeamWins : firstTeamWins));
             }
         }
     }
 
-    private void sendRoundEndTitles(boolean var1) {
-        if (this.bestOf != null) {
-            int var2 = Math.max(1, this.bestOf.getCurrentRound() - 1);
-            int var3 = this.bestOf.getRounds();
-            int var4 = this.bestOf.getRoundsWon().getOrDefault(this.team1BestOfId, 0);
-            int var5 = this.bestOf.getRoundsWon().getOrDefault(this.team2BestOfId, 0);
-            for (String var7 : this.participants) {
-                Player var8 = PlayerUtil.getPlayer(var7);
-                if (var8 != null) {
-                    boolean var9 = this.team != null && this.team.contains(var7);
-                    boolean var10 = var9 == var1;
-                    String var11 = var10 ? "round-won-title" : "round-lost-title";
-                    String var12 = var10 ? "round-won-subtitle" : "round-lost-subtitle";
-                    int var13 = var9 ? var4 : var5;
-                    int var14 = var9 ? var5 : var4;
-                    this.plugin.sendTitle(
-                            var8,
-                            var11,
-                            var12,
-                            MapUtil.mapOf(
-                                    "<round>",
-                                    var2,
-                                    "<total_rounds>",
-                                    var3,
-                                    "<own_wins>",
-                                    var13,
-                                    "<opponent_wins>",
-                                    var14,
-                                    "<opponent>",
-                                    "Opponent Team"));
-                    SoundManager.playSound(var8, var10 ? "round-win" : "round-loss");
-                }
+    private void sendRoundEndTitles(boolean firstTeamLost) {
+        if (this.bestOf == null) {
+            return;
+        }
+
+        int round = Math.max(1, this.bestOf.getCurrentRound() - 1);
+        int rounds = this.bestOf.getRounds();
+        int firstTeamWins = this.bestOf.getRoundsWon().getOrDefault(this.team1BestOfId, 0);
+        int secondTeamWins = this.bestOf.getRoundsWon().getOrDefault(this.team2BestOfId, 0);
+        for (String playerName : this.participants) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null) {
+                boolean firstTeam = this.team != null && this.team.contains(playerName);
+                boolean won = firstTeam == firstTeamLost;
+                String titleKey = won ? "round-won-title" : "round-lost-title";
+                String subtitleKey = won ? "round-won-subtitle" : "round-lost-subtitle";
+                int ownWins = firstTeam ? firstTeamWins : secondTeamWins;
+                int opposingWins = firstTeam ? secondTeamWins : firstTeamWins;
+                this.plugin.sendTitle(player, titleKey, subtitleKey, MapUtil.mapOf("<round>", round,
+                        "<total_rounds>", rounds, "<own_wins>", ownWins, "<opponent_wins>", opposingWins,
+                        "<opponent>", "Opponent Team"));
+                SoundManager.playSound(player, won ? "round-win" : "round-loss");
             }
         }
     }
 
-    private boolean handleRoundOutcome(
-            boolean var1, Player var2, HashSet<String> var3, HashSet<String> var4) {
-        if (this.bestOf != null && this.bestOf.getRounds() > 1) {
-            UUID var5 = var1 ? this.team2BestOfId : this.team1BestOfId;
-            Collection var6 = this.toPlayers(var3);
-            Collection var7 = this.toPlayers(var4);
-            boolean var8 = this.bestOf.endsNow(var5);
-            Bukkit.getPluginManager().callEvent(new RoundEndEvent(this, var8, var6, var7));
-            boolean var9 = this.bestOf.handleWin(var1 ? this.team1BestOfId : this.team2BestOfId);
-            if (var9) {
-                return true;
-            }
-            this.sendRoundEndTitles(var1);
-            this.breaktime = true;
-            this.alive.clear();
-            this.alive2.clear();
-            this.arena.rollbackArena(this);
-            int var10 = BestOf.getTicksBeforeNextRound();
-            if (var10 > 3 && var2 != null) {
-                this.plugin.getSpectatorHandler().addSpectator(var2, this);
-            }
-            Scheduler.runLater(
-                    () -> {
-                        if (!this.hasEnded()) {
-                            this.startRound();
-                        }
-                    },
-                    var10);
-            return false;
-        } else {
+    private boolean handleRoundOutcome(boolean firstTeamLost, Player player,
+            HashSet<String> winnerNames, HashSet<String> loserNames) {
+        if (!(this.bestOf != null && this.bestOf.getRounds() > 1)) {
             return true;
         }
+
+        UUID winningTeamId = firstTeamLost ? this.team2BestOfId : this.team1BestOfId;
+        Collection winners = this.toPlayers(winnerNames);
+        Collection losers = this.toPlayers(loserNames);
+        boolean matchPoint = this.bestOf.endsNow(winningTeamId);
+        Bukkit.getPluginManager().callEvent(new RoundEndEvent(this, matchPoint, winners, losers));
+        boolean roundResult = this.bestOf.handleWin(firstTeamLost ? this.team1BestOfId : this.team2BestOfId);
+        if (roundResult) {
+            return true;
+        }
+        this.sendRoundEndTitles(firstTeamLost);
+        this.breaktime = true;
+        this.alive.clear();
+        this.alive2.clear();
+        this.arena.rollbackArena(this);
+        int ticksBeforeNextRound = BestOf.getTicksBeforeNextRound();
+        if (ticksBeforeNextRound > 3 && player != null) {
+            this.plugin.getSpectatorHandler().addSpectator(player, this);
+        }
+        Scheduler.runLater(() -> {
+            if (!this.hasEnded()) {
+                this.startRound();
+            }
+        },
+        ticksBeforeNextRound);
+        return false;
     }
 
     private Collection<Player> getRoundPlayers() {
-        ArrayList var1 = new ArrayList(this.alive.size() + this.alive2.size());
-        var1.addAll(this.toPlayers(this.alive));
-        var1.addAll(this.toPlayers(this.alive2));
-        return var1;
+        ArrayList roundPlayers = new ArrayList(this.alive.size() + this.alive2.size());
+        roundPlayers.addAll(this.toPlayers(this.alive));
+        roundPlayers.addAll(this.toPlayers(this.alive2));
+        return roundPlayers;
     }
 
-    private Collection<Player> toPlayers(Collection<String> var1) {
-        ArrayList var2 = new ArrayList();
-        for (String var4 : var1) {
-            Player var5 = PlayerUtil.getPlayer(var4);
-            if (var5 != null) {
-                var2.add(var5);
+    private Collection<Player> toPlayers(Collection<String> playerNames) {
+        ArrayList players = new ArrayList();
+        for (String playerName : playerNames) {
+            Player player = PlayerUtil.getPlayer(playerName);
+            if (player != null) {
+                players.add(player);
             }
         }
-        return var2;
+        return players;
     }
 
-    private void initPlayer(Player var1, Location var2, boolean var3, boolean var4) {
-        this.initPlayer(var1, var2, var3);
-        if (!var4 && this.plugin.getTagManager().isColoredTagsEnabled()) {
-            this.plugin.getTagManager().removeFromTeams(var1);
+    private void initPlayer(Player player, Location location, boolean firstTeam, boolean skipTeamTags) {
+        this.initPlayer(player, location, firstTeam);
+        if (!skipTeamTags && this.plugin.getTagManager().isColoredTagsEnabled()) {
+            this.plugin.getTagManager().removeFromTeams(player);
         }
     }
 

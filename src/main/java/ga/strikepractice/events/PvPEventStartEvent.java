@@ -13,8 +13,8 @@ public class PvPEventStartEvent extends Event implements Cancellable {
     private boolean cancelled;
     private PvPEvent event;
 
-    public PvPEventStartEvent(PvPEvent var1) {
-        this.event = var1;
+    public PvPEventStartEvent(PvPEvent event) {
+        this.event = event;
     }
 
     public boolean isCancelled() {
@@ -25,16 +25,16 @@ public class PvPEventStartEvent extends Event implements Cancellable {
         return this.event != null ? this.event.getClass().getSimpleName() : null;
     }
 
-    public void setEvent(PvPEvent var1) {
-        this.event = var1;
+    public void setEvent(PvPEvent event) {
+        this.event = event;
     }
 
     public PvPEvent getEvent() {
         return this.event;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public HandlerList getHandlers() {

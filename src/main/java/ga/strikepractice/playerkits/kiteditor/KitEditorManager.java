@@ -25,237 +25,213 @@ import java.util.Map;
 import java.util.UUID;
 
 public class KitEditorManager {
-
     private static final Map<UUID, BattleKit> editingKits = new HashMap<>();
 
-    public static void startEditing(Player var0, BattleKit var1) {
-        if (var1.isEditable()
-                && !StrikePractice.getAPI().isInQueue(var0)
-                && !StrikePractice.getAPI().isSpectator(var0)
-                && !StrikePractice.getAPI().isInEvent(var0)) {
-            if (StrikePractice.getInstance().getConfiguration().get("editing-place") == null) {
-                var0.sendMessage(
-                        ChatColor.RED + "Editing place hasn't been set! Use /sprac setediting");
-            } else {
-                SerializableLocation var2 =
-                        SerializableLocation.fromString(
-                                StrikePractice.getInstance()
-                                        .getConfiguration()
-                                        .getString("editing-place"));
-                Teleporter.teleportDirect(var0, var2.toLocation());
-                StrikePractice.getInstance().clear(var0, false, false);
-                BattleKit var3 =
-                        StrikePractice.getInstance()
-                                .getPlayerKitsHandler()
-                                .getPlayerKits(var0)
-                                .getEditedKit(var1.getName());
-                if (var3 == null) {
-                    var3 = new DefaultBattleKit(var1.getName());
-                    var3.setInventory(new ArrayList<>(var1.getInventory()));
-                    for (ItemStack var5 : var3.getInventory()) {
-                        if (var5 != null && var5.getAmount() < 1) {
-                            var5.setAmount(1);
-                        }
-                    }
-                    var3.setHelmet(var1.getHelmet() == null ? null : var1.getHelmet().clone());
-                    if (var3.getHelmet() != null && var3.getHelmet().getAmount() < 1) {
-                        var3.getHelmet().setAmount(1);
-                    }
-                    var3.setChestplate(
-                            var1.getChestplate() == null ? null : var1.getChestplate().clone());
-                    if (var3.getChestplate() != null && var3.getChestplate().getAmount() < 1) {
-                        var3.getChestplate().setAmount(1);
-                    }
-                    var3.setLeggings(
-                            var1.getLeggings() == null ? null : var1.getLeggings().clone());
-                    if (var3.getLeggings() != null && var3.getLeggings().getAmount() < 1) {
-                        var3.getLeggings().setAmount(1);
-                    }
-                    var3.setBoots(var1.getBoots() == null ? null : var1.getBoots().clone());
-                    if (var3.getBoots() != null && var3.getBoots().getAmount() < 1) {
-                        var3.getBoots().setAmount(1);
-                    }
-                    var3.getKitTypes().clear();
-                }
-                var3.setChestAccess(var1.isChestAccess());
-                editingKits.put(var0.getUniqueId(), var1);
-                applyKitToInventory(var0, var3);
-            }
+    public static void startEditing(Player player, BattleKit kit) {
+        if (!(kit.isEditable() && !StrikePractice.getAPI().isInQueue(player)
+                && !StrikePractice.getAPI().isSpectator(player) && !StrikePractice.getAPI().isInEvent(player))) {
+            return;
         }
-    }
 
-    public static void applyKitToInventory(Player var0, BattleKit var1) {
-        if (!PlayerInventory.isInventoryModDisabled()) {
-            PlayerInventory.setContents(var0, var1.getInv());
-            if (StrikePractice.getInstance()
-                    .getConfiguration()
-                    .getBoolean("kit-editor.allow-editing-armor")) {
-                var0.getInventory().setHelmet(var1.getHelmet());
-                var0.getInventory().setChestplate(var1.getChestplate());
-                var0.getInventory().setLeggings(var1.getLeggings());
-                var0.getInventory().setBoots(var1.getBoots());
-            }
-            var0.updateInventory();
-        }
-    }
-
-    public static BattleKit getKitEditing(Player var0) {
-        return editingKits.containsKey(var0.getUniqueId())
-                ? editingKits.get(var0.getUniqueId())
-                : null;
-    }
-
-    public static void resetKit(Player var0) {
-        if (isEditing(var0)) {
-            BattleKit var1 = null;
-            BattleKit var2 = getKitEditing(var0);
-            if (var2 != null) {
-                for (BattleKit var4 : StrikePractice.getInstance().kits) {
-                    if (var2.getName().equals(var4.getName())) {
-                        var1 = var4;
-                    }
-                }
-            }
-            if (var1 != null) {
-                DefaultBattleKit var8 = new DefaultBattleKit(var1.getName());
-                var8.setInventory(new ArrayList<>(var1.getInventory()));
-                for (ItemStack var5 : var8.getInventory()) {
-                    if (var5 != null && var5.getAmount() < 1) {
-                        var5.setAmount(1);
-                    }
-                }
-                var8.setHelmet(var1.getHelmet() == null ? null : var1.getHelmet().clone());
-                if (var8.getHelmet() != null && var8.getHelmet().getAmount() < 1) {
-                    var8.getHelmet().setAmount(1);
-                }
-                var8.setChestplate(
-                        var1.getChestplate() == null ? null : var1.getChestplate().clone());
-                if (var8.getChestplate() != null && var8.getChestplate().getAmount() < 1) {
-                    var8.getChestplate().setAmount(1);
-                }
-                var8.setLeggings(var1.getLeggings() == null ? null : var1.getLeggings().clone());
-                if (var8.getLeggings() != null && var8.getLeggings().getAmount() < 1) {
-                    var8.getLeggings().setAmount(1);
-                }
-                var8.setBoots(var1.getBoots() == null ? null : var1.getBoots().clone());
-                if (var8.getBoots() != null && var8.getBoots().getAmount() < 1) {
-                    var8.getBoots().setAmount(1);
-                }
-                var8.setChestAccess(var1.isChestAccess());
-                var8.getKitTypes().clear();
-                StrikePractice.getInstance().clear(var0, false, true);
-                applyKitToInventory(var0, var8);
-                PlayerKits var10 =
-                        StrikePractice.getInstance().getPlayerKitsHandler().getPlayerKits(var0);
-                BattleKit var11 = null;
-                for (BattleKit var7 : var10.getEditedKits()) {
-                    if (var8.getName().equals(var7.getName())) {
-                        var11 = var7;
-                    }
-                }
-                if (var11 != null) {
-                    var10.getEditedKits().remove(var11);
-                }
-                var10.getEditedKits().add(var8);
-                StrikePractice.getInstance().sendMessage(var0, "kit-reset");
-                saveAsync(var0);
-            }
-        }
-    }
-
-    public static boolean isEditing(Player var0) {
-        return editingKits.containsKey(var0.getUniqueId());
-    }
-
-    public static void saveEditedKit(Player var0, BattleKit var1, String var2, ItemStack var3) {
-        DefaultBattleKit var4 = new DefaultBattleKit(var2);
-        var4.setIcon(var3);
-        if (StrikePractice.getInstance()
-                .getConfiguration()
-                .getBoolean("kit-editor.allow-editing-armor")) {
-            var4.setHelmet(
-                    var0.getInventory().getHelmet() == null
-                            ? null
-                            : var0.getInventory().getHelmet().clone());
-            var4.setChestplate(
-                    var0.getInventory().getChestplate() == null
-                            ? null
-                            : var0.getInventory().getChestplate().clone());
-            var4.setLeggings(
-                    var0.getInventory().getLeggings() == null
-                            ? null
-                            : var0.getInventory().getLeggings().clone());
-            var4.setBoots(
-                    var0.getInventory().getBoots() == null
-                            ? null
-                            : var0.getInventory().getBoots().clone());
+        if (StrikePractice.getInstance().getConfiguration().get("editing-place") == null) {
+            player.sendMessage(ChatColor.RED + "Editing place hasn't been set! Use /sprac setediting");
         } else {
-            var4.setHelmet(var1.getHelmet() == null ? null : var1.getHelmet().clone());
-            var4.setChestplate(var1.getChestplate() == null ? null : var1.getChestplate().clone());
-            var4.setLeggings(var1.getLeggings() == null ? null : var1.getLeggings().clone());
-            var4.setBoots(var1.getBoots() == null ? null : var1.getBoots().clone());
+            SerializableLocation serializableLocation = SerializableLocation.fromString(StrikePractice.getInstance()
+                    .getConfiguration().getString("editing-place"));
+            Teleporter.teleportDirect(player, serializableLocation.toLocation());
+            StrikePractice.getInstance().clear(player, false, false);
+            BattleKit selectedKit = StrikePractice.getInstance().getPlayerKitsHandler()
+                    .getPlayerKits(player).getEditedKit(kit.getName());
+            if (selectedKit == null) {
+                selectedKit = new DefaultBattleKit(kit.getName());
+                selectedKit.setInventory(new ArrayList<>(kit.getInventory()));
+                for (ItemStack item : selectedKit.getInventory()) {
+                    if (item != null && item.getAmount() < 1) {
+                        item.setAmount(1);
+                    }
+                }
+                selectedKit.setHelmet(kit.getHelmet() == null ? null : kit.getHelmet().clone());
+                if (selectedKit.getHelmet() != null && selectedKit.getHelmet().getAmount() < 1) {
+                    selectedKit.getHelmet().setAmount(1);
+                }
+                selectedKit.setChestplate(kit.getChestplate() == null ? null : kit.getChestplate().clone());
+                if (selectedKit.getChestplate() != null && selectedKit.getChestplate().getAmount() < 1) {
+                    selectedKit.getChestplate().setAmount(1);
+                }
+                selectedKit.setLeggings(kit.getLeggings() == null ? null : kit.getLeggings().clone());
+                if (selectedKit.getLeggings() != null && selectedKit.getLeggings().getAmount() < 1) {
+                    selectedKit.getLeggings().setAmount(1);
+                }
+                selectedKit.setBoots(kit.getBoots() == null ? null : kit.getBoots().clone());
+                if (selectedKit.getBoots() != null && selectedKit.getBoots().getAmount() < 1) {
+                    selectedKit.getBoots().setAmount(1);
+                }
+                selectedKit.getKitTypes().clear();
+            }
+            selectedKit.setChestAccess(kit.isChestAccess());
+            editingKits.put(player.getUniqueId(), kit);
+            applyKitToInventory(player, selectedKit);
         }
-        var4.getInventory().clear();
-        var4.setInventory(new ArrayList<>(Arrays.asList(ItemStackUtil.getContents(var0))));
-        for (ItemStack var6 : var4.getInventory()) {
-            if (var6 != null && var6.getAmount() < 1) {
-                var6.setAmount(1);
+    }
+
+    public static void applyKitToInventory(Player player, BattleKit kit) {
+        if (PlayerInventory.isInventoryModDisabled()) {
+            return;
+        }
+
+        PlayerInventory.setContents(player, kit.getInv());
+        if (StrikePractice.getInstance().getConfiguration().getBoolean("kit-editor.allow-editing-armor")) {
+            player.getInventory().setHelmet(kit.getHelmet());
+            player.getInventory().setChestplate(kit.getChestplate());
+            player.getInventory().setLeggings(kit.getLeggings());
+            player.getInventory().setBoots(kit.getBoots());
+        }
+        player.updateInventory();
+    }
+
+    public static BattleKit getKitEditing(Player player) {
+        return editingKits.containsKey(player.getUniqueId()) ? editingKits.get(player.getUniqueId()) : null;
+    }
+
+    public static void resetKit(Player player) {
+        if (!isEditing(player)) {
+            return;
+        }
+
+        BattleKit kit = null;
+        BattleKit kitEditing = getKitEditing(player);
+        if (kitEditing != null) {
+            for (BattleKit currentKit : StrikePractice.getInstance().kits) {
+                if (kitEditing.getName().equals(currentKit.getName())) {
+                    kit = currentKit;
+                }
             }
         }
-        if (var4.getHelmet() != null && var4.getHelmet().getAmount() < 1) {
-            var4.getHelmet().setAmount(1);
+        if (kit == null) {
+            return;
         }
-        if (var4.getChestplate() != null && var4.getChestplate().getAmount() < 1) {
-            var4.getChestplate().setAmount(1);
-        }
-        if (var4.getLeggings() != null && var4.getLeggings().getAmount() < 1) {
-            var4.getLeggings().setAmount(1);
-        }
-        if (var4.getBoots() != null && var4.getBoots().getAmount() < 1) {
-            var4.getBoots().setAmount(1);
-        }
-        PlayerKits var9 = StrikePractice.getInstance().getPlayerKitsHandler().getPlayerKits(var0);
-        BattleKit var10 = null;
-        for (BattleKit var8 : var9.getEditedKits()) {
-            if (var4.getName().equals(var8.getName())) {
-                var10 = var8;
+
+        DefaultBattleKit defaultBattleKit = new DefaultBattleKit(kit.getName());
+        defaultBattleKit.setInventory(new ArrayList<>(kit.getInventory()));
+        for (ItemStack item : defaultBattleKit.getInventory()) {
+            if (item != null && item.getAmount() < 1) {
+                item.setAmount(1);
             }
         }
-        if (var10 != null) {
-            var9.getEditedKits().remove(var10);
+        defaultBattleKit.setHelmet(kit.getHelmet() == null ? null : kit.getHelmet().clone());
+        if (defaultBattleKit.getHelmet() != null && defaultBattleKit.getHelmet().getAmount() < 1) {
+            defaultBattleKit.getHelmet().setAmount(1);
         }
-        if (!CheckKitItemsHelper.isValidEditedKit(var4, var1)
-                && !StrikePractice.getInstance()
-                        .getConfiguration()
-                        .getBoolean("no-kit-editor-check")) {
-            String var11 =
-                    var0.getName()
-                            + "'s player kit items differ from the original kit! This might mean the player has abused items from other kits. If this message is a bug add 'no-kit-editor-check: true' in the config.yml and report this problem.";
-            Bukkit.getLogger().info(var11);
-            var0.sendMessage(ChatColor.RED + "Invalid items in kit!");
-            if (PermissionsManager.hasPermission(var0, Permission.ADMIN)) {
-                var0.sendMessage(ChatColor.GRAY + "[Admin] See console if this is a bug.");
+        defaultBattleKit.setChestplate(kit.getChestplate() == null ? null : kit.getChestplate().clone());
+        if (defaultBattleKit.getChestplate() != null && defaultBattleKit.getChestplate().getAmount() < 1) {
+            defaultBattleKit.getChestplate().setAmount(1);
+        }
+        defaultBattleKit.setLeggings(kit.getLeggings() == null ? null : kit.getLeggings().clone());
+        if (defaultBattleKit.getLeggings() != null && defaultBattleKit.getLeggings().getAmount() < 1) {
+            defaultBattleKit.getLeggings().setAmount(1);
+        }
+        defaultBattleKit.setBoots(kit.getBoots() == null ? null : kit.getBoots().clone());
+        if (defaultBattleKit.getBoots() != null && defaultBattleKit.getBoots().getAmount() < 1) {
+            defaultBattleKit.getBoots().setAmount(1);
+        }
+        defaultBattleKit.setChestAccess(kit.isChestAccess());
+        defaultBattleKit.getKitTypes().clear();
+        StrikePractice.getInstance().clear(player, false, true);
+        applyKitToInventory(player, defaultBattleKit);
+        PlayerKits playerKits = StrikePractice.getInstance().getPlayerKitsHandler().getPlayerKits(player);
+        BattleKit selectedKit = null;
+        for (BattleKit currentKit : playerKits.getEditedKits()) {
+            if (defaultBattleKit.getName().equals(currentKit.getName())) {
+                selectedKit = currentKit;
+            }
+        }
+        if (selectedKit != null) {
+            playerKits.getEditedKits().remove(selectedKit);
+        }
+        playerKits.getEditedKits().add(defaultBattleKit);
+        StrikePractice.getInstance().sendMessage(player, "kit-reset");
+        saveAsync(player);
+    }
+
+    public static boolean isEditing(Player player) {
+        return editingKits.containsKey(player.getUniqueId());
+    }
+
+    public static void saveEditedKit(Player player, BattleKit kit, String name, ItemStack item) {
+        DefaultBattleKit defaultBattleKit = new DefaultBattleKit(name);
+        defaultBattleKit.setIcon(item);
+        if (StrikePractice.getInstance().getConfiguration().getBoolean("kit-editor.allow-editing-armor")) {
+            defaultBattleKit.setHelmet(player.getInventory().getHelmet() == null
+                    ? null : player.getInventory().getHelmet().clone());
+            defaultBattleKit.setChestplate(player.getInventory().getChestplate() == null
+                    ? null : player.getInventory().getChestplate().clone());
+            defaultBattleKit.setLeggings(player.getInventory().getLeggings() == null
+                    ? null : player.getInventory().getLeggings().clone());
+            defaultBattleKit.setBoots(player.getInventory().getBoots() == null
+                    ? null : player.getInventory().getBoots().clone());
+        } else {
+            defaultBattleKit.setHelmet(kit.getHelmet() == null ? null : kit.getHelmet().clone());
+            defaultBattleKit.setChestplate(kit.getChestplate() == null ? null : kit.getChestplate().clone());
+            defaultBattleKit.setLeggings(kit.getLeggings() == null ? null : kit.getLeggings().clone());
+            defaultBattleKit.setBoots(kit.getBoots() == null ? null : kit.getBoots().clone());
+        }
+        defaultBattleKit.getInventory().clear();
+        defaultBattleKit.setInventory(new ArrayList<>(Arrays.asList(ItemStackUtil.getContents(player))));
+        for (ItemStack currentItem : defaultBattleKit.getInventory()) {
+            if (currentItem != null && currentItem.getAmount() < 1) {
+                currentItem.setAmount(1);
+            }
+        }
+        if (defaultBattleKit.getHelmet() != null && defaultBattleKit.getHelmet().getAmount() < 1) {
+            defaultBattleKit.getHelmet().setAmount(1);
+        }
+        if (defaultBattleKit.getChestplate() != null && defaultBattleKit.getChestplate().getAmount() < 1) {
+            defaultBattleKit.getChestplate().setAmount(1);
+        }
+        if (defaultBattleKit.getLeggings() != null && defaultBattleKit.getLeggings().getAmount() < 1) {
+            defaultBattleKit.getLeggings().setAmount(1);
+        }
+        if (defaultBattleKit.getBoots() != null && defaultBattleKit.getBoots().getAmount() < 1) {
+            defaultBattleKit.getBoots().setAmount(1);
+        }
+        PlayerKits playerKits = StrikePractice.getInstance().getPlayerKitsHandler().getPlayerKits(player);
+        BattleKit selectedKit = null;
+        for (BattleKit currentKit : playerKits.getEditedKits()) {
+            if (defaultBattleKit.getName().equals(currentKit.getName())) {
+                selectedKit = currentKit;
+            }
+        }
+        if (selectedKit != null) {
+            playerKits.getEditedKits().remove(selectedKit);
+        }
+        if (!CheckKitItemsHelper.isValidEditedKit(defaultBattleKit, kit) && !StrikePractice.getInstance()
+                .getConfiguration().getBoolean("no-kit-editor-check")) {
+            String displayName = player.getName()
+                    + "'s player kit items differ from the original kit! This might mean the player has abused items from other kits. If this message is a bug add 'no-kit-editor-check: true' in the config.yml and report this problem.";
+            Bukkit.getLogger().info(displayName);
+            player.sendMessage(ChatColor.RED + "Invalid items in kit!");
+            if (PermissionsManager.hasPermission(player, Permission.ADMIN)) {
+                player.sendMessage(ChatColor.GRAY + "[Admin] See console if this is a bug.");
             }
         } else {
-            var9.getEditedKits().add(var4);
-            StrikePractice.getInstance().sendMessage(var0, "kit-saved");
-            saveAsync(var0);
+            playerKits.getEditedKits().add(defaultBattleKit);
+            StrikePractice.getInstance().sendMessage(player, "kit-saved");
+            saveAsync(player);
         }
     }
 
-    public static void leaveEditor(Player var0) {
-        editingKits.remove(var0.getUniqueId());
-        StrikePractice.getInstance().clear(var0, true, true);
+    public static void leaveEditor(Player player) {
+        editingKits.remove(player.getUniqueId());
+        StrikePractice.getInstance().clear(player, true, true);
     }
 
-    private static void saveAsync(Player var0) {
-        StrikePractice var1 = StrikePractice.getInstance();
-        Scheduler.runAsync(
-                () -> {
-                    if (var0 != null) {
-                        PlayerKits var2 = var1.getPlayerKitsHandler().getPlayerKits(var0);
-                        var2.savePlayerKitsToFile();
-                    }
-                });
+    private static void saveAsync(Player player) {
+        StrikePractice plugin = StrikePractice.getInstance();
+        Scheduler.runAsync(() -> {
+            if (player != null) {
+                PlayerKits playerKits = plugin.getPlayerKitsHandler().getPlayerKits(player);
+                playerKits.savePlayerKitsToFile();
+            }
+        });
     }
 }

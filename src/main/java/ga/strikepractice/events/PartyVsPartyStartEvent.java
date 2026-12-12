@@ -9,10 +9,10 @@ public class PartyVsPartyStartEvent extends FightStartEvent {
     private final Party challangerParty;
     private final Party enemyParty;
 
-    public PartyVsPartyStartEvent(PartyVsParty var1, Party var2, Party var3) {
-        super(var1);
-        this.challangerParty = var2;
-        this.enemyParty = var3;
+    public PartyVsPartyStartEvent(PartyVsParty partyVsParty, Party challangerParty, Party enemyParty) {
+        super(partyVsParty);
+        this.challangerParty = challangerParty;
+        this.enemyParty = enemyParty;
     }
 
     public Party getChallangerParty() {

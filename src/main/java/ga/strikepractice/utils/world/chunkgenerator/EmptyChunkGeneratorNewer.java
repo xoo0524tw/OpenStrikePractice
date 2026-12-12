@@ -9,13 +9,11 @@ import org.bukkit.generator.ChunkGenerator.ChunkData;
 import java.util.Random;
 
 public class EmptyChunkGeneratorNewer extends ChunkGenerator {
-    private static final EmptyChunkGeneratorNewer emptyChunkGenerator =
-            new EmptyChunkGeneratorNewer();
+    private static final EmptyChunkGeneratorNewer emptyChunkGenerator = new EmptyChunkGeneratorNewer();
     private final byte[] buf = new byte[65536];
 
-    public ChunkData generateChunkData(
-            World var1, Random var2, int var3, int var4, BiomeGrid var5) {
-        return Bukkit.createChunkData(var1);
+    public ChunkData generateChunkData(World world, Random random, int chunkX, int chunkZ, BiomeGrid biomeGrid) {
+        return Bukkit.createChunkData(world);
     }
 
     public static EmptyChunkGeneratorNewer getEmptychunkgenerator() {

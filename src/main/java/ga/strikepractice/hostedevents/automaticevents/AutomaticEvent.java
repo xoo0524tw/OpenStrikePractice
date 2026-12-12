@@ -24,34 +24,27 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
 public class AutomaticEvent {
-
     private final StrikePractice plugin;
-
     private AutomaticEventType type;
-
     private final BattleKit kit;
-
     private String juggernautPlayer;
-
     private boolean started;
-
     private String hoster;
-
     private Callback<Integer> callback;
 
-    public AutomaticEvent(StrikePractice var1, String var2, BattleKit var3) {
-        this.plugin = var1;
-        this.kit = var3;
-        String var4 = var2.toLowerCase();
-        if (var4.equals("lms")) {
+    public AutomaticEvent(StrikePractice plugin, String eventName, BattleKit kit) {
+        this.plugin = plugin;
+        this.kit = kit;
+        String lowerCase = eventName.toLowerCase();
+        if (lowerCase.equals("lms")) {
             this.type = AutomaticEventType.ym;
-        } else if (var4.equals("brackets")) {
+        } else if (lowerCase.equals("brackets")) {
             this.type = AutomaticEventType.yk;
-        } else if (var4.equals("juggernaut")) {
+        } else if (lowerCase.equals("juggernaut")) {
             this.type = AutomaticEventType.yn;
-        } else if (var4.equals("koth")) {
+        } else if (lowerCase.equals("koth")) {
             this.type = AutomaticEventType.yl;
-        } else if (var4.equals("sumo")) {
+        } else if (lowerCase.equals("sumo")) {
             this.type = AutomaticEventType.yo;
         }
         if (this.canStart()) {
@@ -59,19 +52,18 @@ public class AutomaticEvent {
         }
     }
 
-    public AutomaticEvent(StrikePractice var1, String var2) {
-        this(var1, var2, (BattleKit) null);
+    public AutomaticEvent(StrikePractice plugin, String eventName) {
+        this(plugin, eventName, (BattleKit) null);
     }
 
-    public AutomaticEvent(StrikePractice var1, String var2, String var3) {
-        this(var1, var2, (BattleKit) null);
-        this.juggernautPlayer = var3;
+    public AutomaticEvent(StrikePractice plugin, String eventName, String juggernautPlayer) {
+        this(plugin, eventName, (BattleKit) null);
+        this.juggernautPlayer = juggernautPlayer;
     }
 
     private boolean canStart() {
         return this.type != null
-                && !AutomaticEventTask.runningEvents.containsValue(
-                        this.type.toString().toLowerCase());
+                && !AutomaticEventTask.runningEvents.containsValue(this.type.toString().toLowerCase());
     }
 
     private BattleKit getKit() {
@@ -82,8 +74,8 @@ public class AutomaticEvent {
         return this.type;
     }
 
-    public void setHoster(String var1) {
-        this.hoster = var1;
+    public void setHoster(String hoster) {
+        this.hoster = hoster;
     }
 
     private void startCountdown() {
@@ -114,123 +106,71 @@ public class AutomaticEvent {
             KOTHCommand.open = true;
         }
         (new BukkitRunnable() {
+            int counter = AutomaticEvent.this.plugin.getConfiguration().getInt("automatic-events.broadcast.times");
 
-                    int counter =
-                            AutomaticEvent.this
-                                    .plugin
-                                    .getConfiguration()
-                                    .getInt("automatic-events.broadcast.times");
-
-                    public void run() {
-                        String var1 =
-                                AutomaticEvent.this.hoster == null
-                                        ? "Server"
-                                        : AutomaticEvent.this.hoster;
-                        String var2 =
-                                AutomaticEvent.this
-                                        .plugin
-                                        .getConfiguration()
-                                        .getString(
-                                                "automatic-events.broadcast."
-                                                        + AutomaticEvent.this
-                                                                .type
-                                                                .toString()
-                                                                .toLowerCase());
-                        BattleKit var3 =
-                                AutomaticEvent.this.kit != null
-                                        ? AutomaticEvent.this.kit
-                                        : StrikePractice.getAPI()
-                                                .getKit(AutomaticEvent.this.getKitName());
-                        if (var3 == null) {
-                            Bukkit.getLogger()
-                                    .warning(
-                                            "Invalid kit in "
-                                                    + AutomaticEvent.this.type
-                                                    + " event: "
-                                                    + AutomaticEvent.this.getKitName());
-                            Bukkit.broadcast(
-                                    "Invalid kit in "
-                                            + AutomaticEvent.this.type
-                                            + " event: "
-                                            + AutomaticEvent.this.getKitName(),
-                                    Permission.STAFF.getNode());
-                            this.cancel();
-                            if (KOTHCommand.koth != null) {
-                                KOTHCommand.koth.stop();
-                            }
-                        } else {
-                            String var4 =
-                                    AutomaticEvent.this.plugin.getPrefix()
-                                            + CommonUtil.translateColors(
-                                                    var2.replace("<player>", var1)
-                                                            .replace("<host>", var1)
-                                                            .replace("<kit>", var3.getFancyName()));
-                            if (this.counter <= 0) {
-                                try {
-                                    (new BukkitRunnable() {
-
-                                                public void run() {
-                                                    AutomaticEvent.this.start();
-                                                }
-                                            })
-                                            .runTask(AutomaticEvent.this.plugin);
-                                } catch (Exception var7) {
-                                    Bukkit.broadcastMessage(
-                                            ChatColor.RED
-                                                    + "The "
-                                                    + AutomaticEvent.this
-                                                            .type
-                                                            .toString()
-                                                            .toLowerCase()
-                                                    + " event could not be started...");
-                                }
-                                this.cancel();
-                            } else if (!AutomaticEvent.this.isAlreadyRunning()) {
-                                if (!var2.isEmpty()) {
-                                    for (Player var6 : Bukkit.getOnlinePlayers()) {
-                                        ClickableMessage.sendMessage(
-                                                var6,
-                                                var4,
-                                                "/"
-                                                        + AutomaticEvent.this
-                                                                .type
-                                                                .toString()
-                                                                .toLowerCase()
-                                                        + " join");
-                                    }
-                                }
-                            } else {
-                                this.cancel();
-                            }
-                            this.counter--;
-                        }
+            public void run() {
+                String hostName = AutomaticEvent.this.hoster == null ? "Server" : AutomaticEvent.this.hoster;
+                String automaticEventsBroadcast = AutomaticEvent.this.plugin.getConfiguration().getString(
+                        "automatic-events.broadcast." + AutomaticEvent.this.type.toString().toLowerCase());
+                BattleKit kit = AutomaticEvent.this.kit != null ? AutomaticEvent.this.kit
+                        : StrikePractice.getAPI().getKit(AutomaticEvent.this.getKitName());
+                if (kit == null) {
+                    Bukkit.getLogger().warning("Invalid kit in " + AutomaticEvent.this.type
+                            + " event: " + AutomaticEvent.this.getKitName());
+                    Bukkit.broadcast("Invalid kit in " + AutomaticEvent.this.type
+                            + " event: " + AutomaticEvent.this.getKitName(), Permission.STAFF.getNode());
+                    this.cancel();
+                    if (KOTHCommand.koth != null) {
+                        KOTHCommand.koth.stop();
                     }
-                })
-                .runTaskTimerAsynchronously(
-                        this.plugin,
-                        2L,
-                        20L
-                                * this.plugin
-                                        .getConfiguration()
-                                        .getInt("automatic-events.broadcast.delay")
-                                        .intValue());
+                } else {
+                    String message = AutomaticEvent.this.plugin.getPrefix()
+                            + CommonUtil.translateColors(automaticEventsBroadcast.replace("<player>", hostName)
+                            .replace("<host>", hostName).replace("<kit>", kit.getFancyName()));
+                    if (this.counter <= 0) {
+                        try {
+                            (new BukkitRunnable() {
+                                public void run() {
+                                    AutomaticEvent.this.start();
+                                }
+                            }).runTask(AutomaticEvent.this.plugin);
+                        } catch (Exception ignored) {
+                            Bukkit.broadcastMessage(ChatColor.RED + "The " + AutomaticEvent.this.type.toString()
+                                    .toLowerCase() + " event could not be started...");
+                        }
+                        this.cancel();
+                    } else if (!AutomaticEvent.this.isAlreadyRunning()) {
+                        if (!automaticEventsBroadcast.isEmpty()) {
+                            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                                ClickableMessage.sendMessage(onlinePlayer, message,
+                                        "/" + AutomaticEvent.this.type.toString().toLowerCase() + " join");
+                            }
+                        }
+                    } else {
+                        this.cancel();
+                    }
+                    this.counter--;
+                }
+            }
+        }).runTaskTimerAsynchronously(this.plugin, 2L, 20L * this.plugin
+                .getConfiguration().getInt("automatic-events.broadcast.delay").intValue());
     }
 
     private boolean isAlreadyRunning() {
-        for (PvPEvent var2 : PvPEvent.getCurrentPvPEvents()) {
-            if (this.type == AutomaticEventType.ym && var2 instanceof LMS) {
+        for (PvPEvent event : PvPEvent.getCurrentPvPEvents()) {
+            if (this.type == AutomaticEventType.ym && event instanceof LMS) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yk && var2 instanceof Brackets) {
+            if (this.type == AutomaticEventType.yk && event instanceof Brackets) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yn && var2 instanceof Juggernaut) {
+            if (this.type == AutomaticEventType.yn && event instanceof Juggernaut) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yl && var2 instanceof KOTH) {
+            if (this.type == AutomaticEventType.yl && event instanceof KOTH) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yo && var2 instanceof Sumo) {
+            if (this.type == AutomaticEventType.yo && event instanceof Sumo) {
                 return true;
             }
         }
@@ -238,48 +178,35 @@ public class AutomaticEvent {
     }
 
     private void start() {
-        String var1 = this.getKitName();
+        String kitName = this.getKitName();
         if (this.type == AutomaticEventType.ym) {
-            this.started =
-                    LMSCommand.tryToStart(
-                            Bukkit.getConsoleSender(), new String[] {"start", var1}, this.plugin);
+            this.started = LMSCommand.tryToStart(Bukkit.getConsoleSender(), new String[] {"start", kitName},
+            this.plugin);
             AutomaticEventTask.runningEvents.remove(this);
             LMSCommand.open = false;
         } else if (this.type == AutomaticEventType.yk) {
-            this.started = BracketsCommand.startBrackets(Bukkit.getConsoleSender(), var1);
+            this.started = BracketsCommand.startBrackets(Bukkit.getConsoleSender(), kitName);
             AutomaticEventTask.runningEvents.remove(this);
         } else if (this.type == AutomaticEventType.yo) {
-            this.started = SumoCommand.startSumo(Bukkit.getConsoleSender(), var1);
+            this.started = SumoCommand.startSumo(Bukkit.getConsoleSender(), kitName);
             AutomaticEventTask.runningEvents.remove(this);
         } else if (this.type == AutomaticEventType.yn) {
-            this.started =
-                    JuggernautCommand.tryToStart(
-                            Bukkit.getConsoleSender(),
-                            new String[] {
-                                "start",
-                                this.juggernautPlayer != null ? this.juggernautPlayer : "-random",
-                                this.plugin
-                                        .getConfiguration()
-                                        .getString("automatic-events.juggernaut-kit"),
-                                var1
-                            },
-                            this.plugin);
+            this.started = JuggernautCommand.tryToStart(Bukkit.getConsoleSender(), new String[] {
+                "start", this.juggernautPlayer != null ? this.juggernautPlayer : "-random",
+                        this.plugin.getConfiguration().getString("automatic-events.juggernaut-kit"), kitName
+            },
+            this.plugin);
             AutomaticEventTask.runningEvents.remove(this);
         } else if (this.type == AutomaticEventType.yl) {
-            this.started =
-                    KOTHCommand.tryToStart(
-                            Bukkit.getConsoleSender(), new String[] {var1}, this.plugin);
+            this.started = KOTHCommand.tryToStart(Bukkit.getConsoleSender(), new String[] {kitName}, this.plugin);
             AutomaticEventTask.runningEvents.remove(this);
-            KOTHCommand.open =
-                    StrikePractice.getInstance().getConfiguration().getBoolean("koth.anytime-join");
+            KOTHCommand.open = StrikePractice.getInstance().getConfiguration().getBoolean("koth.anytime-join");
         } else {
             (new BukkitRunnable() {
-
-                        public void run() {
-                            AutomaticEventTask.runningEvents.remove(AutomaticEvent.this);
-                        }
-                    })
-                    .runTaskLaterAsynchronously(this.plugin, 1200L);
+                public void run() {
+                    AutomaticEventTask.runningEvents.remove(AutomaticEvent.this);
+                }
+            }).runTaskLaterAsynchronously(this.plugin, 1200L);
         }
         if (this.callback != null) {
             this.callback.run(this.started ? 1 : -1);
@@ -299,22 +226,16 @@ public class AutomaticEvent {
             case yo:
                 return this.plugin.getConfiguration().getString("automatic-events.sumo-kit");
             case yn:
-                return this.plugin
-                        .getConfiguration()
-                        .getString("automatic-events.juggernaut-player-kit");
+                return this.plugin.getConfiguration().getString("automatic-events.juggernaut-player-kit");
             case yl:
                 return this.plugin.getConfiguration().getString("automatic-events.koth-kit");
             default:
-                Bukkit.getLogger()
-                        .warning(
-                                "Invalid kit in "
-                                        + this.type
-                                        + " event! Check configured default kit");
+                Bukkit.getLogger().warning("Invalid kit in " + this.type + " event! Check configured default kit");
                 return null;
         }
     }
 
-    public void setCallback(Callback<Integer> var1) {
-        this.callback = var1;
+    public void setCallback(Callback<Integer> callback) {
+        this.callback = callback;
     }
 }

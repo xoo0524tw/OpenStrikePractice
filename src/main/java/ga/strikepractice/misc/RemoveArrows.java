@@ -7,9 +7,9 @@ import org.bukkit.event.entity.ProjectileHitEvent;
 
 public class RemoveArrows implements Listener {
     @EventHandler
-    public void onProjHit(ProjectileHitEvent var1) {
-        if (var1.getEntity() instanceof Arrow) {
-            var1.getEntity().remove();
+    public void onProjHit(ProjectileHitEvent event) {
+        if (event.getEntity() instanceof Arrow) {
+            event.getEntity().remove();
         }
     }
 }

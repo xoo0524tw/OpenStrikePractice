@@ -12,19 +12,19 @@ public final class Explosion implements ConfigurationSerializable {
     private final float radius;
     private final boolean fire;
 
-    public Explosion(float var1, boolean var2) {
-        this.radius = var1;
-        this.fire = var2;
+    public Explosion(float radius, boolean fire) {
+        this.radius = radius;
+        this.fire = fire;
     }
 
-    public static Explosion deserialize(Map<String, Object> var0) {
-        float var1 = ((Number) var0.get("radius")).floatValue();
-        boolean var2 = (Boolean) var0.get("fire");
-        return new Explosion(var1, var2);
+    public static Explosion deserialize(Map<String, Object> map) {
+        float radius = ((Number) map.get("radius")).floatValue();
+        boolean fire = (Boolean) map.get("fire");
+        return new Explosion(radius, fire);
     }
 
-    public void explode(Location var1) {
-        var1.getWorld().createExplosion(var1, this.radius, this.fire);
+    public void explode(Location location) {
+        location.getWorld().createExplosion(location, this.radius, this.fire);
     }
 
     @Override
@@ -33,10 +33,10 @@ public final class Explosion implements ConfigurationSerializable {
     }
 
     public Map<String, Object> serialize() {
-        HashMap var1 = new HashMap();
-        var1.put("radius", this.radius);
-        var1.put("fire", this.fire);
-        return var1;
+        HashMap serialized = new HashMap();
+        serialized.put("radius", this.radius);
+        serialized.put("fire", this.fire);
+        return serialized;
     }
 
     public float getRadius() {

@@ -28,52 +28,51 @@ public class StrafeBehavior implements Behavior, ParallelBehavior {
     private int remainingInDir = 4;
     private int retryCount;
 
-    public StrafeBehavior(AITrait var1) {
-        this.aiTrait = var1;
+    public StrafeBehavior(AITrait aiTrait) {
+        this.aiTrait = aiTrait;
         this.strafeRight = RANDOM.nextBoolean();
-        this.npc = var1.getNPC();
+        this.npc = aiTrait.getNPC();
     }
 
     public void reset() {}
 
     public BehaviorStatus run() {
-        Player var1 = this.aiTrait.getTarget();
-        Player var2 = this.aiTrait.getBotPlayer();
-        if (var1 != null && var2 != null) {
-            if (this.tryStrafe()) {
-                this.lastStrafeTime = System.currentTimeMillis();
-            }
-            return BehaviorStatus.SUCCESS;
-        } else {
+        Player target = this.aiTrait.getTarget();
+        Player botPlayer = this.aiTrait.getBotPlayer();
+        if (!(target != null && botPlayer != null)) {
             return BehaviorStatus.FAILURE;
         }
+
+        if (this.tryStrafe()) {
+            this.lastStrafeTime = System.currentTimeMillis();
+        }
+        return BehaviorStatus.SUCCESS;
     }
 
     public boolean shouldExecute() {
         if (System.currentTimeMillis() - this.lastStrafeTime < STRAFE_COOLDOWN_MS) {
             return false;
         }
-        Player var1 = this.aiTrait.getBotPlayer();
-        if (var1 == null) {
+        Player botPlayer = this.aiTrait.getBotPlayer();
+        if (botPlayer == null) {
             return false;
         }
         if (!this.aiTrait.isBotComboing()) {
             return false;
         }
-        if (this.aiTrait.getBotSettings().getStrafeRequiredCombo()
-                > this.aiTrait.getCurrentCombo()) {
+        if (this.aiTrait.getBotSettings().getStrafeRequiredCombo() > this.aiTrait.getCurrentCombo()) {
             return false;
         }
-        Player var2 = this.aiTrait.getTarget();
-        if (var2 == null) {
+        Player target = this.aiTrait.getTarget();
+        if (target == null) {
             return false;
         }
-        if (var2.getWorld() != var1.getWorld()) {
+        if (target.getWorld() != botPlayer.getWorld()) {
             return false;
         }
-        double var3 = this.aiTrait.getBotSettings().getReach();
-        double var5 = var1.getLocation().distance(var2.getLocation());
-        if (var3 < var5) {
+        double reach = this.aiTrait.getBotSettings().getReach();
+        double distance = botPlayer.getLocation().distance(target.getLocation());
+        if (reach < distance) {
             return false;
         }
         this.strafeRight = RANDOM.nextBoolean();
@@ -86,49 +85,47 @@ public class StrafeBehavior implements Behavior, ParallelBehavior {
             this.retryCount = 0;
             return false;
         }
-        Entity var1 = this.npc.getEntity();
-        Location var2 = var1.getLocation();
-        Location var3 = this.aiTrait.getTarget().getLocation();
-        Vector var4 = var3.toVector().subtract(var2.toVector()).normalize();
-        double var5 = this.aiTrait.getBotSettings().getStrafeMinDistance();
-        double var7 = this.aiTrait.getBotSettings().getStrafeMaxDistance();
-        double var9 = var5 + (var7 - var5) * RANDOM.nextDouble();
-        Vector var11 = this.calculateStrafeVelocity(var1.getVelocity().getY(), var4, var9);
-        Navigator var12 = this.npc.getNavigator();
-        Location var13 = var2.clone().add(var11);
-        if (var12.canNavigateTo(var13.add(0.0, 0.1, 0.0))) {
-            if (!(var1.getFallDistance() > 0.0F) && var1.isOnGround()) {
-                var1.setVelocity(var11);
-                this.npc.faceLocation(var3);
-                this.retryCount = 0;
-                if (--this.remainingInDir <= 0) {
-                    this.remainingInDir = 4;
-                    this.strafeRight = !this.strafeRight;
-                }
-                return true;
-            } else {
-                return false;
-            }
-        } else {
+        Entity entity = this.npc.getEntity();
+        Location location = entity.getLocation();
+        Location targetLocation = this.aiTrait.getTarget().getLocation();
+        Vector vector = targetLocation.toVector().subtract(location.toVector()).normalize();
+        double strafeMinDistance = this.aiTrait.getBotSettings().getStrafeMinDistance();
+        double strafeMaxDistance = this.aiTrait.getBotSettings().getStrafeMaxDistance();
+        double strafeSpeed = strafeMinDistance + (strafeMaxDistance - strafeMinDistance) * RANDOM.nextDouble();
+        Vector strafeVelocity = this.calculateStrafeVelocity(entity.getVelocity().getY(), vector, strafeSpeed);
+        Navigator navigator = this.npc.getNavigator();
+        Location otherLocation = location.clone().add(strafeVelocity);
+        if (!navigator.canNavigateTo(otherLocation.add(0.0, 0.1, 0.0))) {
             this.strafeRight = !this.strafeRight;
             this.retryCount++;
             return this.tryStrafe();
         }
+
+        if (!(!(entity.getFallDistance() > 0.0F) && entity.isOnGround())) {
+            return false;
+        }
+
+        entity.setVelocity(strafeVelocity);
+        this.npc.faceLocation(targetLocation);
+        this.retryCount = 0;
+        if (--this.remainingInDir <= 0) {
+            this.remainingInDir = 4;
+            this.strafeRight = !this.strafeRight;
+        }
+        return true;
     }
 
-    private Vector calculateStrafeVelocity(double var1, Vector var3, double var4) {
-        double var6 = this.strafeRight ? -var3.getZ() : var3.getZ();
-        double var8 = this.strafeRight ? var3.getX() : -var3.getX();
-        double var10 = Math.sqrt(var6 * var6 + var8 * var8);
-        double var12 = var6 / var10;
-        double var14 = var8 / var10;
-        double var16 = var12 * var4;
-        double var18 = var14 * var4;
-        Vector var20 = this.npc.getEntity().getVelocity();
-        double var21 = 0.7;
-        return new Vector(
-                var20.getX() * 0.30000000000000004 + var16 * 0.7,
-                var1,
-                var20.getZ() * 0.30000000000000004 + var18 * 0.7);
+    private Vector calculateStrafeVelocity(double verticalVelocity, Vector direction, double speed) {
+        double z = this.strafeRight ? -direction.getZ() : direction.getZ();
+        double x = this.strafeRight ? direction.getX() : -direction.getX();
+        double magnitude = Math.sqrt(z * z + x * x);
+        double unitX = z / magnitude;
+        double unitZ = x / magnitude;
+        double strafeX = unitX * speed;
+        double strafeZ = unitZ * speed;
+        Vector velocity = this.npc.getEntity().getVelocity();
+        double unusedWeight = 0.7;
+        return new Vector(velocity.getX() * 0.30000000000000004 + strafeX * 0.7,
+                verticalVelocity, velocity.getZ() * 0.30000000000000004 + strafeZ * 0.7);
     }
 }

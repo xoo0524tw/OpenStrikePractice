@@ -11,9 +11,9 @@ public class PartyLeaveEvent extends Event {
     private final Player player;
     private final Party party;
 
-    public PartyLeaveEvent(Player var1, Party var2) {
-        this.player = var1;
-        this.party = var2;
+    public PartyLeaveEvent(Player player, Party party) {
+        this.player = player;
+        this.party = party;
     }
 
     public Player getPlayer() {

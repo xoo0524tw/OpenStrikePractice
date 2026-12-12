@@ -13,57 +13,55 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import java.lang.reflect.Method;
 
 public class SoupListener implements Listener {
-
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onPlayerInteract(PlayerInteractEvent var1) {
-        if (var1.getItem() != null
-                && var1.getItem().getType() == Material.MUSHROOM_SOUP
-                && (var1.getAction() == Action.RIGHT_CLICK_AIR
-                        || var1.getAction() == Action.RIGHT_CLICK_BLOCK
-                        || this.secondHand(var1))) {
-            var1.setCancelled(true);
-            Player var2 = var1.getPlayer();
-            Player var3 = var1.getPlayer();
-            if (var3.getHealth() < var3.getMaxHealth() - 7.0) {
-                var3.setHealth(var3.getHealth() + 7.0);
-                this.replaceSoupWithBowl(var1);
-            } else if (var3.getHealth() < var3.getMaxHealth()) {
-                var3.setHealth(var3.getMaxHealth());
-                this.replaceSoupWithBowl(var1);
-            } else if (var2.getFoodLevel() < 13) {
-                var2.setFoodLevel(var2.getFoodLevel() + 7);
-                this.replaceSoupWithBowl(var1);
-                if (var2.getSaturation() < 13.0F) {
-                    var2.setSaturation(var2.getSaturation() + 7.0F);
-                } else {
-                    var2.setSaturation(20.0F);
-                }
-            } else if (var2.getFoodLevel() < 20) {
-                var2.setFoodLevel(20);
-                this.replaceSoupWithBowl(var1);
-                if (var2.getSaturation() < 13.0F) {
-                    var2.setSaturation(var2.getSaturation() + 7.0F);
-                } else {
-                    var2.setSaturation(20.0F);
-                }
+    public void onPlayerInteract(PlayerInteractEvent event) {
+        if (!(event.getItem() != null && event.getItem().getType() == Material.MUSHROOM_SOUP
+                && (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK
+                || this.secondHand(event)))) {
+            return;
+        }
+
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        Player targetPlayer = event.getPlayer();
+        if (targetPlayer.getHealth() < targetPlayer.getMaxHealth() - 7.0) {
+            targetPlayer.setHealth(targetPlayer.getHealth() + 7.0);
+            this.replaceSoupWithBowl(event);
+        } else if (targetPlayer.getHealth() < targetPlayer.getMaxHealth()) {
+            targetPlayer.setHealth(targetPlayer.getMaxHealth());
+            this.replaceSoupWithBowl(event);
+        } else if (player.getFoodLevel() < 13) {
+            player.setFoodLevel(player.getFoodLevel() + 7);
+            this.replaceSoupWithBowl(event);
+            if (player.getSaturation() < 13.0F) {
+                player.setSaturation(player.getSaturation() + 7.0F);
+            } else {
+                player.setSaturation(20.0F);
+            }
+        } else if (player.getFoodLevel() < 20) {
+            player.setFoodLevel(20);
+            this.replaceSoupWithBowl(event);
+            if (player.getSaturation() < 13.0F) {
+                player.setSaturation(player.getSaturation() + 7.0F);
+            } else {
+                player.setSaturation(20.0F);
             }
         }
     }
 
-    private void replaceSoupWithBowl(PlayerInteractEvent var1) {
-        var1.getItem().setType(Material.BOWL);
-        var1.getPlayer().updateInventory();
+    private void replaceSoupWithBowl(PlayerInteractEvent event) {
+        event.getItem().setType(Material.BOWL);
+        event.getPlayer().updateInventory();
     }
 
-    private boolean secondHand(PlayerInteractEvent var1) {
-        if (StrikePractice.getInstance().getNMSProvider().isOver188
-                && (var1.getAction() == Action.LEFT_CLICK_AIR
-                        || var1.getAction() == Action.LEFT_CLICK_BLOCK)) {
+    private boolean secondHand(PlayerInteractEvent event) {
+        if (StrikePractice.getInstance().getNMSProvider().isOver188 && (event.getAction() == Action.LEFT_CLICK_AIR
+                || event.getAction() == Action.LEFT_CLICK_BLOCK)) {
             try {
-                Method var2 = var1.getClass().getMethod("getHand");
-                Object var3 = var2.invoke(var1);
-                return var3.toString().equals("OFF_HAND");
-            } catch (Exception var4) {
+                Method method = event.getClass().getMethod("getHand");
+                Object offHand = method.invoke(event);
+                return offHand.toString().equals("OFF_HAND");
+            } catch (Exception ignored) {
             }
         }
         return false;

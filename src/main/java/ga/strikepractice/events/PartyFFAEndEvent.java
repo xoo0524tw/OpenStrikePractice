@@ -11,10 +11,10 @@ public class PartyFFAEndEvent extends FightEndEvent {
     private final Player winner;
     private final Party party;
 
-    public PartyFFAEndEvent(PartyFFA var1, Party var2, Player var3) {
-        super(var1);
-        this.party = var2;
-        this.winner = var3;
+    public PartyFFAEndEvent(PartyFFA partyFFA, Party party, Player winner) {
+        super(partyFFA);
+        this.party = party;
+        this.winner = winner;
     }
 
     public Party getParty() {

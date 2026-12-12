@@ -11,17 +11,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 public abstract class SingularMenu extends Menu {
-
     private final Inventory inventory;
 
     protected final Map<StrikeButton, int[]> buttonSlots = new HashMap<>();
 
     private final Map<Integer, StrikeButton> slotButtons = new HashMap<>();
 
-    public SingularMenu(String var1, Player var2, MenuSize var3) {
-        super(var2, var3, CommonUtil.translateColors(var1));
-        this.inventory =
-                this.getPlugin().getServer().createInventory(this, var3.getSize(), this.getTitle());
+    public SingularMenu(String title, Player player, MenuSize menuSize) {
+        super(player, menuSize, CommonUtil.translateColors(title));
+        this.inventory = this.getPlugin().getServer().createInventory(this, menuSize.getSize(), this.getTitle());
     }
 
     public Inventory getInventory() {
@@ -37,16 +35,15 @@ public abstract class SingularMenu extends Menu {
 
     @Override
     public void refresh() {
-        this.buttonSlots.forEach(
-                (var1, var2) -> {
-                    String var3 = this.resolveText(var1.getEnabled());
-                    if ("true".equalsIgnoreCase(var3)) {
-                        for (int var7 : var2) {
-                            this.inventory.setItem(var7, this.resolveItem(var1.getItem()));
-                            this.slotButtons.put(var7, var1);
-                        }
-                    }
-                });
+        this.buttonSlots.forEach((strikeButton, indices) -> {
+            String enabledText = this.resolveText(strikeButton.getEnabled());
+            if ("true".equalsIgnoreCase(enabledText)) {
+                for (int slot : indices) {
+                    this.inventory.setItem(slot, this.resolveItem(strikeButton.getItem()));
+                    this.slotButtons.put(slot, strikeButton);
+                }
+            }
+        });
         this.getPlayer().updateInventory();
     }
 
@@ -56,16 +53,16 @@ public abstract class SingularMenu extends Menu {
     }
 
     @Override
-    public boolean handleClick(int var1, ClickType var2) {
-        StrikeButton var3 = this.slotButtons.get(var1);
-        if (var3 != null) {
-            var3.execute(var2);
+    public boolean handleClick(int slot, ClickType clickType) {
+        StrikeButton strikeButton = this.slotButtons.get(slot);
+        if (strikeButton != null) {
+            strikeButton.execute(clickType);
         }
         return true;
     }
 
     @Override
-    public void addButton(StrikeButton var1, int... var2) {
-        this.buttonSlots.put(var1, var2);
+    public void addButton(StrikeButton strikeButton, int... indices) {
+        this.buttonSlots.put(strikeButton, indices);
     }
 }

@@ -11,21 +11,23 @@ import org.bukkit.event.inventory.CraftItemEvent;
 
 public class CraftListener implements Listener {
     @EventHandler(ignoreCancelled = true)
-    public void onCraft(CraftItemEvent var1) {
-        if (var1.getWhoClicked() instanceof Player) {
-            Player var2 = (Player) var1.getWhoClicked();
-            if (KitEditorManager.isEditing(var2)) {
-                var1.setCancelled(true);
-                return;
-            }
-            BattleKit var3 = BattleKit.getCurrentKit(var2);
-            if (var3 != null && !var3.isCraftingEnabled()) {
-                SPDebugger.debug(
-                        "Crafting cancelled for player "
-                                + var2.getName()
-                                + " (in fight, crafting not allowed by battle kit)");
-                var1.setCancelled(true);
-            }
+    public void onCraft(CraftItemEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
         }
+
+        Player whoClicked = (Player) event.getWhoClicked();
+        if (KitEditorManager.isEditing(whoClicked)) {
+            event.setCancelled(true);
+            return;
+        }
+        BattleKit currentKit = BattleKit.getCurrentKit(whoClicked);
+        if (!(currentKit != null && !currentKit.isCraftingEnabled())) {
+            return;
+        }
+
+        SPDebugger.debug("Crafting cancelled for player " + whoClicked.getName()
+                + " (in fight, crafting not allowed by battle kit)");
+        event.setCancelled(true);
     }
 }

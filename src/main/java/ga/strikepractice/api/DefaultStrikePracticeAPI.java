@@ -56,31 +56,26 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
-
     @Override
-    public UUID getCurrentFightsPlaybackUUID(Player var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1);
-        if (var2 instanceof Duel) {
-            Duel var3 = (Duel) var2;
-            if (var3.getRecorder() != null && var3.getRecorder().getRecordedMatch() != null) {
-                return var3.getRecorder().getRecordedMatch().getUUID();
+    public UUID getCurrentFightsPlaybackUUID(Player player) {
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight instanceof Duel) {
+            Duel duel = (Duel) fight;
+            if (duel.getRecorder() != null && duel.getRecorder().getRecordedMatch() != null) {
+                return duel.getRecorder().getRecordedMatch().getUUID();
             }
         }
         return null;
     }
 
     @Override
-    public boolean startPlayback(Player var1, UUID var2) {
-        for (List var4 :
-                StrikePractice.getInstance()
-                        .getRecordedMatchesManager()
-                        .getRecordedDuels()
-                        .values()) {
-            for (RecordedMatch var6 : (Iterable<RecordedMatch>) (var4)) {
-                if (var6.getUUID().equals(var2)) {
-                    ReplayFight var7 = var6.startPlayback(0);
-                    if (var7 != null) {
-                        var7.addSpectator(var1);
+    public boolean startPlayback(Player player, UUID replayId) {
+        for (List entries : StrikePractice.getInstance().getRecordedMatchesManager().getRecordedDuels().values()) {
+            for (RecordedMatch recordedMatch : (Iterable<RecordedMatch>) (entries)) {
+                if (recordedMatch.getUUID().equals(replayId)) {
+                    ReplayFight replayFight = recordedMatch.startPlayback(0);
+                    if (replayFight != null) {
+                        replayFight.addSpectator(player);
                         return true;
                     }
                 }
@@ -91,199 +86,194 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
 
     @Nullable
     @Override
-    public Party getParty(Player var1) {
-        return Party.getParty(var1);
+    public Party getParty(Player player) {
+        return Party.getParty(player);
     }
 
     @Override
-    public Party createParty(Player var1) {
-        return new DefaultParty(var1, StrikePractice.getInstance());
+    public Party createParty(Player player) {
+        return new DefaultParty(player, StrikePractice.getInstance());
     }
 
     @Override
-    public void spawnBot(
-            Location var1, String var2, String var3, List<UUID> var4, String var5, Fight var6) {
-        CitizensNPC var7 = new CitizensNPC(var2, var3, var1);
-        var7.startCombatTask(var4, var6, CitizensNPC.Difficulty.valueOf(var5.toUpperCase()));
+    public void spawnBot(Location location, String name, String skinName,
+            List<UUID> targets, String difficulty, Fight fight) {
+        CitizensNPC citizensNPC = new CitizensNPC(name, skinName, location);
+        citizensNPC.startCombatTask(targets, fight, CitizensNPC.Difficulty.valueOf(difficulty.toUpperCase()));
     }
 
     @Deprecated
     @Override
-    public void forceWin(Player var1) {
-        this.forceWinRound(var1);
+    public void forceWin(Player player) {
+        this.forceWinRound(player);
     }
 
     @Override
-    public void forceWinFight(Player var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1);
-        if (var2 instanceof BestOfFight) {
-            BestOfFight var3 = (BestOfFight) var2;
-            var3.setBestOf(null);
+    public void forceWinFight(Player player) {
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight instanceof BestOfFight) {
+            BestOfFight bestOfFight = (BestOfFight) fight;
+            bestOfFight.setBestOf(null);
         }
-        this.forceWinRound(var1);
+        this.forceWinRound(player);
     }
 
     @Override
-    public void forceWinRound(Player var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1);
-        if (var2 != null) {
-            SPDebugger.debug(var1.getName() + " set to force win in " + var2);
-            if (var2 instanceof Duel) {
-                var2.handleDeath(((Duel) var2).getOpponent(var1));
-            } else if (var2 instanceof BotDuel) {
-                for (NPC var4 : NPCUtil.getNPCRegistry()) {
-                    if (var4.getEntity() != null && !var4.getEntity().isDead()) {
-                        Fight var5 = AbstractFight.getCurrentFight(var1);
-                        if (var5 != null && var5 == var2) {
-                            ((BotDuel) var2).handleBotDeath(var4.getEntity());
-                        }
+    public void forceWinRound(Player player) {
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight == null) {
+            return;
+        }
+
+        SPDebugger.debug(player.getName() + " set to force win in " + fight);
+        if (fight instanceof Duel) {
+            fight.handleDeath(((Duel) fight).getOpponent(player));
+        } else if (fight instanceof BotDuel) {
+            for (NPC npc : NPCUtil.getNPCRegistry()) {
+                if (npc.getEntity() != null && !npc.getEntity().isDead()) {
+                    Fight participantFight = AbstractFight.getCurrentFight(player);
+                    if (participantFight != null && participantFight == fight) {
+                        ((BotDuel) fight).handleBotDeath(npc.getEntity());
                     }
                 }
-            } else if (var2 instanceof PartyVsBots) {
-                PartyVsBots var7 = (PartyVsBots) var2;
-                if (!var7.getPlayersInFight().contains(var1)) {
-                    for (String var19 : var7.getAlivePlayers()) {
-                        Player var25 = Bukkit.getPlayer(var19);
-                        var2.handleDeath(var25);
-                    }
-                } else {
-                    for (NPC var18 : NPCUtil.getNPCRegistry()) {
-                        if (var18.getEntity() != null && !var18.getEntity().isDead()) {
-                            Fight var6 = AbstractFight.getCurrentFight(var1);
-                            if (var6 != null && var6 == var2) {
-                                var7.handleBotDeath(var18.getEntity());
-                            }
-                        }
-                    }
-                }
-                this.teleportParty(Party.getParty(var1));
-            } else if (var2 instanceof PartyFFA) {
-                PartyFFA var8 = (PartyFFA) var2;
-                for (String var20 : var8.getParty().getMembersNames()) {
-                    Player var26 = PlayerUtil.getPlayer(var20);
-                    if (var26 != null && var26 != var1) {
-                        var2.handleDeath(var26);
-                    }
-                }
-                this.teleportParty(Party.getParty(var1));
-            } else if (var2 instanceof PartySplit) {
-                PartySplit var9 = (PartySplit) var2;
-                if (!var9.getTeam1().contains(var1.getName())) {
-                    for (String var22 : var9.getTeam1()) {
-                        Player var28 = PlayerUtil.getPlayer(var22);
-                        if (var28 != null) {
-                            var2.handleDeath(var28);
-                        }
-                    }
-                } else if (!var9.getTeam2().contains(var1.getName())) {
-                    for (String var21 : var9.getTeam2()) {
-                        Player var27 = PlayerUtil.getPlayer(var21);
-                        if (var27 != null) {
-                            var2.handleDeath(var27);
-                        }
-                    }
-                }
-                this.teleportParty(Party.getParty(var1));
-            } else if (var2 instanceof PartyVsParty) {
-                PartyVsParty var10 = (PartyVsParty) var2;
-                if (!var10.getParty1().getMembersNames().contains(var1.getName())) {
-                    for (String var23 : new HashSet<>(var10.getPartyAlive1())) {
-                        Player var29 = PlayerUtil.getPlayer(var23);
-                        if (var29 != null) {
-                            var2.handleDeath(var29);
-                        }
-                    }
-                }
-                if (!var10.getParty2().getMembersNames().contains(var1.getName())) {
-                    for (String var24 : new HashSet<>(var10.getPartyAlive2())) {
-                        Player var30 = PlayerUtil.getPlayer(var24);
-                        if (var30 != null) {
-                            var2.handleDeath(var30);
-                        }
-                    }
-                }
-                this.teleportParty(var10.getParty1());
-                this.teleportParty(var10.getParty2());
             }
-        }
-    }
-
-    private void teleportParty(final Party var1) {
-        (new BukkitRunnable() {
-
-                    public void run() {
-                        for (String var2 : var1.getMembersNames()) {
-                            Player var3 = Bukkit.getPlayer(var2);
-                            if (var3 != null) {
-                                DefaultStrikePracticeAPI.this.removeSpectator(var3, false);
-                                DefaultStrikePracticeAPI.this.clear(var3, true, true);
-                            }
+        } else if (fight instanceof PartyVsBots) {
+            PartyVsBots partyVsBots = (PartyVsBots) fight;
+            if (!partyVsBots.getPlayersInFight().contains(player)) {
+                for (String playerName : partyVsBots.getAlivePlayers()) {
+                    Player targetPlayer = Bukkit.getPlayer(playerName);
+                    fight.handleDeath(targetPlayer);
+                }
+            } else {
+                for (NPC npc : NPCUtil.getNPCRegistry()) {
+                    if (npc.getEntity() != null && !npc.getEntity().isDead()) {
+                        Fight participantFight = AbstractFight.getCurrentFight(player);
+                        if (participantFight != null && participantFight == fight) {
+                            partyVsBots.handleBotDeath(npc.getEntity());
                         }
                     }
-                })
-                .runTaskLater(
-                        this.getStrikePractice(),
-                        this.getStrikePractice()
-                                        .getConfiguration()
-                                        .getInt("wait-before-telepot")
-                                        .intValue()
-                                * 20L);
-    }
-
-    @Override
-    public boolean isEditingKit(Player var1) {
-        return KitEditorManager.isEditing(var1);
-    }
-
-    @Override
-    public BattleKit getEditingKit(Player var1) {
-        return KitEditorManager.getKitEditing(var1);
-    }
-
-    @Override
-    public void startEditing(Player var1, BattleKit var2) {
-        if (!var2.isEditable()) {
-            throw new IllegalStateException(var2.getName() + " is not editable kit. ");
+                }
+            }
+            this.teleportParty(Party.getParty(player));
+        } else if (fight instanceof PartyFFA) {
+            PartyFFA partyFFA = (PartyFFA) fight;
+            for (String playerName : partyFFA.getParty().getMembersNames()) {
+                Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                if (targetPlayer != null && targetPlayer != player) {
+                    fight.handleDeath(targetPlayer);
+                }
+            }
+            this.teleportParty(Party.getParty(player));
+        } else if (fight instanceof PartySplit) {
+            PartySplit partySplit = (PartySplit) fight;
+            if (!partySplit.getTeam1().contains(player.getName())) {
+                for (String playerName : partySplit.getTeam1()) {
+                    Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                    if (targetPlayer != null) {
+                        fight.handleDeath(targetPlayer);
+                    }
+                }
+            } else if (!partySplit.getTeam2().contains(player.getName())) {
+                for (String playerName : partySplit.getTeam2()) {
+                    Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                    if (targetPlayer != null) {
+                        fight.handleDeath(targetPlayer);
+                    }
+                }
+            }
+            this.teleportParty(Party.getParty(player));
+        } else if (fight instanceof PartyVsParty) {
+            PartyVsParty partyVsParty = (PartyVsParty) fight;
+            if (!partyVsParty.getParty1().getMembersNames().contains(player.getName())) {
+                for (String playerName : new HashSet<>(partyVsParty.getPartyAlive1())) {
+                    Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                    if (targetPlayer != null) {
+                        fight.handleDeath(targetPlayer);
+                    }
+                }
+            }
+            if (!partyVsParty.getParty2().getMembersNames().contains(player.getName())) {
+                for (String playerName : new HashSet<>(partyVsParty.getPartyAlive2())) {
+                    Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                    if (targetPlayer != null) {
+                        fight.handleDeath(targetPlayer);
+                    }
+                }
+            }
+            this.teleportParty(partyVsParty.getParty1());
+            this.teleportParty(partyVsParty.getParty2());
         }
-        KitEditorManager.startEditing(var1, var2);
+    }
+
+    private void teleportParty(final Party party) {
+        (new BukkitRunnable() {
+            public void run() {
+                for (String playerName : party.getMembersNames()) {
+                    Player player = Bukkit.getPlayer(playerName);
+                    if (player != null) {
+                        DefaultStrikePracticeAPI.this.removeSpectator(player, false);
+                        DefaultStrikePracticeAPI.this.clear(player, true, true);
+                    }
+                }
+            }
+        }).runTaskLater(this.getStrikePractice(),
+                this.getStrikePractice().getConfiguration().getInt("wait-before-telepot").intValue() * 20L);
     }
 
     @Override
-    public void joinQueue(Player var1, BattleKit var2, boolean var3) {
-        StrikePractice.getInstance().queueManager.tryJoinQueue(var1, var2, var3);
+    public boolean isEditingKit(Player player) {
+        return KitEditorManager.isEditing(player);
     }
 
     @Override
-    public void joinQueue(Player var1, BattleKit var2) {
-        StrikePractice.getInstance().queueManager.tryJoinQueue(var1, var2, false);
+    public BattleKit getEditingKit(Player player) {
+        return KitEditorManager.getKitEditing(player);
     }
 
     @Override
-    public void joinPremiumQueue(Player var1, BattleKit var2) {
-        StrikePractice.getInstance().queueManager.tryJoinQueue(var1, var2, true);
+    public void startEditing(Player player, BattleKit kit) {
+        if (!kit.isEditable()) {
+            throw new IllegalStateException(kit.getName() + " is not editable kit. ");
+        }
+        KitEditorManager.startEditing(player, kit);
     }
 
     @Override
-    public void cancelFight(Player var1, String var2) {
-        Fight var3 = AbstractFight.getCurrentFight(var1);
-        if (var3 != null) {
-            var3.forceEnd(var2);
+    public void joinQueue(Player player, BattleKit kit, boolean premium) {
+        StrikePractice.getInstance().queueManager.tryJoinQueue(player, kit, premium);
+    }
+
+    @Override
+    public void joinQueue(Player player, BattleKit kit) {
+        StrikePractice.getInstance().queueManager.tryJoinQueue(player, kit, false);
+    }
+
+    @Override
+    public void joinPremiumQueue(Player player, BattleKit kit) {
+        StrikePractice.getInstance().queueManager.tryJoinQueue(player, kit, true);
+    }
+
+    @Override
+    public void cancelFight(Player player, String reason) {
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight != null) {
+            fight.forceEnd(reason);
         }
     }
 
     @Override
-    public PlayerStats getPlayerStats(Player var1) {
-        return DefaultPlayerStats.getStats(var1.getUniqueId());
+    public PlayerStats getPlayerStats(Player player) {
+        return DefaultPlayerStats.getStats(player.getUniqueId());
     }
 
     @Override
-    public PlayerStats getPlayerStats(UUID var1, boolean var2, boolean var3) {
-        return DefaultPlayerStats.getStats(var1, var2, var3);
+    public PlayerStats getPlayerStats(UUID playerId, boolean createIfMissing, boolean loadAsync) {
+        return DefaultPlayerStats.getStats(playerId, createIfMissing, loadAsync);
     }
 
     @Override
-    public void clear(Player var1, boolean var2, boolean var3) {
-        StrikePractice.getInstance().clear(var1, var2, var3);
+    public void clear(Player player, boolean returnToLobby, boolean deselectKit) {
+        StrikePractice.getInstance().clear(player, returnToLobby, deselectKit);
     }
 
     @Override
@@ -292,62 +282,59 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
     }
 
     @Override
-    public boolean isSpectator(Player var1) {
-        return StrikePractice.getInstance().getSpectatorHandler().isSpectator(var1);
+    public boolean isSpectator(Player player) {
+        return StrikePractice.getInstance().getSpectatorHandler().isSpectator(player);
     }
 
     @Override
-    public Fight getSpectating(Player var1) {
-        return StrikePractice.getInstance()
-                .getSpectatorHandler()
-                .getSpectatingMap()
-                .get(var1.getUniqueId());
+    public Fight getSpectating(Player player) {
+        return StrikePractice.getInstance().getSpectatorHandler().getSpectatingMap().get(player.getUniqueId());
     }
 
     @Override
-    public void addSpectator(Player var1) {
-        StrikePractice.getInstance().getSpectatorHandler().addSpectator(var1);
+    public void addSpectator(Player player) {
+        StrikePractice.getInstance().getSpectatorHandler().addSpectator(player);
     }
 
     @Override
-    public void addSpectator(Player var1, Player var2) {
-        StrikePractice.getInstance().getSpectatorHandler().addSpectator(var1, var2);
+    public void addSpectator(Player spectator, Player target) {
+        StrikePractice.getInstance().getSpectatorHandler().addSpectator(spectator, target);
     }
 
     @Override
-    public void removeSpectator(Player var1, boolean var2) {
-        StrikePractice.getInstance().getSpectatorHandler().removeSpectator(var1, var2);
+    public void removeSpectator(Player player, boolean resetPlayer) {
+        StrikePractice.getInstance().getSpectatorHandler().removeSpectator(player, resetPlayer);
     }
 
     @Override
-    public boolean isInFight(Player var1) {
-        return AbstractFight.isInFight(var1);
+    public boolean isInFight(Player player) {
+        return AbstractFight.isInFight(player);
     }
 
     @Override
-    public boolean isInEvent(Player var1) {
-        return PvPEvent.isInEvent(var1);
+    public boolean isInEvent(Player player) {
+        return PvPEvent.isInEvent(player);
     }
 
     @Override
-    public String getLanguage(Player var1) {
-        return PlayerSettings.getPlayerSettings(var1.getUniqueId()).getLanguage();
+    public String getLanguage(Player player) {
+        return PlayerSettings.getPlayerSettings(player.getUniqueId()).getLanguage();
     }
 
     @Override
-    public boolean isRanked(Player var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1);
-        if (var2 != null) {
-            return var2.getKit().isElo();
+    public boolean isRanked(Player player) {
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight != null) {
+            return fight.getKit().isElo();
         }
-        if (this.isInQueue(var1)) {
-            DuelQueueRunnable var3 = DuelQueueRunnable.getRanked(var1);
-            if (var3 != null) {
-                return var3.getKit() != null && var3.getKit().isElo();
+        if (this.isInQueue(player)) {
+            DuelQueueRunnable duelQueueRunnable = DuelQueueRunnable.getRanked(player);
+            if (duelQueueRunnable != null) {
+                return duelQueueRunnable.getKit() != null && duelQueueRunnable.getKit().isElo();
             }
         }
-        BattleKit var4 = BattleKit.getCurrentKit(var1);
-        return var4 != null ? var4.isElo() : false;
+        BattleKit currentKit = BattleKit.getCurrentKit(player);
+        return currentKit != null ? currentKit.isElo() : false;
     }
 
     @Override
@@ -361,67 +348,52 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
     }
 
     @Override
-    public BattleKit getQueuedKit(Player var1) {
-        DuelQueueRunnable var2 = DuelQueueRunnable.getRanked(var1);
-        if (var2 != null) {
-            return var2.getKit();
+    public BattleKit getQueuedKit(Player player) {
+        DuelQueueRunnable duelQueueRunnable = DuelQueueRunnable.getRanked(player);
+        if (duelQueueRunnable != null) {
+            return duelQueueRunnable.getKit();
         }
-        for (Entry var4 : QueueManager.eloQueue.entrySet()) {
-            if (var4.getValue() != null && ((String) var4.getValue()).equals(var1.getName())) {
-                return (BattleKit) var4.getKey();
+        for (Entry entry : QueueManager.eloQueue.entrySet()) {
+            if (entry.getValue() != null && ((String) entry.getValue()).equals(player.getName())) {
+                return (BattleKit) entry.getKey();
             }
         }
-        Party var5 = Party.getParty(var1);
-        if (var5 != null) {
-            BattleKit var6 =
-                    PartyQueueManager.unrankedQueue.entrySet().stream()
-                            .filter(
-                                    var1x ->
-                                            var1x.getValue() != null
-                                                    && var1x.getValue().equals(var5))
-                            .findFirst()
-                            .map(Entry::getKey)
-                            .orElse(null);
-            if (var6 == null) {
-                var6 =
-                        PartyQueueManager.rankedQueue.entrySet().stream()
-                                .filter(
-                                        var1x ->
-                                                var1x.getValue().stream()
-                                                        .anyMatch(
-                                                                var1xx ->
-                                                                        var1xx.getParty()
-                                                                                .equals(var5)))
-                                .findFirst()
-                                .map(Entry::getKey)
-                                .orElse(null);
-            }
-            return var6;
-        } else {
+        Party party = Party.getParty(player);
+        if (party == null) {
             return null;
         }
+
+        BattleKit kit = PartyQueueManager.unrankedQueue.entrySet().stream()
+                .filter(entry -> entry.getValue() != null && entry.getValue().equals(party))
+                .findFirst().map(Entry::getKey).orElse(null);
+        if (kit == null) {
+            kit = PartyQueueManager.rankedQueue.entrySet().stream().filter(entry ->
+                    entry.getValue().stream().anyMatch(partyQueueRunnable ->
+                    partyQueueRunnable.getParty().equals(party))).findFirst().map(Entry::getKey).orElse(null);
+        }
+        return kit;
     }
 
     @Override
-    public boolean isInQueue(Player var1) {
-        return var1.hasMetadata("StrikePracticeWaitingQueue")
-                || var1.hasMetadata("StrikePracticeWaiting2v2Queue");
+    public boolean isInQueue(Player player) {
+        return player.hasMetadata("StrikePracticeWaitingQueue")
+                || player.hasMetadata("StrikePracticeWaiting2v2Queue");
     }
 
     @Override
-    public void setLanguage(Player var1, String var2, boolean var3) {
-        PlayerSettings.getPlayerSettings(var1.getUniqueId())
-                .setLanguage(var2, StrikePractice.getInstance(), var3);
+    public void setLanguage(Player player, String language, boolean notifyPlayer) {
+        PlayerSettings.getPlayerSettings(player.getUniqueId())
+                .setLanguage(language, StrikePractice.getInstance(), notifyPlayer);
     }
 
     @Override
-    public Fight getFight(Player var1) {
-        return AbstractFight.getCurrentFight(var1);
+    public Fight getFight(Player player) {
+        return AbstractFight.getCurrentFight(player);
     }
 
     @Override
-    public BattleKit getKit(Player var1) {
-        return BattleKit.getCurrentKit(var1);
+    public BattleKit getKit(Player player) {
+        return BattleKit.getCurrentKit(player);
     }
 
     public StrikePractice getStrikePractice() {
@@ -429,45 +401,41 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
     }
 
     @Override
-    public Player getDuelOpponent(Player var1) {
-        Fight var2 = AbstractFight.getCurrentFight(var1);
-        if (var2 instanceof Duel) {
-            Duel var3 = (Duel) var2;
-            return var3.getP1().equals(var1.getName())
-                    ? Bukkit.getPlayer(var3.getP2())
-                    : Bukkit.getPlayer(var3.getP1());
-        } else {
+    public Player getDuelOpponent(Player player) {
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (!(fight instanceof Duel)) {
             return null;
         }
+
+        Duel duel = (Duel) fight;
+        return duel.getP1().equals(player.getName()) ? Bukkit.getPlayer(duel.getP2())
+                : Bukkit.getPlayer(duel.getP1());
     }
 
     @Override
-    public Arena getArena(String var1) {
-        return StrikePractice.getInstance().getArenasManager().getArena(var1);
+    public Arena getArena(String arenaName) {
+        return StrikePractice.getInstance().getArenasManager().getArena(arenaName);
     }
 
     @Override
     public List<Arena> getArenas() {
         return StrikePractice.getInstance().getArenasManager().getArenas().stream()
-                .map(var0 -> (Arena) var0)
-                .collect(Collectors.toList());
+                .map(arena -> (Arena) arena).collect(Collectors.toList());
     }
 
     @Override
-    public BattleKit getKit(String var1) {
-        return BattleKit.getKit(var1);
+    public BattleKit getKit(String kitName) {
+        return BattleKit.getKit(kitName);
     }
 
     @Override
-    public List<BattleKit> getKits(ItemStack var1) {
-        return BattleKit.getKits(var1);
+    public List<BattleKit> getKits(ItemStack item) {
+        return BattleKit.getKits(item);
     }
 
     @Override
     public List<BattleKit> getKits() {
-        return StrikePractice.getInstance().kits.stream()
-                .map(var0 -> (BattleKit) var0)
-                .collect(Collectors.toList());
+        return StrikePractice.getInstance().kits.stream().map(kit -> (BattleKit) kit).collect(Collectors.toList());
     }
 
     @Override
@@ -476,64 +444,62 @@ public class DefaultStrikePracticeAPI implements StrikePracticeAPI {
     }
 
     @Override
-    public void setEloCalculator(EloCalculator var1) {
-        EloCalculator.setEloCalculator(var1);
+    public void setEloCalculator(EloCalculator eloCalculator) {
+        EloCalculator.setEloCalculator(eloCalculator);
     }
 
     @Override
-    public PlayerSettings getPlayerSettings(Player var1) {
-        return PlayerSettings.getPlayerSettings(var1.getUniqueId());
+    public PlayerSettings getPlayerSettings(Player player) {
+        return PlayerSettings.getPlayerSettings(player.getUniqueId());
     }
 
     @Override
-    public PlayerKits loadPlayerKits(UUID var1) {
-        return StrikePractice.getInstance().getPlayerKitsHandler().loadFromFile(var1);
+    public PlayerKits loadPlayerKits(UUID playerId) {
+        return StrikePractice.getInstance().getPlayerKitsHandler().loadFromFile(playerId);
     }
 
     @Override
-    public PlayerKits getPlayerKits(Player var1) {
-        return StrikePractice.getInstance().getPlayerKitsHandler().getPlayerKits(var1, true);
+    public PlayerKits getPlayerKits(Player player) {
+        return StrikePractice.getInstance().getPlayerKitsHandler().getPlayerKits(player, true);
     }
 
     @Override
-    public Duel sendDuelRequest(
-            Player var1, Player var2, BattleKit var3, Arena var4, boolean var5) {
-        return this.sendDuelRequest(var1, var2, var3, var4, var3.getBestOf(), var5);
+    public Duel sendDuelRequest(Player challenger, Player opponent, BattleKit kit, Arena arena, boolean silent) {
+        return this.sendDuelRequest(challenger, opponent, kit, arena, kit.getBestOf(), silent);
     }
 
     @Override
-    public Duel sendDuelRequest(
-            Player var1, Player var2, BattleKit var3, Arena var4, int var5, boolean var6) {
-        if (var3.isRandomKit()) {
-            Bukkit.getLogger()
-                    .warning(
-                            "Currently random kits are not supported with API#sendDuelRequest because the system does not know which kits are allowed in this case.");
+    public Duel sendDuelRequest(Player challenger, Player opponent, BattleKit kit,
+            Arena arena, int bestOf, boolean silent) {
+        if (kit.isRandomKit()) {
+            Bukkit.getLogger().warning(
+                    "Currently random kits are not supported with API#sendDuelRequest because the system does not know which kits are allowed in this case.");
         }
-        Duel var7 = new Duel(StrikePractice.getInstance(), var1, var2);
-        var7.setKit(var3);
-        var7.setBestOf(new BestOf(var5));
-        var7.setArena(var4);
-        FightRequest.addDuelRequest(var2, new DuelRequest(var1, var2, var7));
-        if (!var6) {
-            DuelRequestSender.sendDuelRequestMessages(var1, var2, var7.getKit(), var4);
+        Duel duel = new Duel(StrikePractice.getInstance(), challenger, opponent);
+        duel.setKit(kit);
+        duel.setBestOf(new BestOf(bestOf));
+        duel.setArena(arena);
+        FightRequest.addDuelRequest(opponent, new DuelRequest(challenger, opponent, duel));
+        if (!silent) {
+            DuelRequestSender.sendDuelRequestMessages(challenger, opponent, duel.getKit(), arena);
         }
-        return var7;
+        return duel;
     }
 
     @Nullable
     @Override
-    public BattleKit getLastSelectedEditedKit(Player var1) {
-        KitEditorGUI.KitEditorSession var2 = KitEditorGUI.selectedKits.get(var1.getUniqueId());
-        if (var2 != null) {
-            PlayerKits var3 = this.getPlayerKits(var1);
-            return var3.getEditedKit(var2.getKitName());
-        } else {
+    public BattleKit getLastSelectedEditedKit(Player player) {
+        KitEditorGUI.KitEditorSession kitEditorSession = KitEditorGUI.selectedKits.get(player.getUniqueId());
+        if (kitEditorSession == null) {
             return null;
         }
+
+        PlayerKits playerKits = this.getPlayerKits(player);
+        return playerKits.getEditedKit(kitEditorSession.getKitName());
     }
 
     @Override
-    public void respawnInFight(Player var1) {
-        BedWars.respawnDefault(var1);
+    public void respawnInFight(Player player) {
+        BedWars.respawnDefault(player);
     }
 }

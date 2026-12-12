@@ -22,92 +22,77 @@ public class SignGUI implements Listener {
     private static final Map<UUID, Location> openSigns = new HashMap<>();
     private static final Map<UUID, Callback<String[]>> callbacks = new ConcurrentHashMap<>();
 
-    public static void open(Player var0, String[] var1, Callback<String[]> var2) {
+    public static void open(Player player, String[] lines, Callback<String[]> callback) {
         if (!StrikePractice.getInstance().getConfiguration().getBoolean("enable-sign-search")) {
-            StringBuilder var3 = new StringBuilder();
-            for (String var7 : var1) {
-                var3.append(var7.trim());
-                var3.append(' ');
+            StringBuilder builder = new StringBuilder();
+            for (String name : lines) {
+                builder.append(name.trim());
+                builder.append(' ');
             }
-            var0.sendMessage(
-                    CommonUtil.translateColors(
-                            StrikePractice.getInstance().getPrefix() + " " + var3));
-            var0.closeInventory();
+            player.sendMessage(CommonUtil.translateColors(
+                    StrikePractice.getInstance().getPrefix() + " " + builder));
+            player.closeInventory();
         } else {
-            Location var8 =
-                    new Location(
-                            var0.getWorld(),
-                            var0.getLocation().getBlockX(),
-                            var0.getLocation().getBlockY(),
-                            var0.getLocation().getBlockZ());
-            if (var1.length == 0) {
-                var1 = new String[] {"", "", "", ""};
-            } else if (var1.length == 1) {
-                var1 = new String[] {var1[0], "", "", ""};
-            } else if (var1.length == 2) {
-                var1 = new String[] {var1[0], var1[1], "", ""};
-            } else if (var1.length == 3) {
-                var1 = new String[] {var1[0], var1[1], var1[2], ""};
-            } else if (var1.length > 4) {
-                var1 = new String[] {var1[0], var1[1], var1[2], var1[3]};
+            Location location = new Location(player.getWorld(), player.getLocation().getBlockX(),
+                    player.getLocation().getBlockY(), player.getLocation().getBlockZ());
+            if (lines.length == 0) {
+                lines = new String[] {"", "", "", ""};
+            } else if (lines.length == 1) {
+                lines = new String[] {lines[0], "", "", ""};
+            } else if (lines.length == 2) {
+                lines = new String[] {lines[0], lines[1], "", ""};
+            } else if (lines.length == 3) {
+                lines = new String[] {lines[0], lines[1], lines[2], ""};
+            } else if (lines.length > 4) {
+                lines = new String[] {lines[0], lines[1], lines[2], lines[3]};
             }
-            var0.sendBlockChange(var8, Material.SIGN_POST, (byte) 0);
-            var0.sendSignChange(var8, var1);
-            StrikePractice.getInstance()
-                    .getNMSProvider()
-                    .getAccess()
-                    .openSignEditor(var0, var0.getLocation());
-            var0.sendBlockChange(var8, var8.getBlock().getType(), var8.getBlock().getData());
-            openSigns.put(var0.getUniqueId(), var8);
+            player.sendBlockChange(location, Material.SIGN_POST, (byte) 0);
+            player.sendSignChange(location, lines);
+            StrikePractice.getInstance().getNMSProvider().getAccess().openSignEditor(player, player.getLocation());
+            player.sendBlockChange(location, location.getBlock().getType(), location.getBlock().getData());
+            openSigns.put(player.getUniqueId(), location);
         }
-        callbacks.put(var0.getUniqueId(), var2);
+        callbacks.put(player.getUniqueId(), callback);
     }
 
     @EventHandler
-    public void onAsyncPlayerChat(AsyncPlayerChatEvent var1) {
-        UUID var2 = var1.getPlayer().getUniqueId();
-        Callback var3 = callbacks.get(var2);
-        if (var3 != null) {
-            var1.setCancelled(true);
-            Scheduler.runSync(
-                    () ->
-                            var3.run(
-                                    new String[] {
-                                        var1.getMessage(),
-                                        var1.getMessage(),
-                                        var1.getMessage(),
-                                        var1.getMessage()
-                                    }));
+    public void onAsyncPlayerChat(AsyncPlayerChatEvent event) {
+        UUID playerId = event.getPlayer().getUniqueId();
+        Callback callback = callbacks.get(playerId);
+        if (callback != null) {
+            event.setCancelled(true);
+            Scheduler.runSync(() -> callback.run(new String[] {
+                event.getMessage(), event.getMessage(), event.getMessage(), event.getMessage()
+            }));
         }
-        callbacks.remove(var2);
+        callbacks.remove(playerId);
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent var1) {
-        UUID var2 = var1.getPlayer().getUniqueId();
-        callbacks.remove(var2);
-        openSigns.remove(var2);
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        UUID playerId = event.getPlayer().getUniqueId();
+        callbacks.remove(playerId);
+        openSigns.remove(playerId);
     }
 
-    public static boolean handleSignUpdate(Player var0, SignUpdate var1) {
-        if (var0 != null) {
-            UUID var2 = var0.getUniqueId();
-            if (openSigns.containsKey(var2)) {
-                Location var3 = openSigns.get(var2);
-                if (var3.getBlockX() == var1.getLocation().getBlockX()
-                        && var3.getBlockY() == var1.getLocation().getBlockY()
-                        && var3.getBlockZ() == var1.getLocation().getBlockZ()
-                        && callbacks.containsKey(var2)) {
-                    Scheduler.runSync(
-                            () -> {
-                                if (callbacks.containsKey(var2) && var1.getText() != null) {
-                                    callbacks.get(var2).run(var1.getText());
-                                    callbacks.remove(var2);
-                                }
-                            });
+    public static boolean handleSignUpdate(Player player, SignUpdate signUpdate) {
+        if (player != null) {
+            UUID playerId = player.getUniqueId();
+            if (openSigns.containsKey(playerId)) {
+                Location location = openSigns.get(playerId);
+                if (location.getBlockX() == signUpdate.getLocation().getBlockX()
+                        && location.getBlockY() == signUpdate.getLocation().getBlockY()
+                        && location.getBlockZ() == signUpdate.getLocation().getBlockZ()
+                        && callbacks.containsKey(playerId)) {
+                    Scheduler.runSync(() -> {
+                        if (callbacks.containsKey(playerId) && signUpdate.getText() != null) {
+                            callbacks.get(playerId).run(signUpdate.getText());
+                            callbacks.remove(playerId);
+                        }
+                    });
                     return true;
                 }
-                openSigns.remove(var2);
+                openSigns.remove(playerId);
             }
         }
         return false;

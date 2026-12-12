@@ -21,9 +21,9 @@ public class ArenaResetSystem {
     private final ArenaResetStrategy faweStrategy;
     private final boolean useFawe;
 
-    public ArenaResetSystem(StrikePractice var1) {
-        this.plugin = var1;
-        this.legacyStrategy = new LegacyArenaResetStrategy(var1);
+    public ArenaResetSystem(StrikePractice plugin) {
+        this.plugin = plugin;
+        this.legacyStrategy = new LegacyArenaResetStrategy(plugin);
         this.useFawe = this.detectFawe();
         this.faweStrategy = this.useFawe ? new FAWEArenaResetStrategy(this.legacyStrategy) : null;
     }
@@ -37,49 +37,48 @@ public class ArenaResetSystem {
             if (Bukkit.getPluginManager().isPluginEnabled("FastAsyncWorldEdit")) {
                 return true;
             }
-            Bukkit.getLogger()
-                    .warning(
-                            "FAWE reset is enabled but FastAsyncWorldEdit is not enabled. Falling back to legacy reset.");
+            Bukkit.getLogger().warning(
+                    "FAWE reset is enabled but FastAsyncWorldEdit is not enabled. Falling back to legacy reset.");
         }
         Bukkit.getLogger().info("FAWE reset is disabled. Using legacy arena reset.");
         return false;
     }
 
-    public static boolean isResetting(Arena var0) {
-        return activeTasks.stream().anyMatch(var1 -> var1.arena.equals(var0));
+    public static boolean isResetting(Arena arena) {
+        return activeTasks.stream().anyMatch(resetTask -> resetTask.arena.equals(arena));
     }
 
     public static int getTotalChangesPerTick() {
-        return activeTasks.stream().mapToInt(var0 -> var0.changesPerTick).sum();
+        return activeTasks.stream().mapToInt(resetTask -> resetTask.changesPerTick).sum();
     }
 
-    private void completeReset(ArenaResetSystem.ResetTask var1) {
-        activeTasks.remove(var1);
-        var1.onComplete.run();
+    private void completeReset(ArenaResetSystem.ResetTask resetTask) {
+        activeTasks.remove(resetTask);
+        resetTask.onComplete.run();
     }
 
-    public void scheduleReset(ArenaResetSystem.ResetTask var1) {
-        activeTasks.add(var1);
-        ArenaResetStrategy var2 = this.useFawe ? this.faweStrategy : this.legacyStrategy;
-        var2.resetArena(
-                var1.arena, var1.blockChanges, var1.changesPerTick, () -> this.completeReset(var1));
-        if (activeTasks.size() > 200 && activeTasks.size() % 10 == 0) {
-            String var3 =
-                    "A possible bug detected: arena reset task has "
-                            + activeTasks.size()
-                            + " entries (concurrently resetting arenas).";
-            Bukkit.getLogger().warning(var3);
-            Bukkit.broadcast(var3, Permission.ADMIN.getNode());
+    public void scheduleReset(ArenaResetSystem.ResetTask resetTask) {
+        activeTasks.add(resetTask);
+        ArenaResetStrategy arenaResetStrategy = this.useFawe ? this.faweStrategy : this.legacyStrategy;
+        arenaResetStrategy.resetArena(resetTask.arena, resetTask.blockChanges,
+                resetTask.changesPerTick, () -> this.completeReset(resetTask));
+        if (!(activeTasks.size() > 200 && activeTasks.size() % 10 == 0)) {
+            return;
         }
+
+        String warning = "A possible bug detected: arena reset task has " + activeTasks.size()
+                + " entries (concurrently resetting arenas).";
+        Bukkit.getLogger().warning(warning);
+        Bukkit.broadcast(warning, Permission.ADMIN.getNode());
     }
 
     public static int getActiveResetCount() {
         return activeTasks.size();
     }
 
-    public void onFightStart(DefaultArena var1) {
-        ArenaResetStrategy var2 = this.useFawe ? this.faweStrategy : this.legacyStrategy;
-        var2.onFightStart(var1);
+    public void onFightStart(DefaultArena defaultArena) {
+        ArenaResetStrategy arenaResetStrategy = this.useFawe ? this.faweStrategy : this.legacyStrategy;
+        arenaResetStrategy.onFightStart(defaultArena);
     }
 
     public static class ResetTask {
@@ -88,12 +87,12 @@ public class ArenaResetSystem {
         final Iterator<? extends CachedBlockChange> blockChanges;
         final Runnable onComplete;
 
-        public ResetTask(
-                Arena var1, int var2, Iterator<? extends CachedBlockChange> var3, Runnable var4) {
-            this.arena = var1;
-            this.changesPerTick = var2;
-            this.blockChanges = var3;
-            this.onComplete = var4;
+        public ResetTask(Arena arena, int changesPerTick, Iterator<? extends CachedBlockChange> blockChanges,
+                Runnable onComplete) {
+            this.arena = arena;
+            this.changesPerTick = changesPerTick;
+            this.blockChanges = blockChanges;
+            this.onComplete = onComplete;
         }
     }
 }

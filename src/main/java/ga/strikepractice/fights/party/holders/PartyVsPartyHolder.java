@@ -9,9 +9,9 @@ public class PartyVsPartyHolder implements InventoryHolder {
     private final Party party;
     private final Party party2;
 
-    public PartyVsPartyHolder(Party var1, Party var2) {
-        this.party = var1;
-        this.party2 = var2;
+    public PartyVsPartyHolder(Party party, Party opposingParty) {
+        this.party = party;
+        this.party2 = opposingParty;
     }
 
     public Inventory getInventory() {

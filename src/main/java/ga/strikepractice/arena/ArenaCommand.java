@@ -36,1127 +36,791 @@ import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class ArenaCommand implements CommandExecutor, TabCompleter {
-
     private final StrikePractice plugin;
 
     private final Map<UUID, Long> lastTeleportTimestamps = new HashMap<>();
 
-    public static String[] SPECIAL_ARENA_KEYWORDS =
-            new String[] {"sumo", "skywars", "spleef", "parkour"};
+    public static String[] SPECIAL_ARENA_KEYWORDS = new String[] {"sumo", "skywars", "spleef", "parkour"};
 
-    public ArenaCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public ArenaCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var1 instanceof Player) {
-            final Player var5 = (Player) var1;
-            if (var4.length == 0) {
-                var5.sendMessage(ChatColor.GOLD + "/arena create <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena delete <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena pos1 <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena pos2 <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena center <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena corner1 <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena corner2 <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena build <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena kits <arena> <kit>");
-                var5.sendMessage(ChatColor.GOLD + "/arena ffa <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena clearkits <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena removekit <arena> <kit>");
-                var5.sendMessage(ChatColor.GOLD + "/arena teleport <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena info <arena>");
-                var5.sendMessage(ChatColor.GOLD + "/arena list [filter text]");
-                var5.sendMessage(ChatColor.GOLD + "/arena list all (shows copies too)");
-                var5.sendMessage(ChatColor.GOLD + "/arena toggle <arena> [true/false]");
-                var5.sendMessage(ChatColor.GOLD + "/arena alerts");
-                var5.sendMessage(ChatColor.GOLD + "/arena displayname <name> <displayname>");
-                var5.sendMessage(ChatColor.GOLD + "/arena copypaste <name>");
-                var5.sendMessage(
-                        ChatColor.RED
-                                + "NEW: /arena icon <name>"
-                                + ChatColor.GRAY
-                                + " (hold the icon in your hand)");
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player)) {
+            return true;
+        }
+        final Player player = (Player) sender;
+        if (args.length == 0) {
+            sendArenaHelp(player);
+            return true;
+        }
+        if (args[0].equalsIgnoreCase("all") || args[0].equalsIgnoreCase("list")) {
+            if (this.plugin.getArenasManager().getArenas().isEmpty()) {
+                player.sendMessage(ChatColor.RED + "No arenas found!");
                 return true;
             }
-            if (!var4[0].equalsIgnoreCase("all") && !var4[0].equalsIgnoreCase("list")) {
-                if (var4[0].toLowerCase().contains("alerts")) {
-                    if (var5.hasMetadata("StrikePracticeRollbackRateAlerts")) {
-                        var5.removeMetadata("StrikePracticeRollbackRateAlerts", this.plugin);
-                        var5.sendMessage(ChatColor.RED + "Rollback alerts turned off.");
-                        DefaultArena.rollbackAlerts = false;
-                    } else {
-                        var5.setMetadata(
-                                "StrikePracticeRollbackRateAlerts",
-                                new FixedMetadataValue(this.plugin, true));
-                        var5.sendMessage(ChatColor.RED + "Rollback alerts turned on.");
-                        DefaultArena.rollbackAlerts = true;
-                    }
+            String arenaArgument = args.length > 1 ? args[1].toLowerCase() : null;
+            sender.sendMessage(ChatColor.GOLD + "Arena List - Total Arenas: "
+                    + this.plugin.getArenasManager().getArenas().size());
+            for (Arena arena : this.plugin.getArenasManager().getArenas()) {
+                if (arenaArgument == null && !arena.getName().contains(":") || arenaArgument != null
+                        && (arenaArgument.equals("all") || arena.getName().contains(arenaArgument))) {
+                    sender.sendMessage(ChatColor.YELLOW + "- " + arena.getName() + " (Displayname: "
+                            + ChatColor.RESET + arena.getDisplayName() + ChatColor.YELLOW + ")");
                 }
+            }
+        } else if (args[0].toLowerCase().contains("alerts")) {
+            if (player.hasMetadata("StrikePracticeRollbackRateAlerts")) {
+                player.removeMetadata("StrikePracticeRollbackRateAlerts", this.plugin);
+                player.sendMessage(ChatColor.RED + "Rollback alerts turned off.");
+                DefaultArena.rollbackAlerts = false;
             } else {
-                if (this.plugin.getArenasManager().getArenas().isEmpty()) {
-                    var5.sendMessage(ChatColor.RED + "No arenas found!");
-                    return true;
-                }
-                String var6 = var4.length > 1 ? var4[1].toLowerCase() : null;
-                var1.sendMessage(
-                        ChatColor.GOLD
-                                + "Arena List - Total Arenas: "
-                                + this.plugin.getArenasManager().getArenas().size());
-                for (Arena var8 : this.plugin.getArenasManager().getArenas()) {
-                    if (var6 == null && !var8.getName().contains(":")
-                            || var6 != null
-                                    && (var6.equals("all") || var8.getName().contains(var6))) {
-                        var1.sendMessage(
-                                ChatColor.YELLOW
-                                        + "- "
-                                        + var8.getName()
-                                        + " (Displayname: "
-                                        + ChatColor.RESET
-                                        + var8.getDisplayName()
-                                        + ChatColor.YELLOW
-                                        + ")");
-                    }
-                }
+                player.setMetadata("StrikePracticeRollbackRateAlerts", new FixedMetadataValue(this.plugin, true));
+                player.sendMessage(ChatColor.RED + "Rollback alerts turned on.");
+                DefaultArena.rollbackAlerts = true;
             }
-            if (var4.length > 1) {
-                final Arena var18 = this.findArena(var4[1], var5);
-                switch (var4[0].toLowerCase()) {
-                    case "create":
-                        if (var18 != null) {
-                            var5.sendMessage(ChatColor.RED + "That arena already exists!");
-                            return true;
-                        }
-                        if (!StringUtil.isAlphaNumeric(var4[1])) {
-                            var5.sendMessage(ChatColor.RED + "The name must be alphanumeric!");
-                            return true;
-                        }
-                        if (!var5.getWorld()
-                                .getName()
-                                .equalsIgnoreCase(StrikePractice.stackArenasWorld)) {
-                            var5.sendMessage(
-                                    ChatColor.RED
-                                            + ""
-                                            + ChatColor.BOLD
-                                            + "WARNING: You are creating an arena outside the arenas world '"
-                                            + StrikePractice.stackArenasWorld
-                                            + "'!");
-                            var5.sendMessage(
-                                    ChatColor.RED
-                                            + ""
-                                            + ChatColor.BOLD
-                                            + "Use /sprac arenasworld to go there and create arenas there. Copies/stacking may not work correctly otherwise.");
-                        }
-                        String var9 = var4[1].toLowerCase();
-                        DefaultArena var10 = new DefaultArena(var9);
-                        var10.saveForStrikePractice();
-                        var5.sendMessage(ChatColor.BLUE + "Created a new arena!");
-                        this.sendSetupChecklist(var5, var10);
-                        if (var9.contains("build")) {
-                            var5.sendMessage(
-                                    ChatColor.RED
-                                            + "Arena name contains 'build'. Arena build enabled. You can change that with /arena build "
-                                            + var9);
-                            var10.setBuild(true);
-                        }
-                        if (!var9.equals("sumoevent")) {
-                            for (String var25 : SPECIAL_ARENA_KEYWORDS) {
-                                if (var9.contains(var25)) {
-                                    for (BattleKit var28 : this.plugin.kits) {
-                                        String var29 = var28.getName();
-                                        if (var29 != null && var29.toLowerCase().contains(var25)) {
-                                            ClickableMessage.sendMessage(
-                                                    var5,
-                                                    ChatColor.RED
-                                                            + "Click here if you want to force '"
-                                                            + var29
-                                                            + "' kit to use this arena. Otherwise all kits (that aren't set to other arenas) can use this arena.",
-                                                    "/arena kits " + var9 + " " + var29);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        break;
-                    case "delete":
-                    case "remove":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            int var11 = this.removeStackedCopies(var18);
-                            if (var18.removeFromStrikePractice()) {
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Deleted the arena "
-                                                + var18.getName()
-                                                + ".");
-                            } else {
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Deleted the arena "
-                                                + var18.getName()
-                                                + " (was not found anyways).");
-                            }
-                            if (var11 > 0) {
-                                var5.sendMessage(
-                                        ChatColor.GRAY
-                                                + "Also removed "
-                                                + var11
-                                                + " stacked copies of "
-                                                + var18.getName()
-                                                + ".");
-                            }
-                        }
-                        break;
-                    case "info":
-                    case "show":
-                        if (var18 == null) {
-                            var5.sendMessage(ChatColor.RED + "That arena does not exist!");
-                        } else {
-                            var5.sendMessage(ChatColor.GOLD + "Arena Info: " + var18.getName());
-                            var5.sendMessage(ChatColor.YELLOW + "Enabled: " + var18.isEnabled());
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Display name: "
-                                            + ChatColor.RESET
-                                            + var18.getDisplayName());
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Pos1: "
-                                            + (var18.getLoc1() == null
-                                                    ? null
-                                                    : new SerializableLocation(var18.getLoc1())
-                                                            .toReadableString()));
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Pos2: "
-                                            + (var18.getLoc2() == null
-                                                    ? null
-                                                    : new SerializableLocation(var18.getLoc2())
-                                                            .toReadableString()));
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Center: "
-                                            + (var18.getCenter() == null
-                                                    ? null
-                                                    : new SerializableLocation(var18.getCenter())
-                                                            .toReadableString()));
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Corner1: "
-                                            + (var18.getCorner1() == null
-                                                    ? null
-                                                    : new SerializableLocation(var18.getCorner1())
-                                                            .toReadableString()));
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Corner2: "
-                                            + (var18.getCorner2() == null
-                                                    ? null
-                                                    : new SerializableLocation(var18.getCorner2())
-                                                            .toReadableString()));
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Kits: "
-                                            + var18.getKits()
-                                                    .toString()
-                                                    .replace("[", "")
-                                                    .replace("]", ""));
-                            var5.sendMessage(ChatColor.YELLOW + "Build: " + var18.isBuild());
-                            var5.sendMessage(ChatColor.YELLOW + "FFA: " + var18.isFFA());
-                            var5.sendMessage(ChatColor.YELLOW + "Copy: " + var18.isCopy());
-                            if (var18.isCopy() && var18.getParent() != null) {
-                                var5.sendMessage(
-                                        ChatColor.YELLOW
-                                                + "Parent: "
-                                                + var18.getParent().getName());
-                            }
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Available: "
-                                            + !var18.isUsing()
-                                            + (var18.isUsing()
-                                                            && var18.isBuild()
-                                                            && !this.plugin
-                                                                    .getConfiguration()
-                                                                    .getBoolean(
-                                                                            "build-fights-in-main-arenas-world")
-                                                            && var18.getCenter()
-                                                                    .getWorld()
-                                                                    .getName()
-                                                                    .equals(
-                                                                            StrikePractice
-                                                                                    .stackArenasWorld)
-                                                    ? " (config.yml has build-fights-in-main-arenas-world: false)"
-                                                    : ""));
-                            var5.sendMessage(
-                                    ChatColor.YELLOW + "Needs rollback: " + var18.needsRollback());
-                            var5.sendMessage(
-                                    ChatColor.YELLOW
-                                            + "Rollback rate: "
-                                            + (var18.getCustomMaxChangesPerTick() <= 0
-                                                    ? DefaultArena.maxBlockChangesPerTick
-                                                    : var18.getCustomMaxChangesPerTick())
-                                            + " blocks/tick");
-                        }
-                        break;
-                    case "loc1":
-                    case "pos1":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)
-                                && this.validateArenaLocation(var5)) {
-                            var18.setLoc1(var5.getLocation());
-                            this.applyToCopies(
-                                    var18,
-                                    var2x ->
-                                            var2x.setLoc1(
-                                                    this.withWorld(
-                                                            var5.getLocation(),
-                                                            var2x.getCenter() != null
-                                                                    ? var2x.getCenter().getWorld()
-                                                                    : (var2x.getLoc1() != null
-                                                                            ? var2x.getLoc1()
-                                                                                    .getWorld()
-                                                                            : null))));
-                            var5.sendMessage(
-                                    ChatColor.BLUE
-                                            + "You have set the pos1 of the arena "
-                                            + var18.getName()
-                                            + ".");
-                            var18.sendPossibleWrongWorldInfo(var5);
-                            this.sendSetupChecklist(var5, var18);
-                        }
-                        break;
-                    case "displayname":
-                    case "name":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (var4.length > 2) {
-                                var18.setDisplayName(CommonUtil.translateColors(var4[2]));
-                                this.applyToCopies(
-                                        var18,
-                                        var1x -> var1x.setDisplayName(var18.getDisplayName()));
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "You have set a new displayname: "
-                                                + ChatColor.RESET
-                                                + var18.getDisplayName());
-                            } else {
-                                var5.sendMessage(
-                                        ChatColor.YELLOW
-                                                + "/arena displayname <arena> <displayname>");
-                            }
-                        }
-                        break;
-                    case "toggle":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            boolean var12 =
-                                    var4.length > 2
-                                            ? Boolean.parseBoolean(var4[2])
-                                            : !var18.isEnabled();
-                            var18.setEnabled(var12);
-                            this.applyToCopies(var18, var1x -> var1x.setEnabled(var12));
-                            var5.sendMessage(
-                                    ChatColor.BLUE
-                                            + "Arena "
-                                            + var18.getName()
-                                            + " is now "
-                                            + (var12
-                                                    ? ChatColor.GREEN + "enabled"
-                                                    : ChatColor.RED + "disabled")
-                                            + ChatColor.BLUE
-                                            + ".");
-                        }
-                        break;
-                    case "loc2":
-                    case "pos2":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (this.plugin
-                                            .getConfiguration()
-                                            .getBoolean("no-arenas-in-default-world")
-                                    && !var5.getWorld()
-                                            .getName()
-                                            .equals(StrikePractice.stackArenasWorld)) {
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Arena creation is only available in the '"
-                                                + StrikePractice.stackArenasWorld
-                                                + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
-                            } else if (this.validateArenaLocation(var5)) {
-                                var18.setLoc2(var5.getLocation());
-                                this.applyToCopies(
-                                        var18,
-                                        var2x ->
-                                                var2x.setLoc2(
-                                                        this.withWorld(
-                                                                var5.getLocation(),
-                                                                var2x.getCenter() != null
-                                                                        ? var2x.getCenter()
-                                                                                .getWorld()
-                                                                        : (var2x.getLoc2() != null
-                                                                                ? var2x.getLoc2()
-                                                                                        .getWorld()
-                                                                                : null))));
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "You have set the pos2 of the arena "
-                                                + var4[1]
-                                                + ".");
-                                var18.sendPossibleWrongWorldInfo(var5);
-                                this.sendSetupChecklist(var5, var18);
-                            }
-                        }
-                        break;
-                    case "copypaste":
-                        if (this.validateArenaExists(var18, var4[1], var1)) {
-                            if (var18.getCorner1() == null) {
-                                var5.sendMessage(
-                                        ChatColor.RED + "The corner1 of the arena is missing!");
-                            } else if (var18.getCorner2() == null) {
-                                var5.sendMessage(
-                                        ChatColor.RED + "The corner2 of the arena is missing!");
-                            } else if (var18.getCenter() == null) {
-                                var5.sendMessage(
-                                        ChatColor.RED + "The center of the arena is missing!");
-                            } else if (!var18.getCenter()
-                                    .getWorld()
-                                    .getName()
-                                    .equals(var5.getWorld().getName())) {
-                                var5.sendMessage(ChatColor.RED + "You're not in the same world!");
-                            } else {
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Copy pasting in 3 seconds. "
-                                                + ChatColor.BOLD
-                                                + "Move to cancel!");
-                                final Location var23 = var5.getLocation();
-                                (new BukkitRunnable() {
-
-                                            public void run() {
-                                                if (var5.getLocation().distanceSquared(var23)
-                                                        > 0.5) {
-                                                    var5.sendMessage(
-                                                            ChatColor.RED
-                                                                    + "Cancelled because you moved!");
-                                                } else {
-                                                    Location var1x = var18.getCorner1();
-                                                    Location var2x = var18.getCorner2();
-                                                    int var3x =
-                                                            Math.max(
-                                                                    var1x.getBlockX(),
-                                                                    var2x.getBlockX());
-                                                    int var4x =
-                                                            Math.min(
-                                                                    var1x.getBlockX(),
-                                                                    var2x.getBlockX());
-                                                    int var5x =
-                                                            Math.max(
-                                                                    var1x.getBlockY(),
-                                                                    var2x.getBlockY());
-                                                    int var6 =
-                                                            Math.min(
-                                                                    var1x.getBlockY(),
-                                                                    var2x.getBlockY());
-                                                    int var7 =
-                                                            Math.max(
-                                                                    var1x.getBlockZ(),
-                                                                    var2x.getBlockZ());
-                                                    int var8 =
-                                                            Math.min(
-                                                                    var1x.getBlockZ(),
-                                                                    var2x.getBlockZ());
-                                                    World var9 = var1x.getWorld();
-                                                    if (!var9.getName()
-                                                            .equals(var5.getWorld().getName())) {
-                                                        var5.sendMessage(
-                                                                ChatColor.RED
-                                                                        + "You're not in the same world!");
-                                                    } else {
-                                                        var5.sendMessage(
-                                                                ChatColor.BLUE + "Copy pasting...");
-                                                        for (int var12 = var4x;
-                                                                var12 <= var3x;
-                                                                var12++) {
-                                                            for (int var13 = var6;
-                                                                    var13 <= var5x;
-                                                                    var13++) {
-                                                                for (int var14 = var8;
-                                                                        var14 <= var7;
-                                                                        var14++) {
-                                                                    Location var10 =
-                                                                            new Location(
-                                                                                    var9, var12,
-                                                                                    var13, var14);
-                                                                    Location var11 =
-                                                                            var10.clone()
-                                                                                    .subtract(
-                                                                                            var18
-                                                                                                    .getCenter())
-                                                                                    .add(var23);
-                                                                    if (var11.getBlockY() >= 0
-                                                                            && var10.getBlock()
-                                                                                    != null) {
-                                                                        if (var10.getBlock()
-                                                                                        .getType()
-                                                                                != null) {
-                                                                            var11.getBlock()
-                                                                                    .setType(
-                                                                                            var10.getBlock()
-                                                                                                    .getType());
-                                                                            var11.getBlock()
-                                                                                    .setData(
-                                                                                            var10.getBlock()
-                                                                                                    .getData());
-                                                                        }
-                                                                        Object var15 =
-                                                                                BlockDataUtil
-                                                                                        .getBlockData(
-                                                                                                var10
-                                                                                                        .getBlock());
-                                                                        if (var15 != null) {
-                                                                            BlockDataUtil
-                                                                                    .setBlockData(
-                                                                                            var11
-                                                                                                    .getBlock(),
-                                                                                            var15);
-                                                                        }
-                                                                        try {
-                                                                            var11.getBlock()
-                                                                                    .setBiome(
-                                                                                            var10.getBlock()
-                                                                                                    .getBiome());
-                                                                        } catch (Exception var17) {
-                                                                            if (SPDebugger
-                                                                                    .getDEBUG()) {
-                                                                                SPDebugger.debug(
-                                                                                        "Failed to set biome "
-                                                                                                + var10.getBlock()
-                                                                                                        .getBiome()
-                                                                                                + " at "
-                                                                                                + var11);
-                                                                            }
-                                                                            if (SPDebugger
-                                                                                    .getTRACE()) {
-                                                                                var17
-                                                                                        .printStackTrace();
-                                                                            }
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        }
-                                                        var5.sendMessage(
-                                                                ChatColor.BLUE + "Region pasted!");
-                                                        String var18x = null;
-                                                        for (int var19 = 0; var19 < 1000; var19++) {
-                                                            var18x = var18.getName() + var19;
-                                                            if (ArenaCommand.this
-                                                                            .plugin
-                                                                            .getArenasManager()
-                                                                            .getArena(var18x)
-                                                                    == null) {
-                                                                break;
-                                                            }
-                                                        }
-                                                        DefaultArena var20 =
-                                                                new DefaultArena(var18x);
-                                                        var20.saveForStrikePractice();
-                                                        var5.sendMessage(
-                                                                ChatColor.BLUE
-                                                                        + "Created a new arena '"
-                                                                        + var18x
-                                                                        + "'");
-                                                        var20.setBuild(var18.isBuild());
-                                                        var23.setDirection(
-                                                                var18.getCenter().getDirection());
-                                                        var20.setCenter(var23);
-                                                        Location var21 =
-                                                                new Location(
-                                                                        var18.getCenter()
-                                                                                .getWorld(),
-                                                                        var18.getCenter()
-                                                                                .getBlockX(),
-                                                                        var18.getCenter()
-                                                                                .getBlockY(),
-                                                                        var18.getCenter()
-                                                                                .getBlockZ());
-                                                        Location var22 =
-                                                                new Location(
-                                                                        var23.getWorld(),
-                                                                        var23.getBlockX(),
-                                                                        var23.getBlockY(),
-                                                                        var23.getBlockZ());
-                                                        var20.setLoc1(
-                                                                var18.getLoc1()
-                                                                        .clone()
-                                                                        .subtract(var21)
-                                                                        .add(var22));
-                                                        var20.setLoc2(
-                                                                var18.getLoc2()
-                                                                        .clone()
-                                                                        .subtract(var21)
-                                                                        .add(var22));
-                                                        var20.setCorner1(
-                                                                var18.getCorner1()
-                                                                        .clone()
-                                                                        .subtract(var21)
-                                                                        .add(var22));
-                                                        var20.setCorner2(
-                                                                var18.getCorner2()
-                                                                        .clone()
-                                                                        .subtract(var21)
-                                                                        .add(var22));
-                                                        if (!var18.getDisplayName()
-                                                                .equals(var18.getName())) {
-                                                            var20.setDisplayName(
-                                                                    var18.getDisplayName());
-                                                        }
-                                                        var20.setKits(var18.getKits());
-                                                        var5.sendMessage(
-                                                                ChatColor.BLUE
-                                                                        + "Positions, names, correct build mode and kits set.");
-                                                        var5.sendMessage(
-                                                                ChatColor.GOLD
-                                                                        + "Everything done!");
-                                                    }
-                                                }
-                                            }
-                                        })
-                                        .runTaskLater(this.plugin, 60L);
-                            }
-                        }
-                        break;
-                    case "corner1":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (this.plugin
-                                            .getConfiguration()
-                                            .getBoolean("no-arenas-in-default-world")
-                                    && !var5.getWorld()
-                                            .getName()
-                                            .equals(StrikePractice.stackArenasWorld)) {
-                                StrikePractice.getInstance();
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Arena creation is only available in the '"
-                                                + StrikePractice.stackArenasWorld
-                                                + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
-                            } else {
-                                var18.setCorner1(var5.getLocation());
-                                this.applyToCopies(
-                                        var18,
-                                        var2x ->
-                                                var2x.setCorner1(
-                                                        this.withWorld(
-                                                                var5.getLocation(),
-                                                                var2x.getCenter() != null
-                                                                        ? var2x.getCenter()
-                                                                                .getWorld()
-                                                                        : (var2x.getCorner1()
-                                                                                        != null
-                                                                                ? var2x.getCorner1()
-                                                                                        .getWorld()
-                                                                                : null))));
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "You have set the corner1 of the arena "
-                                                + var18.getName()
-                                                + ".");
-                                var18.sendPossibleWrongWorldInfo(var5);
-                                this.sendSetupChecklist(var5, var18);
-                            }
-                        }
-                        break;
-                    case "corner2":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (this.plugin
-                                            .getConfiguration()
-                                            .getBoolean("no-arenas-in-default-world")
-                                    && !var5.getWorld()
-                                            .getName()
-                                            .equals(StrikePractice.stackArenasWorld)) {
-                                StrikePractice.getInstance();
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Arena creation is only available in the '"
-                                                + StrikePractice.stackArenasWorld
-                                                + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
-                            } else {
-                                var18.setCorner2(var5.getLocation());
-                                this.applyToCopies(
-                                        var18,
-                                        var2x ->
-                                                var2x.setCorner2(
-                                                        this.withWorld(
-                                                                var5.getLocation(),
-                                                                var2x.getCenter() != null
-                                                                        ? var2x.getCenter()
-                                                                                .getWorld()
-                                                                        : (var2x.getCorner2()
-                                                                                        != null
-                                                                                ? var2x.getCorner2()
-                                                                                        .getWorld()
-                                                                                : null))));
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "You have set the corner2 of the arena "
-                                                + var4[1]
-                                                + ".");
-                                var18.sendPossibleWrongWorldInfo(var5);
-                                this.sendSetupChecklist(var5, var18);
-                            }
-                        }
-                        break;
-                    case "centre":
-                    case "center":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)
-                                && this.validateArenaLocation(var5)) {
-                            var18.setCenter(var5.getLocation());
-                            this.applyToCopies(
-                                    var18,
-                                    var2x ->
-                                            var2x.setCenter(
-                                                    this.withWorld(
-                                                            var5.getLocation(),
-                                                            var2x.getCenter() != null
-                                                                    ? var2x.getCenter().getWorld()
-                                                                    : (var2x.getLoc1() != null
-                                                                            ? var2x.getLoc1()
-                                                                                    .getWorld()
-                                                                            : null))));
-                            var5.sendMessage(
-                                    ChatColor.BLUE
-                                            + "You have set the center of the arena "
-                                            + var18.getName()
-                                            + ".");
-                            var18.sendPossibleWrongWorldInfo(var5);
-                            this.sendSetupChecklist(var5, var18);
-                        }
-                        break;
-                    case "build":
-                    case "togglebuild":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            var18.setBuild(!var18.isBuild());
-                            boolean var13 = var18.isBuild();
-                            this.applyToCopies(var18, var1x -> var1x.setBuild(var13));
-                            if (var18.isBuild()) {
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "The arena "
-                                                + var18.getName()
-                                                + " is now a build arena.");
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Only kits that have 'build: true' can use this arena.");
-                            } else {
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "The arena "
-                                                + var18.getName()
-                                                + " is no longer a build arena.");
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Only kits that have 'build: false' can use this arena.");
-                            }
-                        }
-                        break;
-                    case "ffa":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (!var18.isFFA()) {
-                                if (var18.getCenter() == null
-                                        || var18.getLoc1() == null
-                                        || var18.getLoc2() == null
-                                        || var18.getKits().isEmpty()) {
-                                    var5.sendMessage(
-                                            ChatColor.RED + "This arena is not valid for FFA!");
-                                    var5.sendMessage(
-                                            ChatColor.RED
-                                                    + "Make sure the arena has a center, pos1, pos2 and at least 1 kit!");
-                                    return true;
-                                }
-                                if (this.plugin.getFFAManager().useCopiedArenas
-                                        && !var18.getCenter()
-                                                .getWorld()
-                                                .getName()
-                                                .equals(StrikePractice.stackArenasWorld)) {
-                                    var5.sendMessage(
-                                            ChatColor.RED + "This arena is not valid for FFA!");
-                                    var5.sendMessage(
-                                            ChatColor.RED
-                                                    + "Make sure the arena is in /sprac arenasworld");
-                                    return true;
-                                }
-                            }
-                            var18.setFFA(!var18.isFFA());
-                            if (var18.isFFA()) {
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "The arena "
-                                                + var18.getName()
-                                                + " is now an ffa arena.");
-                                var5.sendMessage(
-                                        ChatColor.GREEN
-                                                + "Join the arena with /"
-                                                + var18.getName()
-                                                + ". Remember to restart the server first!");
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Please note that this arena is no longer used for normal fights (queue, duel, party). Do the command again to cancel it.");
-                            } else {
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "The arena "
-                                                + var18.getName()
-                                                + " is no longer an ffa arena.");
-                            }
-                            if (var18.isFFA() && var18.getKits().isEmpty()) {
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "Remember to add at least 1 kit with /arena kits <arena> <kit>!");
-                            }
-                            boolean var14 = var18.isFFA();
-                            this.applyToCopies(var18, var1x -> var1x.setFFA(var14));
-                        }
-                        break;
-                    case "kits":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (var4.length > 2) {
-                                if (!StringUtil.isAlphaNumeric(var4[2])) {
-                                    var5.sendMessage(
-                                            ChatColor.RED + "The name must be alphanumeric!");
-                                    return true;
-                                }
-                                var18.getKits().add(var4[2].toLowerCase());
-                                this.applyToCopies(
-                                        var18, var1x -> var1x.getKits().add(var4[2].toLowerCase()));
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "Current specified kits of the arena '"
-                                                + var18.getName()
-                                                + "': "
-                                                + var18.getKits()
-                                                        .toString()
-                                                        .replace("[", "")
-                                                        .replace("]", ""));
-                                BattleKit var26 = BattleKit.getKit(var4[2].toLowerCase());
-                                if (var26 == null) {
-                                    var5.sendMessage(
-                                            ChatColor.RED
-                                                    + "Couldn't find that kit but it was still added.");
-                                } else if (var26.isBuild() && !var18.isBuild()) {
-                                    ClickableMessage.sendMessage(
-                                            var5,
-                                            ChatColor.RED
-                                                    + "The kit is build but the arena is not build. Click here or do /arena build "
-                                                    + var18.getName()
-                                                    + " or /battlekit build "
-                                                    + var26.getName(),
-                                            "/arena build " + var18.getName());
-                                } else if (!var26.isBuild() && var18.isBuild()) {
-                                    ClickableMessage.sendMessage(
-                                            var5,
-                                            ChatColor.RED
-                                                    + "The arena is build but the kit is not build. Click here or do /battlekit build "
-                                                    + var18.getName()
-                                                    + " or /arena build "
-                                                    + var18.getName(),
-                                            "/battlekit build " + var26.getName());
-                                }
-                            } else {
-                                var5.sendMessage(
-                                        ChatColor.BLUE + "/arena kits <name> <kit> - add a kit");
-                                var5.sendMessage(
-                                        ChatColor.BLUE
-                                                + "Current specified kits of the arena '"
-                                                + var18.getName()
-                                                + "': "
-                                                + var18.getKits()
-                                                        .toString()
-                                                        .replace("[", "")
-                                                        .replace("]", ""));
-                            }
-                        }
-                        break;
-                    case "clearkits":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            var18.getKits().clear();
-                            this.applyToCopies(var18, var0 -> var0.getKits().clear());
-                            var5.sendMessage(
-                                    ChatColor.BLUE
-                                            + "The arena doesn't have specified kits anymore.");
-                        }
-                        break;
-                    case "removekit":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (var4.length > 2) {
-                                var18.getKits().remove(var4[2].toLowerCase());
-                                this.applyToCopies(
-                                        var18,
-                                        var1x -> var1x.getKits().remove(var4[2].toLowerCase()));
-                            }
-                            var5.sendMessage(
-                                    ChatColor.BLUE
-                                            + "Current specified kits of the arena '"
-                                            + var18.getName()
-                                            + "': "
-                                            + var18.getKits()
-                                                    .toString()
-                                                    .replace("[", "")
-                                                    .replace("]", ""));
-                        }
-                        break;
-                    case "teleport":
-                    case "tp":
-                        if (this.validateArenaExists(var18, var4[1], var1)) {
-                            UUID var15 = var5.getUniqueId();
-                            if (this.lastTeleportTimestamps.getOrDefault(var15, 0L) + 5000L
-                                    > System.currentTimeMillis()) {
-                                var5.sendMessage(
-                                        ChatColor.GREEN
-                                                + "Trying to find a specific arena? Use /sprac findarena to find nearby arenas.");
-                            }
-                            this.lastTeleportTimestamps.put(var15, System.currentTimeMillis());
-                            Location var16 = var18.getCenter();
-                            var5.sendMessage("Teleporting...");
-                            if (var16 != null
-                                    && var16.getWorld() != null
-                                    && Bukkit.getWorld(var16.getWorld().getName()) != null) {
-                                Teleporter.teleport(var5, var18.getCenter());
-                            } else {
-                                var5.sendMessage(ChatColor.RED + "Invalid location!");
-                            }
-                        }
-                        break;
-                    case "icon":
-                    case "seticon":
-                        if (this.validateArenaExists(var18, var4[1], var1)
-                                && this.ensureNotStackedCopy(var18, var1)) {
-                            if (!ItemStackUtil.isValid(var5.getItemInHand())) {
-                                var5.sendMessage(ChatColor.RED + "Hold something in your hand.");
-                                return true;
-                            }
-                            ItemStack var17 = var5.getItemInHand().clone();
-                            if (!var17.getItemMeta().hasDisplayName()) {
-                                var5.sendMessage(
-                                        ChatColor.RED
-                                                + "The item does not have a name. Using "
-                                                + var18.getDisplayName()
-                                                + ChatColor.RESET
-                                                + ChatColor.GRAY
-                                                + ". You can rename the icon with /sprac rename &6example_name");
-                            }
-                            var18.setIcon(var17);
-                            this.applyToCopies(var18, var1x -> var1x.setIcon(var17));
-                            var5.sendMessage(ChatColor.BLUE + "Icon set.");
-                        }
-                }
-            }
+        }
+        if (args.length < 2) {
+            return true;
+        }
+        final Arena arena = this.findArena(args[1], player);
+        switch (args[0].toLowerCase()) {
+            case "create":
+                return createArena(player, args, arena);
+            case "delete":
+            case "remove":
+                return deleteArena(sender, player, args, arena);
+            case "info":
+            case "show":
+                return showArena(player, arena);
+            case "loc1":
+            case "pos1":
+                return setFirstPosition(sender, player, args, arena);
+            case "displayname":
+            case "name":
+                return setDisplayName(sender, player, args, arena);
+            case "toggle":
+                return toggleArena(sender, player, args, arena);
+            case "loc2":
+            case "pos2":
+                return setSecondPosition(sender, player, args, arena);
+            case "copypaste":
+                return copyPasteArena(sender, player, args, arena);
+            case "corner1":
+                return setFirstCorner(sender, player, args, arena);
+            case "corner2":
+                return setSecondCorner(sender, player, args, arena);
+            case "centre":
+            case "center":
+                return setCenter(sender, player, args, arena);
+            case "build":
+            case "togglebuild":
+                return toggleBuild(sender, player, args, arena);
+            case "ffa":
+                return configureFfa(sender, player, args, arena);
+            case "kits":
+                return setKits(sender, player, args, arena);
+            case "clearkits":
+                return clearKits(sender, player, args, arena);
+            case "removekit":
+                return removeKit(sender, player, args, arena);
+            case "teleport":
+            case "tp":
+                return teleportToArena(sender, player, args, arena);
+            case "icon":
+            case "seticon":
+                return setIcon(sender, player, args, arena);
         }
         return true;
     }
 
-    private void sendSetupChecklist(Player var1, Arena var2) {
-        String var3 = ChatColor.RED + "Do not forget to set";
-        int var4 = 0;
-        if (var2.getCenter() == null) {
-            var3 = var3 + " center";
-            var4++;
+    private void sendSetupChecklist(Player player, Arena arena) {
+        String message = ChatColor.RED + "Do not forget to set";
+        int count = 0;
+        if (arena.getCenter() == null) {
+            message = message + " center";
+            count++;
         }
-        if (var2.getCorner1() == null) {
-            var3 = var3 + (var4 > 0 ? " and corner1" : " corner1");
-            var4++;
+        if (arena.getCorner1() == null) {
+            message = message + (count > 0 ? " and corner1" : " corner1");
+            count++;
         }
-        if (var2.getCorner2() == null) {
-            var3 = var3 + (var4 > 0 ? " and corner2" : " corner2");
-            var4++;
+        if (arena.getCorner2() == null) {
+            message = message + (count > 0 ? " and corner2" : " corner2");
+            count++;
         }
-        if (var2.getLoc1() == null) {
-            var3 = var3 + (var4 > 0 ? (var2.getLoc2() != null ? " and pos1" : ", pos1") : " pos1");
-            var4++;
+        if (arena.getLoc1() == null) {
+            message = message + (count > 0 ? (arena.getLoc2() != null ? " and pos1" : ", pos1") : " pos1");
+            count++;
         }
-        if (var2.getLoc2() == null) {
-            var3 = var3 + (var4 > 0 ? " and pos2" : " pos2");
-            var4++;
+        if (arena.getLoc2() == null) {
+            message = message + (count > 0 ? " and pos2" : " pos2");
+            count++;
         }
-        if (var4 > 0) {
-            var3 = var3 + "!";
-            var1.sendMessage(var3);
+        if (count > 0) {
+            message = message + "!";
+            player.sendMessage(message);
         } else {
-            var1.sendMessage(ChatColor.GREEN + "Arena successfully created!");
+            player.sendMessage(ChatColor.GREEN + "Arena successfully created!");
             this.plugin.getArenasManager().saveArenas();
         }
     }
 
-    private boolean validateArenaExists(Arena var1, String var2, CommandSender var3) {
-        if (var1 != null) {
+    private boolean validateArenaExists(Arena arena, String arenaName, CommandSender sender) {
+        if (arena != null) {
             return true;
         }
-        var3.sendMessage(ChatColor.RED + "That arena does not exist!");
-        String var4 = var2.toLowerCase();
-        int var5 = 0;
-        for (Arena var7 : this.plugin.getArenasManager().getArenas()) {
-            if (this.isSimilarName(var7.getName().toLowerCase(), var4)) {
-                if (var5 == 0) {
-                    var3.sendMessage(ChatColor.GOLD + "Arenas with similar name:");
+        sender.sendMessage(ChatColor.RED + "That arena does not exist!");
+        String lowerCase = arenaName.toLowerCase();
+        int count = 0;
+        for (Arena currentArena : this.plugin.getArenasManager().getArenas()) {
+            if (this.isSimilarName(currentArena.getName().toLowerCase(), lowerCase)) {
+                if (count == 0) {
+                    sender.sendMessage(ChatColor.GOLD + "Arenas with similar name:");
                 }
-                if (++var5 < 10) {
-                    var3.sendMessage(ChatColor.YELLOW + "- " + var7.getName());
+                if (++count < 10) {
+                    sender.sendMessage(ChatColor.YELLOW + "- " + currentArena.getName());
                 }
             }
         }
         return false;
     }
 
-    private boolean isSimilarName(String var1, String var2) {
-        return !var1.contains(var2) && !var2.contains(var1)
-                ? StringUtil.similarity(var1, var2) > 0.8
-                : true;
+    private boolean isSimilarName(String name, String candidate) {
+        return !name.contains(candidate) && !candidate.contains(name)
+                ? StringUtil.similarity(name, candidate) > 0.8 : true;
     }
 
-    private Arena findArena(String var1, CommandSender var2) {
-        for (Arena var4 : this.plugin.getArenasManager().getArenas()) {
-            if (var4.getName().equalsIgnoreCase(var1)) {
-                return var4;
+    private Arena findArena(String arenaName, CommandSender sender) {
+        for (Arena arena : this.plugin.getArenasManager().getArenas()) {
+            if (arena.getName().equalsIgnoreCase(arenaName)) {
+                return arena;
             }
         }
         return null;
     }
 
-    private boolean validateArenaLocation(Player var1) {
+    private boolean validateArenaLocation(Player player) {
         if (this.plugin.getConfiguration().getBoolean("no-arenas-in-default-world")
-                && !var1.getWorld().getName().equals(StrikePractice.stackArenasWorld)) {
-            var1.sendMessage(
-                    ChatColor.RED
-                            + "Arena creation is only available in the '"
-                            + StrikePractice.stackArenasWorld
-                            + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
+                && !player.getWorld().getName().equals(StrikePractice.stackArenasWorld)) {
+            player.sendMessage(ChatColor.RED + "Arena creation is only available in the '"
+                    + StrikePractice.stackArenasWorld
+                    + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
             return false;
-        } else {
-            int var2 = this.plugin.getConfiguration().getInt("insta-void-y-level", 0);
-            if (var1.getLocation().getY() < var2) {
-                var1.sendMessage(
-                        ChatColor.RED
-                                + "You cannot set the position below y="
-                                + var2
-                                + " (insta-void-y-level in config.yml)");
-                return false;
-            } else {
-                return true;
+        }
+        int instaVoidYLevel = this.plugin.getConfiguration().getInt("insta-void-y-level", 0);
+        if (!(player.getLocation().getY() < instaVoidYLevel)) {
+            return true;
+        }
+
+        player.sendMessage(ChatColor.RED + "You cannot set the position below y="
+                + instaVoidYLevel + " (insta-void-y-level in config.yml)");
+        return false;
+    }
+
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 2) {
+            List<String> lines = this.plugin.getArenasManager().getArenas().stream()
+                    .map(Arena::getName).collect(Collectors.toList());
+            lines.removeIf(suggestion -> !suggestion.toLowerCase().contains(args[1].toLowerCase()));
+            lines.sort(new ContainsComparator(args[1]));
+            return lines;
+        }
+        if (args.length != 1) {
+            return null;
+        }
+
+        ArrayList<String> lines = new ArrayList<>(Arrays.asList("create",
+                "delete", "pos1", "pos2", "center", "build", "corner1", "corner2", "kits", "ffa",
+                "toggle", "removekit", "clearkits", "teleport", "info", "list", "copypaste",
+                "displayname", "alerts", "seticon"));
+        lines.sort(new ContainsComparator(args[0]));
+        lines.removeIf(suggestion -> !suggestion.toLowerCase().contains(args[0].toLowerCase()));
+        return lines;
+    }
+
+    private boolean ensureNotStackedCopy(Arena arena, CommandSender sender) {
+        if (arena == null) {
+            return false;
+        }
+        if (!this.isStackedCopy(arena)) {
+            return true;
+        }
+
+        String originalName = arena.getParent() != null ? arena.getParent().getName() : arena.getOriginalName();
+        sender.sendMessage(ChatColor.RED
+                + "This arena is a stacked copy and cannot be edited directly. Edit the parent arena '"
+                + originalName + "' instead; changes are mirrored to copies.");
+        return false;
+    }
+
+    private boolean isStackedCopy(Arena arena) {
+        if (arena == null) {
+            return false;
+        }
+        return arena.isCopy() ? true : arena.getName().contains(":");
+    }
+
+    private boolean isCopyOf(Arena arena, Arena originalArena) {
+        return arena != null && originalArena != null && !arena.equals(originalArena)
+                && !arena.getName().equals(originalArena.getName())
+                && arena.getOriginalName().equalsIgnoreCase(originalArena.getName()) && this.isStackedCopy(arena);
+    }
+
+    private void applyToCopies(Arena arena, Consumer<Arena> consumer) {
+        if (!(arena != null && consumer != null)) {
+            return;
+        }
+
+        for (Arena currentArena : this.plugin.getArenasManager().getArenas()) {
+            if (this.isCopyOf(currentArena, arena)) {
+                consumer.accept(currentArena);
             }
         }
     }
 
-    public List<String> onTabComplete(
-            CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var4.length == 2) {
-            List<String> var6 =
-                    this.plugin.getArenasManager().getArenas().stream()
-                            .map(Arena::getName)
-                            .collect(Collectors.toList());
-            var6.removeIf(var1x -> !var1x.toLowerCase().contains(var4[1].toLowerCase()));
-            var6.sort(new ContainsComparator(var4[1]));
-            return var6;
-        } else if (var4.length == 1) {
-            ArrayList<String> var5 =
-                    new ArrayList<>(
-                            Arrays.asList(
-                                    "create",
-                                    "delete",
-                                    "pos1",
-                                    "pos2",
-                                    "center",
-                                    "build",
-                                    "corner1",
-                                    "corner2",
-                                    "kits",
-                                    "ffa",
-                                    "toggle",
-                                    "removekit",
-                                    "clearkits",
-                                    "teleport",
-                                    "info",
-                                    "list",
-                                    "copypaste",
-                                    "displayname",
-                                    "alerts",
-                                    "seticon"));
-            var5.sort(new ContainsComparator(var4[0]));
-            var5.removeIf(var1x -> !var1x.toLowerCase().contains(var4[0].toLowerCase()));
-            return var5;
-        } else {
-            return null;
+    private int removeStackedCopies(Arena arena) {
+        int count = 0;
+        Iterator iterator = this.plugin.getArenasManager().getArenas().iterator();
+        while (iterator.hasNext()) {
+            Arena otherArena = (Arena) iterator.next();
+            if (this.isCopyOf(otherArena, arena)) {
+                iterator.remove();
+                count++;
+            }
         }
+        return count;
     }
 
-    private boolean ensureNotStackedCopy(Arena var1, CommandSender var2) {
-        if (var1 == null) {
-            return false;
-        } else if (this.isStackedCopy(var1)) {
-            String var3 =
-                    var1.getParent() != null ? var1.getParent().getName() : var1.getOriginalName();
-            var2.sendMessage(
-                    ChatColor.RED
-                            + "This arena is a stacked copy and cannot be edited directly. Edit the parent arena '"
-                            + var3
-                            + "' instead; changes are mirrored to copies.");
-            return false;
-        } else {
+    private Location withWorld(Location location, World world) {
+        return location != null && world != null ? new Location(world, location.getX(),
+                location.getY(), location.getZ(), location.getYaw(), location.getPitch()) : null;
+    }
+
+    private boolean createArena(final Player player, String[] args, final Arena arena) {
+        if (arena != null) {
+            player.sendMessage(ChatColor.RED + "That arena already exists!");
             return true;
         }
-    }
-
-    private boolean isStackedCopy(Arena var1) {
-        if (var1 == null) {
-            return false;
-        } else {
-            return var1.isCopy() ? true : var1.getName().contains(":");
+        if (!StringUtil.isAlphaNumeric(args[1])) {
+            player.sendMessage(ChatColor.RED + "The name must be alphanumeric!");
+            return true;
         }
-    }
-
-    private boolean isCopyOf(Arena var1, Arena var2) {
-        return var1 != null
-                && var2 != null
-                && !var1.equals(var2)
-                && !var1.getName().equals(var2.getName())
-                && var1.getOriginalName().equalsIgnoreCase(var2.getName())
-                && this.isStackedCopy(var1);
-    }
-
-    private void applyToCopies(Arena var1, Consumer<Arena> var2) {
-        if (var1 != null && var2 != null) {
-            for (Arena var4 : this.plugin.getArenasManager().getArenas()) {
-                if (this.isCopyOf(var4, var1)) {
-                    var2.accept(var4);
+        if (!player.getWorld().getName().equalsIgnoreCase(StrikePractice.stackArenasWorld)) {
+            player.sendMessage(ChatColor.RED + "" + ChatColor.BOLD
+                    + "WARNING: You are creating an arena outside the arenas world '"
+                    + StrikePractice.stackArenasWorld + "'!");
+            player.sendMessage(ChatColor.RED + "" + ChatColor.BOLD
+                    + "Use /sprac arenasworld to go there and create arenas there. Copies/stacking may not work correctly otherwise.");
+        }
+        String lowerCase = args[1].toLowerCase();
+        DefaultArena defaultArena = new DefaultArena(lowerCase);
+        defaultArena.saveForStrikePractice();
+        player.sendMessage(ChatColor.BLUE + "Created a new arena!");
+        this.sendSetupChecklist(player, defaultArena);
+        if (lowerCase.contains("build")) {
+            player.sendMessage(ChatColor.RED
+                    + "Arena name contains 'build'. Arena build enabled. You can change that with /arena build "
+                    + lowerCase);
+            defaultArena.setBuild(true);
+        }
+        if (!lowerCase.equals("sumoevent")) {
+            for (String keyword : SPECIAL_ARENA_KEYWORDS) {
+                if (lowerCase.contains(keyword)) {
+                    for (BattleKit kit : this.plugin.kits) {
+                        String name = kit.getName();
+                        if (name != null && name.toLowerCase().contains(keyword)) {
+                            ClickableMessage.sendMessage(player,
+                                    ChatColor.RED + "Click here if you want to force '" + name
+                                    + "' kit to use this arena. Otherwise all kits (that aren't set to other arenas) can use this arena.",
+                                    "/arena kits " + lowerCase + " " + name);
+                        }
+                    }
                 }
             }
         }
+
+        return true;
     }
 
-    private int removeStackedCopies(Arena var1) {
-        int var2 = 0;
-        Iterator var3 = this.plugin.getArenasManager().getArenas().iterator();
-        while (var3.hasNext()) {
-            Arena var4 = (Arena) var3.next();
-            if (this.isCopyOf(var4, var1)) {
-                var3.remove();
-                var2++;
+    private boolean deleteArena(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            int removedCopies = this.removeStackedCopies(arena);
+            if (arena.removeFromStrikePractice()) {
+                player.sendMessage(ChatColor.RED + "Deleted the arena " + arena.getName() + ".");
+            } else {
+                player.sendMessage(ChatColor.RED + "Deleted the arena " + arena.getName()
+                        + " (was not found anyways).");
+            }
+            if (removedCopies > 0) {
+                player.sendMessage(ChatColor.GRAY + "Also removed " + removedCopies
+                        + " stacked copies of " + arena.getName() + ".");
             }
         }
-        return var2;
+
+        return true;
     }
 
-    private Location withWorld(Location var1, World var2) {
-        return var1 != null && var2 != null
-                ? new Location(
-                        var2, var1.getX(), var1.getY(), var1.getZ(), var1.getYaw(), var1.getPitch())
-                : null;
+    private boolean showArena(final Player player, final Arena arena) {
+        if (arena == null) {
+            player.sendMessage(ChatColor.RED + "That arena does not exist!");
+        } else {
+            player.sendMessage(ChatColor.GOLD + "Arena Info: " + arena.getName());
+            player.sendMessage(ChatColor.YELLOW + "Enabled: " + arena.isEnabled());
+            player.sendMessage(ChatColor.YELLOW + "Display name: " + ChatColor.RESET + arena.getDisplayName());
+            player.sendMessage(ChatColor.YELLOW + "Pos1: " + (arena.getLoc1() == null
+                    ? null : new SerializableLocation(arena.getLoc1()).toReadableString()));
+            player.sendMessage(ChatColor.YELLOW + "Pos2: " + (arena.getLoc2() == null
+                    ? null : new SerializableLocation(arena.getLoc2()).toReadableString()));
+            player.sendMessage(ChatColor.YELLOW + "Center: " + (arena.getCenter() == null
+                    ? null : new SerializableLocation(arena.getCenter()).toReadableString()));
+            player.sendMessage(ChatColor.YELLOW + "Corner1: " + (arena.getCorner1() == null
+                    ? null : new SerializableLocation(arena.getCorner1()).toReadableString()));
+            player.sendMessage(ChatColor.YELLOW + "Corner2: " + (arena.getCorner2() == null
+                    ? null : new SerializableLocation(arena.getCorner2()).toReadableString()));
+            player.sendMessage(ChatColor.YELLOW + "Kits: "
+                    + arena.getKits().toString().replace("[", "").replace("]", ""));
+            player.sendMessage(ChatColor.YELLOW + "Build: " + arena.isBuild());
+            player.sendMessage(ChatColor.YELLOW + "FFA: " + arena.isFFA());
+            player.sendMessage(ChatColor.YELLOW + "Copy: " + arena.isCopy());
+            if (arena.isCopy() && arena.getParent() != null) {
+                player.sendMessage(ChatColor.YELLOW + "Parent: " + arena.getParent().getName());
+            }
+            player.sendMessage(ChatColor.YELLOW + "Available: " + !arena.isUsing()
+                    + (arena.isUsing() && arena.isBuild() && !this.plugin.getConfiguration()
+                    .getBoolean("build-fights-in-main-arenas-world") && arena.getCenter()
+                    .getWorld().getName().equals(StrikePractice.stackArenasWorld)
+                    ? " (config.yml has build-fights-in-main-arenas-world: false)" : ""));
+            player.sendMessage(ChatColor.YELLOW + "Needs rollback: " + arena.needsRollback());
+            player.sendMessage(ChatColor.YELLOW + "Rollback rate: " + (arena.getCustomMaxChangesPerTick() <= 0
+                    ? DefaultArena.maxBlockChangesPerTick : arena.getCustomMaxChangesPerTick()) + " blocks/tick");
+        }
+
+        return true;
     }
+
+    private boolean setFirstPosition(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)
+                && this.validateArenaLocation(player)) {
+            arena.setLoc1(player.getLocation());
+            this.applyToCopies(arena, candidateArena -> candidateArena.setLoc1(this.withWorld(player.getLocation(),
+                    candidateArena.getCenter() != null ? candidateArena.getCenter().getWorld()
+                    : (candidateArena.getLoc1() != null ? candidateArena.getLoc1().getWorld() : null))));
+            player.sendMessage(ChatColor.BLUE + "You have set the pos1 of the arena " + arena.getName() + ".");
+            arena.sendPossibleWrongWorldInfo(player);
+            this.sendSetupChecklist(player, arena);
+        }
+
+        return true;
+    }
+
+    private boolean setDisplayName(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (args.length > 2) {
+                arena.setDisplayName(CommonUtil.translateColors(args[2]));
+                this.applyToCopies(arena, candidateArena -> candidateArena.setDisplayName(arena.getDisplayName()));
+                player.sendMessage(ChatColor.BLUE + "You have set a new displayname: "
+                        + ChatColor.RESET + arena.getDisplayName());
+            } else {
+                player.sendMessage(ChatColor.YELLOW + "/arena displayname <arena> <displayname>");
+            }
+        }
+
+        return true;
+    }
+
+    private boolean toggleArena(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            boolean isEnabled = args.length > 2 ? Boolean.parseBoolean(args[2]) : !arena.isEnabled();
+            arena.setEnabled(isEnabled);
+            this.applyToCopies(arena, candidateArena -> candidateArena.setEnabled(isEnabled));
+            player.sendMessage(ChatColor.BLUE + "Arena " + arena.getName()
+                    + " is now " + (isEnabled ? ChatColor.GREEN + "enabled" : ChatColor.RED + "disabled")
+                    + ChatColor.BLUE + ".");
+        }
+
+        return true;
+    }
+
+    private boolean setSecondPosition(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (this.plugin.getConfiguration().getBoolean("no-arenas-in-default-world")
+                    && !player.getWorld().getName().equals(StrikePractice.stackArenasWorld)) {
+                player.sendMessage(ChatColor.RED + "Arena creation is only available in the '"
+                        + StrikePractice.stackArenasWorld
+                        + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
+            } else if (this.validateArenaLocation(player)) {
+                arena.setLoc2(player.getLocation());
+                this.applyToCopies(arena, candidateArena ->
+                        candidateArena.setLoc2(this.withWorld(player.getLocation(),
+                        candidateArena.getCenter() != null ? candidateArena.getCenter().getWorld()
+                        : (candidateArena.getLoc2() != null ? candidateArena.getLoc2().getWorld() : null))));
+                player.sendMessage(ChatColor.BLUE + "You have set the pos2 of the arena " + args[1] + ".");
+                arena.sendPossibleWrongWorldInfo(player);
+                this.sendSetupChecklist(player, arena);
+            }
+        }
+
+        return true;
+    }
+
+    private boolean copyPasteArena(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (!this.validateArenaExists(arena, args[1], sender)) {
+            return true;
+        }
+        if (arena.getCorner1() == null) {
+            player.sendMessage(ChatColor.RED + "The corner1 of the arena is missing!");
+            return true;
+        }
+        if (arena.getCorner2() == null) {
+            player.sendMessage(ChatColor.RED + "The corner2 of the arena is missing!");
+            return true;
+        }
+        if (arena.getCenter() == null) {
+            player.sendMessage(ChatColor.RED + "The center of the arena is missing!");
+            return true;
+        }
+        if (!arena.getCenter().getWorld().getName().equals(player.getWorld().getName())) {
+            player.sendMessage(ChatColor.RED + "You're not in the same world!");
+            return true;
+        }
+        player.sendMessage(ChatColor.RED + "Copy pasting in 3 seconds. " + ChatColor.BOLD + "Move to cancel!");
+        final Location pasteOrigin = player.getLocation();
+        (new BukkitRunnable() {
+            public void run() {
+                pasteArena(player, arena, pasteOrigin);
+            }
+        }).runTaskLater(this.plugin, 60L);
+
+        return true;
+    }
+
+    private boolean setFirstCorner(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (this.plugin.getConfiguration().getBoolean("no-arenas-in-default-world")
+                    && !player.getWorld().getName().equals(StrikePractice.stackArenasWorld)) {
+                StrikePractice.getInstance();
+                player.sendMessage(ChatColor.RED + "Arena creation is only available in the '"
+                        + StrikePractice.stackArenasWorld
+                        + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
+            } else {
+                arena.setCorner1(player.getLocation());
+                this.applyToCopies(arena, candidateArena ->
+                        candidateArena.setCorner1(this.withWorld(player.getLocation(),
+                        candidateArena.getCenter() != null ? candidateArena.getCenter().getWorld()
+                        : (candidateArena.getCorner1() != null ? candidateArena.getCorner1().getWorld() : null))));
+                player.sendMessage(ChatColor.BLUE + "You have set the corner1 of the arena " + arena.getName()
+                        + ".");
+                arena.sendPossibleWrongWorldInfo(player);
+                this.sendSetupChecklist(player, arena);
+            }
+        }
+
+        return true;
+    }
+
+    private boolean setSecondCorner(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (this.plugin.getConfiguration().getBoolean("no-arenas-in-default-world")
+                    && !player.getWorld().getName().equals(StrikePractice.stackArenasWorld)) {
+                StrikePractice.getInstance();
+                player.sendMessage(ChatColor.RED + "Arena creation is only available in the '"
+                        + StrikePractice.stackArenasWorld
+                        + "' world. If you wish to create arenas in other worlds change 'no-arenas-in-default-world' in the config.yml. You do it at your own risk!");
+            } else {
+                arena.setCorner2(player.getLocation());
+                this.applyToCopies(arena, candidateArena ->
+                        candidateArena.setCorner2(this.withWorld(player.getLocation(),
+                        candidateArena.getCenter() != null ? candidateArena.getCenter().getWorld()
+                        : (candidateArena.getCorner2() != null ? candidateArena.getCorner2().getWorld() : null))));
+                player.sendMessage(ChatColor.BLUE + "You have set the corner2 of the arena " + args[1] + ".");
+                arena.sendPossibleWrongWorldInfo(player);
+                this.sendSetupChecklist(player, arena);
+            }
+        }
+
+        return true;
+    }
+
+    private boolean setCenter(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)
+                && this.validateArenaLocation(player)) {
+            arena.setCenter(player.getLocation());
+            this.applyToCopies(arena, candidateArena -> candidateArena.setCenter(this.withWorld(
+                    player.getLocation(), candidateArena.getCenter() != null ? candidateArena.getCenter().getWorld()
+                    : (candidateArena.getLoc1() != null ? candidateArena.getLoc1().getWorld() : null))));
+            player.sendMessage(ChatColor.BLUE + "You have set the center of the arena " + arena.getName() + ".");
+            arena.sendPossibleWrongWorldInfo(player);
+            this.sendSetupChecklist(player, arena);
+        }
+
+        return true;
+    }
+
+    private boolean toggleBuild(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            arena.setBuild(!arena.isBuild());
+            boolean isBuild = arena.isBuild();
+            this.applyToCopies(arena, candidateArena -> candidateArena.setBuild(isBuild));
+            if (arena.isBuild()) {
+                player.sendMessage(ChatColor.BLUE + "The arena " + arena.getName() + " is now a build arena.");
+                player.sendMessage(ChatColor.RED + "Only kits that have 'build: true' can use this arena.");
+            } else {
+                player.sendMessage(ChatColor.BLUE + "The arena " + arena.getName()
+                        + " is no longer a build arena.");
+                player.sendMessage(ChatColor.RED + "Only kits that have 'build: false' can use this arena.");
+            }
+        }
+
+        return true;
+    }
+
+    private boolean configureFfa(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (!arena.isFFA()) {
+                if (arena.getCenter() == null || arena.getLoc1() == null || arena.getLoc2() == null
+                        || arena.getKits().isEmpty()) {
+                    player.sendMessage(ChatColor.RED + "This arena is not valid for FFA!");
+                    player.sendMessage(ChatColor.RED
+                            + "Make sure the arena has a center, pos1, pos2 and at least 1 kit!");
+                    return true;
+                }
+                if (this.plugin.getFFAManager().useCopiedArenas && !arena.getCenter()
+                        .getWorld().getName().equals(StrikePractice.stackArenasWorld)) {
+                    player.sendMessage(ChatColor.RED + "This arena is not valid for FFA!");
+                    player.sendMessage(ChatColor.RED + "Make sure the arena is in /sprac arenasworld");
+                    return true;
+                }
+            }
+            arena.setFFA(!arena.isFFA());
+            if (arena.isFFA()) {
+                player.sendMessage(ChatColor.BLUE + "The arena " + arena.getName() + " is now an ffa arena.");
+                player.sendMessage(ChatColor.GREEN + "Join the arena with /" + arena.getName()
+                        + ". Remember to restart the server first!");
+                player.sendMessage(ChatColor.RED
+                        + "Please note that this arena is no longer used for normal fights (queue, duel, party). Do the command again to cancel it.");
+            } else {
+                player.sendMessage(ChatColor.BLUE + "The arena " + arena.getName() + " is no longer an ffa arena.");
+            }
+            if (arena.isFFA() && arena.getKits().isEmpty()) {
+                player.sendMessage(ChatColor.RED
+                        + "Remember to add at least 1 kit with /arena kits <arena> <kit>!");
+            }
+            boolean isFFA = arena.isFFA();
+            this.applyToCopies(arena, candidateArena -> candidateArena.setFFA(isFFA));
+        }
+
+        return true;
+    }
+
+    private boolean setKits(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (args.length > 2) {
+                if (!StringUtil.isAlphaNumeric(args[2])) {
+                    player.sendMessage(ChatColor.RED + "The name must be alphanumeric!");
+                    return true;
+                }
+                arena.getKits().add(args[2].toLowerCase());
+                this.applyToCopies(arena, candidateArena -> candidateArena.getKits().add(args[2].toLowerCase()));
+                player.sendMessage(ChatColor.BLUE + "Current specified kits of the arena '" + arena.getName()
+                        + "': " + arena.getKits().toString().replace("[", "").replace("]", ""));
+                BattleKit kit = BattleKit.getKit(args[2].toLowerCase());
+                if (kit == null) {
+                    player.sendMessage(ChatColor.RED + "Couldn't find that kit but it was still added.");
+                } else if (kit.isBuild() && !arena.isBuild()) {
+                    ClickableMessage.sendMessage(player, ChatColor.RED
+                            + "The kit is build but the arena is not build. Click here or do /arena build "
+                            + arena.getName() + " or /battlekit build " + kit.getName(),
+                            "/arena build " + arena.getName());
+                } else if (!kit.isBuild() && arena.isBuild()) {
+                    ClickableMessage.sendMessage(player, ChatColor.RED
+                            + "The arena is build but the kit is not build. Click here or do /battlekit build "
+                            + arena.getName() + " or /arena build " + arena.getName(),
+                            "/battlekit build " + kit.getName());
+                }
+            } else {
+                player.sendMessage(ChatColor.BLUE + "/arena kits <name> <kit> - add a kit");
+                player.sendMessage(ChatColor.BLUE + "Current specified kits of the arena '" + arena.getName()
+                        + "': " + arena.getKits().toString().replace("[", "").replace("]", ""));
+            }
+        }
+
+        return true;
+    }
+
+    private boolean clearKits(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            arena.getKits().clear();
+            this.applyToCopies(arena, candidateArena -> candidateArena.getKits().clear());
+            player.sendMessage(ChatColor.BLUE + "The arena doesn't have specified kits anymore.");
+        }
+
+        return true;
+    }
+
+    private boolean removeKit(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (args.length > 2) {
+                arena.getKits().remove(args[2].toLowerCase());
+                this.applyToCopies(arena, candidateArena -> candidateArena.getKits().remove(args[2].toLowerCase()));
+            }
+            player.sendMessage(ChatColor.BLUE + "Current specified kits of the arena '" + arena.getName()
+                    + "': " + arena.getKits().toString().replace("[", "").replace("]", ""));
+        }
+
+        return true;
+    }
+
+    private boolean teleportToArena(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender)) {
+            UUID playerId = player.getUniqueId();
+            if (this.lastTeleportTimestamps.getOrDefault(playerId, 0L) + 5000L > System.currentTimeMillis()) {
+                player.sendMessage(ChatColor.GREEN
+                        + "Trying to find a specific arena? Use /sprac findarena to find nearby arenas.");
+            }
+            this.lastTeleportTimestamps.put(playerId, System.currentTimeMillis());
+            Location center = arena.getCenter();
+            player.sendMessage("Teleporting...");
+            if (center != null && center.getWorld() != null
+                    && Bukkit.getWorld(center.getWorld().getName()) != null) {
+                Teleporter.teleport(player, arena.getCenter());
+            } else {
+                player.sendMessage(ChatColor.RED + "Invalid location!");
+            }
+        }
+
+        return true;
+    }
+
+    private boolean setIcon(CommandSender sender, final Player player, String[] args, final Arena arena) {
+        if (this.validateArenaExists(arena, args[1], sender) && this.ensureNotStackedCopy(arena, sender)) {
+            if (!ItemStackUtil.isValid(player.getItemInHand())) {
+                player.sendMessage(ChatColor.RED + "Hold something in your hand.");
+                return true;
+            }
+            ItemStack heldItem = player.getItemInHand().clone();
+            if (!heldItem.getItemMeta().hasDisplayName()) {
+                player.sendMessage(ChatColor.RED + "The item does not have a name. Using "
+                        + arena.getDisplayName() + ChatColor.RESET + ChatColor.GRAY
+                        + ". You can rename the icon with /sprac rename &6example_name");
+            }
+            arena.setIcon(heldItem);
+            this.applyToCopies(arena, candidateArena -> candidateArena.setIcon(heldItem));
+            player.sendMessage(ChatColor.BLUE + "Icon set.");
+        }
+        return true;
+    }
+
+    private void sendArenaHelp(Player player) {
+        player.sendMessage(ChatColor.GOLD + "/arena create <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena delete <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena pos1 <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena pos2 <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena center <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena corner1 <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena corner2 <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena build <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena kits <arena> <kit>");
+        player.sendMessage(ChatColor.GOLD + "/arena ffa <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena clearkits <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena removekit <arena> <kit>");
+        player.sendMessage(ChatColor.GOLD + "/arena teleport <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena info <arena>");
+        player.sendMessage(ChatColor.GOLD + "/arena list [filter text]");
+        player.sendMessage(ChatColor.GOLD + "/arena list all (shows copies too)");
+        player.sendMessage(ChatColor.GOLD + "/arena toggle <arena> [true/false]");
+        player.sendMessage(ChatColor.GOLD + "/arena alerts");
+        player.sendMessage(ChatColor.GOLD + "/arena displayname <name> <displayname>");
+        player.sendMessage(ChatColor.GOLD + "/arena copypaste <name>");
+        player.sendMessage(ChatColor.RED + "NEW: /arena icon <name>" + ChatColor.GRAY
+                + " (hold the icon in your hand)");
+    }
+
+    private void pasteArena(Player player, Arena arena, Location pasteOrigin) {
+        if (player.getLocation().distanceSquared(pasteOrigin) > 0.5) {
+            player.sendMessage(ChatColor.RED + "Cancelled because you moved!");
+            return;
+        }
+        Location corner1 = arena.getCorner1();
+        Location corner2 = arena.getCorner2();
+        int maxX = Math.max(corner1.getBlockX(), corner2.getBlockX());
+        int minX = Math.min(corner1.getBlockX(), corner2.getBlockX());
+        int maxY = Math.max(corner1.getBlockY(), corner2.getBlockY());
+        int minY = Math.min(corner1.getBlockY(), corner2.getBlockY());
+        int maxZ = Math.max(corner1.getBlockZ(), corner2.getBlockZ());
+        int minZ = Math.min(corner1.getBlockZ(), corner2.getBlockZ());
+        World world = corner1.getWorld();
+        if (!world.getName().equals(player.getWorld().getName())) {
+            player.sendMessage(ChatColor.RED + "You're not in the same world!");
+            return;
+        }
+        player.sendMessage(ChatColor.BLUE + "Copy pasting...");
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    copyBlock(arena, pasteOrigin, new Location(world, x, y, z));
+                }
+            }
+        }
+        player.sendMessage(ChatColor.BLUE + "Region pasted!");
+        String copyName = null;
+        for (int index = 0; index < 1000; index++) {
+            copyName = arena.getName() + index;
+            if (this.plugin.getArenasManager().getArena(copyName) == null) {
+                break;
+            }
+        }
+        DefaultArena defaultArena = new DefaultArena(copyName);
+        defaultArena.saveForStrikePractice();
+        player.sendMessage(ChatColor.BLUE + "Created a new arena '" + copyName + "'");
+        defaultArena.setBuild(arena.isBuild());
+        pasteOrigin.setDirection(arena.getCenter().getDirection());
+        defaultArena.setCenter(pasteOrigin);
+        Location originalLocation = new Location(arena.getCenter().getWorld(),
+                arena.getCenter().getBlockX(), arena.getCenter().getBlockY(), arena.getCenter().getBlockZ());
+        Location destination = new Location(pasteOrigin.getWorld(),
+                pasteOrigin.getBlockX(), pasteOrigin.getBlockY(), pasteOrigin.getBlockZ());
+        defaultArena.setLoc1(arena.getLoc1().clone().subtract(originalLocation).add(destination));
+        defaultArena.setLoc2(arena.getLoc2().clone().subtract(originalLocation).add(destination));
+        defaultArena.setCorner1(arena.getCorner1().clone().subtract(originalLocation).add(destination));
+        defaultArena.setCorner2(arena.getCorner2().clone().subtract(originalLocation).add(destination));
+        if (!arena.getDisplayName().equals(arena.getName())) {
+            defaultArena.setDisplayName(arena.getDisplayName());
+        }
+        defaultArena.setKits(arena.getKits());
+        player.sendMessage(ChatColor.BLUE + "Positions, names, correct build mode and kits set.");
+        player.sendMessage(ChatColor.GOLD + "Everything done!");
+
+    }
+
+    private void copyBlock(Arena arena, Location pasteOrigin, Location blockLocation) {
+        Location relativeLocation = blockLocation.clone().subtract(arena.getCenter()).add(pasteOrigin);
+        if (relativeLocation.getBlockY() < 0 || blockLocation.getBlock() == null) {
+            return;
+        }
+        if (blockLocation.getBlock().getType() != null) {
+            relativeLocation.getBlock().setType(blockLocation.getBlock().getType());
+            relativeLocation.getBlock().setData(blockLocation.getBlock().getData());
+        }
+        Object blockData = BlockDataUtil.getBlockData(blockLocation.getBlock());
+        if (blockData != null) {
+            BlockDataUtil.setBlockData(relativeLocation.getBlock(), blockData);
+        }
+        try {
+            relativeLocation.getBlock().setBiome(blockLocation.getBlock().getBiome());
+        } catch (Exception failure) {
+            if (SPDebugger.getDEBUG()) {
+                SPDebugger.debug("Failed to set biome " + blockLocation
+                        .getBlock().getBiome() + " at " + relativeLocation);
+            }
+            if (SPDebugger.getTRACE()) {
+                failure.printStackTrace();
+            }
+        }
+
+    }
+
+
+
 }

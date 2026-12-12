@@ -23,216 +23,190 @@ import java.util.Collection;
 import java.util.HashSet;
 
 public class PartyActionsManager {
-
     private static final PartyActionsManager partyActionsManager = new PartyActionsManager();
 
     private final HashSet<PartyAction> partyActions = new HashSet<>();
 
-    public void loadIcons(final StrikePractice var1) {
-        Material var2 = Material.getMaterial(var1.getConfiguration().getString("party.ffa-item"));
-        final ItemStack var3 = new ItemStack(var2 == null ? Material.DIAMOND : var2);
-        ItemMeta var4 = var3.getItemMeta();
-        var4.setDisplayName(
-                CommonUtil.translateColors(
-                        var1.getConfiguration().getString("party.ffa-item-name")));
-        ArrayList var5 = new ArrayList();
-        for (String var7 : var1.getConfiguration().getStringList("party.ffa-item-lore")) {
-            var5.add(CommonUtil.translateColors(var7));
+    public void loadIcons(final StrikePractice plugin) {
+        Material ffaMaterial = Material.getMaterial(plugin.getConfiguration().getString("party.ffa-item"));
+        final ItemStack ffaIcon = new ItemStack(ffaMaterial == null ? Material.DIAMOND : ffaMaterial);
+        ItemMeta ffaMeta = ffaIcon.getItemMeta();
+        ffaMeta.setDisplayName(CommonUtil.translateColors(
+                plugin.getConfiguration().getString("party.ffa-item-name")));
+        ArrayList ffaLore = new ArrayList();
+        for (String loreLine : plugin.getConfiguration().getStringList("party.ffa-item-lore")) {
+            ffaLore.add(CommonUtil.translateColors(loreLine));
         }
-        var4.setLore(var5);
-        var3.setItemMeta(var4);
-        final int var23 = var1.getConfiguration().getInt("party.ffa-item-slot");
-        this.partyActions.add(
-                new PartyAction("partyffa") {
+        ffaMeta.setLore(ffaLore);
+        ffaIcon.setItemMeta(ffaMeta);
+        final int partyFfaItemSlot = plugin.getConfiguration().getInt("party.ffa-item-slot");
+        this.partyActions.add(new PartyAction("partyffa") {
+                    @Override
+            public boolean execute(Party party) {
+                Player player = Bukkit.getPlayer(party.getOwner());
+                if (player != null) {
+                    if (party.getMembersNames().size() == 1) {
+                        plugin.sendMessage(player, "not-enough-players");
+                        return false;
+                    }
+                    plugin.practiceUtils.openKitSelector(
+                            player, new PartyFFAHolder(party), BattleKitType.PARTY_FFA);
+                }
+                return true;
+            }
 
                     @Override
-                    public boolean execute(Party var1x) {
-                        Player var2x = Bukkit.getPlayer(var1x.getOwner());
-                        if (var2x != null) {
-                            if (var1x.getMembersNames().size() == 1) {
-                                var1.sendMessage(var2x, "not-enough-players");
-                                return false;
-                            }
-                            var1.practiceUtils.openKitSelector(
-                                    var2x, new PartyFFAHolder(var1x), BattleKitType.PARTY_FFA);
-                        }
+            public int getSlot() {
+                return partyFfaItemSlot;
+            }
+
+                    @Override
+            public ItemStack getIcon() {
+                return plugin.getConfiguration().getBoolean("party.party-ffa-enabled")
+                        ? ffaIcon : new ItemStack(Material.AIR);
+            }
+        });
+        Material splitMaterial = Material.getMaterial(plugin.getConfiguration().getString("party.split-item"));
+        final ItemStack splitIcon = new ItemStack(splitMaterial == null ? Material.DIAMOND : splitMaterial);
+        ItemMeta splitMeta = splitIcon.getItemMeta();
+        splitMeta.setDisplayName(CommonUtil.translateColors(
+                plugin.getConfiguration().getString("party.split-item-name")));
+        ArrayList splitLore = new ArrayList();
+        for (String loreLine : plugin.getConfiguration().getStringList("party.split-item-lore")) {
+            splitLore.add(CommonUtil.translateColors(loreLine));
+        }
+        splitMeta.setLore(splitLore);
+        splitIcon.setItemMeta(splitMeta);
+        final int partySplitItemSlot = plugin.getConfiguration().getInt("party.split-item-slot");
+        this.partyActions.add(new PartyAction("partysplit") {
+                    @Override
+            public boolean execute(Party party) {
+                Player player = Bukkit.getPlayer(party.getOwner());
+                if (player != null) {
+                    if (party.getMembersNames().size() == 1) {
+                        plugin.sendMessage(player, "not-enough-players");
+                        return false;
+                    }
+                    plugin.practiceUtils.openKitSelector(
+                            player, new PartySplitHolder(party), BattleKitType.PARTY_SPLIT);
+                }
+                return true;
+            }
+
+                    @Override
+            public int getSlot() {
+                return partySplitItemSlot;
+            }
+
+                    @Override
+            public ItemStack getIcon() {
+                return plugin.getConfiguration().getBoolean("party.party-split-enabled")
+                        ? splitIcon : new ItemStack(Material.AIR);
+            }
+        });
+        if (!plugin.citizens) {
+            return;
+        }
+
+        Material playbackMaterial =
+                Material.getMaterial(plugin.getConfiguration().getString("party.party-playback-item"));
+        final ItemStack playbackIcon =
+                new ItemStack(playbackMaterial == null ? Material.DIAMOND : playbackMaterial);
+        ItemMeta playbackMeta = playbackIcon.getItemMeta();
+        playbackMeta.setDisplayName(CommonUtil.translateColors(
+                plugin.getConfiguration().getString("party.party-playback-item-name")));
+        ArrayList playbackLore = new ArrayList();
+        for (String loreLine : plugin.getConfiguration().getStringList("party.party-playback-item-lore")) {
+            playbackLore.add(CommonUtil.translateColors(loreLine));
+        }
+        playbackMeta.setLore(playbackLore);
+        playbackIcon.setItemMeta(playbackMeta);
+        final int partyPartyPlaybackItemSlot = plugin.getConfiguration().getInt("party.party-playback-item-slot");
+        this.partyActions.add(new PartyAction("partyplayback") {
+                    @Override
+            public boolean execute(Party party) {
+                Player player = Bukkit.getPlayer(party.getOwner());
+                if (player != null) {
+                    if (!PermissionsManager.hasPermission(player, Permission.PARTY_PLAYBACK)) {
+                        plugin.sendMessage(player, "no-permission");
                         return true;
                     }
+                    ReplayInventoryManager.openInventory(player, 0);
+                }
+                return true;
+            }
 
                     @Override
-                    public int getSlot() {
-                        return var23;
-                    }
+            public int getSlot() {
+                return partyPartyPlaybackItemSlot;
+            }
 
                     @Override
-                    public ItemStack getIcon() {
-                        return var1.getConfiguration().getBoolean("party.party-ffa-enabled")
-                                ? var3
-                                : new ItemStack(Material.AIR);
-                    }
-                });
-        Material var24 =
-                Material.getMaterial(var1.getConfiguration().getString("party.split-item"));
-        final ItemStack var8 = new ItemStack(var24 == null ? Material.DIAMOND : var24);
-        ItemMeta var9 = var8.getItemMeta();
-        var9.setDisplayName(
-                CommonUtil.translateColors(
-                        var1.getConfiguration().getString("party.split-item-name")));
-        ArrayList var10 = new ArrayList();
-        for (String var12 : var1.getConfiguration().getStringList("party.split-item-lore")) {
-            var10.add(CommonUtil.translateColors(var12));
+            public ItemStack getIcon() {
+                return plugin.getConfiguration().getBoolean("party.party-playback-enabled")
+                        ? playbackIcon : new ItemStack(Material.AIR);
+            }
+        });
+        Material botsMaterial =
+                Material.getMaterial(plugin.getConfiguration().getString("party.party-vs-bots-item"));
+        final ItemStack botsIcon = new ItemStack(botsMaterial == null ? Material.SKULL_ITEM : botsMaterial);
+        ItemMeta botsMeta = botsIcon.getItemMeta();
+        botsMeta.setDisplayName(CommonUtil.translateColors(
+                plugin.getConfiguration().getString("party.party-vs-bots-item-name")));
+        ArrayList botsLore = new ArrayList();
+        for (String loreLine : plugin.getConfiguration().getStringList("party.party-vs-bots-item-lore")) {
+            botsLore.add(CommonUtil.translateColors(loreLine));
         }
-        var9.setLore(var10);
-        var8.setItemMeta(var9);
-        final int var25 = var1.getConfiguration().getInt("party.split-item-slot");
-        this.partyActions.add(
-                new PartyAction("partysplit") {
-
+        botsMeta.setLore(botsLore);
+        botsIcon.setItemMeta(botsMeta);
+        final int partyPartyVsBotsItemSlot = plugin.getConfiguration().getInt("party.party-vs-bots-item-slot");
+        this.partyActions.add(new PartyAction("partybots") {
                     @Override
-                    public boolean execute(Party var1x) {
-                        Player var2 = Bukkit.getPlayer(var1x.getOwner());
-                        if (var2 != null) {
-                            if (var1x.getMembersNames().size() == 1) {
-                                var1.sendMessage(var2, "not-enough-players");
-                                return false;
-                            }
-                            var1.practiceUtils.openKitSelector(
-                                    var2, new PartySplitHolder(var1x), BattleKitType.PARTY_SPLIT);
-                        }
+            public boolean execute(Party party) {
+                Player player = Bukkit.getPlayer(party.getOwner());
+                if (player != null) {
+                    if (!PermissionsManager.hasPermission(player, Permission.PARTY_BOTS)) {
+                        plugin.sendMessage(player, "no-permission");
                         return true;
                     }
+                    plugin.practiceUtils.openKitSelector(
+                            player, new PartyVsBotsHolder(party), BattleKitType.BOT_FIGHT);
+                } else {
+                    Bukkit.getLogger().warning(party.getOwner()
+                            + " couldn't be found OwO send this message to Toppe");
+                }
+                return true;
+            }
 
                     @Override
-                    public int getSlot() {
-                        return var25;
-                    }
+            public int getSlot() {
+                return partyPartyVsBotsItemSlot;
+            }
 
                     @Override
-                    public ItemStack getIcon() {
-                        return var1.getConfiguration().getBoolean("party.party-split-enabled")
-                                ? var8
-                                : new ItemStack(Material.AIR);
-                    }
-                });
-        if (var1.citizens) {
-            Material var26 =
-                    Material.getMaterial(
-                            var1.getConfiguration().getString("party.party-playback-item"));
-            final ItemStack var13 = new ItemStack(var26 == null ? Material.DIAMOND : var26);
-            ItemMeta var14 = var13.getItemMeta();
-            var14.setDisplayName(
-                    CommonUtil.translateColors(
-                            var1.getConfiguration().getString("party.party-playback-item-name")));
-            ArrayList var15 = new ArrayList();
-            for (String var17 :
-                    var1.getConfiguration().getStringList("party.party-playback-item-lore")) {
-                var15.add(CommonUtil.translateColors(var17));
+            public ItemStack getIcon() {
+                return plugin.getConfiguration().getBoolean("party.party-vs-bots-enabled")
+                        ? botsIcon : new ItemStack(Material.AIR);
             }
-            var14.setLore(var15);
-            var13.setItemMeta(var14);
-            final int var27 = var1.getConfiguration().getInt("party.party-playback-item-slot");
-            this.partyActions.add(
-                    new PartyAction("partyplayback") {
-
-                        @Override
-                        public boolean execute(Party var1x) {
-                            Player var2 = Bukkit.getPlayer(var1x.getOwner());
-                            if (var2 != null) {
-                                if (!PermissionsManager.hasPermission(
-                                        var2, Permission.PARTY_PLAYBACK)) {
-                                    var1.sendMessage(var2, "no-permission");
-                                    return true;
-                                }
-                                ReplayInventoryManager.openInventory(var2, 0);
-                            }
-                            return true;
-                        }
-
-                        @Override
-                        public int getSlot() {
-                            return var27;
-                        }
-
-                        @Override
-                        public ItemStack getIcon() {
-                            return var1.getConfiguration()
-                                            .getBoolean("party.party-playback-enabled")
-                                    ? var13
-                                    : new ItemStack(Material.AIR);
-                        }
-                    });
-            Material var28 =
-                    Material.getMaterial(
-                            var1.getConfiguration().getString("party.party-vs-bots-item"));
-            final ItemStack var18 = new ItemStack(var28 == null ? Material.SKULL_ITEM : var28);
-            ItemMeta var19 = var18.getItemMeta();
-            var19.setDisplayName(
-                    CommonUtil.translateColors(
-                            var1.getConfiguration().getString("party.party-vs-bots-item-name")));
-            ArrayList var20 = new ArrayList();
-            for (String var22 :
-                    var1.getConfiguration().getStringList("party.party-vs-bots-item-lore")) {
-                var20.add(CommonUtil.translateColors(var22));
-            }
-            var19.setLore(var20);
-            var18.setItemMeta(var19);
-            final int var29 = var1.getConfiguration().getInt("party.party-vs-bots-item-slot");
-            this.partyActions.add(
-                    new PartyAction("partybots") {
-
-                        @Override
-                        public boolean execute(Party var1x) {
-                            Player var2 = Bukkit.getPlayer(var1x.getOwner());
-                            if (var2 != null) {
-                                if (!PermissionsManager.hasPermission(
-                                        var2, Permission.PARTY_BOTS)) {
-                                    var1.sendMessage(var2, "no-permission");
-                                    return true;
-                                }
-                                var1.practiceUtils.openKitSelector(
-                                        var2,
-                                        new PartyVsBotsHolder(var1x),
-                                        BattleKitType.BOT_FIGHT);
-                            } else {
-                                Bukkit.getLogger()
-                                        .warning(
-                                                var1x.getOwner()
-                                                        + " couldn't be found OwO send this message to Toppe");
-                            }
-                            return true;
-                        }
-
-                        @Override
-                        public int getSlot() {
-                            return var29;
-                        }
-
-                        @Override
-                        public ItemStack getIcon() {
-                            return var1.getConfiguration().getBoolean("party.party-vs-bots-enabled")
-                                    ? var18
-                                    : new ItemStack(Material.AIR);
-                        }
-                    });
-        }
+        });
     }
 
-    public PartyAction byName(String var1) {
-        for (PartyAction var3 : this.partyActions) {
-            if (var3.getName().equalsIgnoreCase(var1)) {
-                return var3;
+    public PartyAction byName(String name) {
+        for (PartyAction partyAction : this.partyActions) {
+            if (partyAction.getName().equalsIgnoreCase(name)) {
+                return partyAction;
             }
         }
         return null;
     }
 
-    public PartyAction byIcon(ItemStack var1) {
-        if (!ItemStackUtil.isValid(var1)) {
+    public PartyAction byIcon(ItemStack item) {
+        if (!ItemStackUtil.isValid(item)) {
             return null;
         }
-        for (PartyAction var3 : this.partyActions) {
-            if (var3.getIcon().equals(var1)) {
-                return var3;
+        for (PartyAction partyAction : this.partyActions) {
+            if (partyAction.getIcon().equals(item)) {
+                return partyAction;
             }
         }
         return null;

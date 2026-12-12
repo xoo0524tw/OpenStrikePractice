@@ -33,45 +33,33 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class Brackets implements PvPEvent {
-
     protected Map<String, Boolean> players = new HashMap<>();
 
     public final Set<UUID> spectators = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
     protected BattleKit kit;
-
     protected StrikePractice plugin;
-
     protected String p1;
-
     protected String p2;
-
     protected boolean hasStarted;
-
     protected boolean stopped;
-
     protected Duel currentDuel;
-
     protected Arena arena;
-
     protected long startTime;
-
     protected boolean allowSpectating;
-
     public int totalPlayers;
-
     protected long lastRoundStartTime;
 
-    public Brackets(StrikePractice var1) {
-        this.plugin = var1;
-        this.allowSpectating = var1.getConfiguration().getBoolean("allow-brackets-spectating");
+    public Brackets(StrikePractice plugin) {
+        this.plugin = plugin;
+        this.allowSpectating = plugin.getConfiguration().getBoolean("allow-brackets-spectating");
     }
 
     @Override
     public void start() {
-        PvPEventStartEvent var1 = new PvPEventStartEvent(this);
-        Bukkit.getPluginManager().callEvent(var1);
-        if (!var1.isCancelled()) {
+        PvPEventStartEvent event = new PvPEventStartEvent(this);
+        Bukkit.getPluginManager().callEvent(event);
+        if (!event.isCancelled()) {
             this.startEvent();
         }
     }
@@ -84,14 +72,14 @@ public class Brackets implements PvPEvent {
         if (this.arena != null) {
             this.arena.setBuild(this.kit.isBuild());
         }
-        for (String var2 : this.players.keySet()) {
-            Player var3 = Bukkit.getPlayer(var2);
-            if (var3 != null) {
+        for (String playerName : this.players.keySet()) {
+            Player player = Bukkit.getPlayer(playerName);
+            if (player != null) {
                 if (this.allowSpectating && this.arena != null) {
-                    Teleporter.teleport(var3, this.arena.getCenter());
-                    this.plugin.getSpectatorHandler().addSpectator(var3);
+                    Teleporter.teleport(player, this.arena.getCenter());
+                    this.plugin.getSpectatorHandler().addSpectator(player);
                 } else {
-                    this.teleportToLobby(var3);
+                    this.teleportToLobby(player);
                 }
             }
         }
@@ -99,72 +87,58 @@ public class Brackets implements PvPEvent {
     }
 
     public boolean hasEnoughPlayers() {
-        int var1 = 0;
-        for (String var3 : this.players.keySet()) {
-            if (Bukkit.getPlayer(var3) != null) {
-                var1++;
+        int count = 0;
+        for (String playerName : this.players.keySet()) {
+            if (Bukkit.getPlayer(playerName) != null) {
+                count++;
             }
         }
-        return var1 >= 2;
+        return count >= 2;
     }
 
     @Override
     public void stop() {
-        if (!this.stopped) {
-            this.stopped = true;
-            PvPEventEndEvent var1 = new PvPEventEndEvent(this, null);
-            Bukkit.getPluginManager().callEvent(var1);
-            this.totalPlayers = 0;
-            this.hasStarted = false;
-            if (this.currentDuel != null && !this.currentDuel.hasEnded()) {
-                this.currentDuel.forceEnd(ChatColor.RED + "Brackets event ended.");
-            } else if (this.arena != null && this.arena.isUsing()) {
-                this.arena.setUsing(false, null);
-            }
-            (new BukkitRunnable() {
+        if (this.stopped) {
+            return;
+        }
 
-                        public void run() {
-                            for (String var2 : Brackets.this.players.keySet()) {
-                                final Player var3 = Bukkit.getPlayer(var2);
-                                if (var3 != null) {
-                                    Brackets.this.plugin.sendMessage(var3, "event-stopped");
-                                    if (Brackets.this
-                                            .plugin
-                                            .getSpectatorHandler()
-                                            .isSpectator(var3)) {
-                                        Brackets.this
-                                                .plugin
-                                                .getSpectatorHandler()
-                                                .removeSpectator(var3, true);
-                                    }
-                                    Brackets.this.plugin.clear(var3, true, true);
-                                    (new BukkitRunnable() {
-
-                                                public void run() {
-                                                    if (var3 != null) {
-                                                        Brackets.this.plugin.clear(
-                                                                var3, true, true);
-                                                    }
-                                                }
-                                            })
-                                            .runTaskLater(Brackets.this.plugin, 40L);
+        this.stopped = true;
+        PvPEventEndEvent event = new PvPEventEndEvent(this, null);
+        Bukkit.getPluginManager().callEvent(event);
+        this.totalPlayers = 0;
+        this.hasStarted = false;
+        if (this.currentDuel != null && !this.currentDuel.hasEnded()) {
+            this.currentDuel.forceEnd(ChatColor.RED + "Brackets event ended.");
+        } else if (this.arena != null && this.arena.isUsing()) {
+            this.arena.setUsing(false, null);
+        }
+        (new BukkitRunnable() {
+            public void run() {
+                for (String playerName : Brackets.this.players.keySet()) {
+                    final Player player = Bukkit.getPlayer(playerName);
+                    if (player != null) {
+                        Brackets.this.plugin.sendMessage(player, "event-stopped");
+                        if (Brackets.this.plugin.getSpectatorHandler().isSpectator(player)) {
+                            Brackets.this.plugin.getSpectatorHandler().removeSpectator(player, true);
+                        }
+                        Brackets.this.plugin.clear(player, true, true);
+                        (new BukkitRunnable() {
+                            public void run() {
+                                if (player != null) {
+                                    Brackets.this.plugin.clear(player, true, true);
                                 }
                             }
-                            Brackets.this.players.clear();
-                        }
-                    })
-                    .runTaskLater(
-                            this.plugin,
-                            20L
-                                    * this.plugin
-                                            .getConfiguration()
-                                            .getInt("wait-before-teleport")
-                                            .intValue());
-            this.clearCurrentFight();
-            this.clearSpectators();
-            BracketsCommand.brackets = null;
-            BracketsCommand.starting = false;
-        }
+                        }).runTaskLater(Brackets.this.plugin, 40L);
+                    }
+                }
+                Brackets.this.players.clear();
+            }
+        }).runTaskLater(this.plugin, 20L * this.plugin
+                .getConfiguration().getInt("wait-before-teleport").intValue());
+        this.clearCurrentFight();
+        this.clearSpectators();
+        BracketsCommand.brackets = null;
+        BracketsCommand.starting = false;
     }
 
     void clearCurrentFight() {
@@ -174,31 +148,25 @@ public class Brackets implements PvPEvent {
     }
 
     protected void clearSpectators() {
-        for (UUID var2 : this.spectators) {
-            final Player var3 = Bukkit.getPlayer(var2);
-            if (var3 != null) {
-                this.plugin.sendMessage(var3, "event-stopped");
+        for (UUID playerId : this.spectators) {
+            final Player player = Bukkit.getPlayer(playerId);
+            if (player != null) {
+                this.plugin.sendMessage(player, "event-stopped");
                 if (StrikePractice.disabling) {
-                    if (this.plugin.getSpectatorHandler().isSpectator(var3)) {
-                        this.plugin.getSpectatorHandler().removeSpectator(var3, true);
+                    if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                        this.plugin.getSpectatorHandler().removeSpectator(player, true);
                     }
-                    this.plugin.clear(var3, true, true);
+                    this.plugin.clear(player, true, true);
                 } else {
                     (new BukkitRunnable() {
+                        public void run() {
+                            if (!Brackets.this.plugin.getSpectatorHandler().isSpectator(player)) {
+                                return;
+                            }
 
-                                public void run() {
-                                    if (Brackets.this
-                                            .plugin
-                                            .getSpectatorHandler()
-                                            .isSpectator(var3)) {
-                                        Brackets.this
-                                                .plugin
-                                                .getSpectatorHandler()
-                                                .removeSpectator(var3, true);
-                                    }
-                                }
-                            })
-                            .runTaskLater(this.plugin, 20L);
+                            Brackets.this.plugin.getSpectatorHandler().removeSpectator(player, true);
+                        }
+                    }).runTaskLater(this.plugin, 20L);
                 }
             }
         }
@@ -208,182 +176,160 @@ public class Brackets implements PvPEvent {
         if (!this.hasStarted) {
             return "--:--";
         }
-        int var1 = this.players.size() - 1;
-        int var2 = this.totalPlayers - this.players.size();
-        long var3 = System.currentTimeMillis() - this.startTime;
-        long var5 = System.currentTimeMillis() - this.lastRoundStartTime;
-        long var7;
-        if (var2 > 0) {
-            var7 = var3 / var2;
-        } else if (var5 > 30L) {
-            var7 = var5;
+        int remainingMatches = this.players.size() - 1;
+        int size = this.totalPlayers - this.players.size();
+        long elapsedMillis = System.currentTimeMillis() - this.startTime;
+        long timeSpent = System.currentTimeMillis() - this.lastRoundStartTime;
+        long matchDuration;
+        if (size > 0) {
+            matchDuration = elapsedMillis / size;
+        } else if (timeSpent > 30L) {
+            matchDuration = timeSpent;
         } else {
-            var7 = 30L;
+            matchDuration = 30L;
         }
-        long var9 = var7 * var1 - var5;
-        if (var9 < 5000L) {
-            var9 = 5000L;
+        long remainingTime = matchDuration * remainingMatches - timeSpent;
+        if (remainingTime < 5000L) {
+            remainingTime = 5000L;
         }
-        return new SimpleDateFormat("mm:ss").format(new Date(var9 + StrikePractice.dateFix));
+        return new SimpleDateFormat("mm:ss").format(new Date(remainingTime + StrikePractice.dateFix));
     }
 
     public void startNextFight() {
         (new BukkitRunnable() {
-
-                    public void run() {
-                        if (!Brackets.this.hasEnoughPlayers()) {
-                            this.cancel();
-                        } else if (Brackets.this.arena == null
-                                || !Brackets.this.arena.needsRollback()
-                                        && !Brackets.this.arena.isUsing()) {
-                            int var1 = 0;
-                            String var2 = null;
-                            for (Entry var4 : Brackets.this.players.entrySet()) {
-                                if (!(Boolean) var4.getValue()) {
-                                    var1++;
-                                    var2 = (String) var4.getKey();
-                                }
+            public void run() {
+                if (!Brackets.this.hasEnoughPlayers()) {
+                    this.cancel();
+                } else if (Brackets.this.arena == null || !Brackets.this.arena.needsRollback()
+                        && !Brackets.this.arena.isUsing()) {
+                    int index = 0;
+                    String playerName = null;
+                    for (Entry entry : Brackets.this.players.entrySet()) {
+                        if (!(Boolean) entry.getValue()) {
+                            index++;
+                            playerName = (String) entry.getKey();
+                        }
+                    }
+                    if (index < 2) {
+                        HashSet members = new HashSet();
+                        for (String currentPlayerName : Brackets.this.players.keySet()) {
+                            if (currentPlayerName != null && Bukkit.getPlayer(currentPlayerName) != null) {
+                                members.add(currentPlayerName);
                             }
-                            if (var1 < 2) {
-                                HashSet var7 = new HashSet();
-                                for (String var5 : Brackets.this.players.keySet()) {
-                                    if (var5 != null && Bukkit.getPlayer(var5) != null) {
-                                        var7.add(var5);
-                                    }
+                        }
+                        Brackets.this.players.clear();
+                        for (String name : (Iterable<String>) (members)) {
+                            Brackets.this.players.put(name, false);
+                        }
+                    }
+                    if (playerName == null) {
+                        for (Entry entry : Brackets.this.players.entrySet()) {
+                            if (!(Boolean) entry.getValue()) {
+                                playerName = (String) entry.getKey();
+                                if (StrikePractice.random.nextInt(Brackets.this.players.size()) == 0) {
+                                    break;
                                 }
-                                Brackets.this.players.clear();
-                                for (String var16 : (Iterable<String>) (var7)) {
-                                    Brackets.this.players.put(var16, false);
-                                }
-                            }
-                            if (var2 == null) {
-                                for (Entry var12 : Brackets.this.players.entrySet()) {
-                                    if (!(Boolean) var12.getValue()) {
-                                        var2 = (String) var12.getKey();
-                                        if (StrikePractice.random.nextInt(
-                                                        Brackets.this.players.size())
-                                                == 0) {
-                                            break;
-                                        }
-                                    }
-                                }
-                            }
-                            Brackets.this.players.put(var2, true);
-                            String var9 = null;
-                            for (Entry var17 : Brackets.this.players.entrySet()) {
-                                if (!(Boolean) var17.getValue()) {
-                                    var9 = (String) var17.getKey();
-                                    if (StrikePractice.random.nextInt(Brackets.this.players.size())
-                                            == 0) {
-                                        break;
-                                    }
-                                }
-                            }
-                            Brackets.this.players.put(var9, true);
-                            if (var2 != null
-                                    && var9 != null
-                                    && Bukkit.getPlayer(var2) != null
-                                    && Bukkit.getPlayer(var9) != null) {
-                                Brackets.this.p1 = var2;
-                                Brackets.this.p2 = var9;
-                                for (String var18 : Brackets.this.players.keySet()) {
-                                    Player var6 = Bukkit.getPlayer(var18);
-                                    if (var6 != null) {
-                                        Brackets.this.plugin.sendMessage(
-                                                var6,
-                                                "brackets-next-fight",
-                                                MapUtil.mapOf(
-                                                        "<player1>", var2, "<player2>", var9));
-                                    }
-                                }
-                                if (Brackets.this.arena == null) {
-                                    Brackets.this.findArena();
-                                }
-                                if (Brackets.this.arena == null) {
-                                    Bukkit.broadcastMessage(
-                                            ChatColor.RED
-                                                    + "Brackets cannot be started... the arena is invalid or it can not be used.");
-                                    Brackets.this.stop();
-                                    this.cancel();
-                                } else {
-                                    Brackets.this.arena.removeItems();
-                                    BattleKit var15 =
-                                            RandomKitHelper.selectRandomKit(
-                                                    Brackets.this.kit,
-                                                    false,
-                                                    BattleKitType.BRACKETS);
-                                    Brackets.this.currentDuel =
-                                            new Duel(
-                                                    Brackets.this.plugin,
-                                                    PlayerUtil.getPlayer(var2),
-                                                    PlayerUtil.getPlayer(var9),
-                                                    var15);
-                                    Brackets.this.currentDuel.setDoNotTeleport(true);
-                                    Brackets.this.currentDuel.setArena(Brackets.this.arena);
-                                    Brackets.this.currentDuel.start();
-                                    Brackets.this.lastRoundStartTime = System.currentTimeMillis();
-                                    this.cancel();
-                                    Brackets.this.updateSpectators();
-                                }
-                            } else {
-                                Bukkit.broadcastMessage(
-                                        ChatColor.RED + "Error: brackets player is invalid!");
-                                Brackets.this.stop();
-                                this.cancel();
                             }
                         }
                     }
-                })
-                .runTaskTimer(this.plugin, 20L, 20L);
+                    Brackets.this.players.put(playerName, true);
+                    String selectedPlayer = null;
+                    for (Entry entry : Brackets.this.players.entrySet()) {
+                        if (!(Boolean) entry.getValue()) {
+                            selectedPlayer = (String) entry.getKey();
+                            if (StrikePractice.random.nextInt(Brackets.this.players.size()) == 0) {
+                                break;
+                            }
+                        }
+                    }
+                    Brackets.this.players.put(selectedPlayer, true);
+                    if (playerName != null && selectedPlayer != null && Bukkit.getPlayer(playerName) != null
+                            && Bukkit.getPlayer(selectedPlayer) != null) {
+                        Brackets.this.p1 = playerName;
+                        Brackets.this.p2 = selectedPlayer;
+                        for (String currentPlayerName : Brackets.this.players.keySet()) {
+                            Player player = Bukkit.getPlayer(currentPlayerName);
+                            if (player != null) {
+                                Brackets.this.plugin.sendMessage(player, "brackets-next-fight",
+                                        MapUtil.mapOf("<player1>", playerName, "<player2>", selectedPlayer));
+                            }
+                        }
+                        if (Brackets.this.arena == null) {
+                            Brackets.this.findArena();
+                        }
+                        if (Brackets.this.arena == null) {
+                            Bukkit.broadcastMessage(ChatColor.RED
+                                    + "Brackets cannot be started... the arena is invalid or it can not be used.");
+                            Brackets.this.stop();
+                            this.cancel();
+                        } else {
+                            Brackets.this.arena.removeItems();
+                            BattleKit kit = RandomKitHelper.selectRandomKit(Brackets.this.kit,
+                                    false, BattleKitType.BRACKETS);
+                            Brackets.this.currentDuel = new Duel(Brackets.this.plugin,
+                                    PlayerUtil.getPlayer(playerName), PlayerUtil.getPlayer(selectedPlayer), kit);
+                            Brackets.this.currentDuel.setDoNotTeleport(true);
+                            Brackets.this.currentDuel.setArena(Brackets.this.arena);
+                            Brackets.this.currentDuel.start();
+                            Brackets.this.lastRoundStartTime = System.currentTimeMillis();
+                            this.cancel();
+                            Brackets.this.updateSpectators();
+                        }
+                    } else {
+                        Bukkit.broadcastMessage(ChatColor.RED + "Error: brackets player is invalid!");
+                        Brackets.this.stop();
+                        this.cancel();
+                    }
+                }
+            }
+        }).runTaskTimer(this.plugin, 20L, 20L);
     }
 
     protected void updateSpectators() {
-        for (UUID var2 : Collections.unmodifiableSet(this.spectators)) {
-            Player var3 = Bukkit.getPlayer(var2);
-            if (var3 != null
-                    && !AbstractFight.isInFight(var3)
-                    && !StrikePractice.getAPI().isInQueue(var3)) {
-                Location var4 = var3.getLocation();
-                if (var4.getWorld() != this.arena.getCenter().getWorld()
-                        || !this.plugin.getSpectatorHandler().isSpectator(var3)
-                        || var4.distanceSquared(this.arena.getCenter()) > 5625.0) {
-                    Teleporter.teleport(var3, this.arena.getCenter());
+        for (UUID playerId : Collections.unmodifiableSet(this.spectators)) {
+            Player player = Bukkit.getPlayer(playerId);
+            if (player != null && !AbstractFight.isInFight(player) && !StrikePractice.getAPI().isInQueue(player)) {
+                Location location = player.getLocation();
+                if (location.getWorld() != this.arena.getCenter().getWorld()
+                        || !this.plugin.getSpectatorHandler().isSpectator(player)
+                        || location.distanceSquared(this.arena.getCenter()) > 5625.0) {
+                    Teleporter.teleport(player, this.arena.getCenter());
                 }
-                this.plugin.getSpectatorHandler().addSpectator(var3, this.currentDuel);
+                this.plugin.getSpectatorHandler().addSpectator(player, this.currentDuel);
             } else {
-                this.spectators.remove(var2);
+                this.spectators.remove(playerId);
             }
         }
     }
 
-    public void teleportToLobby(Player var1) {
-        Location var2 = getLobbyLocation("brackets");
-        if (var2 != null) {
-            this.plugin.clear(var1, false, false);
+    public void teleportToLobby(Player player) {
+        Location lobbyLocation = getLobbyLocation("brackets");
+        if (lobbyLocation != null) {
+            this.plugin.clear(player, false, false);
             if (this.allowSpectating && this.arena != null) {
-                Teleporter.teleport(var1, this.arena.getCenter());
-                this.plugin.getSpectatorHandler().addSpectator(var1);
+                Teleporter.teleport(player, this.arena.getCenter());
+                this.plugin.getSpectatorHandler().addSpectator(player);
             } else {
-                Teleporter.teleport(var1, var2);
+                Teleporter.teleport(player, lobbyLocation);
             }
         } else if (this.allowSpectating && this.arena != null) {
-            Teleporter.teleport(var1, this.arena.getCenter());
-            this.plugin.getSpectatorHandler().addSpectator(var1);
+            Teleporter.teleport(player, this.arena.getCenter());
+            this.plugin.getSpectatorHandler().addSpectator(player);
         }
     }
 
     public void findArena() {
-        for (Arena var2 : this.plugin.getArenasManager().getArenas()) {
-            if (var2.getName().toLowerCase().contains("brackets")
-                    && var2.getKits().contains(this.kit.getName().toLowerCase())) {
-                this.arena = var2;
+        for (Arena arena : this.plugin.getArenasManager().getArenas()) {
+            if (arena.getName().toLowerCase().contains("brackets")
+                    && arena.getKits().contains(this.kit.getName().toLowerCase())) {
+                this.arena = arena;
                 this.arena.setCustomMaxChangesPerTick(20);
             }
         }
         if (this.arena == null) {
-            for (Arena var4 : this.plugin.getArenasManager().getArenas()) {
-                if (var4.getName().equalsIgnoreCase("brackets")) {
-                    this.arena = var4;
+            for (Arena arena : this.plugin.getArenasManager().getArenas()) {
+                if (arena.getName().equalsIgnoreCase("brackets")) {
+                    this.arena = arena;
                     this.arena.setCustomMaxChangesPerTick(20);
                 }
             }
@@ -393,14 +339,13 @@ public class Brackets implements PvPEvent {
         }
     }
 
-    public static Location getLobbyLocation(String var0) {
-        Object var1 = StrikePractice.getInstance().getConfiguration().get(var0 + ".lobby");
-        if (var1 == null) {
+    public static Location getLobbyLocation(String worldName) {
+        Object configuration = StrikePractice.getInstance().getConfiguration().get(worldName + ".lobby");
+        if (configuration == null) {
             Bukkit.getLogger().warning(ChatColor.RED + "Brackets lobby is not valid!");
             return null;
-        } else {
-            return ((SerializableLocation) var1).toLocation();
         }
+        return ((SerializableLocation) configuration).toLocation();
     }
 
     public String getP1() {
@@ -443,29 +388,29 @@ public class Brackets implements PvPEvent {
         return this.hasStarted;
     }
 
-    public void setKit(BattleKit var1) {
-        this.kit = var1;
+    public void setKit(BattleKit kit) {
+        this.kit = kit;
     }
 
-    public void setP1(String var1) {
-        this.p1 = var1;
+    public void setP1(String p1) {
+        this.p1 = p1;
     }
 
-    public void setP2(String var1) {
-        this.p2 = var1;
+    public void setP2(String p2) {
+        this.p2 = p2;
     }
 
     @Deprecated
-    public void setAlivePlayers(HashMap<String, Boolean> var1) {
-        this.players = var1;
+    public void setAlivePlayers(HashMap<String, Boolean> players) {
+        this.players = players;
     }
 
-    public void setPlayers(Map<String, Boolean> var1) {
-        this.players = var1;
+    public void setPlayers(Map<String, Boolean> players) {
+        this.players = players;
     }
 
-    public void setHasStarted(boolean var1) {
-        this.hasStarted = var1;
+    public void setHasStarted(boolean hasStarted) {
+        this.hasStarted = hasStarted;
     }
 
     @Override

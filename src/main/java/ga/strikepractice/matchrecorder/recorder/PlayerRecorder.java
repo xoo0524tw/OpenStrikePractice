@@ -16,11 +16,8 @@ import java.util.Map.Entry;
 import java.util.UUID;
 
 public class PlayerRecorder extends BukkitRunnable {
-
     public static boolean recordVelocities;
-
     private final UUID uuid;
-
     private final String name;
 
     RecordedPlayer record;
@@ -33,19 +30,18 @@ public class PlayerRecorder extends BukkitRunnable {
 
     private PracticeBot bot;
 
-    public PlayerRecorder(Player var1, Location var2) {
-        this.uuid = var1.getUniqueId();
-        this.name = var1.getName();
-        this.relativeLocation = var2.clone();
-        this.maxTicks =
-                StrikePractice.getInstance().getConfiguration().getInt("max-recording-time") * 20;
+    public PlayerRecorder(Player player, Location location) {
+        this.uuid = player.getUniqueId();
+        this.name = player.getName();
+        this.relativeLocation = location.clone();
+        this.maxTicks = StrikePractice.getInstance().getConfiguration().getInt("max-recording-time") * 20;
         this.record = new RecordedPlayer(this.uuid, this.name);
         PlayerRecorderListener.activeRecorders.put(this.uuid, this);
         this.runTaskTimerAsynchronously(StrikePractice.getInstance(), 0L, 1L);
     }
 
-    public void setBot(PracticeBot var1) {
-        this.bot = var1;
+    public void setBot(PracticeBot bot) {
+        this.bot = bot;
     }
 
     public RecordedPlayer stopRecording() {
@@ -57,74 +53,68 @@ public class PlayerRecorder extends BukkitRunnable {
 
     public void run() {
         try {
-            Player var1 =
-                    this.bot != null ? this.bot.getBukkitEntity() : Bukkit.getPlayer(this.uuid);
+            Player player = this.bot != null ? this.bot.getBukkitEntity() : Bukkit.getPlayer(this.uuid);
             this.tick++;
-            if (var1 == null || var1.isDead()) {
+            if (player == null || player.isDead()) {
                 if (this.record.getDeath() == 0) {
                     this.record.setDeath(this.tick);
                 }
                 this.cancel();
                 return;
             }
-            this.record
-                    .getLocations()
-                    .add(
-                            LocationUtil.subtractCoordinates(
-                                    var1.getLocation(), this.relativeLocation));
+            this.record.getLocations()
+                    .add(LocationUtil.subtractCoordinates(player.getLocation(), this.relativeLocation));
             if (recordVelocities) {
-                this.record.getVelocities().add(var1.getVelocity());
+                this.record.getVelocities().add(player.getVelocity());
             }
-            SimpleItem var2 = new SimpleItem(var1.getItemInHand());
-            if (!this.record.quickCache.get(RecordedPlayer.RecordState.HAND).isSimilar(var2)) {
-                this.record.quickCache.put(RecordedPlayer.RecordState.HAND, var2);
-                this.record.getItemsInHand().put(this.tick, var2);
+            SimpleItem heldItem = new SimpleItem(player.getItemInHand());
+            if (!this.record.quickCache.get(RecordedPlayer.RecordState.HAND).isSimilar(heldItem)) {
+                this.record.quickCache.put(RecordedPlayer.RecordState.HAND, heldItem);
+                this.record.getItemsInHand().put(this.tick, heldItem);
             }
-            SimpleItem var3 = new SimpleItem(var1.getInventory().getHelmet());
-            if (!this.record.quickCache.get(RecordedPlayer.RecordState.HELMET).isSimilar(var3)
+            SimpleItem helmet = new SimpleItem(player.getInventory().getHelmet());
+            if (!this.record.quickCache.get(RecordedPlayer.RecordState.HELMET).isSimilar(helmet)
                     || this.tick == 0) {
-                this.record.quickCache.put(RecordedPlayer.RecordState.HELMET, var3);
-                this.record.getHelmets().put(this.tick, var3);
+                this.record.quickCache.put(RecordedPlayer.RecordState.HELMET, helmet);
+                this.record.getHelmets().put(this.tick, helmet);
             }
-            SimpleItem var4 = new SimpleItem(var1.getInventory().getChestplate());
-            if (!this.record.quickCache.get(RecordedPlayer.RecordState.CHESTPLATE).isSimilar(var4)
-                    || this.tick == 0) {
-                this.record.quickCache.put(RecordedPlayer.RecordState.CHESTPLATE, var4);
-                this.record.getChestplates().put(this.tick, var4);
+            SimpleItem chestplate = new SimpleItem(player.getInventory().getChestplate());
+            if (!this.record.quickCache.get(RecordedPlayer.RecordState.CHESTPLATE)
+                    .isSimilar(chestplate) || this.tick == 0) {
+                this.record.quickCache.put(RecordedPlayer.RecordState.CHESTPLATE, chestplate);
+                this.record.getChestplates().put(this.tick, chestplate);
             }
-            SimpleItem var5 = new SimpleItem(var1.getInventory().getLeggings());
-            if (!this.record.quickCache.get(RecordedPlayer.RecordState.LEGGINGS).isSimilar(var5)
+            SimpleItem leggings = new SimpleItem(player.getInventory().getLeggings());
+            if (!this.record.quickCache.get(RecordedPlayer.RecordState.LEGGINGS).isSimilar(leggings)
                     || this.tick == 0) {
-                this.record.quickCache.put(RecordedPlayer.RecordState.LEGGINGS, var5);
-                this.record.getLeggings().put(this.tick, var5);
+                this.record.quickCache.put(RecordedPlayer.RecordState.LEGGINGS, leggings);
+                this.record.getLeggings().put(this.tick, leggings);
             }
-            SimpleItem var6 = new SimpleItem(var1.getInventory().getBoots());
-            if (!this.record.quickCache.get(RecordedPlayer.RecordState.BOOTS).isSimilar(var6)
-                    || this.tick == 0) {
-                this.record.quickCache.put(RecordedPlayer.RecordState.BOOTS, var6);
-                this.record.getBoots().put(this.tick, var6);
+            SimpleItem boots = new SimpleItem(player.getInventory().getBoots());
+            if (!this.record.quickCache.get(RecordedPlayer.RecordState.BOOTS).isSimilar(boots) || this.tick == 0) {
+                this.record.quickCache.put(RecordedPlayer.RecordState.BOOTS, boots);
+                this.record.getBoots().put(this.tick, boots);
             }
             if (this.tick > this.maxTicks) {
                 this.stopRecording();
             }
-        } catch (Exception var7) {
+        } catch (Exception failure) {
             this.stopRecording();
             Bukkit.getLogger().warning("Player recording was stopped because an error occurred!");
-            var7.printStackTrace();
+            failure.printStackTrace();
         }
     }
 
     Integer getLastSwung() {
-        return !this.record.getSwung().isEmpty()
-                ? this.record.getSwung().get(this.record.getSwung().size() - 1)
+        return !this.record.getSwung().isEmpty() ? this.record.getSwung().get(this.record.getSwung().size() - 1)
                 : 0;
     }
 
-    private SimpleItem getLastItem(Map<Integer, SimpleItem> var1) {
-        SimpleItem var2 = null;
-        for (Entry var4 : var1.entrySet()) {
-            var2 = (SimpleItem) var4.getValue();
+    private SimpleItem getLastItem(Map<Integer, SimpleItem> map) {
+        SimpleItem simpleItem = null;
+        for (Entry entry : map.entrySet()) {
+            simpleItem = (SimpleItem) entry.getValue();
         }
-        return var2;
+        return simpleItem;
     }
 }

@@ -8,7 +8,7 @@ import java.util.Random;
 public class EmptyChunkGeneratorOlder extends ChunkGenerator {
     private final byte[] buf = new byte[65536];
 
-    public byte[] generate(World var1, Random var2, int var3, int var4) {
+    public byte[] generate(World world, Random random, int chunkX, int chunkZ) {
         return this.buf;
     }
 }

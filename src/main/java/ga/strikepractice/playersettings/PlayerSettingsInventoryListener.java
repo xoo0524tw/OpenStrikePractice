@@ -7,13 +7,12 @@ import org.bukkit.event.player.PlayerQuitEvent;
 
 public class PlayerSettingsInventoryListener implements Listener {
     @EventHandler
-    public void onClick(InventoryClickEvent var1) {
-        PlayerSettingsInventory.settingsInventory.executeClick(var1);
+    public void onClick(InventoryClickEvent event) {
+        PlayerSettingsInventory.settingsInventory.executeClick(event);
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent var1) {
-        PlayerSettingsInventory.settingsInventory.clickCooldowns.remove(
-                var1.getPlayer().getUniqueId());
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        PlayerSettingsInventory.settingsInventory.clickCooldowns.remove(event.getPlayer().getUniqueId());
     }
 }

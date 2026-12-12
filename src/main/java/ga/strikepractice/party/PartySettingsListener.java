@@ -25,165 +25,139 @@ import java.util.Map;
 import java.util.UUID;
 
 public class PartySettingsListener implements Listener {
-
     private final StrikePractice plugin;
 
     private final Map<UUID, Integer> maxPartySizes = new HashMap<>();
 
-    public PartySettingsListener(StrikePractice var1) {
-        this.plugin = var1;
+    public PartySettingsListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
-    public void onClick(InventoryClickEvent var1) {
-        if (var1.getWhoClicked() instanceof Player) {
-            final Player var2 = (Player) var1.getWhoClicked();
-            if (var1.getView()
-                    .getTitle()
-                    .equals(
-                            CommonUtil.translateColors(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("party-settings-title")))) {
-                if (var1.getClickedInventory() != null
-                        && var1.getClickedInventory().equals(var2.getInventory())) {
+    public void onClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
+        }
+
+        final Player whoClicked = (Player) event.getWhoClicked();
+        if (!event.getView().getTitle().equals(CommonUtil.translateColors(this.plugin.getConfiguration()
+                .getString("party-settings-title")))) {
+            return;
+        }
+
+        if (event.getClickedInventory() != null && event.getClickedInventory().equals(whoClicked.getInventory())) {
+            return;
+        }
+        if (!ItemStackUtil.isValid(event.getCurrentItem())) {
+            return;
+        }
+
+        event.setCancelled(true);
+        ItemStack clickedItem = event.getCurrentItem();
+        Party party = Party.getParty(whoClicked);
+        if (party == null || !party.getOwner().equals(whoClicked.getName())) {
+            whoClicked.closeInventory();
+            return;
+        }
+        if (clickedItem.getType() != Material.ENCHANTED_BOOK && clickedItem.getType() != Material.BOOK) {
+            if (clickedItem.getType() != Material.CHEST && clickedItem.getType() != Material.ENDER_CHEST) {
+                if (clickedItem.getType() != Material.SKULL_ITEM) {
                     return;
                 }
-                if (ItemStackUtil.isValid(var1.getCurrentItem())) {
-                    var1.setCancelled(true);
-                    ItemStack var3 = var1.getCurrentItem();
-                    Party var4 = Party.getParty(var2);
-                    if (var4 == null || !var4.getOwner().equals(var2.getName())) {
-                        var2.closeInventory();
-                        return;
-                    }
-                    if (var3.getType() != Material.ENCHANTED_BOOK
-                            && var3.getType() != Material.BOOK) {
-                        if (var3.getType() != Material.CHEST
-                                && var3.getType() != Material.ENDER_CHEST) {
-                            if (var3.getType() == Material.SKULL_ITEM) {
-                                if (var1.getClick() == ClickType.LEFT
-                                        || var1.getClick() == ClickType.SHIFT_LEFT) {
-                                    int var5 = var4.getSettings().getMaxPlayerLimit() + 1;
-                                    int var6 = this.getMaxPartySize(var2);
-                                    if (var5 <= var6) {
-                                        var4.getSettings().setMaxPlayerLimit(var5);
-                                        var4.getSettings().updateMenu();
-                                    } else {
-                                        this.plugin.sendMessage(var2, "no-party-limit-bypass");
-                                        var2.closeInventory();
-                                    }
-                                } else if ((var1.getClick() == ClickType.RIGHT
-                                                || var1.getClick() == ClickType.SHIFT_RIGHT)
-                                        && var4.getSettings().getMaxPlayerLimit() > 1) {
-                                    var4.getSettings()
-                                            .setMaxPlayerLimit(
-                                                    var4.getSettings().getMaxPlayerLimit() - 1);
-                                    var4.getSettings().updateMenu();
-                                }
-                            }
-                        } else if (!PermissionsManager.hasPermission(var2, Permission.OPEN_PARTY)) {
-                            this.plugin.sendMessage(var2, "no-permission");
-                        } else {
-                            var4.getSettings().setOpenParty(!var4.getSettings().isOpenParty());
-                            var4.getSettings().updateMenu();
-                        }
+
+                if (event.getClick() == ClickType.LEFT || event.getClick() == ClickType.SHIFT_LEFT) {
+                    int maxPlayers = party.getSettings().getMaxPlayerLimit() + 1;
+                    int maxPartySize = this.getMaxPartySize(whoClicked);
+                    if (maxPlayers <= maxPartySize) {
+                        party.getSettings().setMaxPlayerLimit(maxPlayers);
+                        party.getSettings().updateMenu();
                     } else {
-                        if (!PermissionsManager.hasPermission(var2, Permission.PUBLIC_PARTY)) {
-                            this.plugin.sendMessage(var2, "public-party-no-permission");
-                            var2.closeInventory();
-                            return;
-                        }
-                        var4.getSettings().setPublicParty(!var4.getSettings().isPublicParty());
-                        var4.getSettings().updateMenu();
-                        if (!var4.getSettings().isPublicParty()) {
-                            this.plugin.sendMessage(var2, "public-party-off");
-                            if (var4.getBroadcastTask() != null) {
-                                var4.getBroadcastTask().cancel();
-                                var4.setBroadcastTask(null);
+                        this.plugin.sendMessage(whoClicked, "no-party-limit-bypass");
+                        whoClicked.closeInventory();
+                    }
+                } else if ((event.getClick() == ClickType.RIGHT || event.getClick() == ClickType.SHIFT_RIGHT)
+                        && party.getSettings().getMaxPlayerLimit() > 1) {
+                    party.getSettings().setMaxPlayerLimit(party.getSettings().getMaxPlayerLimit() - 1);
+                    party.getSettings().updateMenu();
+                }
+            } else if (!PermissionsManager.hasPermission(whoClicked, Permission.OPEN_PARTY)) {
+                this.plugin.sendMessage(whoClicked, "no-permission");
+            } else {
+                party.getSettings().setOpenParty(!party.getSettings().isOpenParty());
+                party.getSettings().updateMenu();
+            }
+        } else {
+            if (!PermissionsManager.hasPermission(whoClicked, Permission.PUBLIC_PARTY)) {
+                this.plugin.sendMessage(whoClicked, "public-party-no-permission");
+                whoClicked.closeInventory();
+                return;
+            }
+            party.getSettings().setPublicParty(!party.getSettings().isPublicParty());
+            party.getSettings().updateMenu();
+            if (!party.getSettings().isPublicParty()) {
+                this.plugin.sendMessage(whoClicked, "public-party-off");
+                if (party.getBroadcastTask() != null) {
+                    party.getBroadcastTask().cancel();
+                    party.setBroadcastTask(null);
+                }
+                return;
+            }
+            this.plugin.sendMessage(whoClicked, "public-party-on");
+            party.setBroadcastTask((new BukkitRunnable() {
+                final int broadcastInterval = PartySettingsListener.this.plugin.getConfiguration()
+                        .getInt("public-party-broadcast-time");
+
+                int counter = this.broadcastInterval;
+
+                public void run() {
+                    this.counter++;
+                    Party party = Party.getParty(whoClicked);
+                    if (party == null || !party.getSettings().isPublicParty()
+                            || !party.getOwner().equals(whoClicked.getName()) || !whoClicked.isOnline()) {
+                        this.cancel();
+                    } else if (this.counter > this.broadcastInterval) {
+                        this.counter = 0;
+                        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                            if (Bukkit.getPlayer(onlinePlayer.getUniqueId()) != null
+                                    && PartySettingsListener.this.canChangePartyLimit(onlinePlayer, party)
+                                    && PartySettingsListener.this.canJoinPublicParty(onlinePlayer)) {
+                                PartySettingsListener.this.plugin.sendMessage(onlinePlayer,
+                                        "public-party-broadcast", MapUtil.mapOf("<player>", whoClicked.getName()));
                             }
-                            return;
                         }
-                        this.plugin.sendMessage(var2, "public-party-on");
-                        var4.setBroadcastTask(
-                                (new BukkitRunnable() {
-
-                                            final int broadcastInterval =
-                                                    PartySettingsListener.this
-                                                            .plugin
-                                                            .getConfiguration()
-                                                            .getInt("public-party-broadcast-time");
-
-                                            int counter = this.broadcastInterval;
-
-                                            public void run() {
-                                                this.counter++;
-                                                Party var1x = Party.getParty(var2);
-                                                if (var1x == null
-                                                        || !var1x.getSettings().isPublicParty()
-                                                        || !var1x.getOwner().equals(var2.getName())
-                                                        || !var2.isOnline()) {
-                                                    this.cancel();
-                                                } else if (this.counter > this.broadcastInterval) {
-                                                    this.counter = 0;
-                                                    for (Player var3x : Bukkit.getOnlinePlayers()) {
-                                                        if (Bukkit.getPlayer(var3x.getUniqueId())
-                                                                        != null
-                                                                && PartySettingsListener.this
-                                                                        .canChangePartyLimit(
-                                                                                var3x, var1x)
-                                                                && PartySettingsListener.this
-                                                                        .canJoinPublicParty(
-                                                                                var3x)) {
-                                                            PartySettingsListener.this.plugin
-                                                                    .sendMessage(
-                                                                            var3x,
-                                                                            "public-party-broadcast",
-                                                                            MapUtil.mapOf(
-                                                                                    "<player>",
-                                                                                    var2
-                                                                                            .getName()));
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        })
-                                        .runTaskTimerAsynchronously(this.plugin, 20L, 20L));
                     }
                 }
-            }
+            }).runTaskTimerAsynchronously(this.plugin, 20L, 20L));
         }
     }
 
-    private boolean canChangePartyLimit(Player var1, Party var2) {
-        Party var3 = Party.getParty(var1);
-        return var3 == null || var3 != var2;
+    private boolean canChangePartyLimit(Player player, Party party) {
+        Party otherParty = Party.getParty(player);
+        return otherParty == null || otherParty != party;
     }
 
-    private boolean canJoinPublicParty(Player var1) {
-        return !PvPEvent.isInEvent(var1) && AbstractFight.getCurrentFight(var1) == null;
+    private boolean canJoinPublicParty(Player player) {
+        return !PvPEvent.isInEvent(player) && AbstractFight.getCurrentFight(player) == null;
     }
 
-    private int getMaxPartySize(Player var1) {
-        return this.maxPartySizes.computeIfAbsent(
-                var1.getUniqueId(),
-                var1x -> {
-                    if (!var1.hasPermission("*")
-                            && !PermissionsManager.hasPermission(var1, Permission.PARTY_LIMIT)) {
-                        for (int var2 = 100; var2 >= 1; var2--) {
-                            if (var1.hasPermission("strikepractice.partylimit.maxvalue." + var2)) {
-                                return var2;
-                            }
-                        }
-                        return 1;
-                    } else {
-                        return Integer.MAX_VALUE;
-                    }
-                });
+    private int getMaxPartySize(Player player) {
+        return this.maxPartySizes.computeIfAbsent(player.getUniqueId(), playerId -> {
+            if (!(!player.hasPermission("*")
+                    && !PermissionsManager.hasPermission(player, Permission.PARTY_LIMIT))) {
+                return Integer.MAX_VALUE;
+            }
+
+            for (int index = 100; index >= 1; index--) {
+                if (player.hasPermission("strikepractice.partylimit.maxvalue." + index)) {
+                    return index;
+                }
+            }
+            return 1;
+        });
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent var1) {
-        this.maxPartySizes.remove(var1.getPlayer().getUniqueId());
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        this.maxPartySizes.remove(event.getPlayer().getUniqueId());
     }
 }

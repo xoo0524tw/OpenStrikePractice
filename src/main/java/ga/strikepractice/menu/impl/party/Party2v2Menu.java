@@ -14,42 +14,36 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 public final class Party2v2Menu extends PaginatedMenu {
-
     private final FileConfiguration config;
 
-    public Party2v2Menu(Player var1) {
-        this(var1, StrikePractice.getInstance().getMenuManager().do_("party2v2-queue.yml"));
+    public Party2v2Menu(Player player) {
+        this(player, StrikePractice.getInstance().getMenuManager().do_("party2v2-queue.yml"));
     }
 
-    private Party2v2Menu(Player var1, FileConfiguration var2) {
-        super(
-                var1,
-                var2.getString("general.title"),
-                MenuSize.parse(var2.getString("general.rows")));
-        this.config = var2;
-        for (String var4 : var2.getConfigurationSection("general.base-buttons").getKeys(false)) {
-            this.loadButton(var2.getConfigurationSection("general.base-buttons." + var4));
+    private Party2v2Menu(Player player, FileConfiguration config) {
+        super(player, config.getString("general.title"), MenuSize.parse(config.getString("general.rows")));
+        this.config = config;
+        for (String key : config.getConfigurationSection("general.base-buttons").getKeys(false)) {
+            this.loadButton(config.getConfigurationSection("general.base-buttons." + key));
         }
-        for (BattleKit var6 : this.getPlugin().kits) {
-            if (!var6.isElo()
-                    && (var6.getKitTypes().contains(BattleKitType.ANY)
-                            || var6.getKitTypes().contains(BattleKitType.PARTY_QUEUE))) {
-                this.addButton(this.createKitButton(var6));
+        for (BattleKit kit : this.getPlugin().kits) {
+            if (!kit.isElo() && (kit.getKitTypes().contains(BattleKitType.ANY)
+                    || kit.getKitTypes().contains(BattleKitType.PARTY_QUEUE))) {
+                this.addButton(this.createKitButton(kit));
             }
         }
     }
 
-    private StrikeButton createKitButton(BattleKit var1) {
-        ItemStack var2 = var1.getIcon().clone();
-        ItemMeta var3 = var2.getItemMeta();
-        TextResolver var4 = this.kitResolver(var1);
-        if (var3 != null) {
-            var3.setLore(var4.resolveList(this.config.getStringList("kits.lore")));
-            var2.setItemMeta(var3);
+    private StrikeButton createKitButton(BattleKit kit) {
+        ItemStack icon = kit.getIcon().clone();
+        ItemMeta meta = icon.getItemMeta();
+        TextResolver textResolver = this.kitResolver(kit);
+        if (meta != null) {
+            meta.setLore(textResolver.resolveList(this.config.getStringList("kits.lore")));
+            icon.setItemMeta(meta);
         }
-        return new StrikeButton(
-                var2,
-                this.deserializeActions(this.config.getConfigurationSection("kits.actions"), var4));
+        return new StrikeButton(icon,
+                this.deserializeActions(this.config.getConfigurationSection("kits.actions"), textResolver));
     }
 
     @Override

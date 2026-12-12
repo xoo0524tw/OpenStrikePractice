@@ -16,11 +16,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
 public class BotSumoRunnable extends BukkitRunnable {
-
     private final StrikePractice plugin;
 
-    public BotSumoRunnable(StrikePractice var1) {
-        this.runTaskTimer(this.plugin = var1, 100L, 20L);
+    public BotSumoRunnable(StrikePractice plugin) {
+        this.runTaskTimer(this.plugin = plugin, 100L, 20L);
     }
 
     public void run() {
@@ -32,18 +31,14 @@ public class BotSumoRunnable extends BukkitRunnable {
     }
 
     private void checkLegacyBots() {
-        for (CitizensNPC var2 : CitizensNPC.npcMap.values()) {
-            if (var2.getBukkitEntity() != null) {
-                Location var3 = var2.getBukkitEntity().getLocation();
-                Material var4 = var3.getBlock().getType();
-                if (!var2.getBukkitEntity().isDead()
-                        && var4 != null
-                        && var4.toString().contains("WATER")) {
-                    Fight var5 = AbstractFight.getCurrentFight(var2.getBukkitEntity());
-                    if (var5 != null
-                            && var5.getKit() != null
-                            && var5.getKit().getName().contains("sumo")) {
-                        var2.getBukkitEntity().setHealth(0.0);
+        for (CitizensNPC citizensNPC : CitizensNPC.npcMap.values()) {
+            if (citizensNPC.getBukkitEntity() != null) {
+                Location location = citizensNPC.getBukkitEntity().getLocation();
+                Material type = location.getBlock().getType();
+                if (!citizensNPC.getBukkitEntity().isDead() && type != null && type.toString().contains("WATER")) {
+                    Fight fight = AbstractFight.getCurrentFight(citizensNPC.getBukkitEntity());
+                    if (fight != null && fight.getKit() != null && fight.getKit().getName().contains("sumo")) {
+                        citizensNPC.getBukkitEntity().setHealth(0.0);
                     }
                 }
             }
@@ -51,20 +46,18 @@ public class BotSumoRunnable extends BukkitRunnable {
     }
 
     private void checkModernBots() {
-        for (NPC var2 : NPCUtil.getNPCRegistry()) {
-            AITrait var3 = (AITrait) var2.getTraitNullable(CombatVersion.current().getTraitClass());
-            if (var3 != null) {
-                Player var4 = var3.getBotPlayer();
-                if (var4 != null && !var4.isDead()) {
-                    Fight var5 = AbstractFight.getCurrentFight(var4);
-                    if (var5 != null
-                            && !var5.hasEnded()
-                            && var5.getKit() != null
-                            && var5.getKit().getName().contains("sumo")) {
-                        Location var6 = var4.getLocation();
-                        Material var7 = var6.getBlock().getType();
-                        if (var7 != null && var7.toString().contains("WATER")) {
-                            var4.setHealth(0.0);
+        for (NPC npc : NPCUtil.getNPCRegistry()) {
+            AITrait aiTrait = (AITrait) npc.getTraitNullable(CombatVersion.current().getTraitClass());
+            if (aiTrait != null) {
+                Player botPlayer = aiTrait.getBotPlayer();
+                if (botPlayer != null && !botPlayer.isDead()) {
+                    Fight fight = AbstractFight.getCurrentFight(botPlayer);
+                    if (fight != null && !fight.hasEnded() && fight.getKit() != null
+                            && fight.getKit().getName().contains("sumo")) {
+                        Location location = botPlayer.getLocation();
+                        Material type = location.getBlock().getType();
+                        if (type != null && type.toString().contains("WATER")) {
+                            botPlayer.setHealth(0.0);
                         }
                     }
                 }

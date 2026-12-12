@@ -14,41 +14,39 @@ public class EventGUIItem implements ConfigurationSerializable {
     private String command;
     private int slot;
 
-    public EventGUIItem(ItemStack var1, String var2, int var3) {
-        this.item = var1;
-        this.command = var2;
-        this.slot = var3;
+    public EventGUIItem(ItemStack item, String command, int slot) {
+        this.item = item;
+        this.command = command;
+        this.slot = slot;
     }
 
-    public EventGUIItem(Map<String, Object> var1) {
-        if (var1 != null) {
-            if (!var1.isEmpty()) {
-                if (var1.containsKey("slot") && var1.get("slot") instanceof Integer) {
-                    this.slot = (Integer) var1.get("slot");
-                }
-                if (var1.containsKey("item") && var1.get("item") instanceof ItemStack) {
-                    this.item = (ItemStack) var1.get("item");
-                }
-                if (var1.containsKey("command") && var1.get("command") instanceof String) {
-                    this.command = (String) var1.get("command");
-                }
+    public EventGUIItem(Map<String, Object> map) {
+        if ((map != null) && (!map.isEmpty())) {
+            if (map.containsKey("slot") && map.get("slot") instanceof Integer) {
+                this.slot = (Integer) map.get("slot");
+            }
+            if (map.containsKey("item") && map.get("item") instanceof ItemStack) {
+                this.item = (ItemStack) map.get("item");
+            }
+            if (map.containsKey("command") && map.get("command") instanceof String) {
+                this.command = (String) map.get("command");
             }
         }
     }
 
     public Map<String, Object> serialize() {
-        HashMap var1 = new HashMap();
-        var1.put("item", this.item);
-        var1.put("slot", this.slot);
-        var1.put("command", this.command);
-        return var1;
+        HashMap serialized = new HashMap();
+        serialized.put("item", this.item);
+        serialized.put("slot", this.slot);
+        serialized.put("command", this.command);
+        return serialized;
     }
 
-    public void execute(Player var1) {
+    public void execute(Player player) {
         if (!this.command.startsWith("/")) {
             this.command = "/" + this.command;
         }
-        var1.chat(this.command);
+        player.chat(this.command);
     }
 
     public String getCommand() {
@@ -63,15 +61,15 @@ public class EventGUIItem implements ConfigurationSerializable {
         return this.slot;
     }
 
-    public void setCommand(String var1) {
-        this.command = var1;
+    public void setCommand(String command) {
+        this.command = command;
     }
 
-    public void setItem(ItemStack var1) {
-        this.item = var1;
+    public void setItem(ItemStack item) {
+        this.item = item;
     }
 
-    public void setSlot(int var1) {
-        this.slot = var1;
+    public void setSlot(int slot) {
+        this.slot = slot;
     }
 }

@@ -5,9 +5,7 @@ import kotlin.collections.ArraysKt;
 import org.bukkit.event.inventory.ClickType;
 
 public class StrikeAction {
-
     private final Runnable action;
-
     private final ClickType[] clickTypes;
 
     public StrikeAction(Runnable action, ClickType... clickTypes) {

@@ -9,13 +9,13 @@ import org.bukkit.event.player.PlayerDropItemEvent;
 
 public class SpawnDropListener implements Listener {
     @EventHandler(ignoreCancelled = true)
-    public void onPlayerDropItem(PlayerDropItemEvent var1) {
-        if (!AbstractFight.isInFight(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onPlayerDropItem(PlayerDropItemEvent event) {
+        if (!AbstractFight.isInFight(event.getPlayer())) {
+            event.setCancelled(true);
         } else {
-            PvPEvent var2 = PvPEvent.getEvent(var1.getPlayer());
-            if (var2 != null && !var2.hasStarted()) {
-                var1.setCancelled(true);
+            PvPEvent otherEvent = PvPEvent.getEvent(event.getPlayer());
+            if (otherEvent != null && !otherEvent.hasStarted()) {
+                event.setCancelled(true);
             }
         }
     }

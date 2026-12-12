@@ -29,17 +29,11 @@ import java.util.List;
 import java.util.UUID;
 
 public class LMS implements PvPEvent {
-
     private final StrikePractice plugin;
-
     private boolean hasStarted;
-
     private final BattleKit kit;
-
     private long startTime;
-
     private final Location spawnLocation;
-
     private final Collection<String> players;
 
     private final Collection<String> alivePlayers = new HashSet<>();
@@ -49,78 +43,75 @@ public class LMS implements PvPEvent {
     private final Fight fight = new LMS.LMSFight();
 
     private final int totalPlayers;
-
     private final Arena arena;
 
-    public LMS(Collection<String> var1, BattleKit var2, Location var3, StrikePractice var4) {
-        this.players = new HashSet<>(var1);
-        this.totalPlayers = var1.size();
-        this.plugin = var4;
-        this.kit = RandomKitHelper.selectRandomKit(var2, false, BattleKitType.LMS);
-        this.spawnLocation = var3;
+    public LMS(Collection<String> playerNames, BattleKit kit, Location spawnLocation, StrikePractice plugin) {
+        this.players = new HashSet<>(playerNames);
+        this.totalPlayers = playerNames.size();
+        this.plugin = plugin;
+        this.kit = RandomKitHelper.selectRandomKit(kit, false, BattleKitType.LMS);
+        this.spawnLocation = spawnLocation;
         this.arena = new DefaultArena("temp_lms");
         this.arena.setBuild(true);
-        this.arena.setCenter(var3);
-        this.arena.setLoc1(var3);
-        this.arena.setLoc2(var3);
+        this.arena.setCenter(spawnLocation);
+        this.arena.setLoc1(spawnLocation);
+        this.arena.setLoc2(spawnLocation);
         this.arena.setDisplayName("LMS");
     }
 
     @Override
     public void start() {
         LMSCommand.open = false;
-        PvPEventStartEvent var1 = new PvPEventStartEvent(this);
-        Bukkit.getPluginManager().callEvent(var1);
-        if (!var1.isCancelled()) {
-            this.startTime = System.currentTimeMillis();
-            this.setHasStarted(true);
-            ArrayList var2 = new ArrayList();
-            this.fight.setKit(this.kit);
-            this.fight.setArena(this.arena);
-            this.fight.setStartedAfterCountdown();
-            this.arena.setCurrentFight(this.fight);
-            List var3 =
-                    LocationUtil.getCircleLocations(
-                            this.spawnLocation,
-                            this.plugin.getConfiguration().getInt("circle-radius").intValue(),
-                            this.players.size());
-            for (String var5 : this.players) {
-                final Player var6 = Bukkit.getPlayer(var5);
-                if (var6 != null) {
-                    if (this.plugin.getSpectatorHandler().isSpectator(var6)) {
-                        this.plugin.getSpectatorHandler().removeSpectator(var6, true);
-                    }
-                    this.plugin.clear(var6, false, false);
-                    Location var7 = this.spawnLocation.clone();
-                    Location var8 = (Location) var3.get(0);
-                    Location var9 = var8.setDirection(var7.subtract(var8).toVector());
-                    if (Teleporter.teleport(var6, var9)) {
-                        var6.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
-                        AbstractFight.setCurrentFight(var6, this.fight);
-                        var3.remove(0);
-                        (new BukkitRunnable() {
+        PvPEventStartEvent event = new PvPEventStartEvent(this);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
 
-                                    public void run() {
-                                        if (var6 != null) {
-                                            LMS.this.kit.giveKit(var6);
-                                            FightStartEndCommands.executeStartCommands(var6);
-                                            if (LMS.this.plugin.getPlayerHider() != null) {
-                                                LMS.this
-                                                        .plugin
-                                                        .getPlayerHider()
-                                                        .updateVisibility(var6);
-                                            }
-                                        }
-                                    }
-                                })
-                                .runTaskLater(this.plugin, 20L);
-                        var2.add(var6.getName());
-                    }
+        this.startTime = System.currentTimeMillis();
+        this.setHasStarted(true);
+        ArrayList results = new ArrayList();
+        this.fight.setKit(this.kit);
+        this.fight.setArena(this.arena);
+        this.fight.setStartedAfterCountdown();
+        this.arena.setCurrentFight(this.fight);
+        List circleLocations = LocationUtil.getCircleLocations(this.spawnLocation,
+                this.plugin.getConfiguration().getInt("circle-radius").intValue(), this.players.size());
+        for (String playerName : this.players) {
+            final Player player = Bukkit.getPlayer(playerName);
+            if (player != null) {
+                if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                    this.plugin.getSpectatorHandler().removeSpectator(player, true);
+                }
+                this.plugin.clear(player, false, false);
+                Location location = this.spawnLocation.clone();
+                Location targetLocation = (Location) circleLocations.get(0);
+                Location otherLocation = targetLocation.setDirection(location.subtract(targetLocation).toVector());
+                if (Teleporter.teleport(player, otherLocation)) {
+                    player.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
+                    AbstractFight.setCurrentFight(player, this.fight);
+                    circleLocations.remove(0);
+                    (new BukkitRunnable() {
+                        public void run() {
+                            if (player == null) {
+                                return;
+                            }
+
+                            LMS.this.kit.giveKit(player);
+                            FightStartEndCommands.executeStartCommands(player);
+                            if (LMS.this.plugin.getPlayerHider() == null) {
+                                return;
+                            }
+
+                            LMS.this.plugin.getPlayerHider().updateVisibility(player);
+                        }
+                    }).runTaskLater(this.plugin, 20L);
+                    results.add(player.getName());
                 }
             }
-            this.alivePlayers.addAll(var2);
-            Countdown.startCountdownByNames(var2, 10, false);
         }
+        this.alivePlayers.addAll(results);
+        Countdown.startCountdownByNames(results, 10, false);
     }
 
     @Override
@@ -131,31 +122,31 @@ public class LMS implements PvPEvent {
     @Override
     public void stop() {
         try {
-            PvPEventEndEvent var1 = new PvPEventEndEvent(this, null);
-            Bukkit.getPluginManager().callEvent(var1);
+            PvPEventEndEvent event = new PvPEventEndEvent(this, null);
+            Bukkit.getPluginManager().callEvent(event);
             this.arena.rollbackArena(this.fight);
-        } catch (Exception var4) {
+        } catch (Exception failure) {
             Bukkit.getLogger().warning("Failed to reset lms arenas");
-            var4.printStackTrace();
+            failure.printStackTrace();
         }
-        for (Player var2 : Bukkit.getOnlinePlayers()) {
-            if (this.spectators.contains(var2.getUniqueId())
-                    && this.plugin.getSpectatorHandler().isSpectator(var2)) {
-                this.plugin.getSpectatorHandler().removeSpectator(var2, true);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (this.spectators.contains(onlinePlayer.getUniqueId())
+                    && this.plugin.getSpectatorHandler().isSpectator(onlinePlayer)) {
+                this.plugin.getSpectatorHandler().removeSpectator(onlinePlayer, true);
             }
         }
-        for (String var8 : this.getAlivePlayers()) {
-            Player var3 = Bukkit.getPlayer(var8);
-            if (var3 != null) {
-                this.plugin.clear(var3, true, true);
-                AbstractFight.setCurrentFight(var3, null);
-                var3.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
-                LMSCommand.joined.remove(var3.getName());
+        for (String playerName : this.getAlivePlayers()) {
+            Player player = Bukkit.getPlayer(playerName);
+            if (player != null) {
+                this.plugin.clear(player, true, true);
+                AbstractFight.setCurrentFight(player, null);
+                player.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
+                LMSCommand.joined.remove(player.getName());
             }
         }
-        for (Player var9 : Bukkit.getOnlinePlayers()) {
-            this.plugin.sendMessage(var9, "event-stopped");
-            var9.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            this.plugin.sendMessage(onlinePlayer, "event-stopped");
+            onlinePlayer.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
         }
         LMSCommand.lms = null;
         this.getAlivePlayers().clear();
@@ -181,8 +172,8 @@ public class LMS implements PvPEvent {
         return this.totalPlayers;
     }
 
-    public void setHasStarted(boolean var1) {
-        this.hasStarted = var1;
+    public void setHasStarted(boolean hasStarted) {
+        this.hasStarted = hasStarted;
     }
 
     public Collection<String> getAlivePlayers() {

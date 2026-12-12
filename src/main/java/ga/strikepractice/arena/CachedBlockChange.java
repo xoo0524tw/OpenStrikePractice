@@ -7,12 +7,11 @@ import org.bukkit.Material;
 
 @APIClass
 public interface CachedBlockChange {
-
     default void reset() {
         this.reset(false);
     }
 
-    void reset(boolean var1);
+    void reset(boolean useBukkit);
 
     Location getLocation();
 

@@ -7,17 +7,17 @@ public class PacketEvent {
     private boolean cancelled;
     private Object packet;
 
-    public PacketEvent(Player var1, Object var2) {
-        this.player = var1;
-        this.packet = var2;
+    public PacketEvent(Player player, Object packet) {
+        this.player = player;
+        this.packet = packet;
     }
 
     public Object getPacket() {
         return this.packet;
     }
 
-    public void setPacket(Object var1) {
-        this.packet = var1;
+    public void setPacket(Object packet) {
+        this.packet = packet;
     }
 
     public Player getPlayer() {
@@ -28,17 +28,17 @@ public class PacketEvent {
         return this.cancelled;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public PacketType getType() {
-        PacketType var1 = null;
-        for (PacketType var5 : PacketType.values()) {
-            if (var5.getName().equals(this.getPacket().getClass().getSimpleName())) {
-                var1 = var5;
+        PacketType packetType = null;
+        for (PacketType currentPacketType : PacketType.values()) {
+            if (currentPacketType.getName().equals(this.getPacket().getClass().getSimpleName())) {
+                packetType = currentPacketType;
             }
         }
-        return var1;
+        return packetType;
     }
 }

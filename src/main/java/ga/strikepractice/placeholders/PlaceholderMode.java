@@ -21,19 +21,8 @@ import ga.strikepractice.party.Party;
 import org.bukkit.entity.Player;
 
 public enum PlaceholderMode {
-    DEFAULT,
-    DUEL,
-    PARTY_FFA,
-    PARTY_SPLIT,
-    PARTY_VS_PARTY,
-    PARTY_VS_BOTS,
-    BRACKETS,
-    SUMO,
-    JUGGERNAUT,
-    LMS,
-    QUEUE,
-    KOTH,
-    SPECTATOR,
+    DEFAULT, DUEL, PARTY_FFA, PARTY_SPLIT, PARTY_VS_PARTY, PARTY_VS_BOTS,
+            BRACKETS, SUMO, JUGGERNAUT, LMS, QUEUE, KOTH, SPECTATOR,
     FFA;
 
     @Override
@@ -41,51 +30,47 @@ public enum PlaceholderMode {
         return super.toString().toLowerCase().replace("_", "-");
     }
 
-    public static PlaceholderMode resolve(Player var0) {
-        PlaceholderMode var1 = DEFAULT;
-        if (!var0.hasMetadata("StrikePracticeWaitingQueue")
-                && (!var0.hasMetadata("StrikePracticeWaiting2v2Queue")
-                        || Party.getParty(var0) == null)) {
-            PvPEvent var2 = PvPEvent.getEvent(var0);
-            if (var2 != null) {
-                if (var2 instanceof Sumo) {
-                    var1 = SUMO;
-                } else if (var2 instanceof Brackets) {
-                    var1 = BRACKETS;
-                } else if (var2 instanceof Juggernaut) {
-                    var1 = JUGGERNAUT;
-                } else if (var2 instanceof LMS) {
-                    var1 = LMS;
-                } else if (var2 instanceof KOTH) {
-                    var1 = KOTH;
-                }
-            } else {
-                Fight var3 = AbstractFight.getCurrentFight(var0);
-                if (var3 != null) {
-                    if (var3 instanceof Duel || var3 instanceof BotDuel) {
-                        var1 = DUEL;
-                    } else if (var3 instanceof PartyFFA) {
-                        var1 = PARTY_FFA;
-                    } else if (var3 instanceof PartySplit) {
-                        var1 = PARTY_SPLIT;
-                    } else if (var3 instanceof PartyVsParty) {
-                        var1 = PARTY_VS_PARTY;
-                    } else if (var3 instanceof PartyVsBots) {
-                        var1 = PARTY_VS_BOTS;
-                    } else if (var3 instanceof FFAFight) {
-                    }
-                } else if (StrikePractice.getInstance().getSpectatorHandler().isSpectator(var0)
-                        && StrikePractice.getInstance()
-                                        .getSpectatorHandler()
-                                        .getSpectatingMap()
-                                        .get(var0.getUniqueId())
-                                != null) {
-                    var1 = SPECTATOR;
-                }
-            }
-            return var1;
-        } else {
+    public static PlaceholderMode resolve(Player player) {
+        PlaceholderMode placeholderMode = DEFAULT;
+        if (!(!player.hasMetadata("StrikePracticeWaitingQueue")
+                && (!player.hasMetadata("StrikePracticeWaiting2v2Queue") || Party.getParty(player) == null))) {
             return QUEUE;
         }
+
+        PvPEvent event = PvPEvent.getEvent(player);
+        if (event != null) {
+            if (event instanceof Sumo) {
+                placeholderMode = SUMO;
+            } else if (event instanceof Brackets) {
+                placeholderMode = BRACKETS;
+            } else if (event instanceof Juggernaut) {
+                placeholderMode = JUGGERNAUT;
+            } else if (event instanceof LMS) {
+                placeholderMode = LMS;
+            } else if (event instanceof KOTH) {
+                placeholderMode = KOTH;
+            }
+        } else {
+            Fight fight = AbstractFight.getCurrentFight(player);
+            if (fight != null) {
+                if (fight instanceof Duel || fight instanceof BotDuel) {
+                    placeholderMode = DUEL;
+                } else if (fight instanceof PartyFFA) {
+                    placeholderMode = PARTY_FFA;
+                } else if (fight instanceof PartySplit) {
+                    placeholderMode = PARTY_SPLIT;
+                } else if (fight instanceof PartyVsParty) {
+                    placeholderMode = PARTY_VS_PARTY;
+                } else if (fight instanceof PartyVsBots) {
+                    placeholderMode = PARTY_VS_BOTS;
+                } else if (fight instanceof FFAFight) {
+                }
+            } else if (StrikePractice.getInstance().getSpectatorHandler().isSpectator(player)
+                    && StrikePractice.getInstance().getSpectatorHandler()
+                    .getSpectatingMap().get(player.getUniqueId()) != null) {
+                placeholderMode = SPECTATOR;
+            }
+        }
+        return placeholderMode;
     }
 }

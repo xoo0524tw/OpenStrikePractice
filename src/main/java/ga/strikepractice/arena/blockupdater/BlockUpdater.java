@@ -9,27 +9,16 @@ import org.bukkit.Material;
 import org.bukkit.block.Block;
 
 public interface BlockUpdater {
+    void setBlock(Location location, Material material, byte data);
 
-    void setBlock(Location var1, Material var2, byte var3);
-
-    default void resetBlock(CachedBlockChange var1) {
-        Location var2 = var1.getLocation();
+    default void resetBlock(CachedBlockChange cachedBlockChange) {
+        Location location = cachedBlockChange.getLocation();
         if (SPDebugger.getTRACE()) {
-            Block var3 = var2.getBlock();
-            SPDebugger.trace(
-                    "Resetting block change "
-                            + var1
-                            + " at "
-                            + new SerializableLocation(var2)
-                            + " from "
-                            + var3.getType()
-                            + ":"
-                            + var3.getData()
-                            + " to "
-                            + var1.getOldMaterial()
-                            + ":"
-                            + var1.getOldData());
+            Block block = location.getBlock();
+            SPDebugger.trace("Resetting block change " + cachedBlockChange + " at "
+                    + new SerializableLocation(location) + " from " + block.getType() + ":" + block.getData()
+                    + " to " + cachedBlockChange.getOldMaterial() + ":" + cachedBlockChange.getOldData());
         }
-        this.setBlock(var2, var1.getOldMaterial(), (byte) var1.getOldData());
+        this.setBlock(location, cachedBlockChange.getOldMaterial(), (byte) cachedBlockChange.getOldData());
     }
 }

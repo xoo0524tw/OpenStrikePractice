@@ -13,25 +13,29 @@ import org.bukkit.event.player.PlayerInteractEvent;
 
 public class ParkourListener implements Listener {
     @EventHandler
-    public void onPlayerInteract(PlayerInteractEvent var1) {
-        if (var1.getAction().equals(Action.PHYSICAL)
-                && var1.getClickedBlock().getType().toString().contains("PLATE")) {
-            Player var2 = var1.getPlayer();
-            Fight var3 = AbstractFight.getCurrentFight(var2);
-            if (var3 != null && var3.getKit().isParkour()) {
-                StrikePractice.getAPI().forceWinRound(var2);
-            }
+    public void onPlayerInteract(PlayerInteractEvent event) {
+        if (!(event.getAction().equals(Action.PHYSICAL)
+                && event.getClickedBlock().getType().toString().contains("PLATE"))) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight != null && fight.getKit().isParkour()) {
+            StrikePractice.getAPI().forceWinRound(player);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onEntityDamage(EntityDamageEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            Player var2 = ((Player) var1.getEntity()).getPlayer();
-            Fight var3 = AbstractFight.getCurrentFight(var2);
-            if (var3 != null && var3.getKit() != null && var3.getKit().isParkour()) {
-                var1.setCancelled(true);
-            }
+    public void onEntityDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player player = ((Player) event.getEntity()).getPlayer();
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight != null && fight.getKit() != null && fight.getKit().isParkour()) {
+            event.setCancelled(true);
         }
     }
 }

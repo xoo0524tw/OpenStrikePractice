@@ -31,16 +31,15 @@ public class ShieldBlockBehavior implements Behavior {
     private boolean usingOffhand;
     private ShieldBlockBehavior.BlockState blockReason;
 
-    public ShieldBlockBehavior(AITrait var1) {
-        this.aiTrait = var1;
-        this.npc = var1.getNPC();
+    public ShieldBlockBehavior(AITrait aiTrait) {
+        this.aiTrait = aiTrait;
+        this.npc = aiTrait.getNPC();
         this.lastBlockTime = 0L;
     }
 
     public void reset() {
         if (this.blocking && !this.usingOffhand && this.savedHandItem != null) {
-            ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                    .set(EquipmentSlot.HAND, this.savedHandItem);
+            ((Equipment) this.npc.getOrAddTrait(Equipment.class)).set(EquipmentSlot.HAND, this.savedHandItem);
             this.savedHandItem = null;
         }
         this.blocking = false;
@@ -49,146 +48,135 @@ public class ShieldBlockBehavior implements Behavior {
     }
 
     public BehaviorStatus run() {
-        Player var1 = this.aiTrait.getBotPlayer();
-        if (var1 == null) {
+        Player botPlayer = this.aiTrait.getBotPlayer();
+        if (botPlayer == null) {
             return BehaviorStatus.FAILURE;
         }
-        ItemStack var2 =
-                ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.OFF_HAND);
-        if (var2 == null || !ItemStackUtil.getItemTypeName(var2).equals("SHIELD")) {
+        ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.OFF_HAND);
+        if (item == null || !ItemStackUtil.getItemTypeName(item).equals("SHIELD")) {
             this.blocking = false;
             this.npc.getNavigator().setPaused(false);
-            PlayerAnimation.STOP_USE_ITEM.play(var1);
+            PlayerAnimation.STOP_USE_ITEM.play(botPlayer);
             return BehaviorStatus.FAILURE;
         }
         if (!this.blocking) {
             this.blocking = true;
             this.blockStartTime = System.currentTimeMillis();
-            Player var5 = this.aiTrait.getTarget();
-            if (var5 != null) {
-                this.npc.faceLocation(var5.getLocation());
+            Player target = this.aiTrait.getTarget();
+            if (target != null) {
+                this.npc.faceLocation(target.getLocation());
             }
             this.npc.getNavigator().setPaused(true);
-            PlayerAnimation.START_USE_OFFHAND_ITEM.play(var1);
+            PlayerAnimation.START_USE_OFFHAND_ITEM.play(botPlayer);
             return BehaviorStatus.RUNNING;
-        } else {
-            long var3 = System.currentTimeMillis() - this.blockStartTime;
-            if (var3 >= this.blockDurationTicks * 50L) {
-                this.aiTrait.resetAI();
-                this.blocking = false;
-                this.lastBlockTime = System.currentTimeMillis();
-                this.npc.getNavigator().setPaused(false);
-                PlayerAnimation.STOP_USE_ITEM.play(var1);
-                return BehaviorStatus.SUCCESS;
-            } else {
-                return BehaviorStatus.RUNNING;
-            }
         }
+        long elapsedMillis = System.currentTimeMillis() - this.blockStartTime;
+        if (!(elapsedMillis >= this.blockDurationTicks * 50L)) {
+            return BehaviorStatus.RUNNING;
+        }
+
+        this.aiTrait.resetAI();
+        this.blocking = false;
+        this.lastBlockTime = System.currentTimeMillis();
+        this.npc.getNavigator().setPaused(false);
+        PlayerAnimation.STOP_USE_ITEM.play(botPlayer);
+        return BehaviorStatus.SUCCESS;
     }
 
     public boolean shouldExecute() {
-        Player var1 = this.aiTrait.getBotPlayer();
-        Player var2 = this.aiTrait.getTarget();
-        if (var1 == null || var2 == null) {
+        Player botPlayer = this.aiTrait.getBotPlayer();
+        Player target = this.aiTrait.getTarget();
+        if (botPlayer == null || target == null) {
             return false;
-        } else if (this.blocking) {
+        }
+        if (this.blocking) {
             return false;
-        } else if (System.currentTimeMillis() - this.lastBlockTime < 2000L) {
+        }
+        if (System.currentTimeMillis() - this.lastBlockTime < 2000L) {
             return false;
-        } else {
-            ItemStack var3 =
-                    ((Equipment) this.npc.getOrAddTrait(Equipment.class))
-                            .get(EquipmentSlot.OFF_HAND);
-            if (var3 == null || !ItemStackUtil.getItemTypeName(var3).equals("SHIELD")) {
+        }
+        ItemStack item = ((Equipment) this.npc.getOrAddTrait(Equipment.class)).get(EquipmentSlot.OFF_HAND);
+        if (item == null || !ItemStackUtil.getItemTypeName(item).equals("SHIELD")) {
+            return false;
+        }
+        if (PlayerTools.isOnCooldown(botPlayer, item)) {
+            return false;
+        }
+        double distance = botPlayer.getWorld() == target.getWorld()
+                ? botPlayer.getLocation().distance(target.getLocation()) : 1000.0;
+        if (this.isAxeCritIncoming(target, distance)) {
+            this.blockDurationTicks = 15;
+            this.blockReason = ShieldBlockBehavior.BlockState.AXE_CRIT;
+            return true;
+        }
+        if (this.isOpponentBlocking(target) && distance < 4.0) {
+            this.blockDurationTicks = 25;
+            this.blockReason = ShieldBlockBehavior.BlockState.OPPONENT_SHIELD;
+            return true;
+        }
+        if (distance > 15.0 && this.hasIncomingArrow(botPlayer)) {
+            this.blockDurationTicks = 25;
+            this.blockReason = ShieldBlockBehavior.BlockState.INCOMING_ARROW;
+            return true;
+        }
+        if (botPlayer.getHealth() < botPlayer.getMaxHealth() * 0.35 && distance < 5.0
+                && NPCUtil.getAttackCooldown(target) > 0.85F) {
+            this.blockDurationTicks = 15;
+            this.blockReason = ShieldBlockBehavior.BlockState.LOW_HEALTH;
+            return true;
+        }
+        if (!(distance <= this.aiTrait.getBotSettings().getReach() + 1.5
+                && NPCUtil.getAttackCooldown(target) > 0.9F && this.isLookingAtBot(botPlayer, target))) {
+            return false;
+        }
+
+        this.blockDurationTicks = 15;
+        this.blockReason = ShieldBlockBehavior.BlockState.MELEE_ATTACK;
+        return true;
+    }
+
+    private boolean isAxeCritIncoming(Player player, double distance) {
+        if (distance > 5.0) {
+            return false;
+        }
+        double y = player.getVelocity().getY();
+        boolean falling = y < -0.1 && !player.isOnGround();
+        ItemStack heldItem = player.getInventory().getItemInHand();
+        if (heldItem == null) {
+            return false;
+        }
+        String itemTypeName = ItemStackUtil.getItemTypeName(heldItem);
+        boolean axe = itemTypeName.endsWith("_AXE");
+        return falling && axe;
+    }
+
+    private boolean isOpponentBlocking(Player player) {
+        if (!player.isBlocking()) {
+            return false;
+        }
+        ItemStack heldItem = player.getInventory().getItemInHand();
+        ItemStack offHand = PlayerTools.getOffHand(player);
+        String mainHandType = heldItem != null ? ItemStackUtil.getItemTypeName(heldItem) : "";
+        String offHandType = offHand != null ? ItemStackUtil.getItemTypeName(offHand) : "";
+        return mainHandType.equals("SHIELD") || offHandType.equals("SHIELD");
+    }
+
+    private boolean hasIncomingArrow(Player player) {
+        return player.getNearbyEntities(15.0, 15.0, 15.0).stream().filter(entity -> entity instanceof Arrow)
+                .map(candidateEntity -> (Arrow) candidateEntity).anyMatch(arrow -> {
+            Vector velocity = arrow.getVelocity();
+            if (velocity.length() < 0.1) {
                 return false;
-            } else if (PlayerTools.isOnCooldown(var1, var3)) {
-                return false;
-            } else {
-                double var4 =
-                        var1.getWorld() == var2.getWorld()
-                                ? var1.getLocation().distance(var2.getLocation())
-                                : 1000.0;
-                if (this.isAxeCritIncoming(var2, var4)) {
-                    this.blockDurationTicks = 15;
-                    this.blockReason = ShieldBlockBehavior.BlockState.AXE_CRIT;
-                    return true;
-                } else if (this.isOpponentBlocking(var2) && var4 < 4.0) {
-                    this.blockDurationTicks = 25;
-                    this.blockReason = ShieldBlockBehavior.BlockState.OPPONENT_SHIELD;
-                    return true;
-                } else if (var4 > 15.0 && this.hasIncomingArrow(var1)) {
-                    this.blockDurationTicks = 25;
-                    this.blockReason = ShieldBlockBehavior.BlockState.INCOMING_ARROW;
-                    return true;
-                } else if (var1.getHealth() < var1.getMaxHealth() * 0.35
-                        && var4 < 5.0
-                        && NPCUtil.getAttackCooldown(var2) > 0.85F) {
-                    this.blockDurationTicks = 15;
-                    this.blockReason = ShieldBlockBehavior.BlockState.LOW_HEALTH;
-                    return true;
-                } else if (var4 <= this.aiTrait.getBotSettings().getReach() + 1.5
-                        && NPCUtil.getAttackCooldown(var2) > 0.9F
-                        && this.isLookingAtBot(var1, var2)) {
-                    this.blockDurationTicks = 15;
-                    this.blockReason = ShieldBlockBehavior.BlockState.MELEE_ATTACK;
-                    return true;
-                } else {
-                    return false;
-                }
             }
-        }
+            Vector vector = player.getLocation().toVector().subtract(arrow.getLocation().toVector()).normalize();
+            return velocity.normalize().dot(vector) > 0.7;
+        });
     }
 
-    private boolean isAxeCritIncoming(Player var1, double var2) {
-        if (var2 > 5.0) {
-            return false;
-        }
-        double var4 = var1.getVelocity().getY();
-        boolean var6 = var4 < -0.1 && !var1.isOnGround();
-        ItemStack var7 = var1.getInventory().getItemInHand();
-        if (var7 == null) {
-            return false;
-        }
-        String var8 = ItemStackUtil.getItemTypeName(var7);
-        boolean var9 = var8.endsWith("_AXE");
-        return var6 && var9;
-    }
-
-    private boolean isOpponentBlocking(Player var1) {
-        if (!var1.isBlocking()) {
-            return false;
-        }
-        ItemStack var2 = var1.getInventory().getItemInHand();
-        ItemStack var3 = PlayerTools.getOffHand(var1);
-        String var4 = var2 != null ? ItemStackUtil.getItemTypeName(var2) : "";
-        String var5 = var3 != null ? ItemStackUtil.getItemTypeName(var3) : "";
-        return var4.equals("SHIELD") || var5.equals("SHIELD");
-    }
-
-    private boolean hasIncomingArrow(Player var1) {
-        return var1.getNearbyEntities(15.0, 15.0, 15.0).stream()
-                .filter(var0 -> var0 instanceof Arrow)
-                .map(var0 -> (Arrow) var0)
-                .anyMatch(
-                        var1x -> {
-                            Vector var2 = var1x.getVelocity();
-                            if (var2.length() < 0.1) {
-                                return false;
-                            }
-                            Vector var3 =
-                                    var1.getLocation()
-                                            .toVector()
-                                            .subtract(var1x.getLocation().toVector())
-                                            .normalize();
-                            return var2.normalize().dot(var3) > 0.7;
-                        });
-    }
-
-    private boolean isLookingAtBot(Player var1, Player var2) {
-        Vector var3 = var2.getLocation().getDirection();
-        Vector var4 =
-                var1.getLocation().toVector().subtract(var2.getLocation().toVector()).normalize();
-        return var3.dot(var4) > 0.5;
+    private boolean isLookingAtBot(Player player, Player target) {
+        Vector direction = target.getLocation().getDirection();
+        Vector vector = player.getLocation().toVector().subtract(target.getLocation().toVector()).normalize();
+        return direction.dot(vector) > 0.5;
     }
 
     public boolean isBlocking() {
@@ -200,10 +188,6 @@ public class ShieldBlockBehavior implements Behavior {
     }
 
     public enum BlockState {
-        AXE_CRIT,
-        OPPONENT_SHIELD,
-        INCOMING_ARROW,
-        LOW_HEALTH,
-        MELEE_ATTACK
+        AXE_CRIT, OPPONENT_SHIELD, INCOMING_ARROW, LOW_HEALTH, MELEE_ATTACK
     }
 }

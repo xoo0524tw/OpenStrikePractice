@@ -15,84 +15,75 @@ import java.util.List;
 import java.util.UUID;
 
 public class FightRecorder extends Recorder {
-
     private final List<UUID> playerUuids;
-
     private List<PracticeBot> bots;
-
     private final Fight fight;
-
     private final PlayerRecorder[] playerRecorders;
-
     private boolean recording;
 
-    public FightRecorder(Fight var1, List<UUID> var2, List<PracticeBot> var3) {
-        this.fight = var1;
-        this.playerUuids = var2;
-        this.bots = var3;
-        this.playerRecorders = new PlayerRecorder[var2.size() + var3.size()];
+    public FightRecorder(Fight fight, List<UUID> playerUuids, List<PracticeBot> bots) {
+        this.fight = fight;
+        this.playerUuids = playerUuids;
+        this.bots = bots;
+        this.playerRecorders = new PlayerRecorder[playerUuids.size() + bots.size()];
     }
 
-    public FightRecorder(Fight var1, List<UUID> var2) {
-        this.fight = var1;
-        this.playerUuids = var2;
-        this.playerRecorders = new PlayerRecorder[var2.size()];
+    public FightRecorder(Fight fight, List<UUID> playerUuids) {
+        this.fight = fight;
+        this.playerUuids = playerUuids;
+        this.playerRecorders = new PlayerRecorder[playerUuids.size()];
     }
 
     @Override
     public void startRecording() {
         this.recording = true;
-        HashMap var1 = new HashMap();
-        int var2;
-        for (var2 = 0; var2 < this.playerUuids.size(); var2++) {
-            Player var3 = Bukkit.getPlayer(this.playerUuids.get(var2));
-            if (var3 != null) {
-                var1.put(var3.getUniqueId(), var3.getName());
-                this.playerRecorders[var2] =
-                        new PlayerRecorder(var3, this.fight.getArena().getCenter());
+        HashMap players = new HashMap();
+        int index;
+        for (index = 0; index < this.playerUuids.size(); index++) {
+            Player player = Bukkit.getPlayer(this.playerUuids.get(index));
+            if (player != null) {
+                players.put(player.getUniqueId(), player.getName());
+                this.playerRecorders[index] = new PlayerRecorder(player, this.fight.getArena().getCenter());
             } else {
-                Bukkit.getLogger().warning("Failed to record " + this.playerUuids.get(var2));
+                Bukkit.getLogger().warning("Failed to record " + this.playerUuids.get(index));
             }
         }
         if (this.bots != null) {
-            for (int var6 = 0; var6 < this.bots.size(); var6++) {
-                PracticeBot var4 = this.bots.get(var6);
-                Player var5 = var4.getBukkitEntity();
-                if (var5 != null) {
-                    var1.put(var5.getUniqueId(), var5.getName());
-                    this.playerRecorders[var2] =
-                            new PlayerRecorder(var5, this.fight.getArena().getCenter());
-                    this.playerRecorders[var2].setBot(var4);
+            for (int i = 0; i < this.bots.size(); i++) {
+                PracticeBot practiceBot = this.bots.get(i);
+                Player bukkitEntity = practiceBot.getBukkitEntity();
+                if (bukkitEntity != null) {
+                    players.put(bukkitEntity.getUniqueId(), bukkitEntity.getName());
+                    this.playerRecorders[index] =
+                            new PlayerRecorder(bukkitEntity, this.fight.getArena().getCenter());
+                    this.playerRecorders[index].setBot(practiceBot);
                 } else {
-                    Bukkit.getLogger().warning("Failed to record " + this.bots.get(var6));
+                    Bukkit.getLogger().warning("Failed to record " + this.bots.get(i));
                 }
-                var2++;
+                index++;
             }
         }
-        this.recordedMatch = new RecordedMatch(var1, this.fight.getKit(), this.fight.getArena());
+        this.recordedMatch = new RecordedMatch(players, this.fight.getKit(), this.fight.getArena());
         this.recordedMatch.setArena(this.fight.getArena());
     }
 
     @Override
-    public RecordedMatch stopRecording(List<FightInventory> var1) {
+    public RecordedMatch stopRecording(List<FightInventory> fightInventories) {
         this.bots = null;
         if (!this.recording) {
             return null;
         }
         if (this.recordedMatch != null) {
-            for (PlayerRecorder var5 : this.playerRecorders) {
-                if (var5 != null) {
-                    this.recordedMatch.getRecordedPlayers().add(var5.stopRecording());
+            for (PlayerRecorder playerRecorder : this.playerRecorders) {
+                if (playerRecorder != null) {
+                    this.recordedMatch.getRecordedPlayers().add(playerRecorder.stopRecording());
                 }
             }
             if ((!StrikePractice.getInstance().getConfiguration().getBoolean("save-all-fights")
-                            || this.fight.getKit().isElo()
-                                    && StrikePractice.getInstance()
-                                            .getConfiguration()
-                                            .getBoolean("save-elo-fights"))
-                    && (StrikePractice.getInstance().mySQL == null
-                            || !StrikePractice.getInstance().mySQL.connected)) {
-                this.recordedMatch.setFightInventories(var1);
+                    || this.fight.getKit().isElo() && StrikePractice.getInstance().getConfiguration()
+                    .getBoolean("save-elo-fights")) && (StrikePractice.getInstance().mySQL == null
+                    || !StrikePractice.getInstance().mySQL.connected)) {
+                this.recordedMatch.setFightInventories(fightInventories);
             }
             this.recordedMatch.saveToStorage(true);
         }

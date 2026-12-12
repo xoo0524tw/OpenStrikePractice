@@ -10,18 +10,18 @@ public class ChunkKey {
     private final int x;
     private final int z;
 
-    public static ChunkKey of(Chunk var0) {
-        return new ChunkKey(var0);
+    public static ChunkKey of(Chunk chunk) {
+        return new ChunkKey(chunk);
     }
 
-    public ChunkKey(World var1, int var2, int var3) {
-        this.world = var1;
-        this.x = var2;
-        this.z = var3;
+    public ChunkKey(World world, int x, int z) {
+        this.world = world;
+        this.x = x;
+        this.z = z;
     }
 
-    public ChunkKey(Chunk var1) {
-        this(var1.getWorld(), var1.getX(), var1.getZ());
+    public ChunkKey(Chunk chunk) {
+        this(chunk.getWorld(), chunk.getX(), chunk.getZ());
     }
 
     public World getWorld() {
@@ -36,8 +36,8 @@ public class ChunkKey {
         return this.z;
     }
 
-    public boolean matches(Chunk var1) {
-        return var1.getWorld().equals(this.world) && var1.getX() == this.x && var1.getZ() == this.z;
+    public boolean matches(Chunk chunk) {
+        return chunk.getWorld().equals(this.world) && chunk.getX() == this.x && chunk.getZ() == this.z;
     }
 
     public Chunk getChunk() {
@@ -53,15 +53,16 @@ public class ChunkKey {
     }
 
     @Override
-    public boolean equals(Object var1) {
-        if (this == var1) {
+    public boolean equals(Object other) {
+        if (this == other) {
             return true;
-        } else if (var1 != null && this.getClass() == var1.getClass()) {
-            ChunkKey var2 = (ChunkKey) var1;
-            return this.x == var2.x && this.z == var2.z && Objects.equals(this.world, var2.world);
-        } else {
+        }
+        if (!(other != null && this.getClass() == other.getClass())) {
             return false;
         }
+
+        ChunkKey chunkKey = (ChunkKey) other;
+        return this.x == chunkKey.x && this.z == chunkKey.z && Objects.equals(this.world, chunkKey.world);
     }
 
     @Override

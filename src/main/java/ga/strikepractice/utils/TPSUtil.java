@@ -18,38 +18,32 @@ public final class TPSUtil {
         return round(getRecentTPS()[0], 1);
     }
 
-    public static double get1MinTPSRounded(int var0) {
-        return round(getRecentTPS()[0], var0);
+    public static double get1MinTPSRounded(int precision) {
+        return round(getRecentTPS()[0], precision);
     }
 
     public static double[] getRecentTPS() {
         try {
             if (serverConsoleRef == null || serverConsoleRef.get() == null) {
-                Server var0 = Bukkit.getServer();
-                Field var1 = var0.getClass().getDeclaredField("console");
-                var1.setAccessible(true);
-                serverConsoleRef = new WeakReference<>(var1.get(var0));
+                Server server = Bukkit.getServer();
+                Field field = server.getClass().getDeclaredField("console");
+                field.setAccessible(true);
+                serverConsoleRef = new WeakReference<>(field.get(server));
             }
             if (recentTps == null) {
-                recentTps =
-                        serverConsoleRef
-                                .get()
-                                .getClass()
-                                .getSuperclass()
-                                .getDeclaredField("recentTps");
+                recentTps = serverConsoleRef.get().getClass().getSuperclass().getDeclaredField("recentTps");
                 recentTps.setAccessible(true);
             }
             return (double[]) recentTps.get(serverConsoleRef.get());
-        } catch (IllegalAccessException | NoSuchFieldException var2) {
+        } catch (IllegalAccessException | NoSuchFieldException ignored) {
             return new double[] {20.0, 20.0, 20.0};
         }
     }
 
-    public static double round(double var0, int var2) {
-        if (var2 < 0) {
+    public static double round(double number, int precision) {
+        if (precision < 0) {
             throw new IllegalArgumentException();
-        } else {
-            return Math.round(var0 * Math.pow(10.0, var2)) / Math.pow(10.0, var2);
         }
+        return Math.round(number * Math.pow(10.0, precision)) / Math.pow(10.0, precision);
     }
 }

@@ -7,14 +7,12 @@ import net.citizensnpcs.api.ai.tree.BehaviorStatus;
 import net.citizensnpcs.api.npc.NPC;
 
 public class ResetAIBehavior implements Behavior {
-
     private final NPC npc;
-
     private final AITrait trait;
 
-    public ResetAIBehavior(AITrait var1) {
-        this.npc = var1.getNPC();
-        this.trait = var1;
+    public ResetAIBehavior(AITrait trait) {
+        this.npc = trait.getNPC();
+        this.trait = trait;
     }
 
     public void reset() {}

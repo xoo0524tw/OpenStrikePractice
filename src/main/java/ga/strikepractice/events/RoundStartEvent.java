@@ -11,8 +11,8 @@ import java.util.List;
 
 @APIClass
 public class RoundStartEvent extends FightStartEvent {
-    public RoundStartEvent(BestOfFight var1) {
-        super(var1);
+    public RoundStartEvent(BestOfFight bestOfFight) {
+        super(bestOfFight);
     }
 
     @Deprecated
@@ -22,8 +22,8 @@ public class RoundStartEvent extends FightStartEvent {
 
     @Deprecated
     public Player getPlayer2() {
-        List var1 = this.getFight().getPlayersInFight();
-        return var1.size() > 1 ? (Player) var1.get(1) : null;
+        List participants = this.getFight().getPlayersInFight();
+        return participants.size() > 1 ? (Player) participants.get(1) : null;
     }
 
     public List<Player> getPlayers() {
@@ -36,7 +36,7 @@ public class RoundStartEvent extends FightStartEvent {
     }
 
     @Deprecated
-    public void setKit(BattleKit var1) {}
+    public void setKit(BattleKit kit) {}
 
     public BestOf getBestOf() {
         return this.getFight().getBestOf();

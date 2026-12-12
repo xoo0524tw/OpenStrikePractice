@@ -14,9 +14,9 @@ public class PlayerHostEvent extends Event implements Cancellable {
     private final CommandSender host;
     private boolean cancelled;
 
-    public PlayerHostEvent(String var1, CommandSender var2) {
-        this.event = var1.toLowerCase();
-        this.host = var2;
+    public PlayerHostEvent(String eventName, CommandSender host) {
+        this.event = eventName.toLowerCase();
+        this.host = host;
     }
 
     public String getPvPEventName() {
@@ -31,8 +31,8 @@ public class PlayerHostEvent extends Event implements Cancellable {
         return this.cancelled;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public HandlerList getHandlers() {

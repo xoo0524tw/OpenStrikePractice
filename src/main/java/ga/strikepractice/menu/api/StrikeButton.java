@@ -9,11 +9,8 @@ import org.bukkit.inventory.ItemStack;
 import java.util.List;
 
 public final class StrikeButton {
-
     private final ItemStack item;
-
     private final List<StrikeAction> actions;
-
     private final String enabled;
 
     public StrikeButton(ItemStack item, List<? extends StrikeAction> actions, String enabled) {
@@ -43,10 +40,10 @@ public final class StrikeButton {
     }
 
     public final void execute(ClickType clickType) {
-        Iterable var2 = this.actions;
-        for (Object var5 : var2) {
-            StrikeAction var6 = (StrikeAction) var5;
-            var6.execute(clickType);
+        Iterable actions = this.actions;
+        for (Object rawStrikeAction : actions) {
+            StrikeAction strikeAction = (StrikeAction) rawStrikeAction;
+            strikeAction.execute(clickType);
         }
     }
 
@@ -62,44 +59,35 @@ public final class StrikeButton {
         return this.enabled;
     }
 
-    public final StrikeButton copy(
-            ItemStack item, List<? extends StrikeAction> actions, String enabled) {
+    public final StrikeButton copy(ItemStack item, List<? extends StrikeAction> actions, String enabled) {
         return new StrikeButton(item, actions, enabled);
     }
 
     @Override
     public String toString() {
-        return "StrikeButton(item="
-                + this.item
-                + ", actions="
-                + this.actions
-                + ", enabled="
-                + this.enabled
-                + 41;
+        return "StrikeButton(item=" + this.item + ", actions=" + this.actions + ", enabled=" + this.enabled + 41;
     }
 
     @Override
     public int hashCode() {
-        int var1 = this.item.hashCode();
-        var1 = var1 * 31 + this.actions.hashCode();
-        return var1 * 31 + this.enabled.hashCode();
+        int hash = this.item.hashCode();
+        hash = hash * 31 + this.actions.hashCode();
+        return hash * 31 + this.enabled.hashCode();
     }
 
     @Override
-    public boolean equals(Object var1) {
-        if (this == var1) {
+    public boolean equals(Object other) {
+        if (this == other) {
             return true;
-        } else if (!(var1 instanceof StrikeButton)) {
-            return false;
-        } else {
-            StrikeButton var2 = (StrikeButton) var1;
-            if (!Intrinsics.areEqual(this.item, var2.item)) {
-                return false;
-            } else {
-                return !Intrinsics.areEqual(this.actions, var2.actions)
-                        ? false
-                        : Intrinsics.areEqual(this.enabled, var2.enabled);
-            }
         }
+        if (!(other instanceof StrikeButton)) {
+            return false;
+        }
+        StrikeButton strikeButton = (StrikeButton) other;
+        if (!Intrinsics.areEqual(this.item, strikeButton.item)) {
+            return false;
+        }
+        return !Intrinsics.areEqual(this.actions, strikeButton.actions) ? false
+                : Intrinsics.areEqual(this.enabled, strikeButton.enabled);
     }
 }

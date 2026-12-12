@@ -14,53 +14,52 @@ public class KnockbackManager {
     private final KnockbackValues comboKnockback;
     private boolean onlyCombo;
 
-    public KnockbackManager(StrikePractice var1) {
-        this.plugin = var1;
+    public KnockbackManager(StrikePractice plugin) {
+        this.plugin = plugin;
         Bukkit.getLogger().info("StrikePractice >> Loading knockback:");
-        this.modes.add(this.defaultKnockback = new KnockbackValues(var1, "default"));
-        this.modes.add(this.comboKnockback = new KnockbackValues(var1, "combo"));
-        this.onlyCombo = var1.getConfiguration().getBoolean("knockback.only-combo");
+        this.modes.add(this.defaultKnockback = new KnockbackValues(plugin, "default"));
+        this.modes.add(this.comboKnockback = new KnockbackValues(plugin, "combo"));
+        this.onlyCombo = plugin.getConfiguration().getBoolean("knockback.only-combo");
         Bukkit.getLogger().info("only-combo: " + this.onlyCombo);
         Bukkit.getLogger().info("Loaded default profiles: default, combo");
-        for (BattleKit var3 : var1.kits) {
-            if (var1.getConfiguration().get("knockback." + var3.getName() + ".horizontal") != null
-                    && !var3.getName().equals("default")
-                    && !var3.getName().equals("combo")) {
-                this.modes.add(new KnockbackValues(var1, var3.getName()));
-                Bukkit.getLogger().info("Loaded kit knockback profile: " + var3.getName());
+        for (BattleKit kit : plugin.kits) {
+            if (plugin.getConfiguration().get("knockback." + kit.getName() + ".horizontal") != null
+                    && !kit.getName().equals("default") && !kit.getName().equals("combo")) {
+                this.modes.add(new KnockbackValues(plugin, kit.getName()));
+                Bukkit.getLogger().info("Loaded kit knockback profile: " + kit.getName());
             }
         }
         Bukkit.getLogger().info("StrikePractice >> Knockback loaded");
     }
 
-    public KnockbackValues getKnockback(BattleKit var1) {
-        if (var1 != null) {
-            for (KnockbackValues var3 : this.modes) {
-                if (var3.getIdentifier().equals(var1.getName())) {
-                    return var3;
-                }
-            }
-            return var1.isCombo() ? this.comboKnockback : this.defaultKnockback;
-        } else {
+    public KnockbackValues getKnockback(BattleKit kit) {
+        if (kit == null) {
             return this.defaultKnockback;
         }
+
+        for (KnockbackValues knockbackValues : this.modes) {
+            if (knockbackValues.getIdentifier().equals(kit.getName())) {
+                return knockbackValues;
+            }
+        }
+        return kit.isCombo() ? this.comboKnockback : this.defaultKnockback;
     }
 
-    public KnockbackValues getKnockback(String var1) {
-        if (var1 != null) {
-            for (KnockbackValues var3 : this.modes) {
-                if (var3.getIdentifier().equals(var1)) {
-                    return var3;
-                }
-            }
-            return var1.equals("combo") ? this.comboKnockback : this.defaultKnockback;
-        } else {
+    public KnockbackValues getKnockback(String identifier) {
+        if (identifier == null) {
             return this.defaultKnockback;
         }
+
+        for (KnockbackValues knockbackValues : this.modes) {
+            if (knockbackValues.getIdentifier().equals(identifier)) {
+                return knockbackValues;
+            }
+        }
+        return identifier.equals("combo") ? this.comboKnockback : this.defaultKnockback;
     }
 
-    public void setOnlyCombo(boolean var1) {
-        this.onlyCombo = var1;
+    public void setOnlyCombo(boolean onlyCombo) {
+        this.onlyCombo = onlyCombo;
     }
 
     public boolean isOnlyCombo() {
@@ -68,8 +67,8 @@ public class KnockbackManager {
     }
 
     public void save() {
-        for (KnockbackValues var2 : this.modes) {
-            var2.save();
+        for (KnockbackValues knockbackValues : this.modes) {
+            knockbackValues.save();
         }
         this.plugin.getConfiguration().set("knockback.only-combo", this.onlyCombo);
         this.plugin.saveConfig();

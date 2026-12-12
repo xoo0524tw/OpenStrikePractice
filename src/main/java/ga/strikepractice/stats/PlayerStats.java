@@ -15,8 +15,7 @@ import java.util.function.Supplier;
 
 @APIClass
 public interface PlayerStats {
-
-    void checkMatchLimitUpdate(boolean var1, boolean var2);
+    void checkMatchLimitUpdate(boolean limitRanked, boolean limitUnranked);
 
     void checkAndResetNow();
 
@@ -26,9 +25,9 @@ public interface PlayerStats {
 
     long getLimitsUpdated();
 
-    void setRankedsLeft(int var1);
+    void setRankedsLeft(int rankedsLeft);
 
-    void setUnrankedsLeft(int var1);
+    void setUnrankedsLeft(int unrankedsLeft);
 
     boolean removeRanked();
 
@@ -36,71 +35,68 @@ public interface PlayerStats {
 
     int getKills();
 
-    void setKills(int var1);
+    void setKills(int kills);
 
     int getDeaths();
 
-    void setDeaths(int var1);
+    void setDeaths(int deaths);
 
     int getBracketsWins();
 
-    void setBracketsWins(int var1);
+    void setBracketsWins(int bracketsWins);
 
     int getPartyVsPartyWins();
 
-    void setPartyVsPartyWins(int var1);
+    void setPartyVsPartyWins(int partyVsPartyWins);
 
     int getLMSWins();
 
-    void setLmsWins(int var1);
+    void setLmsWins(int lmsWins);
 
     int getGlobalElo();
 
     int getPremiumMatches();
 
-    void setPremiumMatches(int var1);
+    void setPremiumMatches(int premiumMatches);
 
     @Deprecated
     default HashMap<String, Integer> getElos() {
-        Map var1 = this.getPlayerElos();
-        return (HashMap<String, Integer>) var1;
+        Map playerElos = this.getPlayerElos();
+        return (HashMap<String, Integer>) playerElos;
     }
 
     Map<String, Integer> getPlayerElos();
 
     @Deprecated
-    default void setElos(HashMap<String, Integer> var1) {
-        this.setPlayerElos(var1);
+    default void setElos(HashMap<String, Integer> hashMap) {
+        this.setPlayerElos(hashMap);
     }
 
-    void setPlayerElos(Map<String, Integer> var1);
+    void setPlayerElos(Map<String, Integer> map);
 
     int getSumoWins();
 
-    void setSumoWins(int var1);
+    void setSumoWins(int sumoWins);
 
     int getJuggernautWins();
 
-    void setJuggernautWins(int var1);
+    void setJuggernautWins(int juggernautWins);
 
     default int getEventWins() {
-        return this.getLMSWins()
-                + this.getBracketsWins()
-                + this.getJuggernautWins()
-                + this.getSumoWins();
+        return this.getLMSWins() + this.getBracketsWins() + this.getJuggernautWins() + this.getSumoWins();
     }
 
-    boolean isOnCooldown(String var1);
+    boolean isOnCooldown(String cooldownKey);
 
-    boolean isOnCooldown(String var1, boolean var2);
+    boolean isOnCooldown(String cooldownKey, boolean notifyPlayer);
 
-    String getCooldownString(String var1);
+    String getCooldownString(String name);
 
-    void putOnCooldown(String var1, long var2);
+    void putOnCooldown(String name, long duration);
 
-    int getElo(String var1);
+    int getElo(String kitName);
 
-    int getElo(BattleKit var1);
+    int getElo(BattleKit kit);
 
     UUID getUUID();
 
@@ -110,8 +106,8 @@ public interface PlayerStats {
 
     @Deprecated
     default HashMap<String, Long> getCooldowns() {
-        Map var1 = this.getPlayerCooldowns();
-        return (HashMap<String, Long>) var1;
+        Map playerCooldowns = this.getPlayerCooldowns();
+        return (HashMap<String, Long>) playerCooldowns;
     }
 
     Map<String, Long> getPlayerCooldowns();
@@ -120,40 +116,37 @@ public interface PlayerStats {
 
     PlayerStats.CachedStatistic<Integer> getWins();
 
-    PlayerStats.CachedStatistic<Integer> getWins(BattleKit var1);
+    PlayerStats.CachedStatistic<Integer> getWins(BattleKit kit);
 
-    PlayerStats.CachedStatistic<Integer> getLosses(BattleKit var1);
+    PlayerStats.CachedStatistic<Integer> getLosses(BattleKit kit);
 
     PlayerStats.CachedStatistic<Integer> getWinStreak();
 
-    PlayerStats.CachedStatistic<Integer> getWinStreak(BattleKit var1);
+    PlayerStats.CachedStatistic<Integer> getWinStreak(BattleKit kit);
 
-    void save(boolean var1);
+    void save(boolean async);
 
     @APIClass
     abstract class CachedStatistic<T> {
         private static final ExecutorService executor = ForkJoinPool.commonPool();
-        private static final long CACHE_MAX_AGE =
-                TimeUnit.SECONDS.toMillis(
-                        StrikePractice.getInstance()
-                                .getConfiguration()
-                                .getLong("cached-stats-max-age"));
+        private static final long CACHE_MAX_AGE = TimeUnit.SECONDS.toMillis(StrikePractice.getInstance()
+                .getConfiguration().getLong("cached-stats-max-age"));
         private static final boolean NO_QUERY_STATS =
                 StrikePractice.getInstance().getConfiguration().getBoolean("disable-queried-stats");
         protected long lastUpdateStarted;
         protected T cached;
         protected Supplier<T> fetcher;
 
-        protected CachedStatistic(Supplier<T> var1) {
-            this.fetcher = var1;
+        protected CachedStatistic(Supplier<T> fetcher) {
+            this.fetcher = fetcher;
         }
 
         public T getCached() {
             return this.cached;
         }
 
-        public T getAndRequestUpdate(long var1) {
-            this.requestUpdate(null, var1);
+        public T getAndRequestUpdate(long updateInterval) {
+            this.requestUpdate(null, updateInterval);
             return this.getCached();
         }
 
@@ -161,8 +154,8 @@ public interface PlayerStats {
             return this.getAndRequestUpdate(CACHE_MAX_AGE);
         }
 
-        protected void setCached(T var1) {
-            this.cached = (T) var1;
+        protected void setCached(T cachedValue) {
+            this.cached = (T) cachedValue;
             this.lastUpdateStarted = System.currentTimeMillis();
         }
 
@@ -180,30 +173,30 @@ public interface PlayerStats {
             return this.lastUpdateStarted;
         }
 
-        public void requestUpdate(Consumer<T> var1, long var2) {
-            if (!NO_QUERY_STATS
-                    && StrikePractice.getInstance().isMySQL
-                    && StrikePractice.getInstance().mySQL.shouldSaveFights) {
-                if (System.currentTimeMillis() - this.lastUpdateStarted < var2) {
-                    if (var1 != null && this.cached != null) {
-                        var1.accept(this.cached);
-                    }
-                } else {
-                    this.lastUpdateStarted = System.currentTimeMillis();
-                    executor.submit(
-                            () -> {
-                                Object var2x = this.fetcher.get();
-                                this.setCached((T) var2x);
-                                if (var1 != null) {
-                                    var1.accept((T) var2x);
-                                }
-                            });
+        public void requestUpdate(Consumer<T> consumer, long updateInterval) {
+            if (!(!NO_QUERY_STATS && StrikePractice.getInstance().isMySQL
+                    && StrikePractice.getInstance().mySQL.shouldSaveFights)) {
+                return;
+            }
+
+            if (System.currentTimeMillis() - this.lastUpdateStarted < updateInterval) {
+                if (consumer != null && this.cached != null) {
+                    consumer.accept(this.cached);
                 }
+            } else {
+                this.lastUpdateStarted = System.currentTimeMillis();
+                executor.submit(() -> {
+                    Object rawT = this.fetcher.get();
+                    this.setCached((T) rawT);
+                    if (consumer != null) {
+                        consumer.accept((T) rawT);
+                    }
+                });
             }
         }
 
-        public void requestUpdate(Consumer<T> var1) {
-            this.requestUpdate(var1, CACHE_MAX_AGE);
+        public void requestUpdate(Consumer<T> consumer) {
+            this.requestUpdate(consumer, CACHE_MAX_AGE);
         }
     }
 }

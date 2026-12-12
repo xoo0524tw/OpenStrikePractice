@@ -22,260 +22,209 @@ import java.util.ArrayList;
 import java.util.UUID;
 
 public class PlayerKitsManager {
-
     private final StrikePractice plugin;
-
     public static String PLAYERKITS_META = "StrikePracticePlayerKits";
 
-    public PlayerKitsManager(StrikePractice var1) {
-        this.plugin = var1;
+    public PlayerKitsManager(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean openCustomKit(Player var1) {
-        if (var1.hasMetadata("StrikePracticeLoadingPlayerData")) {
-            this.plugin.sendMessage(var1, "data-not-loaded");
+    public boolean openCustomKit(Player player) {
+        if (player.hasMetadata("StrikePracticeLoadingPlayerData")) {
+            this.plugin.sendMessage(player, "data-not-loaded");
             return false;
         }
-        Inventory var2 =
-                Bukkit.createInventory(
-                        null,
-                        54,
-                        CommonUtil.translateColors(
-                                this.plugin.getConfiguration().getString("custom-kit.main-title")));
-        this.plugin.getPlayerKitsHandler().refreshCustomKitMeta(var1);
-        BattleKit var3 = this.plugin.getPlayerKitsHandler().getPlayerKits(var1).getCustomKit();
-        String var4 =
-                CommonUtil.translateColors(
-                        this.plugin.getConfiguration().getString("custom-kit.air"));
-        if (PermissionsManager.hasPermission(var1, Permission.CUSTOM_KIT_ARMOR)) {
-            if (ItemStackUtil.isValid(var3.getHelmet())) {
-                var2.setItem(0, var3.getHelmet());
+        Inventory inventory = Bukkit.createInventory(null, 54,
+                CommonUtil.translateColors(this.plugin.getConfiguration().getString("custom-kit.main-title")));
+        this.plugin.getPlayerKitsHandler().refreshCustomKitMeta(player);
+        BattleKit customKit = this.plugin.getPlayerKitsHandler().getPlayerKits(player).getCustomKit();
+        String customKitAir =
+                CommonUtil.translateColors(this.plugin.getConfiguration().getString("custom-kit.air"));
+        if (PermissionsManager.hasPermission(player, Permission.CUSTOM_KIT_ARMOR)) {
+            if (ItemStackUtil.isValid(customKit.getHelmet())) {
+                inventory.setItem(0, customKit.getHelmet());
             } else {
-                var2.setItem(
-                        0, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, var4, (byte) 1));
+                inventory.setItem(0, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, customKitAir, (byte) 1));
             }
-            if (ItemStackUtil.isValid(var3.getChestplate())) {
-                var2.setItem(1, var3.getChestplate());
+            if (ItemStackUtil.isValid(customKit.getChestplate())) {
+                inventory.setItem(1, customKit.getChestplate());
             } else {
-                var2.setItem(
-                        1, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, var4, (byte) 1));
+                inventory.setItem(1, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, customKitAir, (byte) 1));
             }
-            if (ItemStackUtil.isValid(var3.getLeggings())) {
-                var2.setItem(2, var3.getLeggings());
+            if (ItemStackUtil.isValid(customKit.getLeggings())) {
+                inventory.setItem(2, customKit.getLeggings());
             } else {
-                var2.setItem(
-                        2, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, var4, (byte) 1));
+                inventory.setItem(2, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, customKitAir, (byte) 1));
             }
-            if (ItemStackUtil.isValid(var3.getBoots())) {
-                var2.setItem(3, var3.getBoots());
+            if (ItemStackUtil.isValid(customKit.getBoots())) {
+                inventory.setItem(3, customKit.getBoots());
             } else {
-                var2.setItem(
-                        3, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, var4, (byte) 1));
+                inventory.setItem(3, ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, customKitAir, (byte) 1));
             }
         }
-        var2.setItem(4, var3.getIcon());
-        if (var2.getItem(4) == null) {
-            Material var5 =
-                    Material.getMaterial(
-                            this.plugin.getConfiguration().getString("custom-kit.icon-material"));
-            if (var5 != null) {
-                var3.setIcon(ItemStackUtil.createItem(var5, var3.getName()));
+        inventory.setItem(4, customKit.getIcon());
+        if (inventory.getItem(4) == null) {
+            Material material =
+                    Material.getMaterial(this.plugin.getConfiguration().getString("custom-kit.icon-material"));
+            if (material != null) {
+                customKit.setIcon(ItemStackUtil.createItem(material, customKit.getName()));
             }
-            var2.setItem(4, ItemStackUtil.createItem(var3.getIcon().getType(), var3.getName()));
+            inventory.setItem(4, ItemStackUtil.createItem(customKit.getIcon().getType(), customKit.getName()));
         }
-        String var12 = this.plugin.translateMessageLines(var1, "yes-or-true", false, null)[0];
-        String var6 = this.plugin.translateMessageLines(var1, "no-or-false", false, null)[0];
-        if (PermissionsManager.hasPermission(var1, Permission.CUSTOM_KIT_COMBO)) {
-            Material var7 =
-                    Material.getMaterial(
-                            this.plugin.getConfiguration().getString("custom-kit.combo-item"));
-            if (var7 != null) {
-                var2.setItem(
-                        5,
-                        ItemStackUtil.createItem(
-                                var7,
-                                CommonUtil.translateColors(
-                                        this.plugin
-                                                .getConfiguration()
-                                                .getString("custom-kit.combo")
-                                                .replace(
-                                                        "<value>",
-                                                        var3.isCombo() ? var12 : var6))));
+        String yesText = this.plugin.translateMessageLines(player, "yes-or-true", false, null)[0];
+        String noText = this.plugin.translateMessageLines(player, "no-or-false", false, null)[0];
+        if (PermissionsManager.hasPermission(player, Permission.CUSTOM_KIT_COMBO)) {
+            Material material =
+                    Material.getMaterial(this.plugin.getConfiguration().getString("custom-kit.combo-item"));
+            if (material != null) {
+                inventory.setItem(5, ItemStackUtil.createItem(material,
+                        CommonUtil.translateColors(this.plugin.getConfiguration().getString("custom-kit.combo")
+                        .replace("<value>", customKit.isCombo() ? yesText : noText))));
             }
         }
-        if (PermissionsManager.hasPermission(var1, Permission.CUSTOM_KIT_HORSE)) {
-            Material var13 =
-                    Material.getMaterial(
-                            this.plugin.getConfiguration().getString("custom-kit.horse-item"));
-            if (var13 != null) {
-                var2.setItem(
-                        6,
-                        ItemStackUtil.createItem(
-                                var13,
-                                CommonUtil.translateColors(
-                                                this.plugin
-                                                        .getConfiguration()
-                                                        .getString("custom-kit.horse"))
-                                        .replace("<value>", var3.isHorse() ? var12 : var6)));
+        if (PermissionsManager.hasPermission(player, Permission.CUSTOM_KIT_HORSE)) {
+            Material material =
+                    Material.getMaterial(this.plugin.getConfiguration().getString("custom-kit.horse-item"));
+            if (material != null) {
+                inventory.setItem(6, ItemStackUtil.createItem(material,
+                        CommonUtil.translateColors(this.plugin.getConfiguration().getString("custom-kit.horse"))
+                        .replace("<value>", customKit.isHorse() ? yesText : noText)));
             }
         }
-        if (PermissionsManager.hasPermission(var1, Permission.CUSTOM_KIT_BUILD)) {
-            Material var14 =
-                    Material.getMaterial(
-                            this.plugin.getConfiguration().getString("custom-kit.build-item"));
-            if (var14 != null) {
-                var2.setItem(
-                        7,
-                        ItemStackUtil.createItem(
-                                var14,
-                                CommonUtil.translateColors(
-                                                this.plugin
-                                                        .getConfiguration()
-                                                        .getString("custom-kit.build"))
-                                        .replace("<value>", var3.isBuild() ? var12 : var6)));
+        if (PermissionsManager.hasPermission(player, Permission.CUSTOM_KIT_BUILD)) {
+            Material material =
+                    Material.getMaterial(this.plugin.getConfiguration().getString("custom-kit.build-item"));
+            if (material != null) {
+                inventory.setItem(7, ItemStackUtil.createItem(material,
+                        CommonUtil.translateColors(this.plugin.getConfiguration().getString("custom-kit.build"))
+                        .replace("<value>", customKit.isBuild() ? yesText : noText)));
             }
         }
-        if (PermissionsManager.hasPermission(var1, Permission.CUSTOM_KIT_BOW)) {
-            var2.setItem(
-                    8,
-                    ItemStackUtil.createItem(
-                            Material.BOW,
-                            CommonUtil.translateColors(
-                                            this.plugin
-                                                    .getConfiguration()
-                                                    .getString("custom-kit.bow"))
-                                    .replace("<value>", var3.isOnlyBow() ? var12 : var6)));
+        if (PermissionsManager.hasPermission(player, Permission.CUSTOM_KIT_BOW)) {
+            inventory.setItem(8, ItemStackUtil.createItem(Material.BOW,
+                    CommonUtil.translateColors(this.plugin.getConfiguration().getString("custom-kit.bow"))
+                    .replace("<value>", customKit.isOnlyBow() ? yesText : noText)));
         }
-        for (int var15 = 18; var15 < 54; var15++) {
-            ItemStack var8 = var3.getInv()[var15 - 18];
-            if (ItemStackUtil.isValid(var8)) {
-                var2.setItem(var15, var8);
+        for (int index = 18; index < 54; index++) {
+            ItemStack item = customKit.getInv()[index - 18];
+            if (ItemStackUtil.isValid(item)) {
+                inventory.setItem(index, item);
             } else {
-                var2.setItem(
-                        var15,
-                        ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, var4, (byte) 1));
+                inventory.setItem(index,
+                        ItemStackUtil.createItem(Material.STAINED_GLASS_PANE, customKitAir, (byte) 1));
             }
         }
-        String var16 = this.plugin.getConfiguration().getString("custom-kit.second-line");
-        String[] var17 = var16.split(":");
-        Material var9 = Material.getMaterial(var17[0]);
-        if (var9 == null) {
-            var9 = Material.STAINED_GLASS_PANE;
+        String customKitSecondLine = this.plugin.getConfiguration().getString("custom-kit.second-line");
+        String[] parts = customKitSecondLine.split(":");
+        Material material = Material.getMaterial(parts[0]);
+        if (material == null) {
+            material = Material.STAINED_GLASS_PANE;
         }
-        byte var10 = (byte) (var17.length > 1 ? Integer.parseInt(var17[1]) : 0);
-        for (int var11 = 9; var11 < 18; var11++) {
-            var2.setItem(var11, ItemStackUtil.createItem(var9, " ", var10));
+        byte data = (byte) (parts.length > 1 ? Integer.parseInt(parts[1]) : 0);
+        for (int i = 9; i < 18; i++) {
+            inventory.setItem(i, ItemStackUtil.createItem(material, " ", data));
         }
-        var1.openInventory(var2);
+        player.openInventory(inventory);
         return true;
     }
 
-    public void openKitEditor(Player var1) {
-        Inventory var2 =
-                Bukkit.createInventory(
-                        null,
-                        this.plugin.practiceUtils.getEditorInventorySize(0),
-                        CommonUtil.translateColors(
-                                this.plugin.getConfiguration().getString("kit-editor-title")));
-        for (BattleKit var4 : this.plugin.kits) {
-            if (var4.isEditable() && var4.getMergedEditor() == null && var4.getIcon() != null) {
-                var2.addItem(new ItemStack[] {var4.getIcon()});
+    public void openKitEditor(Player player) {
+        Inventory inventory = Bukkit.createInventory(null, this.plugin.practiceUtils.getEditorInventorySize(0),
+                CommonUtil.translateColors(this.plugin.getConfiguration().getString("kit-editor-title")));
+        for (BattleKit kit : this.plugin.kits) {
+            if (kit.isEditable() && kit.getMergedEditor() == null && kit.getIcon() != null) {
+                inventory.addItem(new ItemStack[] {kit.getIcon()});
             }
         }
-        var1.openInventory(var2);
+        player.openInventory(inventory);
     }
 
-    public void refreshCustomKitMeta(Player var1) {
-        this.setCustomKitMeta(var1, this.getPlayerKits(var1).getCustomKit());
+    public void refreshCustomKitMeta(Player player) {
+        this.setCustomKitMeta(player, this.getPlayerKits(player).getCustomKit());
     }
 
     public BattleKit getDefaultKit() {
-        DefaultBattleKit var1 =
-                new DefaultBattleKit(
-                        CommonUtil.translateColors(
-                                this.plugin
-                                        .getConfiguration()
-                                        .getString("custom-kit.default-name")));
-        Material var2 =
-                Material.getMaterial(
-                        this.plugin.getConfiguration().getString("custom-kit.icon-material"));
-        if (var2 != null) {
-            var1.setIcon(ItemStackUtil.createItem(var2, var1.getName()));
+        DefaultBattleKit defaultBattleKit = new DefaultBattleKit(CommonUtil.translateColors(this.plugin
+                .getConfiguration().getString("custom-kit.default-name")));
+        Material material =
+                Material.getMaterial(this.plugin.getConfiguration().getString("custom-kit.icon-material"));
+        if (material != null) {
+            defaultBattleKit.setIcon(ItemStackUtil.createItem(material, defaultBattleKit.getName()));
         } else {
-            var1.setIcon(ItemStackUtil.createItem(Material.DIAMOND_SWORD, var1.getName()));
+            defaultBattleKit.setIcon(ItemStackUtil.createItem(Material.DIAMOND_SWORD, defaultBattleKit.getName()));
         }
         if (this.plugin.getConfiguration().getString("custom-kit.premade") != null) {
-            String var3 = this.plugin.getConfiguration().getString("custom-kit.premade");
-            for (BattleKit var5 : this.plugin.kits) {
-                if (var5.getName().equals(var3)) {
-                    var1.setInventory(new ArrayList<>(var5.getInventory()));
-                    var1.setHelmet(var5.getHelmet() == null ? null : var5.getHelmet().clone());
-                    var1.setChestplate(
-                            var5.getChestplate() == null ? null : var5.getChestplate().clone());
-                    var1.setLeggings(
-                            var5.getLeggings() == null ? null : var5.getLeggings().clone());
-                    var1.setBoots(var5.getBoots() == null ? null : var5.getBoots().clone());
-                    var1.getKitTypes().clear();
-                    return var1;
+            String customKitPremade = this.plugin.getConfiguration().getString("custom-kit.premade");
+            for (BattleKit kit : this.plugin.kits) {
+                if (kit.getName().equals(customKitPremade)) {
+                    defaultBattleKit.setInventory(new ArrayList<>(kit.getInventory()));
+                    defaultBattleKit.setHelmet(kit.getHelmet() == null ? null : kit.getHelmet().clone());
+                    defaultBattleKit.setChestplate(
+                            kit.getChestplate() == null ? null : kit.getChestplate().clone());
+                    defaultBattleKit.setLeggings(kit.getLeggings() == null ? null : kit.getLeggings().clone());
+                    defaultBattleKit.setBoots(kit.getBoots() == null ? null : kit.getBoots().clone());
+                    defaultBattleKit.getKitTypes().clear();
+                    return defaultBattleKit;
                 }
             }
         }
-        var1.setHelmet(new ItemStack(Material.LEATHER_HELMET));
-        var1.setChestplate(new ItemStack(Material.LEATHER_CHESTPLATE));
-        var1.setLeggings(new ItemStack(Material.LEATHER_LEGGINGS));
-        var1.setBoots(new ItemStack(Material.LEATHER_BOOTS));
-        return var1;
+        defaultBattleKit.setHelmet(new ItemStack(Material.LEATHER_HELMET));
+        defaultBattleKit.setChestplate(new ItemStack(Material.LEATHER_CHESTPLATE));
+        defaultBattleKit.setLeggings(new ItemStack(Material.LEATHER_LEGGINGS));
+        defaultBattleKit.setBoots(new ItemStack(Material.LEATHER_BOOTS));
+        return defaultBattleKit;
     }
 
-    public PlayerKits getPlayerKits(Player var1) {
-        return this.getPlayerKits(var1, true);
+    public PlayerKits getPlayerKits(Player player) {
+        return this.getPlayerKits(player, true);
     }
 
-    public PlayerKits getPlayerKits(Player var1, boolean var2) {
-        if (var1.hasMetadata(PLAYERKITS_META)) {
-            MetadataValue var3 = this.plugin.getMetadata(var1, PLAYERKITS_META);
-            if (var3 != null && var3.value() != null && var3.value() instanceof PlayerKits) {
-                return (PlayerKits) var3.value();
+    public PlayerKits getPlayerKits(Player player, boolean loadIfMissing) {
+        if (player.hasMetadata(PLAYERKITS_META)) {
+            MetadataValue metadataValue = this.plugin.getMetadata(player, PLAYERKITS_META);
+            if (metadataValue != null && metadataValue.value() != null
+                    && metadataValue.value() instanceof PlayerKits) {
+                return (PlayerKits) metadataValue.value();
             }
         }
-        return var2 ? this.loadFromFile(var1.getUniqueId()) : null;
+        return loadIfMissing ? this.loadFromFile(player.getUniqueId()) : null;
     }
 
-    public PlayerKits loadFromFile(UUID var1) {
-        PlayerDataFile var2 = new PlayerDataFile(this.plugin, var1);
-        return this.loadPlayerKits(var1, var2);
+    public PlayerKits loadFromFile(UUID playerId) {
+        PlayerDataFile playerDataFile = new PlayerDataFile(this.plugin, playerId);
+        return this.loadPlayerKits(playerId, playerDataFile);
     }
 
-    public PlayerKits loadPlayerKits(UUID var1, PlayerDataFile var2) {
-        YamlConfiguration var3 = var2.getConfig();
-        if (var3 == null) {
+    public PlayerKits loadPlayerKits(UUID playerId, PlayerDataFile playerDataFile) {
+        YamlConfiguration config = playerDataFile.getConfig();
+        if (config == null) {
             return null;
         }
-        PlayerKits var4 = new PlayerKits(var1);
-        Object var5 = var3.get("custom-kit");
-        if (var5 instanceof BattleKit) {
-            var4.setCustomKit((BattleKit) var5);
+        PlayerKits playerKits = new PlayerKits(playerId);
+        Object customKit = config.get("custom-kit");
+        if (customKit instanceof BattleKit) {
+            playerKits.setCustomKit((BattleKit) customKit);
         }
-        if (var4.getCustomKit() == null) {
-            var4.setCustomKit(this.getDefaultKit());
+        if (playerKits.getCustomKit() == null) {
+            playerKits.setCustomKit(this.getDefaultKit());
         }
-        if (var3.get("kits") != null) {
-            for (Object var7 : var3.getList("kits")) {
-                if (var7 instanceof BattleKit) {
-                    var4.getEditedKits().add((BattleKit) var7);
+        if (config.get("kits") != null) {
+            for (Object rawBattleKit : config.getList("kits")) {
+                if (rawBattleKit instanceof BattleKit) {
+                    playerKits.getEditedKits().add((BattleKit) rawBattleKit);
                 }
             }
         }
-        return var4;
+        return playerKits;
     }
 
-    public void setCustomKitMeta(Player var1, BattleKit var2) {
-        PlayerKits var3 = this.getPlayerKits(var1);
-        var3.setCustomKit(var2);
-        this.setPlayerKits(var1, var3);
+    public void setCustomKitMeta(Player player, BattleKit kit) {
+        PlayerKits playerKits = this.getPlayerKits(player);
+        playerKits.setCustomKit(kit);
+        this.setPlayerKits(player, playerKits);
     }
 
-    public void setPlayerKits(Player var1, PlayerKits var2) {
-        var1.setMetadata(PLAYERKITS_META, new FixedMetadataValue(this.plugin, var2));
+    public void setPlayerKits(Player player, PlayerKits playerKits) {
+        player.setMetadata(PLAYERKITS_META, new FixedMetadataValue(this.plugin, playerKits));
     }
 }

@@ -21,13 +21,11 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 public class PlaceholderAPIHook extends PlaceholderExpansion implements Relational {
-
     private static final String IDENTIFIER = "strikepractice";
-
     private final StrikePractice plugin;
 
-    public PlaceholderAPIHook(StrikePractice var1) {
-        this.plugin = var1;
+    public PlaceholderAPIHook(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     public String getAuthor() {
@@ -55,72 +53,71 @@ public class PlaceholderAPIHook extends PlaceholderExpansion implements Relation
     }
 
     public List<String> getPlaceholders() {
-        ArrayList<String> var1 = new ArrayList<>();
-        var1.addAll(this.plugin.placeholders.playerPlaceholders.keySet());
-        var1.addAll(
-                this.plugin.placeholders.commonPlaceholders.keySet().stream()
-                        .map(var0 -> var0.substring(1, var0.length() - 1))
-                        .collect(Collectors.toList()));
+        ArrayList<String> lines = new ArrayList<>();
+        lines.addAll(this.plugin.placeholders.playerPlaceholders.keySet());
+        lines.addAll(this.plugin.placeholders.commonPlaceholders.keySet().stream()
+                .map(placeholder -> placeholder.substring(1, placeholder.length() - 1))
+                .collect(Collectors.toList()));
         if (this.plugin.getConfiguration().getBoolean("plain-placeholderapi-placeholders")) {
-            var1.addAll(var1.stream().map(var0 -> "plain_" + var0).collect(Collectors.toList()));
+            lines.addAll(lines.stream().map(placeholder -> "plain_" + placeholder).collect(Collectors.toList()));
         }
-        return var1;
+        return lines;
     }
 
-    public String onPlaceholderRequest(Player var1, String var2) {
+    public String onPlaceholderRequest(Player player, String identifier) {
         try {
-            if (var2 == null) {
+            if (identifier == null) {
                 return null;
             }
-            if (var2.startsWith("team_") && !var2.contains("<")) {
-                String var8 = var2.substring(5);
-                Player var9 = PlayerUtil.getPlayer(var8);
-                if (var9 != null) {
-                    return this.getTeamPrefix(var1, var9);
+            if (identifier.startsWith("team_") && !identifier.contains("<")) {
+                String playerName = identifier.substring(5);
+                Player targetPlayer = PlayerUtil.getPlayer(playerName);
+                if (targetPlayer != null) {
+                    return this.getTeamPrefix(player, targetPlayer);
                 }
                 return "";
             }
-            if (var2.startsWith("plain_")) {
-                String var7 = this.onPlaceholderRequest(var1, var2.substring(6));
-                return var7 != null ? ChatColor.stripColor(var7) : null;
+            if (identifier.startsWith("plain_")) {
+                String replacement = this.onPlaceholderRequest(player, identifier.substring(6));
+                return replacement != null ? ChatColor.stripColor(replacement) : null;
             }
-            String var3 = "<" + var2 + ">";
-            if (var1 != null) {
-                return this.plugin.getPlaceholders().replacePlaceholders(var1, var3, "", true);
+            String token = "<" + identifier + ">";
+            if (player != null) {
+                return this.plugin.getPlaceholders().replacePlaceholders(player, token, "", true);
             }
-            Map var4 = this.plugin.getPlaceholders().getCommonPlaceholders("");
-            String var5 = (String) var4.get(var3);
-            if (var5 != null) {
-                return var5;
+            Map placeholders = this.plugin.getPlaceholders().getCommonPlaceholders("");
+            String result = (String) placeholders.get(token);
+            if (result != null) {
+                return result;
             }
-        } catch (Exception var6) {
+        } catch (Exception failure) {
             if (SPDebugger.getDEBUG()) {
-                var6.printStackTrace();
+                failure.printStackTrace();
             }
         }
         return null;
     }
 
-    public String onPlaceholderRequest(Player var1, Player var2, String var3) {
-        return "team".equals(var3) ? this.getTeamPrefix(var1, var2) : null;
+    public String onPlaceholderRequest(Player player, Player target, String identifier) {
+        return "team".equals(identifier) ? this.getTeamPrefix(player, target) : null;
     }
 
-    private String getTeamPrefix(Player var1, Player var2) {
-        Fight var3 = AbstractFight.getCurrentFight(var1);
-        if (var3 == null) {
-            Party var4 = Party.getParty(var1);
-            if (var4 != null) {
-                var3 = var4.getFight();
+    private String getTeamPrefix(Player player, Player target) {
+        Fight fight = AbstractFight.getCurrentFight(player);
+        if (fight == null) {
+            Party party = Party.getParty(player);
+            if (party != null) {
+                fight = party.getFight();
             }
         }
-        if (var3 == null && KOTHCommand.koth != null) {
-            var3 = KOTHCommand.koth.fight;
+        if (fight == null && KOTHCommand.koth != null) {
+            fight = KOTHCommand.koth.fight;
         }
-        if (var3 != null) {
-            if (var3.playersAreTeammates(var1, var2)) {
+        if (fight != null) {
+            if (fight.playersAreTeammates(player, target)) {
                 return ScoreboardManager.team1Prefix;
             }
-            if (var3.playersAreOpponents(var1, var2)) {
+            if (fight.playersAreOpponents(player, target)) {
                 return ScoreboardManager.team2Prefix;
             }
         }

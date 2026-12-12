@@ -13,22 +13,19 @@ import java.util.ArrayList;
 public class VoidSpawnRunnable extends BukkitRunnable {
     private final StrikePractice plugin;
 
-    public VoidSpawnRunnable(StrikePractice var1) {
-        this.plugin = var1;
-        this.runTaskTimerAsynchronously(var1, 40L, 40L);
+    public VoidSpawnRunnable(StrikePractice plugin) {
+        this.plugin = plugin;
+        this.runTaskTimerAsynchronously(plugin, 40L, 40L);
     }
 
     public void run() {
-        ArrayList var1 =
-                new ArrayList(this.plugin.practiceUtils.getLobby().getWorld().getPlayers());
-        double var2 = this.plugin.getConfiguration().getDouble("void-spawn-teleport-y-level");
-        for (Player var5 : (Iterable<Player>) (var1)) {
-            if (!var5.isDead()
-                    && !AbstractFight.isInFight(var5)
-                    && var5.getLocation().getY() < var2
-                    && !this.plugin.getSpectatorHandler().isSpectator(var5)
-                    && !PvPEvent.isInEvent(var5)) {
-                Scheduler.runSync(() -> this.plugin.practiceUtils.lobby(var5));
+        ArrayList lobbyPlayers = new ArrayList(this.plugin.practiceUtils.getLobby().getWorld().getPlayers());
+        double voidSpawnTeleportYLevel = this.plugin.getConfiguration().getDouble("void-spawn-teleport-y-level");
+        for (Player player : (Iterable<Player>) (lobbyPlayers)) {
+            if (!player.isDead() && !AbstractFight.isInFight(player)
+                    && player.getLocation().getY() < voidSpawnTeleportYLevel
+                    && !this.plugin.getSpectatorHandler().isSpectator(player) && !PvPEvent.isInEvent(player)) {
+                Scheduler.runSync(() -> this.plugin.practiceUtils.lobby(player));
             }
         }
     }

@@ -16,69 +16,61 @@ import org.bukkit.util.Vector;
 public class KnockbackListener implements Listener {
     private final StrikePractice plugin;
 
-    public KnockbackListener(StrikePractice var1) {
-        this.plugin = var1;
+    public KnockbackListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDamage(EntityDamageByEntityEvent var1) {
-        if (var1.getDamager() instanceof Player && var1.getEntity() instanceof Player) {
-            Player var2 = (Player) var1.getEntity();
-            if (var2.getNoDamageTicks() > var2.getMaximumNoDamageTicks() / 2.0) {
-                return;
-            }
-            BattleKit var3 = BattleKit.getCurrentKit(var2);
-            if (this.plugin.getKnockbackManager().isOnlyCombo()
-                    && (var3 == null || !var3.isCombo())) {
-                return;
-            }
-            KnockbackValues var4 = this.plugin.getKnockbackManager().getKnockback(var3);
-            double var5 =
-                    var2.getLocation().getY() % 1.0 == 0.0
-                            ? var4.getHorizontal()
-                            : var4.getAirHorizontal();
-            double var7 =
-                    var2.getLocation().getY() % 1.0 == 0.0
-                            ? var4.getVertical()
-                            : var4.getAirVertical();
-            Player var9 = (Player) var1.getDamager();
-            double var10 = var9.isSprinting() ? 0.8 : 0.5;
-            double var12 =
-                    var9.getItemInHand() == null
-                            ? 0.0
-                            : var9.getItemInHand().getEnchantmentLevel(Enchantment.KNOCKBACK) * 0.2;
-            double var14 = var2.isOnGround() ? 1.0 : 0.5;
-            Vector var16 =
-                    var2.getLocation()
-                            .toVector()
-                            .subtract(var9.getLocation().toVector())
-                            .normalize();
-            var16.setX((var16.getX() * var10 + var12) * var5);
-            var16.setY(0.35 * var14 * var7);
-            var16.setZ((var16.getZ() * var10 + var12) * var5);
-            this.plugin
-                    .getNMSProvider()
-                    .getAccess()
-                    .sendKnockback(var2, var16.getX(), var16.getY(), var16.getZ());
+    public void onDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getDamager() instanceof Player && event.getEntity() instanceof Player)) {
+            return;
         }
+
+        Player entity = (Player) event.getEntity();
+        if (entity.getNoDamageTicks() > entity.getMaximumNoDamageTicks() / 2.0) {
+            return;
+        }
+        BattleKit currentKit = BattleKit.getCurrentKit(entity);
+        if (this.plugin.getKnockbackManager().isOnlyCombo() && (currentKit == null || !currentKit.isCombo())) {
+            return;
+        }
+        KnockbackValues knockbackValues = this.plugin.getKnockbackManager().getKnockback(currentKit);
+        double airHorizontal = entity.getLocation().getY() % 1.0 == 0.0 ? knockbackValues.getHorizontal()
+                : knockbackValues.getAirHorizontal();
+        double airVertical = entity.getLocation().getY() % 1.0 == 0.0 ? knockbackValues.getVertical()
+                : knockbackValues.getAirVertical();
+        Player attacker = (Player) event.getDamager();
+        double sprintMultiplier = attacker.isSprinting() ? 0.8 : 0.5;
+        double enchantmentLevel = attacker.getItemInHand() == null ? 0.0
+                : attacker.getItemInHand().getEnchantmentLevel(Enchantment.KNOCKBACK) * 0.2;
+        double groundMultiplier = entity.isOnGround() ? 1.0 : 0.5;
+        Vector vector = entity.getLocation().toVector().subtract(attacker.getLocation().toVector()).normalize();
+        vector.setX((vector.getX() * sprintMultiplier + enchantmentLevel) * airHorizontal);
+        vector.setY(0.35 * groundMultiplier * airVertical);
+        vector.setZ((vector.getZ() * sprintMultiplier + enchantmentLevel) * airHorizontal);
+        this.plugin.getNMSProvider().getAccess().sendKnockback(entity, vector.getX(), vector.getY(), vector.getZ());
     }
 
     @EventHandler
-    public void onKnockback(PlayerVelocityEvent var1) {
-        Player var2 = var1.getPlayer();
-        EntityDamageEvent var3 = var2.getLastDamageCause();
-        if (var3 != null && var3 instanceof EntityDamageByEntityEvent) {
-            EntityDamageByEntityEvent var4 = (EntityDamageByEntityEvent) var3;
-            if (var4.getDamager() instanceof Player) {
-                if (this.plugin.getKnockbackManager().isOnlyCombo()) {
-                    BattleKit var5 = BattleKit.getCurrentKit(var2);
-                    if (var5 != null && var5.isCombo()) {
-                        var1.setCancelled(true);
-                    }
-                } else {
-                    var1.setCancelled(true);
-                }
+    public void onKnockback(PlayerVelocityEvent event) {
+        Player player = event.getPlayer();
+        EntityDamageEvent otherEvent = player.getLastDamageCause();
+        if (!(otherEvent != null && otherEvent instanceof EntityDamageByEntityEvent)) {
+            return;
+        }
+
+        EntityDamageByEntityEvent damageEvent = (EntityDamageByEntityEvent) otherEvent;
+        if (!(damageEvent.getDamager() instanceof Player)) {
+            return;
+        }
+
+        if (this.plugin.getKnockbackManager().isOnlyCombo()) {
+            BattleKit currentKit = BattleKit.getCurrentKit(player);
+            if (currentKit != null && currentKit.isCombo()) {
+                event.setCancelled(true);
             }
+        } else {
+            event.setCancelled(true);
         }
     }
 }

@@ -19,103 +19,98 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.util.UUID;
 
 public class KOTHListener implements Listener {
-
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onDeath(PlayerDeathEvent var1) {
-        KOTH var2 = KOTHCommand.koth;
-        final Player var3 = var1.getEntity();
-        if (var2 != null
-                && (var2.getTeam1().getMembers().contains(var3.getUniqueId())
-                        || var2.getTeam2().getMembers().contains(var3.getUniqueId()))) {
-            var1.getDrops().clear();
-            StrikePractice var4 = StrikePractice.getInstance();
-            var4.clear(var3, true, true);
-            var2.getTeam1().getMembers().remove(var3.getUniqueId());
-            var2.getTeam2().getMembers().remove(var3.getUniqueId());
-            if (var4.getTagManager().isColoredTagsEnabled()) {
-                var4.getTagManager().removeFromTeams(var3);
-            }
-            if (var4.getConfiguration().getBoolean("koth.anytime-join")) {
-                if (var4.getConfiguration().getBoolean("koth.auto-respawn")) {
-                    (new BukkitRunnable() {
+    public void onDeath(PlayerDeathEvent event) {
+        KOTH koth = KOTHCommand.koth;
+        final Player entity = event.getEntity();
+        if (!(koth != null && (koth.getTeam1().getMembers().contains(entity.getUniqueId())
+                || koth.getTeam2().getMembers().contains(entity.getUniqueId())))) {
+            return;
+        }
 
-                                public void run() {
-                                    if (var3 != null) {
-                                        var3.chat("/koth join");
-                                    }
-                                }
-                            })
-                            .runTaskLater(var4, 10L);
-                } else {
-                    var4.sendMessage(var3, "koth-join-back");
-                    if (var4.getConfiguration().getBoolean("clickable-messages")) {
-                        ClickableMessage.sendMessage(
-                                var3,
-                                CommonUtil.translateColors(
-                                        var4.getConfiguration().getString("clickable-message")),
-                                "/koth join");
+        event.getDrops().clear();
+        StrikePractice plugin = StrikePractice.getInstance();
+        plugin.clear(entity, true, true);
+        koth.getTeam1().getMembers().remove(entity.getUniqueId());
+        koth.getTeam2().getMembers().remove(entity.getUniqueId());
+        if (plugin.getTagManager().isColoredTagsEnabled()) {
+            plugin.getTagManager().removeFromTeams(entity);
+        }
+        if (!plugin.getConfiguration().getBoolean("koth.anytime-join")) {
+            return;
+        }
+
+        if (plugin.getConfiguration().getBoolean("koth.auto-respawn")) {
+            (new BukkitRunnable() {
+                public void run() {
+                    if (entity != null) {
+                        entity.chat("/koth join");
                     }
                 }
+            }).runTaskLater(plugin, 10L);
+        } else {
+            plugin.sendMessage(entity, "koth-join-back");
+            if (!plugin.getConfiguration().getBoolean("clickable-messages")) {
+                return;
             }
+
+            ClickableMessage.sendMessage(entity, CommonUtil.translateColors(
+                    plugin.getConfiguration().getString("clickable-message")), "/koth join");
         }
     }
 
     @EventHandler
-    public void onQuit(PlayerQuitEvent var1) {
-        Player var2 = var1.getPlayer();
-        StrikePractice var3 = StrikePractice.getInstance();
-        if (KOTHCommand.koth != null
-                && (KOTHCommand.koth.getTeam1().getMembers().contains(var2.getUniqueId())
-                        || KOTHCommand.koth.getTeam2().getMembers().contains(var2.getUniqueId()))) {
-            KOTHCommand.koth.getTeam1().getMembers().remove(var2.getUniqueId());
-            KOTHCommand.koth.getTeam2().getMembers().remove(var2.getUniqueId());
-            var3.clear(var2, true, true);
-            for (UUID var5 : KOTHCommand.joined) {
-                Player var6 = Bukkit.getPlayer(var5);
-                if (var6 != null) {
-                    var3.sendMessage(var6, "koth-left", MapUtil.mapOf("<player>", var2.getName()));
+    public void onQuit(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        StrikePractice plugin = StrikePractice.getInstance();
+        if (KOTHCommand.koth != null && (KOTHCommand.koth.getTeam1().getMembers().contains(player.getUniqueId())
+                || KOTHCommand.koth.getTeam2().getMembers().contains(player.getUniqueId()))) {
+            KOTHCommand.koth.getTeam1().getMembers().remove(player.getUniqueId());
+            KOTHCommand.koth.getTeam2().getMembers().remove(player.getUniqueId());
+            plugin.clear(player, true, true);
+            for (UUID playerId : KOTHCommand.joined) {
+                Player targetPlayer = Bukkit.getPlayer(playerId);
+                if (targetPlayer != null) {
+                    plugin.sendMessage(targetPlayer, "koth-left", MapUtil.mapOf("<player>", player.getName()));
                 }
             }
-        } else if (KOTHCommand.joined.contains(var2.getUniqueId())) {
-            var3.sendMessage(var2, "koth-left");
+        } else if (KOTHCommand.joined.contains(player.getUniqueId())) {
+            plugin.sendMessage(player, "koth-left");
         }
-        KOTHCommand.joined.remove(var2.getUniqueId());
+        KOTHCommand.joined.remove(player.getUniqueId());
     }
 
     @EventHandler
-    public void onDamage(EntityDamageByEntityEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            if (var1.getDamager() instanceof Player) {
-                Player var2 = (Player) var1.getDamager();
-                Player var3 = (Player) var1.getEntity();
-                if (this.isInSameTeam(var2, var3)) {
-                    var1.setCancelled(true);
-                    return;
-                }
+    public void onDamage(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        if (event.getDamager() instanceof Player) {
+            Player attacker = (Player) event.getDamager();
+            Player entity = (Player) event.getEntity();
+            if (this.isInSameTeam(attacker, entity)) {
+                event.setCancelled(true);
+                return;
             }
-            if (var1.getDamager() instanceof Projectile
-                    && ((Projectile) var1.getDamager()).getShooter() instanceof Player) {
-                Player var4 = (Player) ((Projectile) var1.getDamager()).getShooter();
-                Player var5 = (Player) var1.getEntity();
-                if (this.isInSameTeam(var4, var5)) {
-                    var1.setCancelled(true);
-                }
-            }
+        }
+        if (!(event.getDamager() instanceof Projectile
+                && ((Projectile) event.getDamager()).getShooter() instanceof Player)) {
+            return;
+        }
+
+        Player attacker = (Player) ((Projectile) event.getDamager()).getShooter();
+        Player entity = (Player) event.getEntity();
+        if (this.isInSameTeam(attacker, entity)) {
+            event.setCancelled(true);
         }
     }
 
-    private boolean isInSameTeam(Player var1, Player var2) {
-        return KOTHCommand.koth == null
-                ? false
-                : KOTHCommand.koth.getTeam1().getMembers().contains(var1.getUniqueId())
-                                && KOTHCommand.koth
-                                        .getTeam1()
-                                        .getMembers()
-                                        .contains(var2.getUniqueId())
-                        || KOTHCommand.koth.getTeam2().getMembers().contains(var1.getUniqueId())
-                                && KOTHCommand.koth
-                                        .getTeam2()
-                                        .getMembers()
-                                        .contains(var2.getUniqueId());
+    private boolean isInSameTeam(Player firstPlayer, Player secondPlayer) {
+        return KOTHCommand.koth == null ? false
+                : KOTHCommand.koth.getTeam1().getMembers().contains(firstPlayer.getUniqueId()) && KOTHCommand.koth
+                .getTeam1().getMembers().contains(secondPlayer.getUniqueId()) || KOTHCommand.koth.getTeam2()
+                .getMembers().contains(firstPlayer.getUniqueId()) && KOTHCommand.koth.getTeam2()
+                .getMembers().contains(secondPlayer.getUniqueId());
     }
 }

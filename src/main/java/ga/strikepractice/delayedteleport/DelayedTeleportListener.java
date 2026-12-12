@@ -10,26 +10,28 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.metadata.MetadataValue;
 
 public class DelayedTeleportListener implements Listener {
-
     private final StrikePractice plugin;
 
-    public DelayedTeleportListener(StrikePractice var1) {
-        this.plugin = var1;
+    public DelayedTeleportListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-    public void onDamage(EntityDamageEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            Player var2 = (Player) var1.getEntity();
-            if (var2.hasMetadata("StrikePracticeDelayedTeleport")) {
-                MetadataValue var3 = this.plugin.getMetadata(var2, "StrikePracticeDelayedTeleport");
-                if (var3 != null
-                        && var3.value() != null
-                        && var3.value() instanceof DelayedTeleport) {
-                    DelayedTeleport var4 = (DelayedTeleport) var3.value();
-                    var4.cancelTeleport();
-                }
-            }
+    public void onDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player entity = (Player) event.getEntity();
+        if (!entity.hasMetadata("StrikePracticeDelayedTeleport")) {
+            return;
+        }
+
+        MetadataValue metadataValue = this.plugin.getMetadata(entity, "StrikePracticeDelayedTeleport");
+        if (metadataValue != null && metadataValue.value() != null
+                && metadataValue.value() instanceof DelayedTeleport) {
+            DelayedTeleport delayedTeleport = (DelayedTeleport) metadataValue.value();
+            delayedTeleport.cancelTeleport();
         }
     }
 }

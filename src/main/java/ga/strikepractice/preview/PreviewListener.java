@@ -20,93 +20,75 @@ import org.bukkit.metadata.MetadataValue;
 import java.util.List;
 
 public class PreviewListener implements Listener {
-
     static final String backInventory = "StrikePracticeBackButtonInventory";
-
     private final StrikePractice plugin;
 
-    public PreviewListener(StrikePractice var1) {
-        this.plugin = var1;
+    public PreviewListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
-    public void onClick(InventoryClickEvent var1) {
-        ItemStack var2 = var1.getCurrentItem();
-        if (var1.getWhoClicked() instanceof Player) {
-            Player var3 = (Player) var1.getWhoClicked();
-            if (var1.getView()
-                    .getTitle()
-                    .equals(
-                            CommonUtil.translateColors(
-                                    this.plugin.getConfiguration().getString("preview.title")))) {
-                var1.setCancelled(true);
-            }
-            if (ItemStackUtil.isValid(var1.getCurrentItem())) {
-                if (var2.getType() == Material.WOOL
-                        && var2.getDurability() == 14
-                        && var2.getItemMeta().hasDisplayName()
-                        && var2.getItemMeta()
-                                .getDisplayName()
-                                .equals(
-                                        CommonUtil.translateColors(
-                                                this.plugin
-                                                        .getConfiguration()
-                                                        .getString("back-button-name")))) {
-                    if (var3.hasMetadata("StrikePracticeBackButtonInventory")) {
-                        MetadataValue var4 =
-                                this.plugin.getMetadata(var3, "StrikePracticeBackButtonInventory");
-                        if (var4 != null
-                                && var4.value() != null
-                                && var4.value() instanceof Inventory) {
-                            Inventory var5 = (Inventory) var4.value();
-                            if (var5.getType() == InventoryType.CHEST) {
-                                var3.openInventory(var5);
-                                var3.removeMetadata(
-                                        "StrikePracticeBackButtonInventory", this.plugin);
-                                return;
-                            }
-                        }
-                    }
-                    var3.closeInventory();
-                }
-                if (var1.getView()
-                        .getTitle()
-                        .equals(
-                                CommonUtil.translateColors(
-                                        this.plugin
-                                                .getConfiguration()
-                                                .getString("preview.select-kit-title")))) {
-                    var1.setCancelled(true);
-                    List var8 = BattleKit.getKits(var1.getCurrentItem());
-                    BattleKit var9 = null;
-                    for (BattleKit var7 : (Iterable<BattleKit>) (var8)) {
-                        if (var7.getMergedEditor() == null) {
-                            var9 = var7;
-                            break;
-                        }
-                    }
-                    BattleKit var10 =
-                            this.plugin.getPlayerKitsHandler().getPlayerKits(var3).getCustomKit();
-                    if (var10 != null
-                            && var10.getIcon() != null
-                            && var1.getCurrentItem().equals(var10.getIcon())) {
-                        var9 = var10;
-                    }
-                    if (var9 == null) {
-                        var1.getWhoClicked()
-                                .sendMessage(
-                                        ChatColor.RED
-                                                + "Error: Invalid kit, please try another kit.");
-                    } else {
-                        KitPreview.openPreview((Player) var1.getWhoClicked(), var9, this.plugin);
+    public void onClick(InventoryClickEvent event) {
+        ItemStack clickedItem = event.getCurrentItem();
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
+        }
+
+        Player whoClicked = (Player) event.getWhoClicked();
+        if (event.getView().getTitle()
+                .equals(CommonUtil.translateColors(this.plugin.getConfiguration().getString("preview.title")))) {
+            event.setCancelled(true);
+        }
+        if (!ItemStackUtil.isValid(event.getCurrentItem())) {
+            return;
+        }
+
+        if (clickedItem.getType() == Material.WOOL && clickedItem.getDurability() == 14
+                && clickedItem.getItemMeta().hasDisplayName() && clickedItem.getItemMeta().getDisplayName()
+                .equals(CommonUtil.translateColors(this.plugin.getConfiguration().getString("back-button-name")))) {
+            if (whoClicked.hasMetadata("StrikePracticeBackButtonInventory")) {
+                MetadataValue metadataValue =
+                        this.plugin.getMetadata(whoClicked, "StrikePracticeBackButtonInventory");
+                if (metadataValue != null && metadataValue.value() != null
+                        && metadataValue.value() instanceof Inventory) {
+                    Inventory inventory = (Inventory) metadataValue.value();
+                    if (inventory.getType() == InventoryType.CHEST) {
+                        whoClicked.openInventory(inventory);
+                        whoClicked.removeMetadata("StrikePracticeBackButtonInventory", this.plugin);
+                        return;
                     }
                 }
             }
+            whoClicked.closeInventory();
+        }
+        if (!event.getView().getTitle().equals(CommonUtil.translateColors(this.plugin.getConfiguration()
+                .getString("preview.select-kit-title")))) {
+            return;
+        }
+
+        event.setCancelled(true);
+        List kits = BattleKit.getKits(event.getCurrentItem());
+        BattleKit kit = null;
+        for (BattleKit currentKit : (Iterable<BattleKit>) (kits)) {
+            if (currentKit.getMergedEditor() == null) {
+                kit = currentKit;
+                break;
+            }
+        }
+        BattleKit customKit = this.plugin.getPlayerKitsHandler().getPlayerKits(whoClicked).getCustomKit();
+        if (customKit != null && customKit.getIcon() != null
+                && event.getCurrentItem().equals(customKit.getIcon())) {
+            kit = customKit;
+        }
+        if (kit == null) {
+            event.getWhoClicked().sendMessage(ChatColor.RED + "Error: Invalid kit, please try another kit.");
+        } else {
+            KitPreview.openPreview((Player) event.getWhoClicked(), kit, this.plugin);
         }
     }
 
     @EventHandler
-    public void onPlayerQuit(PlayerQuitEvent var1) {
-        var1.getPlayer().removeMetadata("StrikePracticeBackButtonInventory", this.plugin);
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        event.getPlayer().removeMetadata("StrikePracticeBackButtonInventory", this.plugin);
     }
 }

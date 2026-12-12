@@ -15,7 +15,7 @@ public final class SerializableSerializer implements JsonSerializer<Configuratio
 
     public JsonElement serialize(
             ConfigurationSerializable serializable, Type type, JsonSerializationContext context) {
-        JsonElement var10000 = context.serialize(serializable.serialize());
-        return var10000;
+        JsonElement jsonElement = context.serialize(serializable.serialize());
+        return jsonElement;
     }
 }

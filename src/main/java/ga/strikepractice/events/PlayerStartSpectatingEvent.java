@@ -15,9 +15,9 @@ public class PlayerStartSpectatingEvent extends Event implements Cancellable {
     private final Player player;
     private final Fight fight;
 
-    public PlayerStartSpectatingEvent(Player var1, Fight var2) {
-        this.player = var1;
-        this.fight = var2;
+    public PlayerStartSpectatingEvent(Player player, Fight fight) {
+        this.player = player;
+        this.fight = fight;
     }
 
     public boolean isCancelled() {
@@ -32,8 +32,8 @@ public class PlayerStartSpectatingEvent extends Event implements Cancellable {
         return this.fight;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public HandlerList getHandlers() {

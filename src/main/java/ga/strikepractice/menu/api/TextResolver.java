@@ -7,35 +7,34 @@ import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
 public class TextResolver {
-
     private final Map<String, String> replacements = new HashMap<>();
 
-    public TextResolver replace(String var1, String var2) {
-        this.replacements.put(var1, var2);
+    public TextResolver replace(String key, String replacement) {
+        this.replacements.put(key, replacement);
         return this;
     }
 
-    public TextResolver replaceObject(String var1, Object var2) {
-        return this.replace(var1, String.valueOf(var2));
+    public TextResolver replaceObject(String key, Object replacement) {
+        return this.replace(key, String.valueOf(replacement));
     }
 
-    public TextResolver merge(TextResolver... var1) {
-        for (TextResolver var5 : var1) {
-            this.replacements.putAll(var5.getReplacements());
+    public TextResolver merge(TextResolver... textResolvers) {
+        for (TextResolver textResolver : textResolvers) {
+            this.replacements.putAll(textResolver.getReplacements());
         }
         return this;
     }
 
-    public String resolve(String var1) {
-        String var2 = var1;
-        for (Entry var4 : this.replacements.entrySet()) {
-            var2 = var2.replace((CharSequence) var4.getKey(), (CharSequence) var4.getValue());
+    public String resolve(String key) {
+        String resolved = key;
+        for (Entry entry : this.replacements.entrySet()) {
+            resolved = resolved.replace((CharSequence) entry.getKey(), (CharSequence) entry.getValue());
         }
-        return var2;
+        return resolved;
     }
 
-    public List<String> resolveList(List<String> var1) {
-        return var1.stream().map(this::resolve).collect(Collectors.toList());
+    public List<String> resolveList(List<String> lines) {
+        return lines.stream().map(this::resolve).collect(Collectors.toList());
     }
 
     public Map<String, String> getReplacements() {

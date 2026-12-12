@@ -47,367 +47,348 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SpectatorListener implements Listener {
-
     private final StrikePractice plugin;
 
-    public SpectatorListener(StrikePractice var1) {
-        this.plugin = var1;
+    public SpectatorListener(StrikePractice plugin) {
+        this.plugin = plugin;
         if (VersionUtil.isOrOver(1, 20, 5)) {
-            EventTools.ExperienceOrbPickupListener var2 =
-                    new EventTools.ExperienceOrbPickupListener(
-                            var1x -> this.plugin.getSpectatorHandler().isSpectator(var1x.player()));
-            var1.getServer().getPluginManager().registerEvents(var2, var1);
+            EventTools.ExperienceOrbPickupListener experienceOrbPickupListener =
+                    new EventTools.ExperienceOrbPickupListener(eventInfo ->
+                    this.plugin.getSpectatorHandler().isSpectator(eventInfo.player()));
+            plugin.getServer().getPluginManager().registerEvents(experienceOrbPickupListener, plugin);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onTarget(EntityTargetEvent var1) {
-        if (var1.getTarget() instanceof Player) {
-            Player var2 = (Player) var1.getTarget();
-            if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-                var1.setCancelled(true);
-            }
+    public void onTarget(EntityTargetEvent event) {
+        if (!(event.getTarget() instanceof Player)) {
+            return;
+        }
+
+        Player target = (Player) event.getTarget();
+        if (this.plugin.getSpectatorHandler().isSpectator(target)) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onInteraction(PlayerInteractEntityEvent var1) {
-        Player var2 = var1.getPlayer();
-        if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-            var1.setCancelled(true);
-            if (var1.getRightClicked() instanceof Player
-                    && AbstractFight.getCurrentFight(var2) == null
-                    && this.plugin.getConfiguration().getBoolean("spectator-inventory-view")) {
-                Player var3 = (Player) var1.getRightClicked();
-                if (!this.plugin.getSpectatorHandler().isSpectator(var3)) {
-                    Inventory var4 =
-                            Bukkit.createInventory(null, 45, ChatColor.GREEN + "Spectator View");
-                    var4.setContents(var3.getInventory().getContents());
-                    for (int var5 = 0;
-                            var5 < var3.getInventory().getArmorContents().length;
-                            var5++) {
-                        var4.setItem(36 + var5, var3.getInventory().getArmorContents()[var5]);
-                    }
-                    int var7 = Math.abs((int) var3.getHealth());
-                    ItemStack var6 =
-                            ItemStackUtil.createItem(
-                                    Material.GOLDEN_APPLE, ChatColor.GOLD + "Health: " + var7);
-                    var6.setAmount(var7);
-                    var4.setItem(40, var6);
-                    var2.openInventory(var4);
-                }
-            }
+    public void onInteraction(PlayerInteractEntityEvent event) {
+        Player player = event.getPlayer();
+        if (!this.plugin.getSpectatorHandler().isSpectator(player)) {
+            return;
+        }
+
+        event.setCancelled(true);
+        if (!(event.getRightClicked() instanceof Player && AbstractFight.getCurrentFight(player) == null
+                && this.plugin.getConfiguration().getBoolean("spectator-inventory-view"))) {
+            return;
+        }
+
+        Player rightClicked = (Player) event.getRightClicked();
+        if (this.plugin.getSpectatorHandler().isSpectator(rightClicked)) {
+            return;
+        }
+
+        Inventory inventory = Bukkit.createInventory(null, 45, ChatColor.GREEN + "Spectator View");
+        inventory.setContents(rightClicked.getInventory().getContents());
+        for (int index = 0;
+        index < rightClicked.getInventory().getArmorContents().length;
+        index++) {
+            inventory.setItem(36 + index, rightClicked.getInventory().getArmorContents()[index]);
+        }
+        int difference = Math.abs((int) rightClicked.getHealth());
+        ItemStack item = ItemStackUtil.createItem(Material.GOLDEN_APPLE, ChatColor.GOLD + "Health: " + difference);
+        item.setAmount(difference);
+        inventory.setItem(40, item);
+        player.openInventory(inventory);
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onVehicleEnter(VehicleEnterEvent event) {
+        if (!(event.getEntered() instanceof Player)) {
+            return;
+        }
+
+        Player entered = (Player) event.getEntered();
+        if (this.plugin.getSpectatorHandler().isSpectator(entered)) {
+            event.setCancelled(true);
+            event.getEntered().leaveVehicle();
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onVehicleEnter(VehicleEnterEvent var1) {
-        if (var1.getEntered() instanceof Player) {
-            Player var2 = (Player) var1.getEntered();
-            if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-                var1.setCancelled(true);
-                var1.getEntered().leaveVehicle();
-            }
+    public void onVehicleDamage(VehicleDamageEvent event) {
+        if (!(event.getAttacker() instanceof Player)) {
+            return;
         }
-    }
 
-    @EventHandler(ignoreCancelled = true)
-    public void onVehicleDamage(VehicleDamageEvent var1) {
-        if (var1.getAttacker() instanceof Player) {
-            Player var2 = (Player) var1.getAttacker();
-            if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-                var1.setCancelled(true);
-            }
+        Player attacker = (Player) event.getAttacker();
+        if (this.plugin.getSpectatorHandler().isSpectator(attacker)) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onJoin(PlayerJoinEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getPlayer())) {
-            this.plugin.getSpectatorHandler().removeSpectator(var1.getPlayer(), true);
+    public void onJoin(PlayerJoinEvent event) {
+        if (this.plugin.getSpectatorHandler().isSpectator(event.getPlayer())) {
+            this.plugin.getSpectatorHandler().removeSpectator(event.getPlayer(), true);
         }
-        for (Player var3 : Bukkit.getOnlinePlayers()) {
-            if (this.plugin.getSpectatorHandler().isSpectator(var3)) {
-                var1.getPlayer().hidePlayer(var3);
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (this.plugin.getSpectatorHandler().isSpectator(onlinePlayer)) {
+                event.getPlayer().hidePlayer(onlinePlayer);
             }
         }
     }
 
     @EventHandler(priority = EventPriority.LOW)
-    public void onQuit(PlayerQuitEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getPlayer())) {
-            this.plugin.getSpectatorHandler().removeSpectator(var1.getPlayer(), true);
+    public void onQuit(PlayerQuitEvent event) {
+        if (this.plugin.getSpectatorHandler().isSpectator(event.getPlayer())) {
+            this.plugin.getSpectatorHandler().removeSpectator(event.getPlayer(), true);
         }
-        this.plugin
-                .getSpectatorHandler()
-                .stayAwayAlertCooldowns
-                .remove(var1.getPlayer().getUniqueId());
+        this.plugin.getSpectatorHandler().stayAwayAlertCooldowns.remove(event.getPlayer().getUniqueId());
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
-    public void onDeath(PlayerDeathEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getEntity())) {
-            this.plugin.getSpectatorHandler().removeSpectator(var1.getEntity(), true);
+    public void onDeath(PlayerDeathEvent event) {
+        if (this.plugin.getSpectatorHandler().isSpectator(event.getEntity())) {
+            this.plugin.getSpectatorHandler().removeSpectator(event.getEntity(), true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent var1) {
-        if (var1.getEntity() instanceof Player) {
-            Player var2 = (Player) var1.getEntity();
-            if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-                var1.setCancelled(true);
-            }
+    public void onDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player entity = (Player) event.getEntity();
+        if (this.plugin.getSpectatorHandler().isSpectator(entity)) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onEntityDamageByEntity(EntityDamageByEntityEvent var1) {
-        if (var1.getDamager() instanceof Player) {
-            Player var2 = (Player) var1.getDamager();
-            if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-                var1.setCancelled(true);
+    public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Player) {
+            Player attacker = (Player) event.getDamager();
+            if (this.plugin.getSpectatorHandler().isSpectator(attacker)) {
+                event.setCancelled(true);
             }
         }
-        if (var1.getEntity() instanceof Player) {
-            Player var3 = (Player) var1.getEntity();
-            if (this.plugin.getSpectatorHandler().isSpectator(var3)) {
-                var1.setCancelled(true);
-            }
+        if (!(event.getEntity() instanceof Player)) {
+            return;
+        }
+
+        Player entity = (Player) event.getEntity();
+        if (this.plugin.getSpectatorHandler().isSpectator(entity)) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onCommand(PlayerCommandPreprocessEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getPlayer())) {
-            if (!var1.getMessage().equalsIgnoreCase("/leave")
-                    && !var1.getMessage().equalsIgnoreCase("/spectate")) {
-                if (this.plugin.getConfiguration().getBoolean("spectator-block-all-commands")) {
-                    var1.setCancelled(true);
-                    this.plugin.sendMessage(var1.getPlayer(), "leave-spectator-mode");
-                } else {
-                    String var2 = var1.getMessage().toLowerCase();
-                    for (String var4 :
-                            this.plugin
-                                    .getConfiguration()
-                                    .getStringList("spectator-blocked-commands")) {
-                        if (var2.startsWith(var4.toLowerCase())) {
-                            this.plugin.sendMessage(var1.getPlayer(), "leave-spectator-mode");
-                            var1.setCancelled(true);
-                            return;
-                        }
+    public void onCommand(PlayerCommandPreprocessEvent sender) {
+        if (!this.plugin.getSpectatorHandler().isSpectator(sender.getPlayer())) {
+            return;
+        }
+
+        if (!sender.getMessage().equalsIgnoreCase("/leave") && !sender.getMessage().equalsIgnoreCase("/spectate")) {
+            if (this.plugin.getConfiguration().getBoolean("spectator-block-all-commands")) {
+                sender.setCancelled(true);
+                this.plugin.sendMessage(sender.getPlayer(), "leave-spectator-mode");
+            } else {
+                String lowerCase = sender.getMessage().toLowerCase();
+                for (String command : this.plugin.getConfiguration().getStringList("spectator-blocked-commands")) {
+                    if (lowerCase.startsWith(command.toLowerCase())) {
+                        this.plugin.sendMessage(sender.getPlayer(), "leave-spectator-mode");
+                        sender.setCancelled(true);
+                        return;
                     }
                 }
-            } else {
-                if (!AbstractFight.isInFight(var1.getPlayer())) {
-                    this.plugin.getSpectatorHandler().removeSpectator(var1.getPlayer(), true);
-                }
-                var1.setCancelled(true);
             }
+        } else {
+            if (!AbstractFight.isInFight(sender.getPlayer())) {
+                this.plugin.getSpectatorHandler().removeSpectator(sender.getPlayer(), true);
+            }
+            sender.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onPickup(PlayerPickupItemEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onPickup(PlayerPickupItemEvent event) {
+        if (this.plugin.getSpectatorHandler().isSpectator(event.getPlayer())) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onRespawn(PlayerRespawnEvent var1) {
-        this.plugin
-                .getSpectatorHandler()
-                .stayAwayAlertCooldowns
-                .put(var1.getPlayer().getUniqueId(), System.currentTimeMillis());
+    public void onRespawn(PlayerRespawnEvent event) {
+        this.plugin.getSpectatorHandler().stayAwayAlertCooldowns
+                .put(event.getPlayer().getUniqueId(), System.currentTimeMillis());
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
-    public void onClickInInventory(InventoryClickEvent var1) {
-        if (var1.getWhoClicked() instanceof Player) {
-            Player var2 = (Player) var1.getWhoClicked();
-            ItemStack var3 = var1.getCurrentItem();
-            String var4 =
-                    CommonUtil.translateColors(
-                            this.plugin.getConfiguration().getString("spectator-teleport-title"));
-            if (var1.getClickedInventory() != null
-                    && (var1.getView().getTitle().equals(var4)
-                            || var1.getView().getTitle().equals(ChatColor.GREEN + "Spectator View")
-                            || var1.getView()
-                                    .getTitle()
-                                    .equals(
-                                            CommonUtil.translateColors(
-                                                    this.plugin
-                                                            .getConfiguration()
-                                                            .getString("spectator-menu"))))) {
-                var1.setCancelled(true);
-                if (var1.getView().getTitle().equals(var4)
-                        && var3 != null
-                        && var3.getItemMeta() != null
-                        && var3.getItemMeta().getDisplayName() != null) {
-                    if (this.plugin.getSpectatorHandler().isSpectator(var2)) {
-                        String var10 = ChatColor.stripColor(var3.getItemMeta().getDisplayName());
-                        Player var11 = Bukkit.getPlayer(var10);
-                        if (var11 == null || !AbstractFight.isInFight(var11)) {
-                            var2.closeInventory();
-                            return;
-                        }
-                        Teleporter.teleport(var2, var11.getLocation().add(0.0, 10.0, 0.0));
-                        Scheduler.runLater(
-                                () -> {
-                                    if (AbstractFight.getCurrentFight(var11) != null) {
-                                        Teleporter.teleport(var2, var11.getLocation());
-                                    }
-                                },
-                                2L);
-                    }
-                } else if (var1.getView()
-                                .getTitle()
-                                .equals(
-                                        CommonUtil.translateColors(
-                                                this.plugin
-                                                        .getConfiguration()
-                                                        .getString("spectator-menu")))
-                        && var3 != null
-                        && var3.getItemMeta() != null
-                        && var3.getItemMeta().hasDisplayName()) {
-                    for (Player var6 : Bukkit.getOnlinePlayers()) {
-                        Fight var7 = AbstractFight.getCurrentFight(var6);
-                        if (var7 != null
-                                && this.isSameDisplayItem(
-                                        var3, SpectatorHandler.createFightItem(var7, var6))) {
-                            for (Player var9 : Bukkit.getOnlinePlayers()) {
-                                if (AbstractFight.isInFight(var9)
-                                        || this.plugin.getSpectatorHandler().isSpectator(var9)
-                                                && this.plugin.getSpectatorHandler()
-                                                        .hideOtherSpectators) {
-                                    var9.hidePlayer(var2);
-                                }
-                            }
-                            Teleporter.teleport(var2, var7.getArena().getCenter());
-                            this.plugin.getSpectatorHandler().addSpectator(var2, var6);
-                            break;
+    public void onClickInInventory(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
+        }
+
+        Player whoClicked = (Player) event.getWhoClicked();
+        ItemStack clickedItem = event.getCurrentItem();
+        String spectatorTeleportTitle =
+                CommonUtil.translateColors(this.plugin.getConfiguration().getString("spectator-teleport-title"));
+        if (!(event.getClickedInventory() != null && (event.getView().getTitle().equals(spectatorTeleportTitle)
+                || event.getView().getTitle().equals(ChatColor.GREEN + "Spectator View") || event.getView()
+                .getTitle().equals(CommonUtil.translateColors(this.plugin.getConfiguration()
+                .getString("spectator-menu")))))) {
+            return;
+        }
+
+        event.setCancelled(true);
+        if (event.getView().getTitle().equals(spectatorTeleportTitle) && clickedItem != null
+                && clickedItem.getItemMeta() != null && clickedItem.getItemMeta().getDisplayName() != null) {
+            if (!this.plugin.getSpectatorHandler().isSpectator(whoClicked)) {
+                return;
+            }
+
+            String playerName = ChatColor.stripColor(clickedItem.getItemMeta().getDisplayName());
+            Player player = Bukkit.getPlayer(playerName);
+            if (player == null || !AbstractFight.isInFight(player)) {
+                whoClicked.closeInventory();
+                return;
+            }
+            Teleporter.teleport(whoClicked, player.getLocation().add(0.0, 10.0, 0.0));
+            Scheduler.runLater(() -> {
+                if (AbstractFight.getCurrentFight(player) != null) {
+                    Teleporter.teleport(whoClicked, player.getLocation());
+                }
+            },
+            2L);
+        } else if (event.getView().getTitle().equals(CommonUtil.translateColors(
+                this.plugin.getConfiguration().getString("spectator-menu"))) && clickedItem != null
+                && clickedItem.getItemMeta() != null && clickedItem.getItemMeta().hasDisplayName()) {
+            for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                Fight fight = AbstractFight.getCurrentFight(onlinePlayer);
+                if (fight != null && this.isSameDisplayItem(clickedItem,
+                        SpectatorHandler.createFightItem(fight, onlinePlayer))) {
+                    for (Player currentOnlinePlayer : Bukkit.getOnlinePlayers()) {
+                        if (AbstractFight.isInFight(currentOnlinePlayer) || this.plugin.getSpectatorHandler()
+                                .isSpectator(currentOnlinePlayer)
+                                && this.plugin.getSpectatorHandler().hideOtherSpectators) {
+                            currentOnlinePlayer.hidePlayer(whoClicked);
                         }
                     }
-                    var2.closeInventory();
+                    Teleporter.teleport(whoClicked, fight.getArena().getCenter());
+                    this.plugin.getSpectatorHandler().addSpectator(whoClicked, onlinePlayer);
+                    break;
                 }
             }
+            whoClicked.closeInventory();
         }
     }
 
-    private boolean isSameDisplayItem(ItemStack var1, ItemStack var2) {
-        return var1.hasItemMeta()
-                && var2.hasItemMeta()
-                && var1.getItemMeta().hasDisplayName()
-                && var2.getItemMeta().hasDisplayName()
-                && var1.getItemMeta().getDisplayName().equals(var2.getItemMeta().getDisplayName());
+    private boolean isSameDisplayItem(ItemStack item, ItemStack otherItem) {
+        return item.hasItemMeta() && otherItem.hasItemMeta() && item.getItemMeta().hasDisplayName()
+                && otherItem.getItemMeta().hasDisplayName() && item.getItemMeta()
+                .getDisplayName().equals(otherItem.getItemMeta().getDisplayName());
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onPotionSplash(PotionSplashEvent var1) {
-        for (LivingEntity var3 : var1.getAffectedEntities()) {
-            if (var3 instanceof Player) {
-                Player var4 = (Player) var3;
-                if (this.plugin.getSpectatorHandler().isSpectator(var4)) {
-                    var1.setIntensity(var3, 0.0);
+    public void onPotionSplash(PotionSplashEvent event) {
+        for (LivingEntity livingEntity : event.getAffectedEntities()) {
+            if (livingEntity instanceof Player) {
+                Player player = (Player) livingEntity;
+                if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                    event.setIntensity(livingEntity, 0.0);
                 }
             }
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onDrop(PlayerDropItemEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onDrop(PlayerDropItemEvent event) {
+        if (this.plugin.getSpectatorHandler().isSpectator(event.getPlayer())) {
+            event.setCancelled(true);
         }
     }
 
     @EventHandler
-    public void onInteract(PlayerInteractEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getPlayer())) {
-            Player var2 = var1.getPlayer();
-            var1.setCancelled(true);
-            ItemStack var3 = var1.getItem();
-            if (var3 != null && var3.hasItemMeta() && var3.getItemMeta().getDisplayName() != null) {
-                if (var1.getAction() != Action.RIGHT_CLICK_AIR
-                        && var1.getAction() != Action.RIGHT_CLICK_BLOCK) {
-                    return;
-                }
-                if (var3.getItemMeta()
-                        .getDisplayName()
-                        .equals(
-                                CommonUtil.translateColors(
-                                        this.plugin
-                                                .getConfiguration()
-                                                .getString("spectator-teleport-name")))) {
-                    List var4 = this.getSpectatablePlayers(var2);
-                    int var5 = Math.min(54, Math.max(9, ((var4.size() - 1) / 9 + 1) * 9));
-                    String var6 =
-                            CommonUtil.translateColors(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("spectator-teleport-title"));
-                    Inventory var7 = Bukkit.createInventory(null, var5, var6);
-                    for (Player var9 : (Iterable<Player>) (var4)) {
-                        ItemStack var10 = ItemStackUtil.createPlayerSkull(var9.getName());
-                        SkullMeta var11 = (SkullMeta) var10.getItemMeta();
-                        var11.setDisplayName(ChatColor.AQUA + var9.getName());
-                        var10.setItemMeta(var11);
-                        if (!var7.contains(var10)) {
-                            var7.addItem(new ItemStack[] {var10});
-                        }
-                    }
-                    var2.openInventory(var7);
-                } else if (var3.getItemMeta()
-                        .getDisplayName()
-                        .equals(
-                                CommonUtil.translateColors(
-                                        this.plugin
-                                                .getConfiguration()
-                                                .getString("spectator-leave-name")))) {
-                    if (AbstractFight.isInFight(var2)) {
-                        return;
-                    }
-                    this.plugin.getSpectatorHandler().removeSpectator(var1.getPlayer(), true);
+    public void onInteract(PlayerInteractEvent event) {
+        if (!this.plugin.getSpectatorHandler().isSpectator(event.getPlayer())) {
+            return;
+        }
+
+        Player player = event.getPlayer();
+        event.setCancelled(true);
+        ItemStack item = event.getItem();
+        if (!(item != null && item.hasItemMeta() && item.getItemMeta().getDisplayName() != null)) {
+            return;
+        }
+
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (item.getItemMeta().getDisplayName().equals(CommonUtil.translateColors(this.plugin.getConfiguration()
+                .getString("spectator-teleport-name")))) {
+            List spectatablePlayers = this.getSpectatablePlayers(player);
+            int size = Math.min(54, Math.max(9, ((spectatablePlayers.size() - 1) / 9 + 1) * 9));
+            String spectatorTeleportTitle = CommonUtil.translateColors(
+                    this.plugin.getConfiguration().getString("spectator-teleport-title"));
+            Inventory inventory = Bukkit.createInventory(null, size, spectatorTeleportTitle);
+            for (Player currentPlayer : (Iterable<Player>) (spectatablePlayers)) {
+                ItemStack otherItem = ItemStackUtil.createPlayerSkull(currentPlayer.getName());
+                SkullMeta skullMeta = (SkullMeta) otherItem.getItemMeta();
+                skullMeta.setDisplayName(ChatColor.AQUA + currentPlayer.getName());
+                otherItem.setItemMeta(skullMeta);
+                if (!inventory.contains(otherItem)) {
+                    inventory.addItem(new ItemStack[] {otherItem});
                 }
             }
+            player.openInventory(inventory);
+        } else if (item.getItemMeta().getDisplayName().equals(CommonUtil.translateColors(this.plugin
+                .getConfiguration().getString("spectator-leave-name")))) {
+            if (AbstractFight.isInFight(player)) {
+                return;
+            }
+            this.plugin.getSpectatorHandler().removeSpectator(event.getPlayer(), true);
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onBreak(BlockBreakEvent var1) {
-        if (this.plugin.getSpectatorHandler().isSpectator(var1.getPlayer())) {
-            var1.setCancelled(true);
+    public void onBreak(BlockBreakEvent event) {
+        if (this.plugin.getSpectatorHandler().isSpectator(event.getPlayer())) {
+            event.setCancelled(true);
         }
     }
 
-    private List<Player> getSpectatablePlayers(Player var1) {
-        Fight var2 = this.plugin.getSpectatorHandler().getSpectatedFight(var1);
-        if (var2 == null) {
-            ArrayList var10 = new ArrayList(2);
-            double var11 =
+    private List<Player> getSpectatablePlayers(Player player) {
+        Fight fight = this.plugin.getSpectatorHandler().getSpectatedFight(player);
+        if (fight == null) {
+            ArrayList players = new ArrayList(2);
+            double spectatorTeleporterDistance =
                     this.plugin.getConfiguration().getDouble("spectator-teleporter-distance");
-            for (Entity var7 : var1.getNearbyEntities(var11, var11, var11)) {
-                if (var7 instanceof Player) {
-                    Player var8 = (Player) var7;
-                    Fight var9 = AbstractFight.getCurrentFight(var8);
-                    if (var9 != null && !var10.contains(var8) && var8.isOnline()) {
-                        var10.add(var8);
+            for (Entity entity : player.getNearbyEntities(spectatorTeleporterDistance,
+                    spectatorTeleporterDistance, spectatorTeleporterDistance)) {
+                if (entity instanceof Player) {
+                    Player targetPlayer = (Player) entity;
+                    Fight currentFight = AbstractFight.getCurrentFight(targetPlayer);
+                    if (currentFight != null && !players.contains(targetPlayer) && targetPlayer.isOnline()) {
+                        players.add(targetPlayer);
                     }
                 }
             }
-            return var10;
-        } else if (var2 instanceof BotFight) {
-            ArrayList var3 = new ArrayList(1);
-            for (CitizensNPC var5 : CitizensNPC.npcMap.values()) {
-                Player var6 = var5.getBukkitEntity();
-                if (var6 != null && var5.combatTask != null && var5.combatTask.fight == var2) {
-                    var3.add(var6);
-                }
-            }
-            return var3;
-        } else {
-            return var2.getPlayersInFight();
+            return players;
         }
+        if (!(fight instanceof BotFight)) {
+            return fight.getPlayersInFight();
+        }
+
+        ArrayList players = new ArrayList(1);
+        for (CitizensNPC citizensNPC : CitizensNPC.npcMap.values()) {
+            Player bukkitEntity = citizensNPC.getBukkitEntity();
+            if (bukkitEntity != null && citizensNPC.combatTask != null && citizensNPC.combatTask.fight == fight) {
+                players.add(bukkitEntity);
+            }
+        }
+        return players;
     }
 }

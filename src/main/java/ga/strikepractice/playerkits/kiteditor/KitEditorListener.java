@@ -25,141 +25,124 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Optional;
 
 public class KitEditorListener implements Listener {
-
     private final StrikePractice plugin;
 
-    public KitEditorListener(StrikePractice var1) {
-        this.plugin = var1;
+    public KitEditorListener(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
     @EventHandler
-    public void onRightClick(PlayerInteractEvent var1) {
-        Player var2 = var1.getPlayer();
-        if (KitEditorManager.isEditing(var2)) {
-            var1.setCancelled(true);
+    public void onRightClick(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        if (KitEditorManager.isEditing(player)) {
+            event.setCancelled(true);
         }
-        if (var1.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
-            if (var1.getClickedBlock().getType() == Material.ANVIL) {
-                if (KitEditorManager.isEditing(var2)
-                        && !this.plugin.getConfiguration().getBoolean("legacy-kit-editor")) {
-                    KitEditorGUI.open(var2);
-                } else if (this.plugin.getConfiguration().getBoolean("kit-editor-anvil")) {
-                    this.plugin.getPlayerKitsHandler().openKitEditor(var2);
-                }
-            } else if (var1.getClickedBlock().getType().toString().contains("DOOR")
-                    && KitEditorManager.isEditing(var2)) {
-                KitEditorManager.leaveEditor(var2);
-            } else if (var1.getClickedBlock().getType().toString().contains("CHEST")
-                    && KitEditorManager.isEditing(var2)) {
-                BattleKit var7 = KitEditorManager.getKitEditing(var2);
-                if (var7 != null && var7.isChestAccess()) {
-                    SoundManager.playSoundForPlayer(
-                            var2, var1.getClickedBlock().getLocation(), "CHEST_OPEN", 1.0F, 0.6F);
-                    Inventory var8 = Bukkit.createInventory(null, 45);
-                    ItemStack[] var9 = (ItemStack[]) var7.getInv().clone();
-                    var8.setContents(var9);
-                    var2.openInventory(var8);
-                }
-            } else if (var1.getClickedBlock().getState() instanceof Sign
-                    && KitEditorManager.isEditing(var2)) {
-                Sign var3 = (Sign) var1.getClickedBlock().getState();
-                if (var3.getLines() != null && var3.getLines().length > 0) {
-                    if (var3.getLines()[0]
-                            .toLowerCase()
-                            .contains(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("kit-editor-save-sing-line-1")
-                                            .toLowerCase())) {
-                        BattleKit var4 = KitEditorManager.getKitEditing(var2);
-                        ItemStack var5 = var4.getIcon().clone();
-                        ItemMeta var6 = var5.getItemMeta();
-                        var6.setDisplayName(KitEditorGUI.getKitDisplayName(var4, 1));
-                        var5.setItemMeta(var6);
-                        KitEditorManager.saveEditedKit(var2, var4, var4.getName() + "-1", var5);
-                    } else if (var3.getLines()[0]
-                            .toLowerCase()
-                            .contains(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("kit-editor-leave-line-1")
-                                            .toLowerCase())) {
-                        KitEditorManager.leaveEditor(var2);
-                    } else if (var3.getLines()[0]
-                            .toLowerCase()
-                            .contains(
-                                    this.plugin
-                                            .getConfiguration()
-                                            .getString("kit-editor-reset-kit-line-1")
-                                            .toLowerCase())) {
-                        KitEditorManager.resetKit(var2);
-                    }
-                }
+        if (!event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) {
+            return;
+        }
+
+        if (event.getClickedBlock().getType() == Material.ANVIL) {
+            if (KitEditorManager.isEditing(player)
+                    && !this.plugin.getConfiguration().getBoolean("legacy-kit-editor")) {
+                KitEditorGUI.open(player);
+            } else if (this.plugin.getConfiguration().getBoolean("kit-editor-anvil")) {
+                this.plugin.getPlayerKitsHandler().openKitEditor(player);
+            }
+        } else if (event.getClickedBlock().getType().toString().contains("DOOR")
+                && KitEditorManager.isEditing(player)) {
+            KitEditorManager.leaveEditor(player);
+        } else if (event.getClickedBlock().getType().toString().contains("CHEST")
+                && KitEditorManager.isEditing(player)) {
+            BattleKit kitEditing = KitEditorManager.getKitEditing(player);
+            if (!(kitEditing != null && kitEditing.isChestAccess())) {
+                return;
+            }
+
+            SoundManager.playSoundForPlayer(
+                    player, event.getClickedBlock().getLocation(), "CHEST_OPEN", 1.0F, 0.6F);
+            Inventory inventory = Bukkit.createInventory(null, 45);
+            ItemStack[] items = (ItemStack[]) kitEditing.getInv().clone();
+            inventory.setContents(items);
+            player.openInventory(inventory);
+        } else if (event.getClickedBlock().getState() instanceof Sign && KitEditorManager.isEditing(player)) {
+            Sign sign = (Sign) event.getClickedBlock().getState();
+            if (!(sign.getLines() != null && sign.getLines().length > 0)) {
+                return;
+            }
+
+            if (sign.getLines()[0].toLowerCase().contains(this.plugin.getConfiguration()
+                    .getString("kit-editor-save-sing-line-1").toLowerCase())) {
+                BattleKit kitEditing = KitEditorManager.getKitEditing(player);
+                ItemStack icon = kitEditing.getIcon().clone();
+                ItemMeta meta = icon.getItemMeta();
+                meta.setDisplayName(KitEditorGUI.getKitDisplayName(kitEditing, 1));
+                icon.setItemMeta(meta);
+                KitEditorManager.saveEditedKit(player, kitEditing, kitEditing.getName() + "-1", icon);
+            } else if (sign.getLines()[0].toLowerCase().contains(this.plugin.getConfiguration()
+                    .getString("kit-editor-leave-line-1").toLowerCase())) {
+                KitEditorManager.leaveEditor(player);
+            } else if (sign.getLines()[0].toLowerCase().contains(this.plugin.getConfiguration()
+                    .getString("kit-editor-reset-kit-line-1").toLowerCase())) {
+                KitEditorManager.resetKit(player);
             }
         }
     }
 
     @EventHandler
-    public void onTeleport(PlayerTeleportEvent var1) {
-        if (var1.getFrom() != null
-                && var1.getFrom().getWorld() != null
-                && var1.getTo() != null
-                && var1.getTo().getWorld() != null
-                && KitEditorManager.isEditing(var1.getPlayer())
-                && (!var1.getFrom().getWorld().getName().equals(var1.getTo().getWorld().getName())
-                        || var1.getFrom().distanceSquared(var1.getTo()) > 9.0)) {
-            KitEditorManager.leaveEditor(var1.getPlayer());
+    public void onTeleport(PlayerTeleportEvent event) {
+        if (event.getFrom() != null && event.getFrom().getWorld() != null && event.getTo() != null
+                && event.getTo().getWorld() != null && KitEditorManager.isEditing(event.getPlayer())
+                && (!event.getFrom().getWorld().getName().equals(event.getTo().getWorld().getName())
+                || event.getFrom().distanceSquared(event.getTo()) > 9.0)) {
+            KitEditorManager.leaveEditor(event.getPlayer());
         }
     }
 
     @EventHandler(ignoreCancelled = true)
-    public void onInventoryClick(InventoryClickEvent var1) {
-        if (var1.getWhoClicked() instanceof Player) {
-            Player var2 = (Player) var1.getWhoClicked();
-            if (KitEditorManager.isEditing(var2)
-                    && var1.getClickedInventory() == var2.getInventory()
-                    && var1.getSlotType().equals(SlotType.ARMOR)
-                    && !StrikePractice.getInstance()
-                            .getConfiguration()
-                            .getBoolean("kit-editor.allow-editing-armor")) {
-                SPDebugger.debug(
-                        "Prevented taking off armor in kit editor, slot "
-                                + var1.getSlot()
-                                + " (type "
-                                + var1.getSlotType()
-                                + ")");
-                var1.setCancelled(true);
-            }
+    public void onInventoryClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
         }
+
+        Player whoClicked = (Player) event.getWhoClicked();
+        if (!(KitEditorManager.isEditing(whoClicked) && event.getClickedInventory() == whoClicked.getInventory()
+                && event.getSlotType().equals(SlotType.ARMOR) && !StrikePractice.getInstance()
+                .getConfiguration().getBoolean("kit-editor.allow-editing-armor"))) {
+            return;
+        }
+
+        SPDebugger.debug("Prevented taking off armor in kit editor, slot " + event.getSlot()
+                + " (type " + event.getSlotType() + ")");
+        event.setCancelled(true);
     }
 
     @EventHandler
-    public void onInventoryClick2(InventoryClickEvent var1) {
-        if (var1.getWhoClicked() instanceof Player) {
-            ItemStack var2 = var1.getCurrentItem();
-            Player var3 = (Player) var1.getWhoClicked();
-            if (var1.getClickedInventory() != var3.getInventory()) {
-                if (ItemStackUtil.isValid(var1.getCurrentItem())) {
-                    if (var1.getView()
-                            .getTitle()
-                            .equals(
-                                    CommonUtil.translateColors(
-                                            this.plugin
-                                                    .getConfiguration()
-                                                    .getString("kit-editor-title")))) {
-                        Optional<BattleKit> var4 =
-                                BattleKit.getKits(var2).stream()
-                                        .filter(BattleKit::isEditable)
-                                        .findFirst();
-                        var4.ifPresent(
-                                var1x -> {
-                                    var3.closeInventory();
-                                    KitEditorManager.startEditing(var3, var1x);
-                                });
-                        var1.setCancelled(true);
-                    }
-                }
-            }
+    public void onInventoryClick2(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player)) {
+            return;
         }
+
+        ItemStack clickedItem = event.getCurrentItem();
+        Player whoClicked = (Player) event.getWhoClicked();
+        if (event.getClickedInventory() == whoClicked.getInventory()) {
+            return;
+        }
+
+        if (!ItemStackUtil.isValid(event.getCurrentItem())) {
+            return;
+        }
+
+        if (!event.getView().getTitle()
+                .equals(CommonUtil.translateColors(this.plugin.getConfiguration().getString("kit-editor-title")))) {
+            return;
+        }
+
+        Optional<BattleKit> optional =
+                BattleKit.getKits(clickedItem).stream().filter(BattleKit::isEditable).findFirst();
+        optional.ifPresent(kit -> {
+            whoClicked.closeInventory();
+            KitEditorManager.startEditing(whoClicked, kit);
+        });
+        event.setCancelled(true);
     }
 }

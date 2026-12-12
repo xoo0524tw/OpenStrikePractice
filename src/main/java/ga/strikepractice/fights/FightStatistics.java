@@ -25,35 +25,35 @@ public class FightStatistics implements Serializable {
 
     @SerializedName("potionIntensities")
     private double potionIntensities;
-
     private transient long lastHit;
 
     public FightStatistics() {}
 
-    public FightStatistics(int var1, int var2, int var3, int var4, double var5) {
-        this.hits = var1;
-        this.longestCombo = var2;
-        this.potionsThrown = var3;
-        this.potionsMissed = var4;
-        this.potionIntensities = var5;
+    public FightStatistics(int hits, int longestCombo, int potionsThrown,
+            int potionsMissed, double potionIntensities) {
+        this.hits = hits;
+        this.longestCombo = longestCombo;
+        this.potionsThrown = potionsThrown;
+        this.potionsMissed = potionsMissed;
+        this.potionIntensities = potionIntensities;
     }
 
     public int getHits() {
         return this.hits;
     }
 
-    public void setHits(int var1) {
-        this.hits = var1;
+    public void setHits(int hits) {
+        this.hits = hits;
     }
 
     public int getCurrentCombo() {
         return this.currentCombo;
     }
 
-    public void setCurrentCombo(int var1) {
-        this.currentCombo = var1;
-        if (var1 > this.longestCombo) {
-            this.longestCombo = var1;
+    public void setCurrentCombo(int currentCombo) {
+        this.currentCombo = currentCombo;
+        if (currentCombo > this.longestCombo) {
+            this.longestCombo = currentCombo;
         }
     }
 
@@ -61,40 +61,40 @@ public class FightStatistics implements Serializable {
         return this.longestCombo;
     }
 
-    public void setLongestCombo(int var1) {
-        this.longestCombo = var1;
+    public void setLongestCombo(int longestCombo) {
+        this.longestCombo = longestCombo;
     }
 
     public int getPotionsThrown() {
         return this.potionsThrown;
     }
 
-    public void setPotionsThrown(int var1) {
-        this.potionsThrown = var1;
+    public void setPotionsThrown(int potionsThrown) {
+        this.potionsThrown = potionsThrown;
     }
 
     public int getPotionsMissed() {
         return this.potionsMissed;
     }
 
-    public void setPotionsMissed(int var1) {
-        this.potionsMissed = var1;
+    public void setPotionsMissed(int potionsMissed) {
+        this.potionsMissed = potionsMissed;
     }
 
-    public void addIntensity(double var1) {
-        this.potionIntensities += var1;
+    public void addIntensity(double amount) {
+        this.potionIntensities += amount;
     }
 
     public long getLastHit() {
         return this.lastHit;
     }
 
-    public void setLastHit(long var1) {
-        this.lastHit = var1;
+    public void setLastHit(long lastHit) {
+        this.lastHit = lastHit;
     }
 
     public int getAccuracy() {
-        int var1 = this.potionsThrown;
-        return var1 == 0 ? 0 : (int) Math.round(Math.ceil(this.potionIntensities / var1 * 100.0));
+        int potionsThrown = this.potionsThrown;
+        return potionsThrown == 0 ? 0 : (int) Math.round(Math.ceil(this.potionIntensities / potionsThrown * 100.0));
     }
 }

@@ -16,14 +16,14 @@ public class KitSelectEvent extends Event implements Cancellable {
     private BattleKit editedKit;
     private boolean cancelled;
 
-    public KitSelectEvent(Player var1, BattleKit var2) {
-        this(var1, var2, var2);
+    public KitSelectEvent(Player player, BattleKit kit) {
+        this(player, kit, kit);
     }
 
-    public KitSelectEvent(Player var1, BattleKit var2, BattleKit var3) {
-        this.player = var1;
-        this.kit = var2;
-        this.editedKit = var3;
+    public KitSelectEvent(Player player, BattleKit kit, BattleKit editedKit) {
+        this.player = player;
+        this.kit = kit;
+        this.editedKit = editedKit;
     }
 
     public boolean hasEditedKit() {
@@ -34,8 +34,8 @@ public class KitSelectEvent extends Event implements Cancellable {
         return this.editedKit;
     }
 
-    public void setEditedKit(BattleKit var1) {
-        this.editedKit = var1;
+    public void setEditedKit(BattleKit editedKit) {
+        this.editedKit = editedKit;
     }
 
     public BattleKit getKit() {
@@ -46,16 +46,16 @@ public class KitSelectEvent extends Event implements Cancellable {
         return this.player;
     }
 
-    public void setKit(BattleKit var1) {
-        this.kit = var1;
+    public void setKit(BattleKit kit) {
+        this.kit = kit;
     }
 
     public boolean isCancelled() {
         return this.cancelled;
     }
 
-    public void setCancelled(boolean var1) {
-        this.cancelled = var1;
+    public void setCancelled(boolean cancelled) {
+        this.cancelled = cancelled;
     }
 
     public HandlerList getHandlers() {

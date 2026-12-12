@@ -35,164 +35,172 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class PlayerRecorderListener implements Listener {
-
     static Map<UUID, PlayerRecorder> activeRecorders = new ConcurrentHashMap<>();
 
     @EventHandler
-    public void onDeath(PlayerDeathEvent var1) {
-        if (activeRecorders.containsKey(var1.getEntity().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getEntity().getUniqueId());
-            if (var2.record.getDeath() == 0) {
-                var2.record.setDeath(var2.tick);
-            }
+    public void onDeath(PlayerDeathEvent event) {
+        if (!activeRecorders.containsKey(event.getEntity().getUniqueId())) {
+            return;
+        }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getEntity().getUniqueId());
+        if (playerRecorder.record.getDeath() == 0) {
+            playerRecorder.record.setDeath(playerRecorder.tick);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onDamage(EntityDamageEvent var1) {
-        if (var1.getEntity() instanceof Player
-                && var1.getCause() == DamageCause.ENTITY_ATTACK
-                && activeRecorders.containsKey(var1.getEntity().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getEntity().getUniqueId());
-            if (!var2.record.getTookDamage().containsKey(var2.tick)) {
-                boolean var3 =
-                        var1.getCause() == DamageCause.FIRE
-                                || var1.getCause() == DamageCause.FIRE_TICK
-                                || var1.getCause() == DamageCause.LAVA;
-                var2.record.getTookDamage().put(var2.tick, new Damage(false, false, var3));
-            }
+    public void onDamage(EntityDamageEvent event) {
+        if (!(event.getEntity() instanceof Player && event.getCause() == DamageCause.ENTITY_ATTACK
+                && activeRecorders.containsKey(event.getEntity().getUniqueId()))) {
+            return;
+        }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getEntity().getUniqueId());
+        if (playerRecorder.record.getTookDamage().containsKey(playerRecorder.tick)) {
+            return;
+        }
+
+        boolean fireDamage = event.getCause() == DamageCause.FIRE || event.getCause() == DamageCause.FIRE_TICK
+                || event.getCause() == DamageCause.LAVA;
+        playerRecorder.record.getTookDamage().put(playerRecorder.tick, new Damage(false, false, fireDamage));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onEntityDamageByEntity(EntityDamageByEntityEvent event) {
+        if (!(event.getEntity() instanceof Player
+                && activeRecorders.containsKey(event.getEntity().getUniqueId()))) {
+            return;
+        }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getEntity().getUniqueId());
+        boolean isPlayer = event.getDamager() instanceof Player
+                && ((Player) event.getDamager()).getItemInHand() != null && ((Player) event.getDamager())
+                .getItemInHand().getEnchantmentLevel(Enchantment.DAMAGE_ALL) > 0;
+        boolean attackerAirborne = !event.getDamager().isOnGround();
+        playerRecorder.record.getTookDamage().put(playerRecorder.tick,
+                new Damage(isPlayer, attackerAirborne, event.getEntity().getFireTicks() > 0));
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onSwing(PlayerAnimationEvent event) {
+        if (!(event.getAnimationType() == PlayerAnimationType.ARM_SWING && event.getPlayer() != null
+                && activeRecorders.containsKey(event.getPlayer().getUniqueId()))) {
+            return;
+        }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        if (!playerRecorder.record.getSwung().contains(playerRecorder.tick)
+                && !playerRecorder.record.getSwung().contains(playerRecorder.tick - 1)) {
+            playerRecorder.record.getSwung().add(playerRecorder.tick);
         }
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onEntityDamageByEntity(EntityDamageByEntityEvent var1) {
-        if (var1.getEntity() instanceof Player
-                && activeRecorders.containsKey(var1.getEntity().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getEntity().getUniqueId());
-            boolean var3 =
-                    var1.getDamager() instanceof Player
-                            && ((Player) var1.getDamager()).getItemInHand() != null
-                            && ((Player) var1.getDamager())
-                                            .getItemInHand()
-                                            .getEnchantmentLevel(Enchantment.DAMAGE_ALL)
-                                    > 0;
-            boolean var4 = !var1.getDamager().isOnGround();
-            var2.record
-                    .getTookDamage()
-                    .put(var2.tick, new Damage(var3, var4, var1.getEntity().getFireTicks() > 0));
+    public void onBlockBreak(BlockBreakEvent event) {
+        if (!activeRecorders.containsKey(event.getPlayer().getUniqueId())) {
+            return;
         }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        playerRecorder.record.getBlocksBroken()
+                .put(playerRecorder.getLastSwung() > 0 ? playerRecorder.getLastSwung() : 10,
+                new SimpleEntry<>(LocationUtil.subtractCoordinates(event.getBlock().getLocation(),
+                playerRecorder.relativeLocation), playerRecorder.tick - playerRecorder.getLastSwung()));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onSwing(PlayerAnimationEvent var1) {
-        if (var1.getAnimationType() == PlayerAnimationType.ARM_SWING
-                && var1.getPlayer() != null
-                && activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            if (!var2.record.getSwung().contains(var2.tick)
-                    && !var2.record.getSwung().contains(var2.tick - 1)) {
-                var2.record.getSwung().add(var2.tick);
-            }
+    public void onLaunch(ProjectileLaunchEvent event) {
+        ProjectileSource projectileSource = event.getEntity().getShooter();
+        if (!(projectileSource != null && projectileSource instanceof Player)) {
+            return;
         }
+
+        Player player = (Player) projectileSource;
+        if (!activeRecorders.containsKey(player.getUniqueId())) {
+            return;
+        }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(player.getUniqueId());
+        playerRecorder.record.getProjectiles().put(playerRecorder.tick,
+                new SerializableProjectile(event.getEntity(), playerRecorder.tick));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBlockBreak(BlockBreakEvent var1) {
-        if (activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            var2.record
-                    .getBlocksBroken()
-                    .put(
-                            var2.getLastSwung() > 0 ? var2.getLastSwung() : 10,
-                            new SimpleEntry<>(
-                                    LocationUtil.subtractCoordinates(
-                                            var1.getBlock().getLocation(), var2.relativeLocation),
-                                    var2.tick - var2.getLastSwung()));
+    public void onBlockPlace(BlockPlaceEvent event) {
+        if (!activeRecorders.containsKey(event.getPlayer().getUniqueId())) {
+            return;
         }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        Map blocksPlaced = playerRecorder.record.getBlocksPlaced()
+                .getOrDefault(playerRecorder.tick, new HashMap<>());
+        blocksPlaced.put(LocationUtil.subtractCoordinates(
+                event.getBlockPlaced().getLocation(), playerRecorder.relativeLocation),
+                new SimpleItem(event.getBlock().getType(), event.getBlock().getData()));
+        playerRecorder.record.getBlocksPlaced().put(playerRecorder.tick, blocksPlaced);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onLaunch(ProjectileLaunchEvent var1) {
-        ProjectileSource var2 = var1.getEntity().getShooter();
-        if (var2 != null && var2 instanceof Player) {
-            Player var3 = (Player) var2;
-            if (activeRecorders.containsKey(var3.getUniqueId())) {
-                PlayerRecorder var4 = activeRecorders.get(var3.getUniqueId());
-                var4.record
-                        .getProjectiles()
-                        .put(var4.tick, new SerializableProjectile(var1.getEntity(), var4.tick));
-            }
+    public void onItemChange(PlayerItemHeldEvent event) {
+        if (!activeRecorders.containsKey(event.getPlayer().getUniqueId())) {
+            return;
         }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        playerRecorder.record.getItemsInHand().put(playerRecorder.tick,
+                new SimpleItem(event.getPlayer().getInventory().getItem(event.getNewSlot())));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBlockPlace(BlockPlaceEvent var1) {
-        if (activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            Map var3 = var2.record.getBlocksPlaced().getOrDefault(var2.tick, new HashMap<>());
-            var3.put(
-                    LocationUtil.subtractCoordinates(
-                            var1.getBlockPlaced().getLocation(), var2.relativeLocation),
-                    new SimpleItem(var1.getBlock().getType(), var1.getBlock().getData()));
-            var2.record.getBlocksPlaced().put(var2.tick, var3);
+    public void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        if (!activeRecorders.containsKey(event.getPlayer().getUniqueId())) {
+            return;
         }
-    }
 
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onItemChange(PlayerItemHeldEvent var1) {
-        if (activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            var2.record
-                    .getItemsInHand()
-                    .put(
-                            var2.tick,
-                            new SimpleItem(
-                                    var1.getPlayer().getInventory().getItem(var1.getNewSlot())));
+        Material water = Material.WATER;
+        if (event.getBucket() == Material.LAVA_BUCKET) {
+            water = Material.LAVA;
         }
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onBucketEmpty(PlayerBucketEmptyEvent var1) {
-        if (activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            Material var2 = Material.WATER;
-            if (var1.getBucket() == Material.LAVA_BUCKET) {
-                var2 = Material.LAVA;
-            }
-            PlayerRecorder var3 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            Map var4 = var3.record.getBlocksPlaced().getOrDefault(var3.tick, new HashMap<>());
-            Location var5 = var1.getBlockClicked().getRelative(var1.getBlockFace()).getLocation();
-            var4.put(
-                    LocationUtil.subtractCoordinates(var5, var3.relativeLocation),
-                    new SimpleItem(var2, (short) 0));
-            var3.record.getBlocksPlaced().put(var3.tick, var4);
-        }
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        Map blocksPlaced = playerRecorder.record.getBlocksPlaced()
+                .getOrDefault(playerRecorder.tick, new HashMap<>());
+        Location location = event.getBlockClicked().getRelative(event.getBlockFace()).getLocation();
+        blocksPlaced.put(LocationUtil.subtractCoordinates(location, playerRecorder.relativeLocation),
+                new SimpleItem(water, (short) 0));
+        playerRecorder.record.getBlocksPlaced().put(playerRecorder.tick, blocksPlaced);
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onBucketFill(PlayerBucketFillEvent var1) {
-        if (activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            Location var3 = var1.getBlockClicked().getRelative(var1.getBlockFace()).getLocation();
-            SimpleEntry var4 =
-                    new SimpleEntry<>(
-                            LocationUtil.subtractCoordinates(var3, var2.relativeLocation), 0);
-            var2.record.getBlocksBroken().put(var2.tick, var4);
+    public void onBucketFill(PlayerBucketFillEvent event) {
+        if (!activeRecorders.containsKey(event.getPlayer().getUniqueId())) {
+            return;
         }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        Location location = event.getBlockClicked().getRelative(event.getBlockFace()).getLocation();
+        SimpleEntry simpleEntry =
+                new SimpleEntry<>(LocationUtil.subtractCoordinates(location, playerRecorder.relativeLocation), 0);
+        playerRecorder.record.getBlocksBroken().put(playerRecorder.tick, simpleEntry);
     }
 
     @EventHandler
-    public void onPlayerToggleSprint(PlayerToggleSprintEvent var1) {
-        if (activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            var2.record.getSprints().put(var2.tick, var1.isSprinting());
+    public void onPlayerToggleSprint(PlayerToggleSprintEvent event) {
+        if (!activeRecorders.containsKey(event.getPlayer().getUniqueId())) {
+            return;
         }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        playerRecorder.record.getSprints().put(playerRecorder.tick, event.isSprinting());
     }
 
     @EventHandler
-    public void onPlayerToggleSneak(PlayerToggleSneakEvent var1) {
-        if (activeRecorders.containsKey(var1.getPlayer().getUniqueId())) {
-            PlayerRecorder var2 = activeRecorders.get(var1.getPlayer().getUniqueId());
-            var2.record.getSneaks().put(var2.tick, var1.isSneaking());
+    public void onPlayerToggleSneak(PlayerToggleSneakEvent event) {
+        if (!activeRecorders.containsKey(event.getPlayer().getUniqueId())) {
+            return;
         }
+
+        PlayerRecorder playerRecorder = activeRecorders.get(event.getPlayer().getUniqueId());
+        playerRecorder.record.getSneaks().put(playerRecorder.tick, event.isSneaking());
     }
 }

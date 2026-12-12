@@ -33,278 +33,251 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class EventCommand implements CommandExecutor, TabCompleter {
-
     private final StrikePractice plugin;
 
-    public EventCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public EventCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        boolean var5 = PermissionsManager.hasPermission(var1, Permission.HOSTEVENT_ANYKIT);
-        if (var4.length > 0) {
-            if (this.isOnCooldown(var1, var4[0])) {
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        boolean hasPermission = PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_ANYKIT);
+        if (args.length > 0) {
+            if (this.isOnCooldown(sender, args[0])) {
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("brackets")) {
-                if (PermissionsManager.hasPermission(var1, Permission.HOSTEVENT_BRACKETS)) {
+            if (args[0].equalsIgnoreCase("brackets")) {
+                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_BRACKETS)) {
                     if (BracketsCommand.brackets != null) {
-                        this.plugin.sendMessage(var1, "brackets-already-started");
-                    } else if (var1 instanceof Player && var4.length < 2) {
-                        Player var14 = (Player) var1;
-                        SimpleKitSelector.openSelector(
-                                var14,
-                                BattleKitType.BRACKETS,
-                                var3x -> {
-                                    this.startBrackets(var1, var3x);
-                                    var14.chat("/brackets join");
-                                });
+                        this.plugin.sendMessage(sender, "brackets-already-started");
+                    } else if (sender instanceof Player && args.length < 2) {
+                        Player player = (Player) sender;
+                        SimpleKitSelector.openSelector(player, BattleKitType.BRACKETS, kit -> {
+                            this.startBrackets(sender, kit);
+                            player.chat("/brackets join");
+                        });
                     } else {
-                        BattleKit var13 =
-                                var5 && var4.length > 1 ? BattleKit.getKit(var4[1]) : null;
-                        if (var4.length > 1 && var13 == null) {
-                            var1.sendMessage(ChatColor.RED + "Invalid kit!");
+                        BattleKit kit = hasPermission && args.length > 1 ? BattleKit.getKit(args[1]) : null;
+                        if (args.length > 1 && kit == null) {
+                            sender.sendMessage(ChatColor.RED + "Invalid kit!");
                             return true;
                         }
-                        this.startBrackets(var1, var13);
-                        if (var1 instanceof Player) {
-                            ((Player) var1).chat("/brackets join");
+                        this.startBrackets(sender, kit);
+                        if (sender instanceof Player) {
+                            ((Player) sender).chat("/brackets join");
                         }
                     }
                 } else {
-                    this.plugin.sendMessage(var1, "no-permission");
+                    this.plugin.sendMessage(sender, "no-permission");
                 }
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("sumo")) {
-                if (PermissionsManager.hasPermission(var1, Permission.HOSTEVENT_SUMO)) {
+            if (args[0].equalsIgnoreCase("sumo")) {
+                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_SUMO)) {
                     if (SumoCommand.sumo != null) {
-                        this.plugin.sendMessage(var1, "sumo-already-started");
+                        this.plugin.sendMessage(sender, "sumo-already-started");
                     } else {
-                        PlayerHostEvent var12 = new PlayerHostEvent(var4[0], var1);
-                        Bukkit.getPluginManager().callEvent(var12);
-                        if (var12.isCancelled()) {
+                        PlayerHostEvent event = new PlayerHostEvent(args[0], sender);
+                        Bukkit.getPluginManager().callEvent(event);
+                        if (event.isCancelled()) {
                             return true;
                         }
-                        this.plugin.sendMessage(var1, "sumo-starting");
-                        AutomaticEvent var16 = new AutomaticEvent(this.plugin, var4[0]);
-                        var16.setHoster(var1.getName());
-                        var16.setCallback(this.callback(var1, var4[0]));
-                        if (var1 instanceof Player) {
-                            ((Player) var1).chat("/sumo join");
+                        this.plugin.sendMessage(sender, "sumo-starting");
+                        AutomaticEvent otherEvent = new AutomaticEvent(this.plugin, args[0]);
+                        otherEvent.setHoster(sender.getName());
+                        otherEvent.setCallback(this.callback(sender, args[0]));
+                        if (sender instanceof Player) {
+                            ((Player) sender).chat("/sumo join");
                         }
                     }
                 } else {
-                    this.plugin.sendMessage(var1, "no-permission");
+                    this.plugin.sendMessage(sender, "no-permission");
                 }
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("koth")) {
-                if (PermissionsManager.hasPermission(var1, Permission.HOSTEVENT_KOTH)) {
-                    if (!KOTHCommand.open
-                            && (KOTHCommand.koth == null || !KOTHCommand.koth.hasStarted())) {
-                        PlayerHostEvent var11 = new PlayerHostEvent(var4[0], var1);
-                        Bukkit.getPluginManager().callEvent(var11);
-                        if (var11.isCancelled()) {
+            if (args[0].equalsIgnoreCase("koth")) {
+                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_KOTH)) {
+                    if (!KOTHCommand.open && (KOTHCommand.koth == null || !KOTHCommand.koth.hasStarted())) {
+                        PlayerHostEvent event = new PlayerHostEvent(args[0], sender);
+                        Bukkit.getPluginManager().callEvent(event);
+                        if (event.isCancelled()) {
                             return true;
                         }
-                        this.plugin.sendMessage(var1, "koth-starting");
-                        BattleKit var15 =
-                                var5 && var4.length > 1 ? BattleKit.getKit(var4[1]) : null;
-                        if (var4.length > 1 && var15 == null) {
-                            var1.sendMessage(ChatColor.RED + "Invalid kit!");
+                        this.plugin.sendMessage(sender, "koth-starting");
+                        BattleKit kit = hasPermission && args.length > 1 ? BattleKit.getKit(args[1]) : null;
+                        if (args.length > 1 && kit == null) {
+                            sender.sendMessage(ChatColor.RED + "Invalid kit!");
                             return true;
                         }
-                        AutomaticEvent var17 =
-                                new AutomaticEvent(this.plugin, var4[0].toLowerCase(), var15);
-                        var17.setHoster(var1.getName());
-                        var17.setCallback(this.callback(var1, var4[0]));
-                        if (var1 instanceof Player) {
-                            ((Player) var1).chat("/koth join");
+                        AutomaticEvent otherEvent = new AutomaticEvent(this.plugin, args[0].toLowerCase(), kit);
+                        otherEvent.setHoster(sender.getName());
+                        otherEvent.setCallback(this.callback(sender, args[0]));
+                        if (sender instanceof Player) {
+                            ((Player) sender).chat("/koth join");
                         }
                     } else {
-                        this.plugin.sendMessage(var1, "koth-already-started");
+                        this.plugin.sendMessage(sender, "koth-already-started");
                     }
                 } else {
-                    this.plugin.sendMessage(var1, "no-permission");
+                    this.plugin.sendMessage(sender, "no-permission");
                 }
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("lms")) {
-                if (PermissionsManager.hasPermission(var1, Permission.HOSTEVENT_LMS)) {
-                    if (!LMSCommand.open
-                            && (LMSCommand.lms == null || !LMSCommand.lms.hasStarted())) {
-                        if (var1 instanceof Player && var4.length < 2) {
-                            Player var10 = (Player) var1;
-                            SimpleKitSelector.openSelector(
-                                    var10,
-                                    BattleKitType.LMS,
-                                    var2x -> this.startLmsEvent(var1, var2x));
+            if (args[0].equalsIgnoreCase("lms")) {
+                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_LMS)) {
+                    if (!LMSCommand.open && (LMSCommand.lms == null || !LMSCommand.lms.hasStarted())) {
+                        if (sender instanceof Player && args.length < 2) {
+                            Player player = (Player) sender;
+                            SimpleKitSelector.openSelector(player, BattleKitType.LMS,
+                                    kit -> this.startLmsEvent(sender, kit));
                         } else {
-                            BattleKit var9 =
-                                    var5 && var4.length > 1 ? BattleKit.getKit(var4[1]) : null;
-                            if (var4.length > 1 && var9 == null) {
-                                var1.sendMessage(ChatColor.RED + "Invalid kit!");
+                            BattleKit kit = hasPermission && args.length > 1 ? BattleKit.getKit(args[1]) : null;
+                            if (args.length > 1 && kit == null) {
+                                sender.sendMessage(ChatColor.RED + "Invalid kit!");
                                 return true;
                             }
-                            this.startLmsEvent(var1, var9);
-                            if (var1 instanceof Player) {
-                                ((Player) var1).chat("/lms join");
+                            this.startLmsEvent(sender, kit);
+                            if (sender instanceof Player) {
+                                ((Player) sender).chat("/lms join");
                             }
                         }
                     } else {
-                        this.plugin.sendMessage(var1, "lms-already-started");
+                        this.plugin.sendMessage(sender, "lms-already-started");
                     }
-                } else if (var1 instanceof Player) {
-                    this.plugin.sendMessage(var1, "no-permission");
+                } else if (sender instanceof Player) {
+                    this.plugin.sendMessage(sender, "no-permission");
                 } else {
-                    var1.sendMessage("No permissions!");
+                    sender.sendMessage("No permissions!");
                 }
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("juggernaut")) {
-                if (!PermissionsManager.hasPermission(var1, Permission.HOSTEVENT_JUGGERNAUT)) {
-                    this.plugin.sendMessage(var1, "no-permission");
+            if (args[0].equalsIgnoreCase("juggernaut")) {
+                if (!PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_JUGGERNAUT)) {
+                    this.plugin.sendMessage(sender, "no-permission");
                     return true;
                 }
-                if (var4.length > 1) {
+                if (args.length > 1) {
                     if (JuggernautCommand.open) {
-                        this.plugin.sendMessage(var1, "juggernaut-already-started");
+                        this.plugin.sendMessage(sender, "juggernaut-already-started");
                     } else {
-                        Player var6 = Bukkit.getPlayer(var4[1]);
-                        if (var6 == null && !var4[1].equalsIgnoreCase("-random")) {
-                            this.plugin.sendMessage(var1, "not-online");
+                        Player player = Bukkit.getPlayer(args[1]);
+                        if (player == null && !args[1].equalsIgnoreCase("-random")) {
+                            this.plugin.sendMessage(sender, "not-online");
                         } else {
-                            PlayerHostEvent var7 = new PlayerHostEvent(var4[0], var1);
-                            Bukkit.getPluginManager().callEvent(var7);
-                            if (var7.isCancelled()) {
+                            PlayerHostEvent event = new PlayerHostEvent(args[0], sender);
+                            Bukkit.getPluginManager().callEvent(event);
+                            if (event.isCancelled()) {
                                 return true;
                             }
-                            this.plugin.sendMessage(var1, "juggernaut-starting");
-                            AutomaticEvent var8 = new AutomaticEvent(this.plugin, var4[0], var4[1]);
-                            var8.setHoster(var1.getName());
-                            var8.setCallback(this.callback(var1, var4[0]));
-                            if (var1 instanceof Player) {
-                                ((Player) var1).chat("/juggernaut join");
+                            this.plugin.sendMessage(sender, "juggernaut-starting");
+                            AutomaticEvent otherEvent = new AutomaticEvent(this.plugin, args[0], args[1]);
+                            otherEvent.setHoster(sender.getName());
+                            otherEvent.setCallback(this.callback(sender, args[0]));
+                            if (sender instanceof Player) {
+                                ((Player) sender).chat("/juggernaut join");
                             }
                         }
                     }
                 } else {
-                    var1.sendMessage(
-                            ChatColor.GOLD
-                                    + "/hostevent juggernaut <juggernaut player or -random>");
+                    sender.sendMessage(ChatColor.GOLD + "/hostevent juggernaut <juggernaut player or -random>");
                 }
                 return true;
             }
         }
-        if (var5) {
-            var1.sendMessage(ChatColor.GOLD + "/hostevent brackets [kit]");
-            var1.sendMessage(ChatColor.GOLD + "/hostevent sumo");
-            var1.sendMessage(ChatColor.GOLD + "/hostevent lms [kit]");
-            var1.sendMessage(ChatColor.GOLD + "/hostevent koth [kit]");
-            var1.sendMessage(
-                    ChatColor.GOLD + "/hostevent juggernaut <juggernaut player or -random>");
+        if (hasPermission) {
+            sender.sendMessage(ChatColor.GOLD + "/hostevent brackets [kit]");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent sumo");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent lms [kit]");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent koth [kit]");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent juggernaut <juggernaut player or -random>");
         } else {
-            var1.sendMessage(ChatColor.GOLD + "/hostevent brackets");
-            var1.sendMessage(ChatColor.GOLD + "/hostevent sumo");
-            var1.sendMessage(ChatColor.GOLD + "/hostevent lms");
-            var1.sendMessage(ChatColor.GOLD + "/hostevent koth");
-            var1.sendMessage(
-                    ChatColor.GOLD + "/hostevent juggernaut <juggernaut player or -random>");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent brackets");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent sumo");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent lms");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent koth");
+            sender.sendMessage(ChatColor.GOLD + "/hostevent juggernaut <juggernaut player or -random>");
         }
         return true;
     }
 
-    private void startBrackets(CommandSender var1, BattleKit var2) {
-        PlayerHostEvent var3 = new PlayerHostEvent("brackets", var1);
-        Bukkit.getPluginManager().callEvent(var3);
-        if (!var3.isCancelled()) {
-            this.plugin.sendMessage(var1, "brackets-starting");
-            AutomaticEvent var4 = new AutomaticEvent(this.plugin, "brackets", var2);
-            var4.setHoster(var1.getName());
-            var4.setCallback(this.callback(var1, "brackets"));
+    private void startBrackets(CommandSender sender, BattleKit kit) {
+        PlayerHostEvent event = new PlayerHostEvent("brackets", sender);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
+        this.plugin.sendMessage(sender, "brackets-starting");
+        AutomaticEvent otherEvent = new AutomaticEvent(this.plugin, "brackets", kit);
+        otherEvent.setHoster(sender.getName());
+        otherEvent.setCallback(this.callback(sender, "brackets"));
+    }
+
+    private void startLmsEvent(CommandSender sender, BattleKit kit) {
+        PlayerHostEvent event = new PlayerHostEvent("lms", sender);
+        Bukkit.getPluginManager().callEvent(event);
+        if (event.isCancelled()) {
+            return;
+        }
+
+        this.plugin.sendMessage(sender, "lms-starting");
+        AutomaticEvent otherEvent = new AutomaticEvent(this.plugin, "lms", kit);
+        otherEvent.setHoster(sender.getName());
+        otherEvent.setCallback(this.callback(sender, "lms"));
+        if (sender instanceof Player) {
+            ((Player) sender).chat("/lms join");
         }
     }
 
-    private void startLmsEvent(CommandSender var1, BattleKit var2) {
-        PlayerHostEvent var3 = new PlayerHostEvent("lms", var1);
-        Bukkit.getPluginManager().callEvent(var3);
-        if (!var3.isCancelled()) {
-            this.plugin.sendMessage(var1, "lms-starting");
-            AutomaticEvent var4 = new AutomaticEvent(this.plugin, "lms", var2);
-            var4.setHoster(var1.getName());
-            var4.setCallback(this.callback(var1, "lms"));
-            if (var1 instanceof Player) {
-                ((Player) var1).chat("/lms join");
-            }
-        }
-    }
-
-    private boolean isOnCooldown(CommandSender var1, String var2) {
-        if (var1 instanceof Player
-                && !PermissionsManager.hasPermission(var1, Permission.COOLDOWN_BYPASS)) {
-            Player var3 = (Player) var1;
-            DefaultPlayerStats var4 = DefaultPlayerStats.getStats(var3.getUniqueId());
-            if (var4 != null) {
-                return var4.isOnCooldown(var2.toLowerCase(), true);
+    private boolean isOnCooldown(CommandSender sender, String cooldownKey) {
+        if (sender instanceof Player && !PermissionsManager.hasPermission(sender, Permission.COOLDOWN_BYPASS)) {
+            Player player = (Player) sender;
+            DefaultPlayerStats stats = DefaultPlayerStats.getStats(player.getUniqueId());
+            if (stats != null) {
+                return stats.isOnCooldown(cooldownKey.toLowerCase(), true);
             }
         }
         return false;
     }
 
-    private Callback<Integer> callback(CommandSender var1, String var2) {
-        var2 = var2.toLowerCase();
-        UUID var3 = var1 instanceof Player ? ((Player) var1).getUniqueId() : null;
-        String var4 = var2;
-        return var3x -> {
-            if (var3x == 1 && var3 != null) {
-                Player var4x = Bukkit.getPlayer(var3);
-                if (var4x != null) {
-                    DefaultPlayerStats var5x = DefaultPlayerStats.getStats(var3);
-                    long var6 =
-                            this.plugin
-                                            .getConfiguration()
-                                            .getInt("cooldowns.hostevent." + var4)
-                                            .intValue()
-                                    * 60L
-                                    * 1000L;
-                    var5x.putOnCooldown(var4, System.currentTimeMillis() + var6);
+    private Callback<Integer> callback(CommandSender sender, String response) {
+        response = response.toLowerCase();
+        UUID playerId = sender instanceof Player ? ((Player) sender).getUniqueId() : null;
+        String eventName = response;
+        return choice -> {
+            if (choice == 1 && playerId != null) {
+                Player player = Bukkit.getPlayer(playerId);
+                if (player != null) {
+                    DefaultPlayerStats stats = DefaultPlayerStats.getStats(playerId);
+                    long cooldownsHostevent = this.plugin.getConfiguration()
+                            .getInt("cooldowns.hostevent." + eventName).intValue() * 60L * 1000L;
+                    stats.putOnCooldown(eventName, System.currentTimeMillis() + cooldownsHostevent);
                 } else {
-                    Scheduler.runAsync(
-                            () -> {
-                                DefaultPlayerStats var3xx =
-                                        DefaultPlayerStats.getStats(var3, true, true);
-                                long var4xx =
-                                        this.plugin
-                                                        .getConfiguration()
-                                                        .getInt("cooldowns.hostevent." + var4)
-                                                        .intValue()
-                                                * 60L
-                                                * 1000L;
-                                var3xx.putOnCooldown(var4, System.currentTimeMillis() + var4xx);
-                                var3xx.save();
-                            });
+                    Scheduler.runAsync(() -> {
+                        DefaultPlayerStats stats = DefaultPlayerStats.getStats(playerId, true, true);
+                        long cooldownsHostevent = this.plugin.getConfiguration()
+                                .getInt("cooldowns.hostevent." + eventName).intValue() * 60L * 1000L;
+                        stats.putOnCooldown(eventName, System.currentTimeMillis() + cooldownsHostevent);
+                        stats.save();
+                    });
                 }
             }
         };
     }
 
-    public List<String> onTabComplete(
-            CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var4.length == 2 && Arrays.asList("brackets", "koth").contains(var4[1])) {
-            List<String> var6 =
-                    this.plugin.kits.stream().map(BattleKit::getName).collect(Collectors.toList());
-            var6.removeIf(var1x -> !var1x.toLowerCase().contains(var4[1].toLowerCase()));
-            var6.sort(new ContainsComparator(var4[1]));
-            return var6;
-        } else if (var4.length == 1) {
-            ArrayList<String> var5 =
-                    new ArrayList<>(Arrays.asList("brackets", "sumo", "koth", "juggernaut", "lms"));
-            var5.removeIf(var1x -> !var1x.toLowerCase().contains(var4[0].toLowerCase()));
-            var5.sort(new ContainsComparator(var4[0]));
-            return var5;
-        } else {
+    public List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (args.length == 2 && Arrays.asList("brackets", "koth").contains(args[1])) {
+            List<String> lines = this.plugin.kits.stream().map(BattleKit::getName).collect(Collectors.toList());
+            lines.removeIf(suggestion -> !suggestion.toLowerCase().contains(args[1].toLowerCase()));
+            lines.sort(new ContainsComparator(args[1]));
+            return lines;
+        }
+        if (args.length != 1) {
             return null;
         }
+
+        ArrayList<String> lines = new ArrayList<>(Arrays.asList("brackets", "sumo", "koth", "juggernaut", "lms"));
+        lines.removeIf(suggestion -> !suggestion.toLowerCase().contains(args[0].toLowerCase()));
+        lines.sort(new ContainsComparator(args[0]));
+        return lines;
     }
 }

@@ -11,8 +11,8 @@ public class FightEndEvent extends Event {
     private static final HandlerList handlers = new HandlerList();
     private final Fight fight;
 
-    public FightEndEvent(Fight var1) {
-        this.fight = var1;
+    public FightEndEvent(Fight fight) {
+        this.fight = fight;
     }
 
     public Fight getFight() {

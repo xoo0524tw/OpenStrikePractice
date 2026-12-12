@@ -11,20 +11,19 @@ import java.util.Locale;
 
 @APIClass
 public interface BotFight extends Fight {
-
     String difficulty();
 
-    void setDifficulty(String var1);
+    void setDifficulty(String difficulty);
 
     @Deprecated
     CitizensNPC.Difficulty getDifficulty();
 
     @Deprecated
-    default void setDifficulty(CitizensNPC.Difficulty var1) {
-        this.setDifficulty(var1.name().toLowerCase(Locale.ENGLISH));
+    default void setDifficulty(CitizensNPC.Difficulty difficulty) {
+        this.setDifficulty(difficulty.name().toLowerCase(Locale.ENGLISH));
     }
 
-    void handleBotDeath(Metadatable var1);
+    void handleBotDeath(Metadatable metadatable);
 
     Collection<PracticeBot> getBots();
 }

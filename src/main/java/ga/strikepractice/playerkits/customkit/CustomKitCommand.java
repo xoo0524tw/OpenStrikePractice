@@ -18,30 +18,29 @@ import org.bukkit.inventory.ItemStack;
 public class CustomKitCommand implements CommandExecutor {
     private final StrikePractice plugin;
 
-    public CustomKitCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public CustomKitCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var1 instanceof Player) {
-            if (var4.length > 0 && var4[0].equalsIgnoreCase("items")) {
-                if (PermissionsManager.hasPermission(var1, Permission.ADMIN)) {
-                    Inventory var5 = Bukkit.createInventory(null, 54, "Edit Custom Kit Items");
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (sender instanceof Player) {
+            if (args.length > 0 && args[0].equalsIgnoreCase("items")) {
+                if (PermissionsManager.hasPermission(sender, Permission.ADMIN)) {
+                    Inventory inventory = Bukkit.createInventory(null, 54, "Edit Custom Kit Items");
                     if (this.plugin.getConfiguration().get("custom-kit.items") != null) {
-                        for (Object var7 :
-                                this.plugin.getConfiguration().getList("custom-kit.items")) {
-                            if (var7 instanceof ItemStack) {
-                                var5.addItem(new ItemStack[] {(ItemStack) var7});
+                        for (Object rawItemStack : this.plugin.getConfiguration().getList("custom-kit.items")) {
+                            if (rawItemStack instanceof ItemStack) {
+                                inventory.addItem(new ItemStack[] {(ItemStack) rawItemStack});
                             }
                         }
                     }
-                    ((Player) var1).openInventory(var5);
+                    ((Player) sender).openInventory(inventory);
                 } else {
-                    var1.sendMessage(ChatColor.RED + "No permission.");
+                    sender.sendMessage(ChatColor.RED + "No permission.");
                 }
                 return true;
             }
-            this.plugin.getPlayerKitsHandler().openCustomKit((Player) var1);
+            this.plugin.getPlayerKitsHandler().openCustomKit((Player) sender);
         }
         return true;
     }

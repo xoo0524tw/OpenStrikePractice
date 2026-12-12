@@ -15,10 +15,10 @@ public class DuelRequest implements FightRequest {
     private final String dueled;
     private final Duel duel;
 
-    public DuelRequest(Player var1, Player var2, Duel var3) {
-        this.dueler = var1.getName();
-        this.dueled = var2.getName();
-        this.duel = var3;
+    public DuelRequest(Player challenger, Player opponent, Duel duel) {
+        this.dueler = challenger.getName();
+        this.dueled = opponent.getName();
+        this.duel = duel;
     }
 
     @Override

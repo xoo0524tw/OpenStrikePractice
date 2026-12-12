@@ -19,17 +19,13 @@ import java.sql.ResultSet;
 import java.util.UUID;
 
 public final class DatabaseStoredReplay implements StoredReplay {
-
     private final StrikePractice plugin;
-
     private final String name;
-
     private final UUID uuid;
-
     private YamlConfiguration config;
 
-    public DatabaseStoredReplay(StrikePractice var1, String name, UUID uuid) {
-        this.plugin = var1;
+    public DatabaseStoredReplay(StrikePractice plugin, String name, UUID uuid) {
+        this.plugin = plugin;
         this.name = name;
         this.uuid = uuid;
         this.load();
@@ -37,99 +33,90 @@ public final class DatabaseStoredReplay implements StoredReplay {
 
     private final void load() {
         try {
-            final ObjectRef var1 = new ObjectRef();
-            var1.element = "";
-            MySQL var10000 = this.plugin.mySQL;
-            SQLDatabaseQuerierKt.withConnection(
-                    var10000,
-                    (Function1)
-                            (new Function1<Connection, Unit>() {
-
-                                public final Unit invoke(Connection var1x) {
-                                    try {
-                                        java.sql.PreparedStatement var2 =
-                                                var1x.prepareStatement(
-                                                        "SELECT * FROM replays WHERE replay_id = ?");
-                                        DatabaseStoredReplay var3 = DatabaseStoredReplay.this;
-                                        ObjectRef var4 = var1;
-                                        Throwable var5 = null;
-                                        try {
-                                            PreparedStatement var6 = (PreparedStatement) var2;
-                                            var6.setString(1, var3.uuid.toString());
-                                            ResultSet var8 = var6.executeQuery();
-                                            if (var8.next()) {
-                                                String var10001 = var8.getString("replay_data");
-                                                var4.element = var10001;
-                                                var8.close();
-                                            }
-                                            Unit var13 = Unit.INSTANCE;
-                                        } catch (Throwable var11) {
-                                            var5 = var11;
-                                            throw var11;
-                                        } finally {
-                                            AutoCloseableKt.closeFinally(var2, var5);
-                                        }
-                                        DatabaseStoredReplay.this.config =
-                                                YamlConfiguration.loadConfiguration(
-                                                        new StringReader((String) var1.element));
-                                        return kotlin.Unit.INSTANCE;
-                                    } catch (java.sql.SQLException _sqlEx) {
-                                        throw new RuntimeException(_sqlEx);
-                                    }
-                                }
-                            }));
-        } catch (Exception var2) {
-            var2.printStackTrace();
+            final ObjectRef objectRef = new ObjectRef();
+            objectRef.element = "";
+            MySQL mySQL = this.plugin.mySQL;
+            Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
+                public final Unit invoke(Connection connection) {
+                    try {
+                        java.sql.PreparedStatement statement =
+                                connection.prepareStatement("SELECT * FROM replays WHERE replay_id = ?");
+                        DatabaseStoredReplay replay = DatabaseStoredReplay.this;
+                        ObjectRef capturedObjectRef = objectRef;
+                        Throwable primaryFailure = null;
+                        try {
+                            PreparedStatement activeStatement = (PreparedStatement) statement;
+                            activeStatement.setString(1, replay.uuid.toString());
+                            ResultSet resultSet = activeStatement.executeQuery();
+                            if (resultSet.next()) {
+                                String replayData = resultSet.getString("replay_data");
+                                capturedObjectRef.element = replayData;
+                                resultSet.close();
+                            }
+                            Unit instance = Unit.INSTANCE;
+                        } catch (Throwable failure) {
+                            primaryFailure = failure;
+                            throw failure;
+                        } finally {
+                            AutoCloseableKt.closeFinally(statement, primaryFailure);
+                        }
+                        DatabaseStoredReplay.this.config =
+                                YamlConfiguration.loadConfiguration(new StringReader((String) objectRef.element));
+                        return kotlin.Unit.INSTANCE;
+                    } catch (java.sql.SQLException _sqlEx) {
+                        throw new RuntimeException(_sqlEx);
+                    }
+                }
+            };
+            SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) operation);
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
     }
 
     @Override
     public YamlConfiguration getConfig() {
-        YamlConfiguration var10000 = this.config;
+        YamlConfiguration config = this.config;
         Intrinsics.checkNotNull(this.config);
-        return var10000;
+        return config;
     }
 
     @Override
     public void save() {
         try {
-            MySQL var10000 = this.plugin.mySQL;
-            SQLDatabaseQuerierKt.withConnection(
-                    var10000,
-                    (Function1)
-                            (new Function1<Connection, Integer>() {
-
-                                public final Integer invoke(Connection var1) {
-                                    try {
-                                        java.sql.PreparedStatement var2 =
-                                                var1.prepareStatement(
-                                                        "INSERT INTO replays (replay_id, name, replay_data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = ?, replay_data = ?");
-                                        DatabaseStoredReplay var3 = DatabaseStoredReplay.this;
-                                        Throwable var4 = null;
-                                        try {
-                                            PreparedStatement var5 = (PreparedStatement) var2;
-                                            YamlConfiguration var10000x = var3.config;
-                                            Intrinsics.checkNotNull(var10000x);
-                                            String var7 = var10000x.saveToString();
-                                            var5.setString(1, var3.uuid.toString());
-                                            var5.setString(2, var3.name);
-                                            var5.setString(3, var7);
-                                            var5.setString(4, var3.name);
-                                            var5.setString(5, var7);
-                                            return var5.executeUpdate();
-                                        } catch (Throwable var10) {
-                                            var4 = var10;
-                                            throw var10;
-                                        } finally {
-                                            AutoCloseableKt.closeFinally(var2, var4);
-                                        }
-                                    } catch (java.sql.SQLException _sqlEx) {
-                                        throw new RuntimeException(_sqlEx);
-                                    }
-                                }
-                            }));
-        } catch (Exception var2) {
-            var2.printStackTrace();
+            MySQL mySQL = this.plugin.mySQL;
+            Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
+                public final Integer invoke(Connection connection) {
+                    try {
+                        java.sql.PreparedStatement statement = connection.prepareStatement(
+                                "INSERT INTO replays (replay_id, name, replay_data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = ?, replay_data = ?");
+                        DatabaseStoredReplay replay = DatabaseStoredReplay.this;
+                        Throwable primaryFailure = null;
+                        try {
+                            PreparedStatement activeStatement = (PreparedStatement) statement;
+                            YamlConfiguration config = replay.config;
+                            Intrinsics.checkNotNull(config);
+                            String serialized = config.saveToString();
+                            activeStatement.setString(1, replay.uuid.toString());
+                            activeStatement.setString(2, replay.name);
+                            activeStatement.setString(3, serialized);
+                            activeStatement.setString(4, replay.name);
+                            activeStatement.setString(5, serialized);
+                            return activeStatement.executeUpdate();
+                        } catch (Throwable failure) {
+                            primaryFailure = failure;
+                            throw failure;
+                        } finally {
+                            AutoCloseableKt.closeFinally(statement, primaryFailure);
+                        }
+                    } catch (java.sql.SQLException _sqlEx) {
+                        throw new RuntimeException(_sqlEx);
+                    }
+                }
+            };
+            SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) operation);
+        } catch (Exception failure) {
+            failure.printStackTrace();
         }
     }
 

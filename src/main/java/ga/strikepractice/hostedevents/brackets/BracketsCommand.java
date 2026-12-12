@@ -24,90 +24,79 @@ import org.bukkit.scheduler.BukkitTask;
 
 @CommandCompleter(firstArgument = {"join", "leave", "setlobby"})
 public class BracketsCommand implements CommandExecutor {
-
     public static Brackets brackets;
-
     private static BukkitTask autostart;
-
     private final StrikePractice plugin;
-
     public static boolean starting;
 
-    public BracketsCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public BracketsCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var4.length > 0
-                && PermissionsManager.hasPermission(var1, Permission.BRACKETS_HOST)
-                && var4[0].equalsIgnoreCase("start")) {
-            if (var4.length > 1) {
-                startBrackets(var1, var4[1]);
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length > 0 && PermissionsManager.hasPermission(sender, Permission.BRACKETS_HOST)
+                && args[0].equalsIgnoreCase("start")) {
+            if (args.length > 1) {
+                startBrackets(sender, args[1]);
                 return true;
             }
-            var1.sendMessage(ChatColor.GRAY + "/Brackets start <kit>");
+            sender.sendMessage(ChatColor.GRAY + "/Brackets start <kit>");
         }
-        if (var4.length > 0
-                && PermissionsManager.hasPermission(var1, Permission.BRACKETS_HOST)
-                && var4[0].equalsIgnoreCase("open")) {
+        if (args.length > 0 && PermissionsManager.hasPermission(sender, Permission.BRACKETS_HOST)
+                && args[0].equalsIgnoreCase("open")) {
             if (Brackets.getLobbyLocation("brackets") == null) {
-                var1.sendMessage(ChatColor.RED + "The brackets lobby is invalid!");
+                sender.sendMessage(ChatColor.RED + "The brackets lobby is invalid!");
             } else if (brackets == null) {
-                var1.sendMessage(ChatColor.BLUE + "The event is now open!");
+                sender.sendMessage(ChatColor.BLUE + "The event is now open!");
                 brackets = new Brackets(this.plugin);
             } else {
-                var1.sendMessage(ChatColor.RED + "The event is already open!");
+                sender.sendMessage(ChatColor.RED + "The event is already open!");
             }
-        } else if (var4.length > 0
-                && PermissionsManager.hasPermission(var1, Permission.BRACKETS_HOST)
-                && var4[0].equalsIgnoreCase("stop")) {
+        } else if (args.length > 0 && PermissionsManager.hasPermission(sender, Permission.BRACKETS_HOST)
+                && args[0].equalsIgnoreCase("stop")) {
             if (brackets != null) {
                 brackets.stop();
-                var1.sendMessage(ChatColor.RED + "Stopped!");
+                sender.sendMessage(ChatColor.RED + "Stopped!");
             }
             starting = false;
-        } else if (var1 instanceof Player) {
-            Player var5 = (Player) var1;
-            if (var4.length == 0) {
-                if (PermissionsManager.hasPermission(var1, Permission.BRACKETS_HOST)) {
-                    var5.sendMessage(ChatColor.GOLD + "/Brackets open");
-                    var5.sendMessage(ChatColor.GOLD + "/Brackets start <kit>");
-                    var5.sendMessage(ChatColor.GOLD + "/Brackets stop");
-                    var5.sendMessage(ChatColor.GOLD + "/Brackets setlobby");
+        } else if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (args.length == 0) {
+                if (PermissionsManager.hasPermission(sender, Permission.BRACKETS_HOST)) {
+                    player.sendMessage(ChatColor.GOLD + "/Brackets open");
+                    player.sendMessage(ChatColor.GOLD + "/Brackets start <kit>");
+                    player.sendMessage(ChatColor.GOLD + "/Brackets stop");
+                    player.sendMessage(ChatColor.GOLD + "/Brackets setlobby");
                 }
-                var5.sendMessage(ChatColor.YELLOW + "/Brackets join");
-                var5.sendMessage(ChatColor.YELLOW + "/Brackets leave");
+                player.sendMessage(ChatColor.YELLOW + "/Brackets join");
+                player.sendMessage(ChatColor.YELLOW + "/Brackets leave");
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("leave")) {
-                if (brackets != null && brackets.getPlayers().containsKey(var5.getName())) {
-                    if (brackets.getP1() != null
-                            && brackets.getP2() != null
-                            && (brackets.getP1().equals(var5.getName())
-                                    || brackets.getP2().equals(var5.getName()))) {
-                        var5.setHealth(0.0);
+            if (args[0].equalsIgnoreCase("leave")) {
+                if (brackets != null && brackets.getPlayers().containsKey(player.getName())) {
+                    if (brackets.getP1() != null && brackets.getP2() != null
+                            && (brackets.getP1().equals(player.getName())
+                            || brackets.getP2().equals(player.getName()))) {
+                        player.setHealth(0.0);
                         return true;
                     }
-                    for (String var14 : brackets.getPlayers().keySet()) {
-                        Player var17 = Bukkit.getPlayer(var14);
-                        if (var17 != null) {
-                            this.plugin.sendMessage(
-                                    var17,
-                                    "brackets-left",
-                                    MapUtil.mapOf("<player>", var5.getName()));
+                    for (String playerName : brackets.getPlayers().keySet()) {
+                        Player targetPlayer = Bukkit.getPlayer(playerName);
+                        if (targetPlayer != null) {
+                            this.plugin.sendMessage(targetPlayer, "brackets-left",
+                                    MapUtil.mapOf("<player>", player.getName()));
                         }
                     }
-                    this.plugin.getSpectatorHandler().removeSpectator(var5, true);
-                    brackets.getPlayers().remove(var5.getName());
+                    this.plugin.getSpectatorHandler().removeSpectator(player, true);
+                    brackets.getPlayers().remove(player.getName());
                     if (!brackets.hasStarted()) {
                         brackets.totalPlayers = brackets.getPlayers().size();
                     }
                     if (autostart != null && !enoughPlayers()) {
-                        for (Player var15 : Bukkit.getOnlinePlayers()) {
-                            if (PermissionsManager.hasPermission(var15, Permission.STAFF)) {
-                                var15.sendMessage(
-                                        ChatColor.RED
-                                                + "Brackets does not have has enough players to start automatically. Cancelling the brackets.");
+                        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                            if (PermissionsManager.hasPermission(onlinePlayer, Permission.STAFF)) {
+                                onlinePlayer.sendMessage(ChatColor.RED
+                                        + "Brackets does not have has enough players to start automatically. Cancelling the brackets.");
                             }
                         }
                         autostart.cancel();
@@ -115,135 +104,112 @@ public class BracketsCommand implements CommandExecutor {
                 }
                 return true;
             }
-            if (Party.getParty(var5) != null) {
-                this.plugin.sendMessage(var5, "can-not-do-while-in-party");
+            if (Party.getParty(player) != null) {
+                this.plugin.sendMessage(player, "can-not-do-while-in-party");
                 return true;
             }
-            if (AbstractFight.isInFight(var5)
-                    || var5.hasMetadata("StrikePracticeWaitingQueue")
-                    || PvPEvent.isInEvent(var5)) {
-                this.plugin.sendMessage(var5, "can-not-do-while-in-match");
+            if (AbstractFight.isInFight(player) || player.hasMetadata("StrikePracticeWaitingQueue")
+                    || PvPEvent.isInEvent(player)) {
+                this.plugin.sendMessage(player, "can-not-do-while-in-match");
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("join")) {
+            if (args[0].equalsIgnoreCase("join")) {
                 if (brackets == null) {
-                    this.plugin.sendMessage(var5, "brackets-not-started");
+                    this.plugin.sendMessage(player, "brackets-not-started");
                     return true;
                 }
                 if (Brackets.getLobbyLocation("brackets") == null) {
-                    var5.sendMessage(ChatColor.RED + "Invalid brackets lobby!");
+                    player.sendMessage(ChatColor.RED + "Invalid brackets lobby!");
                     return true;
                 }
                 if (brackets.hasStarted()) {
-                    this.plugin.sendMessage(var5, "brackets-already-started");
-                } else if (!brackets.getPlayers().containsKey(var5.getName())) {
-                    if (this.plugin.getSpectatorHandler().isSpectator(var5)) {
-                        this.plugin.getSpectatorHandler().removeSpectator(var5, false);
+                    this.plugin.sendMessage(player, "brackets-already-started");
+                } else if (!brackets.getPlayers().containsKey(player.getName())) {
+                    if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                        this.plugin.getSpectatorHandler().removeSpectator(player, false);
                     }
-                    brackets.getPlayers().put(var5.getName(), false);
+                    brackets.getPlayers().put(player.getName(), false);
                     if (!brackets.hasStarted()) {
                         brackets.totalPlayers = brackets.getPlayers().size();
                     }
-                    brackets.teleportToLobby(var5);
-                    for (String var7 : brackets.getPlayers().keySet()) {
-                        Player var8 = Bukkit.getPlayer(var7);
-                        if (var8 != null) {
-                            this.plugin.sendMessage(
-                                    var8,
-                                    "brackets-joined",
-                                    MapUtil.mapOf("<player>", var5.getName()));
+                    brackets.teleportToLobby(player);
+                    for (String playerName : brackets.getPlayers().keySet()) {
+                        Player targetPlayer = Bukkit.getPlayer(playerName);
+                        if (targetPlayer != null) {
+                            this.plugin.sendMessage(targetPlayer, "brackets-joined",
+                                    MapUtil.mapOf("<player>", player.getName()));
                         }
                     }
-                    int var10 = this.plugin.getConfiguration().getInt("brackets.auto-start");
-                    if (!starting
-                            && autostart == null
-                            && var10 == brackets.getPlayers().size()
+                    int bracketsAutoStart = this.plugin.getConfiguration().getInt("brackets.auto-start");
+                    if (!starting && autostart == null && bracketsAutoStart == brackets.getPlayers().size()
                             && AutomaticEventTask.runningEvents.keySet().stream()
-                                    .noneMatch(var0 -> var0.getType() == AutomaticEventType.yk)) {
-                        int var13 =
-                                this.plugin
-                                        .getConfiguration()
-                                        .getInt("brackets.auto-start-after-seconds");
-                        for (Player var9 : Bukkit.getOnlinePlayers()) {
-                            if (PermissionsManager.hasPermission(var9, Permission.STAFF)) {
-                                var9.sendMessage(
-                                        ChatColor.RED
-                                                + "Brackets has "
-                                                + var10
-                                                + " players, starting it automatically in "
-                                                + var13
-                                                + " seconds.");
+                            .noneMatch(event -> event.getType() == AutomaticEventType.yk)) {
+                        int bracketsAutoStartAfterSeconds =
+                                this.plugin.getConfiguration().getInt("brackets.auto-start-after-seconds");
+                        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+                            if (PermissionsManager.hasPermission(onlinePlayer, Permission.STAFF)) {
+                                onlinePlayer.sendMessage(ChatColor.RED + "Brackets has "
+                                        + bracketsAutoStart + " players, starting it automatically in "
+                                        + bracketsAutoStartAfterSeconds + " seconds.");
                             }
                         }
-                        autostart =
-                                (new BukkitRunnable() {
-
-                                            public void run() {
-                                                for (Player var2x : Bukkit.getOnlinePlayers()) {
-                                                    if (PermissionsManager.hasPermission(
-                                                            var2x, Permission.STAFF)) {
-                                                        var2x.sendMessage(
-                                                                ChatColor.RED
-                                                                        + "Starting brackets automatically!");
-                                                    }
-                                                }
-                                                BracketsCommand.startBrackets(
-                                                        Bukkit.getConsoleSender(),
-                                                        BracketsCommand.this
-                                                                .plugin
-                                                                .getConfiguration()
-                                                                .getString(
-                                                                        "automatic-events.brackets-kit"));
-                                            }
-                                        })
-                                        .runTaskLater(this.plugin, 20L * var13);
+                        autostart = (new BukkitRunnable() {
+                            public void run() {
+                                notifyStaffOfAutoStart();
+                                BracketsCommand.startBrackets(Bukkit.getConsoleSender(), BracketsCommand.this
+                                        .plugin.getConfiguration().getString("automatic-events.brackets-kit"));
+                            }
+                        }).runTaskLater(this.plugin, 20L * bracketsAutoStartAfterSeconds);
                     }
                 }
-            } else if (var4[0].equalsIgnoreCase("setlobby")
-                    && PermissionsManager.hasPermission(var5, Permission.ADMIN)) {
-                this.plugin
-                        .getConfiguration()
-                        .set("brackets.lobby", new SerializableLocation(var5.getLocation()));
+            } else if (args[0].equalsIgnoreCase("setlobby")
+                    && PermissionsManager.hasPermission(player, Permission.ADMIN)) {
+                this.plugin.getConfiguration()
+                        .set("brackets.lobby", new SerializableLocation(player.getLocation()));
                 this.plugin.saveConfig();
-                var5.sendMessage(ChatColor.BLUE + "Brackets lobby set!");
+                player.sendMessage(ChatColor.BLUE + "Brackets lobby set!");
             }
         }
         return true;
     }
 
     public static boolean enoughPlayers() {
-        return brackets != null && brackets.getPlayers() != null
-                ? brackets.hasEnoughPlayers()
-                        && brackets.getPlayers().size()
-                                >= StrikePractice.getInstance()
-                                        .getConfiguration()
-                                        .getInt("brackets.auto-start")
-                : false;
+        return brackets != null && brackets.getPlayers() != null ? brackets.hasEnoughPlayers()
+                && brackets.getPlayers().size() >= StrikePractice.getInstance()
+                .getConfiguration().getInt("brackets.auto-start") : false;
     }
 
-    public static boolean startBrackets(CommandSender var0, String var1) {
+    public static boolean startBrackets(CommandSender sender, String kitName) {
         if (brackets == null) {
-            var0.sendMessage(ChatColor.RED + "Can't start the brackets! The game is not open.");
+            sender.sendMessage(ChatColor.RED + "Can't start the brackets! The game is not open.");
         } else if (brackets.hasStarted()) {
-            var0.sendMessage(ChatColor.RED + "The event has already started.");
+            sender.sendMessage(ChatColor.RED + "The event has already started.");
         } else {
             if (brackets.hasEnoughPlayers()) {
                 if (autostart != null) {
                     autostart.cancel();
                     autostart = null;
                 }
-                BattleKit var2 = BattleKit.getKit(var1);
-                if (var2 == null) {
-                    var0.sendMessage(ChatColor.RED + "Invanlid kit!");
+                BattleKit kit = BattleKit.getKit(kitName);
+                if (kit == null) {
+                    sender.sendMessage(ChatColor.RED + "Invanlid kit!");
                     return false;
                 }
-                brackets.setKit(var2);
+                brackets.setKit(kit);
                 brackets.start();
                 return true;
             }
-            var0.sendMessage(ChatColor.RED + "There are under 2 players in the brackets!");
+            sender.sendMessage(ChatColor.RED + "There are under 2 players in the brackets!");
             brackets.stop();
         }
         return false;
+    }
+
+    private void notifyStaffOfAutoStart() {
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (PermissionsManager.hasPermission(onlinePlayer, Permission.STAFF)) {
+                onlinePlayer.sendMessage(ChatColor.RED + "Starting brackets automatically!");
+            }
+        }
     }
 }

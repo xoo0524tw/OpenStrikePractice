@@ -13,16 +13,16 @@ import java.util.Set;
 public final class MapUtil {
     public static final MapUtil.Companion Companion = new MapUtil.Companion();
 
-    public static final Map<String, Object> mapOf(Object... var0) {
-        return Companion.mapOf(var0);
+    public static final Map<String, Object> mapOf(Object... arguments) {
+        return Companion.mapOf(arguments);
     }
 
-    public static final <E> Set<E> setOf(E... var0) {
-        return Companion.setOf((E[]) var0);
+    public static final <E> Set<E> setOf(E... es) {
+        return Companion.setOf((E[]) es);
     }
 
-    public static final <T> T randomElement(Set<? extends T> var0) {
-        return Companion.randomElement(var0);
+    public static final <T> T randomElement(Set<? extends T> ts) {
+        return Companion.randomElement(ts);
     }
 
     public static final class Companion {
@@ -30,26 +30,24 @@ public final class MapUtil {
 
         public final Map<String, Object> mapOf(Object... kv) {
             if (kv.length % 2 != 0) {
-                String var7 =
-                        "mapOf requires an even number of arguments (key-value pairs), but got "
-                                + kv.length
-                                + " arguments";
-                throw new IllegalArgumentException(var7.toString());
+                String errorMessage = "mapOf requires an even number of arguments (key-value pairs), but got "
+                        + kv.length + " arguments";
+                throw new IllegalArgumentException(errorMessage.toString());
             }
-            HashMap var2 = new HashMap(kv.length / 2);
-            int var3 = kv.length + -1;
-            int var4 = 0;
-            int var5 = ProgressionUtilKt.getProgressionLastElement(0, var3, 2);
-            if (var4 <= var5) {
+            HashMap entries = new HashMap(kv.length / 2);
+            int lastIndex = kv.length + -1;
+            int index = 0;
+            int progressionLastElement = ProgressionUtilKt.getProgressionLastElement(0, lastIndex, 2);
+            if (index <= progressionLastElement) {
                 while (true) {
-                    var2.put(kv[var4].toString(), kv[var4 + 1]);
-                    if (var4 == var5) {
+                    entries.put(kv[index].toString(), kv[index + 1]);
+                    if (index == progressionLastElement) {
                         break;
                     }
-                    var4 += 2;
+                    index += 2;
                 }
             }
-            return var2;
+            return entries;
         }
 
         public final <E> Set<E> setOf(E... elements) {

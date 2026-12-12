@@ -25,55 +25,53 @@ import java.util.Map;
 import java.util.UUID;
 
 public final class BotManager {
-
     final StrikePractice plugin = StrikePractice.getInstance();
 
     private TraitInfo traitInfo;
 
-    private final Map<String, BotSettings> settings =
-            Collections.synchronizedMap(new LinkedHashMap<>());
+    private final Map<String, BotSettings> settings = Collections.synchronizedMap(new LinkedHashMap<>());
 
     public BotManager() {
         CitizensNPC.onEnable();
         if (this.isModernBotsEnabled()) {
             this.traitInfo = TraitInfo.create(CombatVersion.current().getTraitClass());
             CitizensAPI.getTraitFactory().registerTrait(this.traitInfo);
-            File var1 = new File(this.plugin.getDataFolder(), "bots.yml");
-            if (!var1.exists()) {
-                String var2;
+            File file = new File(this.plugin.getDataFolder(), "bots.yml");
+            if (!file.exists()) {
+                String configPath;
                 switch (CombatVersion.current()) {
                     case dY:
-                        var2 = "version-specific/bots/modern-bot-settings.yml";
+                        configPath = "version-specific/bots/modern-bot-settings.yml";
                         break;
                     case dX:
                     default:
-                        var2 = "version-specific/bots/legacy-bot-settings.yml";
+                        configPath = "version-specific/bots/legacy-bot-settings.yml";
                 }
                 try {
-                    InputStream var3 = this.plugin.getResource(var2);
+                    InputStream inputStream = this.plugin.getResource(configPath);
                     try {
-                        Files.copy(var3, var1.toPath(), StandardCopyOption.REPLACE_EXISTING);
-                    } catch (Throwable var7) {
-                        if (var3 != null) {
+                        Files.copy(inputStream, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    } catch (Throwable failure) {
+                        if (inputStream != null) {
                             try {
-                                var3.close();
-                            } catch (Throwable var6) {
-                                var7.addSuppressed(var6);
+                                inputStream.close();
+                            } catch (Throwable throwable) {
+                                failure.addSuppressed(throwable);
                             }
                         }
-                        throw var7;
+                        throw failure;
                     }
-                    if (var3 != null) {
-                        var3.close();
+                    if (inputStream != null) {
+                        inputStream.close();
                     }
-                } catch (Exception var8) {
+                } catch (Exception ignored) {
                     Bukkit.getLogger().warning("Failed to save default bots config.");
                 }
             }
-            YamlConfiguration var9 = YamlConfiguration.loadConfiguration(var1);
-            for (String var4 : var9.getConfigurationSection("bot-settings").getKeys(false)) {
-                ConfigurationSection var5 = var9.getConfigurationSection("bot-settings." + var4);
-                this.settings.put(var4, new BotSettings(var5));
+            YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
+            for (String difficultyName : config.getConfigurationSection("bot-settings").getKeys(false)) {
+                ConfigurationSection botSettings = config.getConfigurationSection("bot-settings." + difficultyName);
+                this.settings.put(difficultyName, new BotSettings(botSettings));
             }
         }
     }
@@ -83,21 +81,16 @@ public final class BotManager {
                 && (CombatVersion.current() == CombatVersion.dX || NPCUtil.supportsModernCombat());
     }
 
-    public PracticeBot spawnModernBot(String var1, Location var2, List<UUID> var3, Fight var4) {
-        BotSettings var5 = this.settings.get(var1);
-        return var5 == null ? null : new FightBot(var5, var2, var3, var4);
+    public PracticeBot spawnModernBot(String name, Location location, List<UUID> targets, Fight fight) {
+        BotSettings botSettings = this.settings.get(name);
+        return botSettings == null ? null : new FightBot(botSettings, location, targets, fight);
     }
 
-    public PracticeBot spawnLegacyBot(
-            String var1,
-            String var2,
-            Location var3,
-            Fight var4,
-            List<UUID> var5,
-            CitizensNPC.Difficulty var6) {
-        CitizensNPC var7 = new CitizensNPC(var1, var2, var3);
-        var7.startCombatTask(var5, var4, var6);
-        return var7;
+    public PracticeBot spawnLegacyBot(String name, String skinName, Location location,
+            Fight fight, List<UUID> targets, CitizensNPC.Difficulty difficulty) {
+        CitizensNPC citizensNPC = new CitizensNPC(name, skinName, location);
+        citizensNPC.startCombatTask(targets, fight, difficulty);
+        return citizensNPC;
     }
 
     public Map<String, BotSettings> getSettings() {
@@ -107,7 +100,7 @@ public final class BotManager {
     public void shutdown() {
         try {
             CitizensAPI.getTraitFactory().deregisterTrait(this.traitInfo);
-        } catch (Throwable var2) {
+        } catch (Throwable ignored) {
         }
     }
 }

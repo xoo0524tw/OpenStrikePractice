@@ -15,17 +15,13 @@ public class BotDuelEndEvent extends FightEndEvent {
     private final String winner;
     private final BotDuelEndEvent.WinnerType winnerType;
 
-    public BotDuelEndEvent(
-            BotDuel var1,
-            Player var2,
-            PracticeBot var3,
-            String var4,
-            BotDuelEndEvent.WinnerType var5) {
-        super(var1);
-        this.winnerType = var5;
-        this.player = var2;
-        this.bot = var3;
-        this.winner = var4;
+    public BotDuelEndEvent(BotDuel botDuel, Player player, PracticeBot bot,
+            String winner, BotDuelEndEvent.WinnerType winnerType) {
+        super(botDuel);
+        this.winnerType = winnerType;
+        this.player = player;
+        this.bot = bot;
+        this.winner = winner;
     }
 
     public NPC getBot() {
@@ -41,9 +37,7 @@ public class BotDuelEndEvent extends FightEndEvent {
     }
 
     public String getLoser() {
-        return this.winnerType == BotDuelEndEvent.WinnerType.BOT
-                ? this.player.getName()
-                : this.getBot().getName();
+        return this.winnerType == BotDuelEndEvent.WinnerType.BOT ? this.player.getName() : this.getBot().getName();
     }
 
     public BotDuelEndEvent.WinnerType getWinnerType() {
@@ -56,7 +50,6 @@ public class BotDuelEndEvent extends FightEndEvent {
 
     @APIClass
     public enum WinnerType {
-        BOT,
-        PLAYER
+        BOT, PLAYER
     }
 }

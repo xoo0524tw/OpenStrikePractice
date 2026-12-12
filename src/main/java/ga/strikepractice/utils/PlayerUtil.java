@@ -4,16 +4,16 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 public class PlayerUtil {
-    public static Player getPlayer(String var0) {
-        if (var0 != null && var0.length() != 0 && !var0.equals(" ")) {
-            for (Player var2 : Bukkit.getOnlinePlayers()) {
-                if (var2.getName().equals(var0)) {
-                    return var2;
-                }
-            }
-            return Bukkit.getPlayer(var0);
-        } else {
+    public static Player getPlayer(String name) {
+        if (!(name != null && name.length() != 0 && !name.equals(" "))) {
             return null;
         }
+
+        for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {
+            if (onlinePlayer.getName().equals(name)) {
+                return onlinePlayer;
+            }
+        }
+        return Bukkit.getPlayer(name);
     }
 }

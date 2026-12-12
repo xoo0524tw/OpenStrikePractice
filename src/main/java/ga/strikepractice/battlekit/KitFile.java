@@ -8,15 +8,12 @@ import java.io.File;
 import java.io.IOException;
 
 public class KitFile {
-
     private final StrikePractice plugin;
-
     private YamlConfiguration config;
-
     private File file;
 
-    public KitFile(StrikePractice var1) {
-        this.plugin = var1;
+    public KitFile(StrikePractice plugin) {
+        this.plugin = plugin;
         this.create();
     }
 
@@ -39,8 +36,8 @@ public class KitFile {
     public void save() {
         try {
             this.getConfig().save(this.getFile());
-        } catch (IOException var2) {
-            var2.printStackTrace();
+        } catch (IOException ioException) {
+            ioException.printStackTrace();
         }
     }
 }

@@ -8,9 +8,9 @@ import ga.strikepractice.party.Party;
 public class PartySplitStartEvent extends FightStartEvent {
     private final Party party;
 
-    public PartySplitStartEvent(PartySplit var1, Party var2) {
-        super(var1);
-        this.party = var2;
+    public PartySplitStartEvent(PartySplit partySplit, Party party) {
+        super(partySplit);
+        this.party = party;
     }
 
     public Party getParty() {

@@ -23,26 +23,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class GoldenHeads implements Listener {
-
     public static final GoldenHeads.Companion Companion = new GoldenHeads.Companion();
 
     private final StrikePractice plugin;
-
     private final List<PotionEffect> goldenHeadEffects;
 
-    public GoldenHeads(StrikePractice var1) {
-        this.plugin = var1;
+    public GoldenHeads(StrikePractice plugin) {
+        this.plugin = plugin;
         this.goldenHeadEffects = new ArrayList<>();
-        List var2 = this.plugin.getConfiguration().getList("golden-head-effects");
-        if (var2.isEmpty()) {
+        List goldenHeadEffects = this.plugin.getConfiguration().getList("golden-head-effects");
+        if (goldenHeadEffects.isEmpty()) {
             this.goldenHeadEffects.add(new PotionEffect(PotionEffectType.ABSORPTION, 1800, 0));
             this.goldenHeadEffects.add(new PotionEffect(PotionEffectType.REGENERATION, 180, 1));
             this.plugin.getConfiguration().set("golden-head-effects", this.goldenHeadEffects);
             this.plugin.saveConfig();
         } else {
-            for (Object var4 : var2) {
-                if (var4 instanceof PotionEffect) {
-                    this.goldenHeadEffects.add((PotionEffect) var4);
+            for (Object rawPotionEffect : goldenHeadEffects) {
+                if (rawPotionEffect instanceof PotionEffect) {
+                    this.goldenHeadEffects.add((PotionEffect) rawPotionEffect);
                 }
             }
         }
@@ -50,52 +48,53 @@ public final class GoldenHeads implements Listener {
 
     @EventHandler
     public final void onConsume(PlayerItemConsumeEvent e) {
-        Player var2 = e.getPlayer();
-        ItemStack var10000 = e.getItem();
-        if ((var10000 != null ? var10000.getType() : null) == Material.GOLDEN_APPLE) {
-            SPDebugger.Companion var3 = SPDebugger.Companion;
-            SPDebugger.debug("apple eat detected: " + var2.getName());
-            Boolean var25 =
-                    this.plugin.getConfiguration().getBoolean("bridges-instant-golden-apples");
-            if (var25) {
-                BattleKit var10 = BattleKit.getCurrentKit((Metadatable) var2);
-                if (var10 != null ? var10.isBridges() : false) {
-                    SPDebugger.debug(var2.getName() + " ate a \"the bridges\" apple");
-                    var2.setHealth(var2.getMaxHealth());
-                    return;
-                }
+        Player player = e.getPlayer();
+        ItemStack item = e.getItem();
+        if ((item != null ? item.getType() : null) != Material.GOLDEN_APPLE) {
+            return;
+        }
+
+        SPDebugger.Companion companion = SPDebugger.Companion;
+        SPDebugger.debug("apple eat detected: " + player.getName());
+        Boolean bridgesInstantGoldenApples =
+                this.plugin.getConfiguration().getBoolean("bridges-instant-golden-apples");
+        if (bridgesInstantGoldenApples) {
+            BattleKit kit = BattleKit.getCurrentKit((Metadatable) player);
+            if (kit != null ? kit.isBridges() : false) {
+                SPDebugger.debug(player.getName() + " ate a \"the bridges\" apple");
+                player.setHealth(player.getMaxHealth());
+                return;
             }
-            boolean var31;
-            label59:
-            {
-                var10000 = e.getItem();
-                if (var10000 != null) {
-                    ItemMeta var27 = var10000.getItemMeta();
-                    if (var27 != null) {
-                        String var28 = var27.getDisplayName();
-                        if (var28 != null) {
-                            String var29 = var28.toLowerCase();
-                            if (var29 != null) {
-                                String var30 = StringsKt.replace(var29, " ", "", false);
-                                if (var30 != null) {
-                                    var31 = StringsKt.contains(var30, "goldenhead", false);
-                                    break label59;
-                                }
+        }
+        boolean matches;
+        label59: {
+            item = e.getItem();
+            if (item != null) {
+                ItemMeta meta = item.getItemMeta();
+                if (meta != null) {
+                    String displayName = meta.getDisplayName();
+                    if (displayName != null) {
+                        String lowerCase = displayName.toLowerCase();
+                        if (lowerCase != null) {
+                            String normalizedName = StringsKt.replace(lowerCase, " ", "", false);
+                            if (normalizedName != null) {
+                                matches = StringsKt.contains(normalizedName, "goldenhead", false);
+                                break label59;
                             }
                         }
                     }
                 }
-                var31 = false;
             }
-            if (var31) {
-                SPDebugger.debug(
-                        var2.getName()
-                                + " ate a \"golden head\" apple. Adding/overriding effects: "
-                                + this.goldenHeadEffects);
-                for (PotionEffect var14 : this.goldenHeadEffects) {
-                    var2.addPotionEffect(var14, true);
-                }
-            }
+            matches = false;
+        }
+        if (!matches) {
+            return;
+        }
+
+        SPDebugger.debug(player.getName() + " ate a \"golden head\" apple. Adding/overriding effects: "
+                + this.goldenHeadEffects);
+        for (PotionEffect potionEffect : this.goldenHeadEffects) {
+            player.addPotionEffect(potionEffect, true);
         }
     }
 
@@ -104,12 +103,10 @@ public final class GoldenHeads implements Listener {
     }
 
     public static final class Companion {
-
         private Companion() {}
 
         public final ItemStack createGoldenHead() {
-            return ItemStackUtil.createItem(
-                    Material.GOLDEN_APPLE, ChatColor.GOLD.toString() + "Golden Head");
+            return ItemStackUtil.createItem(Material.GOLDEN_APPLE, ChatColor.GOLD.toString() + "Golden Head");
         }
     }
 }

@@ -13,34 +13,32 @@ import org.bukkit.inventory.InventoryHolder;
 import java.util.UUID;
 
 class DifficultySelectorHolder implements InventoryHolder {
-
     private final BotFight botFight;
-
     private final UUID playerUuid;
 
-    public DifficultySelectorHolder(BotFight var1, Player var2) {
-        this.botFight = var1;
-        this.playerUuid = var2.getUniqueId();
+    public DifficultySelectorHolder(BotFight botFight, Player player) {
+        this.botFight = botFight;
+        this.playerUuid = player.getUniqueId();
     }
 
-    public void startWithDifficulty(CitizensNPC.Difficulty var1) {
-        this.botFight.setDifficulty(var1.name());
+    public void startWithDifficulty(CitizensNPC.Difficulty difficulty) {
+        this.botFight.setDifficulty(difficulty.name());
         if (this.botFight instanceof BotDuel) {
             if (this.botFight.canStart()) {
                 this.botFight.start();
             } else {
-                Player var2 = Bukkit.getPlayer(this.playerUuid);
-                if (var2 != null) {
-                    DefaultArena.sendNoArenasMessage(var2);
+                Player player = Bukkit.getPlayer(this.playerUuid);
+                if (player != null) {
+                    DefaultArena.sendNoArenasMessage(player);
                 }
             }
         } else if (this.botFight instanceof PartyVsBots) {
             if (this.botFight.canStart()) {
                 this.botFight.start();
             } else {
-                Player var3 = Bukkit.getPlayer(this.playerUuid);
-                if (var3 != null) {
-                    DefaultArena.sendNoArenasMessage(var3);
+                Player player = Bukkit.getPlayer(this.playerUuid);
+                if (player != null) {
+                    DefaultArena.sendNoArenasMessage(player);
                 }
             }
         }

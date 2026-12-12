@@ -18,63 +18,64 @@ import java.util.Map;
 import java.util.Set;
 
 public class ArenaEntityTracker implements Listener {
-
     private final Map<String, Set<WeakReference<Entity>>> trackedEntities = new HashMap<>();
 
     @EventHandler
-    public void onCreatureSpawn(CreatureSpawnEvent var1) {
-        Arena var2 = this.findArenaAt(var1.getLocation());
-        if (var2 != null) {
-            Fight var3 = var2.getCurrentFight();
-            if (var3 != null) {
-                this.trackEntity(var2.getName(), var1.getEntity());
-            }
+    public void onCreatureSpawn(CreatureSpawnEvent event) {
+        Arena arena = this.findArenaAt(event.getLocation());
+        if (arena == null) {
+            return;
+        }
+
+        Fight fight = arena.getCurrentFight();
+        if (fight != null) {
+            this.trackEntity(arena.getName(), event.getEntity());
         }
     }
 
     @EventHandler
-    public void onEntityDeath(EntityDeathEvent var1) {
-        LivingEntity var2 = var1.getEntity();
-        for (Set<WeakReference<Entity>> var4 : this.trackedEntities.values()) {
-            var4.removeIf(
-                    var1x -> {
-                        Entity var2x = (Entity) var1x.get();
-                        return var2x == null || var2x.equals(var2);
-                    });
+    public void onEntityDeath(EntityDeathEvent event) {
+        LivingEntity livingEntity = event.getEntity();
+        for (Set<WeakReference<Entity>> weakReferences : this.trackedEntities.values()) {
+            weakReferences.removeIf(weakReference -> {
+                Entity entity = (Entity) weakReference.get();
+                return entity == null || entity.equals(livingEntity);
+            });
         }
     }
 
-    public void trackEntity(String var1, Entity var2) {
-        this.trackedEntities
-                .computeIfAbsent(var1, var0 -> new HashSet<>())
-                .add(new WeakReference<>(var2));
+    public void trackEntity(String arenaName, Entity entity) {
+        this.trackedEntities.computeIfAbsent(arenaName, ignoredKey -> new HashSet<>())
+                .add(new WeakReference<>(entity));
     }
 
-    public void removeEntities(String var1) {
-        Set var2 = this.trackedEntities.remove(var1);
-        if (var2 != null) {
-            for (WeakReference var4 : (Iterable<WeakReference>) (var2)) {
-                Entity var5 = (Entity) var4.get();
-                if (var5 != null && var5.isValid()) {
-                    var5.remove();
-                }
+    public void removeEntities(String arenaName) {
+        Set trackedEntities = this.trackedEntities.remove(arenaName);
+        if (trackedEntities == null) {
+            return;
+        }
+
+        for (WeakReference weakReference : (Iterable<WeakReference>) (trackedEntities)) {
+            Entity entity = (Entity) weakReference.get();
+            if (entity != null && entity.isValid()) {
+                entity.remove();
             }
         }
     }
 
-    private Arena findArenaAt(Location var1) {
-        if (var1 != null && var1.getWorld() != null) {
-            for (Arena var3 : StrikePractice.getInstance().getArenasManager().getArenas()) {
-                if (var3 instanceof DefaultArena) {
-                    DefaultArena var4 = (DefaultArena) var3;
-                    if (var4.containsChunk(var1.getChunk())) {
-                        return var3;
-                    }
-                }
-            }
-            return null;
-        } else {
+    private Arena findArenaAt(Location location) {
+        if (!(location != null && location.getWorld() != null)) {
             return null;
         }
+
+        for (Arena arena : StrikePractice.getInstance().getArenasManager().getArenas()) {
+            if (arena instanceof DefaultArena) {
+                DefaultArena defaultArena = (DefaultArena) arena;
+                if (defaultArena.containsChunk(location.getChunk())) {
+                    return arena;
+                }
+            }
+        }
+        return null;
     }
 }

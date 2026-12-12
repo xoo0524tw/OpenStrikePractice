@@ -13,49 +13,34 @@ public class NMSProvider {
     private String version;
 
     public void setup() {
-        pingMultiplier =
-                StrikePractice.getInstance().getConfiguration().getDouble("ping-multiplier");
+        pingMultiplier = StrikePractice.getInstance().getConfiguration().getDouble("ping-multiplier");
         try {
             this.version = VersionUtil.NMS;
             try {
-                this.access =
-                        (NMSAccess)
-                                Class.forName(
-                                                this.getClass().getPackage().getName()
-                                                        + ".NMS_"
-                                                        + this.version)
-                                        .newInstance();
-            } catch (InstantiationException
-                    | IllegalAccessException
-                    | ClassNotFoundException var2) {
-                Bukkit.getLogger().warning(var2.getMessage());
+                this.access = (NMSAccess) Class.forName(this.getClass().getPackage().getName()
+                        + ".NMS_" + this.version).newInstance();
+            } catch (InstantiationException | IllegalAccessException
+                    | ClassNotFoundException reflectiveOperationException) {
+                Bukkit.getLogger().warning(reflectiveOperationException.getMessage());
                 if (SPDebugger.getDEBUG()) {
-                    var2.printStackTrace();
+                    reflectiveOperationException.printStackTrace();
                 }
             }
             if (this.access != null) {
-                Bukkit.getLogger()
-                        .info(
-                                StrikePractice.getInstance().getName()
-                                        + ">> Version supported! ("
-                                        + this.version
-                                        + ")");
+                Bukkit.getLogger().info(StrikePractice.getInstance().getName()
+                        + ">> Version supported! (" + this.version + ")");
             } else {
-                Bukkit.getLogger()
-                        .info(
-                                "StrikePractice >> No version specific support found ("
-                                        + this.version
-                                        + ")! Using compatibility mode. This is not an issue or an error.");
+                Bukkit.getLogger().info("StrikePractice >> No version specific support found ("
+                        + this.version + ")! Using compatibility mode. This is not an issue or an error.");
                 this.access = new CompatibilityModeNMS();
             }
-        } catch (Exception var3) {
-            Bukkit.getLogger()
-                    .warning(
-                            "StrikePractice >> Failed to setup NMS support (most likely 1.20.5+ server). Defaulting to modern compatibility mode.");
+        } catch (Exception failure) {
+            Bukkit.getLogger().warning(
+                    "StrikePractice >> Failed to setup NMS support (most likely 1.20.5+ server). Defaulting to modern compatibility mode.");
             this.version = "1.20.5+";
             this.access = new CompatibilityModeNMS();
             if (SPDebugger.getDEBUG()) {
-                var3.printStackTrace();
+                failure.printStackTrace();
             }
         }
     }

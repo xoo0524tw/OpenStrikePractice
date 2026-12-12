@@ -13,37 +13,36 @@ import java.sql.PreparedStatement;
 
 public final class FightPlayersMigration_v3_3_1 {
     public final void perform(StrikePractice plugin, Connection conn) {
-        String var3 = "database-migration.fight-players-v3_3_1";
-        YamlConfiguration var10000 = plugin.getFileManager().getDataConfig();
-        Intrinsics.checkNotNull(var10000);
-        if (!var10000.getBoolean(var3)) {
-            Bukkit.getLogger().warning("Migrating SQL database (" + var3 + ").");
-            var10000 = plugin.getFileManager().getDataConfig();
-            Intrinsics.checkNotNull(var10000);
-            var10000.set(var3, true);
+        String migrationKey = "database-migration.fight-players-v3_3_1";
+        YamlConfiguration config = plugin.getFileManager().getDataConfig();
+        Intrinsics.checkNotNull(config);
+        if (!config.getBoolean(migrationKey)) {
+            Bukkit.getLogger().warning("Migrating SQL database (" + migrationKey + ").");
+            config = plugin.getFileManager().getDataConfig();
+            Intrinsics.checkNotNull(config);
+            config.set(migrationKey, true);
             plugin.getFileManager().saveDataFile();
         }
-        String[] var5 =
-                new String[] {
-                    "ALTER IGNORE TABLE fight_players ADD UNIQUE INDEX uniq_players (uuid, fight);"
-                };
-        String[] var4 = var5;
-        int var18 = 0;
-        for (int var6 = var4.length; var18 < var6; var18++) {
-            String var7 = var4[var18];
+        String[] parts = new String[] {
+            "ALTER IGNORE TABLE fight_players ADD UNIQUE INDEX uniq_players (uuid, fight);"
+        };
+        String[] statements = parts;
+        int index = 0;
+        for (int i = statements.length; index < i; index++) {
+            String statement = statements[index];
             try {
-                java.sql.PreparedStatement var8 = conn.prepareStatement(var7);
-                Throwable var9 = null;
+                java.sql.PreparedStatement preparedQuery = conn.prepareStatement(statement);
+                Throwable primaryFailure = null;
                 try {
-                    PreparedStatement var10 = (PreparedStatement) var8;
-                    boolean var19 = var10.execute();
-                } catch (Throwable var15) {
-                    var9 = var15;
-                    throw var15;
+                    PreparedStatement activeStatement = (PreparedStatement) preparedQuery;
+                    boolean unusedFlag = activeStatement.execute();
+                } catch (Throwable failure) {
+                    primaryFailure = failure;
+                    throw failure;
                 } finally {
-                    AutoCloseableKt.closeFinally(var8, var9);
+                    AutoCloseableKt.closeFinally(preparedQuery, primaryFailure);
                 }
-            } catch (Exception var17) {
+            } catch (Exception ignored) {
             }
         }
     }

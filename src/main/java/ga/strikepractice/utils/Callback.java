@@ -2,6 +2,5 @@ package ga.strikepractice.utils;
 
 @FunctionalInterface
 public interface Callback<V> {
-
-    void run(V var1);
+    void run(V mappedValue);
 }

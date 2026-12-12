@@ -26,172 +26,161 @@ import java.util.HashSet;
 
 @CommandCompleter(firstArgument = {"join", "leave", "setspawn"})
 public class LMSCommand implements CommandExecutor {
-
     public static final String lmsWaiting = "ToppeBattlesLmsWaiting";
-
     public static LMS lms;
-
     public static boolean open;
 
     public static HashSet<String> joined = new HashSet<>();
 
     private final StrikePractice plugin;
 
-    public LMSCommand(StrikePractice var1) {
-        this.plugin = var1;
+    public LMSCommand(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    private static Location getSpawn(StrikePractice var0) {
-        SerializableLocation var1 = (SerializableLocation) var0.getConfiguration().get("lms.spawn");
-        return var1 != null ? var1.toLocation() : null;
+    private static Location getSpawn(StrikePractice plugin) {
+        SerializableLocation serializableLocation =
+                (SerializableLocation) plugin.getConfiguration().get("lms.spawn");
+        return serializableLocation != null ? serializableLocation.toLocation() : null;
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var4.length > 1
-                && var4[0].equalsIgnoreCase("start")
-                && PermissionsManager.hasPermission(var1, Permission.LMS_HOST)) {
-            tryToStart(var1, var4, this.plugin);
-        } else if (var4.length == 0) {
-            if (PermissionsManager.hasPermission(var1, Permission.LMS_HOST)) {
-                var1.sendMessage(ChatColor.GOLD + "/lms open");
-                var1.sendMessage(ChatColor.GOLD + "/lms stop");
-                var1.sendMessage(ChatColor.GOLD + "/lms start <kit>");
-                var1.sendMessage(ChatColor.GOLD + "/lms setspawn");
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length > 1 && args[0].equalsIgnoreCase("start")
+                && PermissionsManager.hasPermission(sender, Permission.LMS_HOST)) {
+            tryToStart(sender, args, this.plugin);
+        } else if (args.length == 0) {
+            if (PermissionsManager.hasPermission(sender, Permission.LMS_HOST)) {
+                sender.sendMessage(ChatColor.GOLD + "/lms open");
+                sender.sendMessage(ChatColor.GOLD + "/lms stop");
+                sender.sendMessage(ChatColor.GOLD + "/lms start <kit>");
+                sender.sendMessage(ChatColor.GOLD + "/lms setspawn");
             }
-            var1.sendMessage(ChatColor.YELLOW + "/lms join");
-            var1.sendMessage(ChatColor.YELLOW + "/lms leave");
-        } else if (var4[0].equalsIgnoreCase("stop")
-                && PermissionsManager.hasPermission(var1, Permission.LMS_HOST)) {
+            sender.sendMessage(ChatColor.YELLOW + "/lms join");
+            sender.sendMessage(ChatColor.YELLOW + "/lms leave");
+        } else if (args[0].equalsIgnoreCase("stop")
+                && PermissionsManager.hasPermission(sender, Permission.LMS_HOST)) {
             if (lms != null) {
                 lms.stop();
                 joined.clear();
-                var1.sendMessage(ChatColor.RED + "Stopped!");
+                sender.sendMessage(ChatColor.RED + "Stopped!");
             }
             open = false;
-        } else if (var4[0].equalsIgnoreCase("open")
-                && PermissionsManager.hasPermission(var1, Permission.LMS_HOST)) {
+        } else if (args[0].equalsIgnoreCase("open")
+                && PermissionsManager.hasPermission(sender, Permission.LMS_HOST)) {
             if (getSpawn(this.plugin) == null) {
-                var1.sendMessage(ChatColor.RED + "The LMS spawn is invalid!");
+                sender.sendMessage(ChatColor.RED + "The LMS spawn is invalid!");
             } else if (!open) {
-                var1.sendMessage(ChatColor.BLUE + "The event is now open!");
+                sender.sendMessage(ChatColor.BLUE + "The event is now open!");
                 open = true;
             } else {
-                var1.sendMessage(ChatColor.RED + "The event is already open!");
+                sender.sendMessage(ChatColor.RED + "The event is already open!");
             }
-        } else if (var1 instanceof Player) {
-            Player var5 = (Player) var1;
-            if (Party.getParty(var5) != null) {
-                this.plugin.sendMessage(var5, "can-not-do-while-in-party");
+        } else if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (Party.getParty(player) != null) {
+                this.plugin.sendMessage(player, "can-not-do-while-in-party");
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("leave")) {
-                var5.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
-                if (joined.contains(var5.getName())) {
+            if (args[0].equalsIgnoreCase("leave")) {
+                player.removeMetadata("ToppeBattlesLmsWaiting", this.plugin);
+                if (joined.contains(player.getName())) {
                     if (lms != null && lms.hasStarted()) {
-                        var5.setHealth(0.0);
+                        player.setHealth(0.0);
                     }
-                    for (String var10 : joined) {
-                        Player var11 = Bukkit.getPlayer(var10);
-                        if (var11 != null) {
-                            this.plugin.sendMessage(
-                                    var11, "lms-left", MapUtil.mapOf("<player>", var5.getName()));
+                    for (String playerName : joined) {
+                        Player targetPlayer = Bukkit.getPlayer(playerName);
+                        if (targetPlayer != null) {
+                            this.plugin.sendMessage(targetPlayer, "lms-left",
+                                    MapUtil.mapOf("<player>", player.getName()));
                         }
                     }
-                    joined.remove(var5.getName());
+                    joined.remove(player.getName());
                     return true;
                 }
                 if (lms != null && !lms.hasStarted()) {
-                    lms.getPlayers().remove(var5.getName());
+                    lms.getPlayers().remove(player.getName());
                 }
                 return true;
             }
-            if (AbstractFight.isInFight(var5)
-                    || var5.hasMetadata("StrikePracticeWaitingQueue")
-                    || PvPEvent.isInEvent(var5)) {
-                this.plugin.sendMessage(var5, "can-not-do-while-in-match");
+            if (AbstractFight.isInFight(player) || player.hasMetadata("StrikePracticeWaitingQueue")
+                    || PvPEvent.isInEvent(player)) {
+                this.plugin.sendMessage(player, "can-not-do-while-in-match");
                 return true;
             }
-            if (var4[0].equalsIgnoreCase("join")) {
+            if (args[0].equalsIgnoreCase("join")) {
                 if (!open) {
-                    this.plugin.sendMessage(var5, "lms-has-not-started");
+                    this.plugin.sendMessage(player, "lms-has-not-started");
                     return true;
                 }
-                if (!joined.contains(var5.getName())) {
+                if (!joined.contains(player.getName())) {
                     if (lms != null && lms.hasStarted()) {
-                        this.plugin.sendMessage(var5, "lms-already-started");
+                        this.plugin.sendMessage(player, "lms-already-started");
                         return true;
                     }
-                    if (this.plugin.getSpectatorHandler().isSpectator(var5)) {
-                        this.plugin.getSpectatorHandler().removeSpectator(var5, false);
+                    if (this.plugin.getSpectatorHandler().isSpectator(player)) {
+                        this.plugin.getSpectatorHandler().removeSpectator(player, false);
                     }
-                    QueueManager.leaveQueue(var5, true);
-                    joined.add(var5.getName());
-                    var5.setMetadata(
-                            "ToppeBattlesLmsWaiting", new FixedMetadataValue(this.plugin, true));
-                    for (String var7 : joined) {
-                        Player var8 = Bukkit.getPlayer(var7);
-                        if (var8 != null) {
-                            this.plugin.sendMessage(
-                                    var8, "lms-joined", MapUtil.mapOf("<player>", var5.getName()));
+                    QueueManager.leaveQueue(player, true);
+                    joined.add(player.getName());
+                    player.setMetadata("ToppeBattlesLmsWaiting", new FixedMetadataValue(this.plugin, true));
+                    for (String playerName : joined) {
+                        Player targetPlayer = Bukkit.getPlayer(playerName);
+                        if (targetPlayer != null) {
+                            this.plugin.sendMessage(targetPlayer, "lms-joined",
+                                    MapUtil.mapOf("<player>", player.getName()));
                         }
                     }
                 }
-            } else if (var4[0].equalsIgnoreCase("setspawn")
-                    && PermissionsManager.hasPermission(var1, Permission.ADMIN)) {
-                this.plugin
-                        .getConfiguration()
-                        .set("lms.spawn", new SerializableLocation(var5.getLocation()));
+            } else if (args[0].equalsIgnoreCase("setspawn")
+                    && PermissionsManager.hasPermission(sender, Permission.ADMIN)) {
+                this.plugin.getConfiguration().set("lms.spawn", new SerializableLocation(player.getLocation()));
                 this.plugin.saveConfig();
-                var5.sendMessage(ChatColor.RED + "LMS spawn set!");
+                player.sendMessage(ChatColor.RED + "LMS spawn set!");
             }
         }
         return false;
     }
 
-    public static boolean tryToStart(CommandSender var0, String[] var1, StrikePractice var2) {
+    public static boolean tryToStart(CommandSender sender, String[] parts, StrikePractice plugin) {
         if (lms != null && lms.hasStarted()) {
-            if (var0 instanceof Player) {
-                var2.sendMessage(var0, "lms-already-started");
+            if (sender instanceof Player) {
+                plugin.sendMessage(sender, "lms-already-started");
             } else {
-                var0.sendMessage("LMS event has already started!");
+                sender.sendMessage("LMS event has already started!");
             }
             return false;
-        } else {
-            if (getSpawn(var2) == null) {
-                var0.sendMessage(ChatColor.RED + "Invalid lms spawn!");
+        }
+        if (getSpawn(plugin) == null) {
+            sender.sendMessage(ChatColor.RED + "Invalid lms spawn!");
+            return false;
+        }
+        if (joined.size() >= 2) {
+            BattleKit kit = BattleKit.getKit(parts[1]);
+            if (kit == null) {
+                sender.sendMessage(ChatColor.RED + "Invanlid kit!");
                 return false;
             }
-            if (joined.size() >= 2) {
-                BattleKit var7 = BattleKit.getKit(var1[1]);
-                if (var7 == null) {
-                    var0.sendMessage(ChatColor.RED + "Invanlid kit!");
-                    return false;
-                } else {
-                    Location var8 = getSpawn(var2);
-                    if (var8 != null && Bukkit.getWorld(var8.getWorld().getName()) != null) {
-                        lms = new LMS(joined, var7, var8, var2);
-                        lms.start();
-                        var0.sendMessage("Starting lms...");
-                        return true;
-                    } else {
-                        var0.sendMessage("The lms spawn is invalid!");
-                        return false;
-                    }
+            Location spawn = getSpawn(plugin);
+            if (spawn != null && Bukkit.getWorld(spawn.getWorld().getName()) != null) {
+                lms = new LMS(joined, kit, spawn, plugin);
+                lms.start();
+                sender.sendMessage("Starting lms...");
+                return true;
+            }
+            sender.sendMessage("The lms spawn is invalid!");
+            return false;
+        }
+        String message = "Can't start, there are under 2 players in the lms.";
+        sender.sendMessage(message);
+        if (sender instanceof ConsoleCommandSender) {
+            for (String playerName : joined) {
+                Player player = Bukkit.getPlayer(playerName);
+                if (player != null) {
+                    player.sendMessage(message);
+                    player.chat("/lms leave");
                 }
-            } else {
-                String var3 = "Can't start, there are under 2 players in the lms.";
-                var0.sendMessage(var3);
-                if (var0 instanceof ConsoleCommandSender) {
-                    for (String var5 : joined) {
-                        Player var6 = Bukkit.getPlayer(var5);
-                        if (var6 != null) {
-                            var6.sendMessage(var3);
-                            var6.chat("/lms leave");
-                        }
-                    }
-                }
-                return false;
             }
         }
+        return false;
     }
 }

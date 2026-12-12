@@ -6,7 +6,7 @@ import ga.strikepractice.menu.api.StrikeAction;
 import org.bukkit.event.inventory.ClickType;
 
 public class BackAction extends StrikeAction {
-    public BackAction(Menu var1, ClickType... var2) {
-        super(var1::goBack, var2);
+    public BackAction(Menu menu, ClickType... clickTypes) {
+        super(menu::goBack, clickTypes);
     }
 }

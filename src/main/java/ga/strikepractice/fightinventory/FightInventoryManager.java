@@ -13,72 +13,71 @@ import java.util.Map;
 import java.util.UUID;
 
 public class FightInventoryManager implements CommandExecutor {
-
     private static final Map<UUID, FightInventory> inventories = new HashMap<>();
 
     private static final Map<String, UUID> lastInventoryByName = new HashMap<>();
 
     private final StrikePractice plugin;
 
-    public FightInventoryManager(StrikePractice var1) {
-        this.plugin = var1;
+    public FightInventoryManager(StrikePractice plugin) {
+        this.plugin = plugin;
     }
 
-    public void saveInventory(FightInventory var1) {
-        if (var1 != null && var1.getUUID() != null) {
-            inventories.put(var1.getUUID(), var1);
+    public void saveInventory(FightInventory fightInventory) {
+        if (fightInventory != null && fightInventory.getUUID() != null) {
+            inventories.put(fightInventory.getUUID(), fightInventory);
             if (inventories.size() > 100) {
-                Iterator var2 = inventories.values().iterator();
-                while (var2.hasNext()) {
-                    FightInventory var3 = (FightInventory) var2.next();
-                    if (var3.createdLongTimeAgo()) {
-                        lastInventoryByName.remove(var1.getOwner(), var1.getUUID());
-                        var2.remove();
+                Iterator iterator = inventories.values().iterator();
+                while (iterator.hasNext()) {
+                    FightInventory savedInventory = (FightInventory) iterator.next();
+                    if (savedInventory.createdLongTimeAgo()) {
+                        lastInventoryByName.remove(fightInventory.getOwner(), fightInventory.getUUID());
+                        iterator.remove();
                     }
                 }
             }
         }
-        if (var1 != null && var1.getOwner() != null) {
-            lastInventoryByName.put(var1.getOwner(), var1.getUUID());
+        if (fightInventory != null && fightInventory.getOwner() != null) {
+            lastInventoryByName.put(fightInventory.getOwner(), fightInventory.getUUID());
         }
     }
 
-    public UUID getInventoryUUIDByName(String var1) {
-        return lastInventoryByName.get(var1);
+    public UUID getInventoryUUIDByName(String playerName) {
+        return lastInventoryByName.get(playerName);
     }
 
-    public UUID getInventoryUUID(Player var1) {
-        return this.getInventoryUUIDByName(var1.getName());
+    public UUID getInventoryUUID(Player player) {
+        return this.getInventoryUUIDByName(player.getName());
     }
 
-    public FightInventory getFightInventory(UUID var1) {
-        return inventories.getOrDefault(var1, null);
+    public FightInventory getFightInventory(UUID playerId) {
+        return inventories.getOrDefault(playerId, null);
     }
 
-    public boolean onCommand(CommandSender var1, Command var2, String var3, String[] var4) {
-        if (var1 instanceof Player) {
-            Player var5 = (Player) var1;
-            if (var4.length >= 1) {
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (sender instanceof Player) {
+            Player player = (Player) sender;
+            if (args.length >= 1) {
                 try {
-                    UUID var6 = UUID.fromString(var4[0]);
-                    FightInventory var10 = this.getFightInventory(var6);
-                    if (var10 == null) {
-                        this.plugin.sendMessage(var5, "invalid-inventory");
+                    UUID playerId = UUID.fromString(args[0]);
+                    FightInventory fightInventory = this.getFightInventory(playerId);
+                    if (fightInventory == null) {
+                        this.plugin.sendMessage(player, "invalid-inventory");
                         return true;
                     }
-                    var5.openInventory(var10.build(var5));
+                    player.openInventory(fightInventory.build(player));
                     return true;
-                } catch (IllegalArgumentException var9) {
-                    UUID var7 = this.getInventoryUUIDByName(var4[0]);
-                    if (var7 == null) {
-                        this.plugin.sendMessage(var5, "invalid-inventory");
+                } catch (IllegalArgumentException ignored) {
+                    UUID inventoryUUIDByName = this.getInventoryUUIDByName(args[0]);
+                    if (inventoryUUIDByName == null) {
+                        this.plugin.sendMessage(player, "invalid-inventory");
                         return true;
                     }
-                    FightInventory var8 = this.getFightInventory(var7);
-                    if (var8 == null) {
-                        this.plugin.sendMessage(var5, "invalid-inventory");
+                    FightInventory fightInventory = this.getFightInventory(inventoryUUIDByName);
+                    if (fightInventory == null) {
+                        this.plugin.sendMessage(player, "invalid-inventory");
                     } else {
-                        var5.openInventory(var8.build(var5));
+                        player.openInventory(fightInventory.build(player));
                     }
                     return true;
                 }

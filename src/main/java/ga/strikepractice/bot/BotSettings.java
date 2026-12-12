@@ -25,104 +25,75 @@ import java.util.Random;
 import java.util.Set;
 
 public final class BotSettings {
-
     private final List<BotProfile> profiles;
-
     private final ItemStack icon;
-
     private final PathfinderType pathfinderType;
-
     private final int cps;
-
     private final double reach;
-
     private final int attackDelay;
-
     private final String tagColor;
-
     private final int pathUpdateRate;
-
     private final double potMissChance;
-
     private final double hitMissChance;
-
     private final float searchRange;
-
     private final float speedModifier;
-
     private final long inventoryArrangeDelay;
-
     private final boolean criticalHits;
-
     private final double criticalHitChance;
-
     private final int critRequiredCombo;
-
     private final boolean strafe;
-
     private final int strafeRequiredCombo;
-
     private final double strafeMinDistance;
-
     private final double strafeMaxDistance;
-
     private final boolean fastPot;
-
     private final boolean wTap;
 
     public BotSettings(ConfigurationSection section) {
-        Set var10001 = section.getConfigurationSection("profiles").getKeys(false);
-        Iterable var2 = var10001;
-        BotSettings var11 = this;
-        Iterable var4 = var2;
-        ArrayList var5 = new ArrayList(CollectionsKt.collectionSizeOrDefault(var2, 10));
-        for (Object var8 : var4) {
-            String var9 = (String) var8;
-            ArrayList var12 = var5;
-            var12.add(new BotProfile(section.getConfigurationSection("profiles." + var9)));
+        Set profileNames = section.getConfigurationSection("profiles").getKeys(false);
+        Iterable pathfinders = profileNames;
+        BotSettings botSettings = this;
+        Iterable source = pathfinders;
+        ArrayList profiles = new ArrayList(CollectionsKt.collectionSizeOrDefault(pathfinders, 10));
+        for (Object rawString : source) {
+            String pathfinderName = (String) rawString;
+            ArrayList results = profiles;
+            results.add(new BotProfile(section.getConfigurationSection("profiles." + pathfinderName)));
         }
-        this.profiles = var5;
+        this.profiles = profiles;
         this.icon = section.getItemStack("icon");
-        String var10000 = section.getString("pathfinder", "CITIZENS");
-        var10000 = var10000.toUpperCase(Locale.ROOT);
-        String var16 = var10000;
-        PathfinderType var17;
+        String pathfinder = section.getString("pathfinder", "CITIZENS");
+        pathfinder = pathfinder.toUpperCase(Locale.ROOT);
+        String pathfinderType = pathfinder;
+        PathfinderType selectedPathfinderType;
         try {
-            var17 = PathfinderType.valueOf(var16);
-        } catch (IllegalArgumentException var13) {
-            var10000 = section.getCurrentPath();
-            String var23 = var10000;
-            String[] var18 = new String[] {"."};
-            var23 = (String) CollectionsKt.lastOrNull(StringsKt.split(var23, var18, false, 0));
-            if (var23 == null) {
-                var23 = "unknown";
+            selectedPathfinderType = PathfinderType.valueOf(pathfinderType);
+        } catch (IllegalArgumentException ignored) {
+            pathfinder = section.getCurrentPath();
+            String selectedType = pathfinder;
+            String[] parts = new String[] {"."};
+            selectedType = (String) CollectionsKt.lastOrNull(StringsKt.split(selectedType, parts, false, 0));
+            if (selectedType == null) {
+                selectedType = "unknown";
             }
-            String var19 = var23;
-            Bukkit.getLogger()
-                    .warning(
-                            "Invalid pathfinder type '"
-                                    + var16
-                                    + "' for bot '"
-                                    + var19
-                                    + "' in bots.yml. Valid values: "
-                                    + PathfinderType.values()
-                                    + " Falling back to CITIZENS.");
-            var17 = PathfinderType.dP;
+            String invalidType = selectedType;
+            Bukkit.getLogger().warning("Invalid pathfinder type '" + pathfinderType + "' for bot '" + invalidType
+                    + "' in bots.yml. Valid values: " + PathfinderType.values() + " Falling back to CITIZENS.");
+            selectedPathfinderType = PathfinderType.dP;
         }
-        this.pathfinderType = var17;
+        this.pathfinderType = selectedPathfinderType;
         this.cps = section.getInt("cps", 10);
         this.reach = section.getDouble("reach");
         this.attackDelay = section.getInt("attack-delay");
-        String var25 = section.getString("tag-color", "RED");
-        Intrinsics.checkNotNull(var25);
-        this.tagColor = var25;
+        String tagColor = section.getString("tag-color", "RED");
+        Intrinsics.checkNotNull(tagColor);
+        this.tagColor = tagColor;
         this.pathUpdateRate = section.getInt("path-update-rate");
         this.potMissChance = section.getDouble("miss-chance.potion");
         this.hitMissChance = section.getDouble("miss-chance.attack");
-        String var26 = section.getString("search-range", "200");
-        this.searchRange = Float.parseFloat(var26);
-        String var27 = section.getString("speed-modifier", "1.0");
-        this.speedModifier = Float.parseFloat(var27);
+        String searchRange = section.getString("search-range", "200");
+        this.searchRange = Float.parseFloat(searchRange);
+        String speedModifier = section.getString("speed-modifier", "1.0");
+        this.speedModifier = Float.parseFloat(speedModifier);
         this.inventoryArrangeDelay = section.getLong("inventory-arrange-delay", 2000L);
         this.criticalHits = section.getBoolean("critical-hits.enabled");
         this.criticalHitChance = section.getDouble("critical-hits.chance");
@@ -220,46 +191,42 @@ public final class BotSettings {
     }
 
     public final NPC createNPC(Location location) {
-        NPC var10000 =
-                this.profiles
-                        .get(new Random().nextInt(this.profiles.size()))
-                        .spawnNPC(this.tagColor);
-        if (var10000 == null) {
+        NPC npc = this.profiles.get(new Random().nextInt(this.profiles.size())).spawnNPC(this.tagColor);
+        if (npc == null) {
             return null;
         }
-        NPC var2 = var10000;
-        AITrait var3 = (AITrait) var2.getOrAddTrait(CombatVersion.current().getTraitClass());
-        var3.applySettings(this);
+        NPC createdNpc = npc;
+        AITrait aiTrait = (AITrait) createdNpc.getOrAddTrait(CombatVersion.current().getTraitClass());
+        aiTrait.applySettings(this);
         if (!location.getChunk().isLoaded()) {
             location.getChunk().load();
         }
-        var2.spawn(location);
-        this.applyToNPC(var2);
-        return var2;
+        createdNpc.spawn(location);
+        this.applyToNPC(createdNpc);
+        return createdNpc;
     }
 
     public final void applyToNPC(NPC npc) {
-        NavigatorParameters var2 = npc.getNavigator().getLocalParameters();
-        var2.attackRange(this.reach);
-        var2.range(this.searchRange);
-        var2.speedModifier(this.speedModifier);
-        var2.updatePathRate(this.pathUpdateRate);
+        NavigatorParameters navigatorParameters = npc.getNavigator().getLocalParameters();
+        navigatorParameters.attackRange(this.reach);
+        navigatorParameters.range(this.searchRange);
+        navigatorParameters.speedModifier(this.speedModifier);
+        navigatorParameters.updatePathRate(this.pathUpdateRate);
         switch (this.pathfinderType) {
             case dO:
-                var2.useNewPathfinder(false);
+                navigatorParameters.useNewPathfinder(false);
                 break;
             case dQ:
             case dP:
-                var2.useNewPathfinder(true);
+                navigatorParameters.useNewPathfinder(true);
         }
         if (CombatVersion.current() == CombatVersion.dX) {
-            var2.attackDelayTicks(this.attackDelay);
+            navigatorParameters.attackDelayTicks(this.attackDelay);
         } else if (npc.isSpawned() && npc.getEntity() instanceof Player) {
-            Entity var10000 = npc.getEntity();
-            Intrinsics.checkNotNull(
-                    var10000, "null cannot be cast to non-null type org.bukkit.entity.Player");
-            Player var3 = (Player) var10000;
-            if (var3.isValid()) {
+            Entity entity = npc.getEntity();
+            Intrinsics.checkNotNull(entity, "null cannot be cast to non-null type org.bukkit.entity.Player");
+            Player player = (Player) entity;
+            if (player.isValid()) {
                 ;
             }
         }

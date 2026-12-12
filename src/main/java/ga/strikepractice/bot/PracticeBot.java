@@ -16,8 +16,8 @@ public abstract class PracticeBot {
     }
 
     public Player getBukkitEntity() {
-        Entity var1 = this.npc != null ? this.npc.getEntity() : null;
-        return var1 != null ? (Player) var1 : null;
+        Entity entity = this.npc != null ? this.npc.getEntity() : null;
+        return entity != null ? (Player) entity : null;
     }
 
     public abstract void destroy();
