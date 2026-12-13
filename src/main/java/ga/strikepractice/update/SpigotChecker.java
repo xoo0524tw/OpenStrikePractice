@@ -103,7 +103,7 @@ public class SpigotChecker {
                     prefix = prefix
                             + "\nIf you're using a leaked version, consider purchasing the StrikePractice update. You will also receive good support and support the developer ;)";
                 }
-                JoinMessages.getMessages().put(prefix, JoinMessages.MessageType.UPDATE_AVAILABLE);
+                JoinMessages.getMessages().put(prefix, JoinMessages.MessageType.UPDATE);
                 ChangeLogFetcher.fetchChangelog();
                 JoinMessages.broadcastToOnlineAdmins();
                 return true;

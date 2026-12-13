@@ -1,21 +1,22 @@
 package ga.strikepractice.data.sql;
 
-import kotlin.jdk7.AutoCloseableKt;
+import ga.strikepractice.utils.CheckedFailure;
+
 import kotlin.jvm.functions.Function1;
 
 import java.sql.Connection;
+import java.sql.SQLException;
+
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
 
 public final class SQLDatabaseQuerierKt {
     public static final <T> T withConnection(MySQL mySQL, Function1<? super Connection, ? extends T> block) {
-        java.sql.Connection connection = mySQL.getConnection();
-        Throwable primaryFailure = null;
-        try {
-            return (T) block.invoke(connection);
-        } catch (Throwable failure) {
-            primaryFailure = failure;
-            throw failure;
-        } finally {
-            AutoCloseableKt.closeFinally(connection, primaryFailure);
+        checkNotNullParameter(mySQL, "<this>");
+        checkNotNullParameter(block, "block");
+        try (Connection connection = mySQL.getConnection()) {
+            return block.invoke(connection);
+        } catch (SQLException failure) {
+            throw CheckedFailure.propagate(failure);
         }
     }
 }

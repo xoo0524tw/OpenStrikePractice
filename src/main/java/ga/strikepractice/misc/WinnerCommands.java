@@ -80,7 +80,7 @@ public class WinnerCommands implements Listener {
 
         @EventHandler
         public void onPartyVsBotsEnd(PartyVsBotsEndEvent event) {
-            if (event.getWinners() != PartyVsBotsEndEvent.Winners.tY) {
+            if (event.getWinners() != PartyVsBotsEndEvent.Winners.PLAYERS) {
                 return;
             }
 

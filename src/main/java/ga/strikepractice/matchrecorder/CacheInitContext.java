@@ -2,11 +2,12 @@ package ga.strikepractice.matchrecorder;
 
 import ga.strikepractice.StrikePractice;
 
-
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
 
 public final class CacheInitContext {
     private final StrikePractice plugin;
@@ -18,6 +19,8 @@ public final class CacheInitContext {
 
     public CacheInitContext(StrikePractice plugin, long daysToRemove, Map<UUID, List<RecordedMatch>> recordedDuels,
             int loadedMatches, int removedMatches, boolean stopTask) {
+        checkNotNullParameter(plugin, "plugin");
+        checkNotNullParameter(recordedDuels, "recordedDuels");
         this.plugin = plugin;
         this.daysToRemove = daysToRemove;
         this.recordedDuels = recordedDuels;
@@ -88,6 +91,8 @@ public final class CacheInitContext {
 
     public final CacheInitContext copy(StrikePractice plugin, long daysToRemove,
             Map<UUID, List<RecordedMatch>> recordedDuels, int loadedMatches, int removedMatches, boolean stopTask) {
+        checkNotNullParameter(plugin, "plugin");
+        checkNotNullParameter(recordedDuels, "recordedDuels");
         return new CacheInitContext(plugin, daysToRemove, recordedDuels, loadedMatches, removedMatches, stopTask);
     }
 

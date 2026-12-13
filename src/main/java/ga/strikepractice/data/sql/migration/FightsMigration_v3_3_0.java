@@ -33,7 +33,7 @@ public final class FightsMigration_v3_3_0 {
                         Bukkit.getLogger().warning(warning);
                         Bukkit.getLogger().warning("");
                         Bukkit.getLogger().warning("--------------");
-                        JoinMessages.getMessages().put(warning, JoinMessages.MessageType.WARNING);
+                        JoinMessages.getMessages().put(warning, JoinMessages.MessageType.ALWAYS);
                     }
                 }
             } catch (Exception failure) {

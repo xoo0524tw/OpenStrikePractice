@@ -5,7 +5,14 @@ import ga.strikepractice.bot.ai.modern.ModernTrait;
 import ga.strikepractice.utils.VersionUtil;
 
 public enum CombatVersion {
-    dX(LegacyTrait.class), dY(ModernTrait.class);
+    LEGACY(LegacyTrait.class),
+    MODERN(ModernTrait.class);
+
+    // Keep field references from plugins compiled against earlier builds.
+    @Deprecated
+    public static final CombatVersion dX = LEGACY;
+    @Deprecated
+    public static final CombatVersion dY = MODERN;
 
     private final Class<? extends AITrait> traitClass;
 
@@ -14,7 +21,7 @@ public enum CombatVersion {
     }
 
     public static CombatVersion current() {
-        return VersionUtil.isBelow(1, 9, 0) ? dX : dY;
+        return VersionUtil.isBelow(1, 9, 0) ? LEGACY : MODERN;
     }
 
     public Class<? extends AITrait> getTraitClass() {

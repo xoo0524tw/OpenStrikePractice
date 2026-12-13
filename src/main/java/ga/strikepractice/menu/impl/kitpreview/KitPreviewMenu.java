@@ -18,7 +18,7 @@ public class KitPreviewMenu extends SingularMenu {
     }
 
     private KitPreviewMenu(FileConfiguration config, BattleKit kit, Player player) {
-        super(config.getString("general.title"), player, MenuSize.SIX_ROWS);
+        super(config.getString("general.title"), player, MenuSize.SEXTUPLE);
         this.kit = kit;
         for (String key : config.getConfigurationSection("general.base-buttons").getKeys(false)) {
             this.loadButton(config.getConfigurationSection("general.base-buttons." + key));

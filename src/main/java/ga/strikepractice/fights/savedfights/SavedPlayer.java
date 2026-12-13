@@ -12,6 +12,8 @@ import org.bukkit.Bukkit;
 import java.io.Serializable;
 import java.util.UUID;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 @APIClass
 public final class SavedPlayer implements Serializable {
     public static final SavedPlayer.Companion Companion = new SavedPlayer.Companion();
@@ -45,6 +47,9 @@ public final class SavedPlayer implements Serializable {
 
     public SavedPlayer(String name, UUID uuid, FightInventory fightInventory,
             FightStatistics fightStatistics, int oldElo, int newElo) {
+        checkNotNullParameter(name, "name");
+        checkNotNullParameter(uuid, "uuid");
+        checkNotNullParameter(fightInventory, "fightInventory");
         this.name = name;
         this.uuid = uuid;
         this.fightInventory = fightInventory;

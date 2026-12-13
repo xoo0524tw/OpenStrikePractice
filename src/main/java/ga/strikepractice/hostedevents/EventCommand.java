@@ -40,13 +40,13 @@ public class EventCommand implements CommandExecutor, TabCompleter {
     }
 
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        boolean hasPermission = PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_ANYKIT);
+        boolean hasPermission = PermissionsManager.hasPermission(sender, Permission.HOST_EVENT_KIT);
         if (args.length > 0) {
             if (this.isOnCooldown(sender, args[0])) {
                 return true;
             }
             if (args[0].equalsIgnoreCase("brackets")) {
-                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_BRACKETS)) {
+                if (PermissionsManager.hasPermission(sender, Permission.AUTOMATIC_BRACKETS)) {
                     if (BracketsCommand.brackets != null) {
                         this.plugin.sendMessage(sender, "brackets-already-started");
                     } else if (sender instanceof Player && args.length < 2) {
@@ -72,7 +72,7 @@ public class EventCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (args[0].equalsIgnoreCase("sumo")) {
-                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_SUMO)) {
+                if (PermissionsManager.hasPermission(sender, Permission.AUTOMATIC_SUMO)) {
                     if (SumoCommand.sumo != null) {
                         this.plugin.sendMessage(sender, "sumo-already-started");
                     } else {
@@ -95,7 +95,7 @@ public class EventCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (args[0].equalsIgnoreCase("koth")) {
-                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_KOTH)) {
+                if (PermissionsManager.hasPermission(sender, Permission.AUTOMATIC_KOTH)) {
                     if (!KOTHCommand.open && (KOTHCommand.koth == null || !KOTHCommand.koth.hasStarted())) {
                         PlayerHostEvent event = new PlayerHostEvent(args[0], sender);
                         Bukkit.getPluginManager().callEvent(event);
@@ -123,7 +123,7 @@ public class EventCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (args[0].equalsIgnoreCase("lms")) {
-                if (PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_LMS)) {
+                if (PermissionsManager.hasPermission(sender, Permission.AUTOMATIC_LMS)) {
                     if (!LMSCommand.open && (LMSCommand.lms == null || !LMSCommand.lms.hasStarted())) {
                         if (sender instanceof Player && args.length < 2) {
                             Player player = (Player) sender;
@@ -151,7 +151,7 @@ public class EventCommand implements CommandExecutor, TabCompleter {
                 return true;
             }
             if (args[0].equalsIgnoreCase("juggernaut")) {
-                if (!PermissionsManager.hasPermission(sender, Permission.HOSTEVENT_JUGGERNAUT)) {
+                if (!PermissionsManager.hasPermission(sender, Permission.AUTOMATIC_JUGGERNUT)) {
                     this.plugin.sendMessage(sender, "no-permission");
                     return true;
                 }

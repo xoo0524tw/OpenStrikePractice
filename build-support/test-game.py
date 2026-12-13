@@ -2,6 +2,7 @@
 
 import argparse
 import importlib.util
+import io
 import json
 import os
 import re
@@ -73,6 +74,7 @@ class Client:
         self.open = False
         self.lines = []
         self.positions = []
+        self.windows = {}
         self.send(0, vi(47) + string("localhost") + struct.pack(">H", port) + vi(2))
         self.send(0, string(name))
         threading.Thread(target=self.read, daemon=True).start()
@@ -128,6 +130,8 @@ class Client:
                     line = re.sub("§.", "", plain(json.loads(text(data))))
                     self.lines.append(line)
                     report(self.name, pid, line)
+                elif pid == 48 and args.editor and data[0] != 0:
+                    self.windows[data[0]] = window_items(data[1:])
                 elif pid == 8:
                     self.xyz = struct.unpack(">ddd", data[:24])
                     self.positions.append(self.xyz)
@@ -171,6 +175,13 @@ def configure(folder, args):
     content = content.replace(
         "map-selector:\n  enabled: true", "map-selector:\n  enabled: false"
     ).replace("autostack-arenas-on-enable: 2", "autostack-arenas-on-enable: 0")
+    if args.replay_errors == "file":
+        content += "\nforce-replay-file-storage: true\n"
+        matches = cfg.parent / "matches"
+        matches.mkdir(exist_ok=True)
+        (matches / "invalid.yml").write_text("match: invalid\n", encoding="utf8")
+    if args.events:
+        content = content.replace("  timer: 300", "  timer: 7")
     if args.bin:
         content = content.replace("mysql: false", "mysql: true").replace(
             "host: localhost", "host: 127.0.0.1"
@@ -181,6 +192,125 @@ def configure(folder, args):
         content = content.replace("save-all-fights: false", "save-all-fights: true")
     cfg.write_text(content, encoding="utf8")
     return int(re.search("server-port=(\\d+)", props.read_text())[1])
+
+
+def create_arena(red, console, arena):
+    red.cmd("arena create " + arena)
+    for name, x, y, z in [
+        ("center", 0, 64, 0),
+        ("corner1", -10, 60, -10),
+        ("corner2", 10, 75, 10),
+        ("pos1", -4, 64, 0),
+        ("pos2", 4, 64, 0),
+    ]:
+        console(f"tp RedTest {x} {y} {z}")
+        red.cmd(f"arena {name} {arena}")
+    red.cmd("arena clearkits " + arena)
+    red.cmd(f"arena toggle {arena} true")
+    red.cmd("arena info " + arena)
+
+
+def expect(client, start, *markers):
+    for marker in markers:
+        if not any(marker in line for line in client.lines[start:]):
+            raise AssertionError(f"{client.name} did not receive {marker}")
+
+
+def disconnect(*clients):
+    for client in clients:
+        client.closing = True
+        client.s.shutdown(socket.SHUT_RDWR)
+        client.s.close()
+
+
+def join_party(owner, member):
+    owner.cmd("party create")
+    owner.cmd("party invite " + member.name)
+    member.cmd("party join " + owner.name)
+
+
+def party_matches(red, blue, console, port):
+    join_party(red, blue)
+    for kind, result in (("ffa", "RedTest won the FFA!"), ("split", "Your team won!")):
+        start = len(red.lines)
+        red.cmd("party " + kind + " nodebuff", 9)
+        console("kill BlueTest", 9)
+        expect(red, start, "FIGHT!", result)
+    red.cmd("party disband")
+    green, gold = Client("GreenTest", port), Client("GoldTest", port)
+    time.sleep(4)
+    join_party(red, green)
+    join_party(blue, gold)
+    players = (red, green, blue, gold)
+    starts = [len(client.lines) for client in players]
+    red.cmd("party match BlueTest nodebuff", 2)
+    blue.cmd("party match RedTest", 10)
+    console("kill BlueTest", 2)
+    console("kill GoldTest", 9)
+    for index, client in enumerate(players):
+        result = "Your team won!" if index < 2 else "Your team lost!"
+        expect(client, starts[index], "Party vs Party", "FIGHT!", result)
+    red.cmd("party disband")
+    blue.cmd("party disband")
+    red.cmd("arena kits lab nodebuff")
+    red.cmd("arena ffa lab")
+    start = len(red.lines)
+    red.cmd("arena info lab")
+    expect(red, start, "FFA: true", "Kits: nodebuff")
+    disconnect(*players)
+
+
+def ffa_restart(port, console):
+    red, blue = Client("RedTest", port), Client("BlueTest", port)
+    time.sleep(5)
+    red.cmd("ffaarena lab nodebuff")
+    blue.cmd("lab", 5)
+    expect(red, 0, "FIGHT!")
+    expect(blue, 0, "FIGHT!")
+    start = len(blue.lines)
+    console("kill BlueTest", 7)
+    expect(blue, start, "FIGHT!")
+    for client in (red, blue):
+        if client.xyz != (0.5, 64.0, 0.5):
+            raise AssertionError(f"FFA spawn: {client.xyz}")
+    disconnect(red, blue)
+
+
+def hosted_events(red, blue, console):
+    for arena in ("sumoevent", "brackets"):
+        create_arena(red, console, arena)
+    for event, setup, kit, result in [
+        ("sumo", "setlobby", "sumo", "Winner: RedTest"),
+        ("brackets", "setlobby", "nodebuff", "RedTest won brackets!"),
+        ("juggernaut", "setspawn", "RedTest nodebuff nodebuff", "The juggernaut was eliminated"),
+        ("koth", None, "nodebuff", "won KOTH!"),
+        ("lms", "setspawn", "nodebuff", "RedTest won LMS!"),
+    ]:
+        start = len(red.lines)
+        if setup:
+            console("tp RedTest -4 64 0")
+            red.cmd(f"{event} {setup}")
+        else:
+            for command, x, y, z in [
+                ("spawn1", -4, 64, 0), ("spawn2", 4, 64, 0),
+                ("corner1", -6, 60, -3), ("corner2", -2, 68, 3),
+            ]:
+                console(f"tp RedTest {x} {y} {z}")
+                red.cmd("koth " + command)
+        red.cmd(event + " open")
+        red.cmd(event + " join")
+        blue.cmd(event + " join")
+        red.cmd(event + " start " + kit, 20)
+        if event == "lms":
+            disconnect(blue)
+            time.sleep(9)
+        elif event == "juggernaut":
+            console("kill RedTest", 11)
+        elif event != "koth":
+            console("kill BlueTest", 11)
+        red.cmd(event + " stop", 3)
+        expect(red, start, "FIGHT!", result)
+    disconnect(red)
 
 
 def play(port, console):
@@ -197,19 +327,16 @@ def play(port, console):
     console("tp RedTest 0 64 0", 1.5)
     console("fill -12 63 -12 12 63 12 stone")
     console("tp RedTest 0 64 0")
-    red.cmd("arena create lab")
-    for name, x, y, z in [
-        ("center", 0, 64, 0),
-        ("corner1", -10, 60, -10),
-        ("corner2", 10, 75, 10),
-        ("pos1", -4, 64, 0),
-        ("pos2", 4, 64, 0),
-    ]:
-        console(f"tp RedTest {x} {y} {z}")
-        red.cmd("arena " + name + " lab")
-    red.cmd("arena clearkits lab")
-    red.cmd("arena toggle lab true")
-    red.cmd("arena info lab")
+    create_arena(red, console, "lab")
+    if args.parties:
+        party_matches(red, blue, console, port)
+        return
+    if args.events:
+        hosted_events(red, blue, console)
+        return
+    if args.extended:
+        extended(red, blue, console)
+        return
     red.cmd("queue nodebuff")
     blue.cmd("queue nodebuff", 9)
     console("kill BlueTest", 9)
@@ -235,6 +362,8 @@ def play(port, console):
     time.sleep(1)
     console(f"testforblock {x} {y} {z} cobblestone")
     blue.cmd("surrender", 9)
+    # Both clients return to spawn after the match. Reload the arena chunk before querying it.
+    console(f"tp RedTest {x} {y+2} {z}", 1.5)
     console(f"testforblock {x} {y} {z} air")
     red.cmd("arena info lab")
     console("papi parse RedTest %strikepractice_wins%")
@@ -254,13 +383,159 @@ def play(port, console):
         or sum("DEFEAT" in line for line in blue.lines) != 3
     ):
         raise AssertionError("Unexpected match results")
-    for client in (red, blue):
-        client.closing = True
-        client.s.shutdown(socket.SHUT_RDWR)
-        client.s.close()
+    disconnect(red, blue)
 
 
-def server(folder, port, restart=False):
+def window_items(data):
+    """Decode protocol 47 Window Items, retaining the item NBT for comparison."""
+    stream = io.BytesIO(data)
+
+    def read(size):
+        value = stream.read(size)
+        if len(value) != size:
+            raise ValueError("Truncated window items")
+        return value
+
+    def length():
+        return int.from_bytes(read(2), "big")
+
+    def payload(tag):
+        if tag in range(1, 7):
+            return read((1, 2, 4, 8, 4, 8)[tag - 1])
+        if tag in (7, 11):
+            return read(int.from_bytes(read(4), "big") * (1 if tag == 7 else 4))
+        if tag == 8:
+            return read(length())
+        if tag == 9:
+            element = read(1)[0]
+            return tuple(payload(element) for _ in range(int.from_bytes(read(4), "big")))
+        if tag == 10:
+            result = {}
+            while child := read(1)[0]:
+                name = read(length())
+                result[name] = (child, payload(child))
+            return result
+        raise ValueError(f"Unexpected NBT type {tag}")
+
+    items = []
+    for _ in range(length()):
+        item = int.from_bytes(read(2), "big", signed=True)
+        if item == -1:
+            items.append(None)
+            continue
+        count, damage = struct.unpack(">Bh", read(3))
+        tag = read(1)[0]
+        if tag:
+            read(length())
+        items.append((item, count, damage, payload(tag) if tag else None))
+    if stream.read(1):
+        raise ValueError("Unexpected trailing slot data")
+    return items
+
+
+def editor(port, console, saved=None):
+    console("op RedTest")
+    red = Client("RedTest", port)
+    time.sleep(4)
+    if saved is None:
+        console("tp RedTest 0 64 0", 1.5)
+        console("fill -3 63 -3 3 63 3 stone")
+        console("tp RedTest 0 64 0", 1)
+        console("setblock 2 64 0 anvil")
+        red.cmd("kiteditor setediting")
+        expect(red, 0, "new editing place")
+        red.send(13, bytes([red.window]))
+        time.sleep(0.5)
+    red.cmd("kiteditor nodebuff", 2)
+
+    def layout(action):
+        before = len(red.lines)
+        previous = getattr(red, "window", None)
+        action()
+        for _ in range(100):
+            current = getattr(red, "window", None)
+            if current != previous and current in red.windows:
+                expect(red, before, "Managing Kit Layout")
+                slots = red.windows[current]
+                if len(slots) != 72:
+                    raise AssertionError(len(slots))
+                report("Layout", current, [item[:3] if item else None for item in slots[63:]])
+                return slots
+            time.sleep(0.05)
+        raise AssertionError(("layout not opened", red.xyz, red.lines[before:]))
+
+    def anvil():
+        position = (2 << 38) | (64 << 26)
+        red.send(8, struct.pack(">QBhBBB", position, 1, -1, 8, 16, 8))
+
+    slots = layout(anvil)
+    if saved is None:
+        saved = slots[36:]
+        if not saved[27] or not saved[28] or saved[27] == saved[28]:
+            raise AssertionError("Expected two different hotbar items")
+        saved[27], saved[28] = saved[28], saved[27]
+        red.send(13, bytes([red.window]))
+        time.sleep(0.5)
+        # Number key 2 swaps the first hotbar slot with the second.
+        red.send(14, struct.pack(">BhBhBh", 0, 36, 1, 1, 2, -1))
+        time.sleep(0.5)
+        if layout(anvil)[36:] != saved:
+            raise AssertionError("Hotbar swap failed")
+        before = len(red.lines)
+        slots = layout(lambda: red.send(14, struct.pack(">BhBhBh", red.window, 0, 0, 2, 0, -1)))
+        expect(red, before, "Kit saved!")
+        if not slots[9] or slots[9][0] != 54:
+            raise AssertionError("Missing load button after save")
+    else:
+        if not slots[9] or slots[9][0] != 54:
+            raise AssertionError("Missing load button after restart")
+        if slots[36:] == saved:
+            raise AssertionError("Saved layout already present before load click")
+        slots = layout(lambda: red.send(14, struct.pack(">BhBhBh", red.window, 9, 0, 1, 0, -1)))
+        if slots[36:] != saved:
+            raise AssertionError(("Saved layout mismatch", [i for i, item in enumerate(saved) if slots[i+36] != item]))
+        report("Reloaded all 36 inventory slots including item NBT")
+    red.send(13, bytes([red.window]))
+    time.sleep(0.5)
+    red.cmd("kiteditor leave")
+    disconnect(red)
+    return saved
+
+
+def extended(red, blue, console):
+    for command, title in (("kiteditor", "Edit Kits"), ("customkit", "Custom Kit")):
+        before = len(red.lines)
+        red.cmd(command, 1.5)
+        if title not in red.lines[before:]:
+            raise AssertionError(command)
+        red.send(13, bytes([red.window]))
+        time.sleep(0.5)
+    red.cmd("queue nodebuffelo")
+    blue.cmd("queue nodebuffelo")
+    if not any("You need 10 kills" in line for line in blue.lines):
+        raise AssertionError("ranked kill requirement")
+    console("op BlueTest")
+    blue.cmd("queue nodebuffelo", 11)
+    blue.cmd("surrender", 9)
+    for client, result in ((red, "VICTORY"), (blue, "DEFEAT")):
+        if not any(result in line for line in client.lines):
+            raise AssertionError("ranked result: " + client.name)
+    before = len(red.lines)
+    red.cmd("botduel 1 nodebuff", 2)
+    if "Bot Difficulty" not in red.lines[before:]:
+        raise AssertionError("bot difficulty menu")
+    # Protocol 47. Left-click the easy difficulty icon with an empty cursor.
+    red.send(14, struct.pack(">BhBhBh", red.window, 1, 0, 1, 0, -1))
+    time.sleep(9)
+    console("npc list")
+    red.cmd("surrender", 7)
+    for marker in ("1v1 vs BOT_RedTest", "FIGHT!", "Winner: BOT_RedTest", "Loser: RedTest"):
+        if not any(marker in line for line in red.lines[before:]):
+            raise AssertionError(marker)
+    disconnect(red, blue)
+
+
+def server(folder, port, restart=False, saved=None):
     path = folder / ("restart.log" if restart else "integration.log")
     with (
         path.open("wb") as log,
@@ -307,7 +582,21 @@ def server(folder, port, restart=False):
                     raise RuntimeError("Spigot exited")
             else:
                 raise TimeoutError("Spigot")
-            if restart:
+            if args.replay_errors:
+                if args.replay_errors == "file" or restart:
+                    for _ in range(120):
+                        if replay_error_marker() in path.read_text(encoding="utf8", errors="replace"):
+                            break
+                        time.sleep(0.25)
+                    else:
+                        raise AssertionError(f"Replay cleanup did not finish in {path}")
+                else:
+                    time.sleep(3)
+            elif args.editor:
+                saved = editor(port, console, saved)
+            elif restart and args.parties:
+                ffa_restart(port, console)
+            elif restart:
                 console("op RedTest")
                 red = Client("RedTest", port)
                 time.sleep(5)
@@ -322,16 +611,26 @@ def server(folder, port, restart=False):
                 for replay in ids:
                     start = len(red.positions)
                     before = len(red.lines)
-                    red.cmd("playback " + replay + " killcam 5", 12)
+                    red.cmd("playback " + replay + " killcam 5")
+                    deadline = time.monotonic() + 35
+                    while True:
+                        messages = "\n".join(red.lines[before:])
+                        if re.search(
+                            r"Winner\(s\):\s*RedTest.*?Loser\(s\):\s*BlueTest",
+                            messages,
+                            re.DOTALL,
+                        ):
+                            break
+                        if time.monotonic() >= deadline:
+                            raise AssertionError(f"Missing result for replay {replay}: {messages}")
+                        time.sleep(0.2)
                     if (0.5, 64.0, 0.5) not in red.positions[start:]:
                         raise AssertionError("replay after restart")
-                    messages = "\n".join(red.lines[before:])
-                    if not re.search(
-                        r"Winner\(s\):\s*RedTest.*?Loser\(s\):\s*BlueTest",
-                        messages,
-                        re.DOTALL,
-                    ):
-                        raise AssertionError(messages)
+                    # The results arrive before the delayed return to spawn.
+                    while red.xyz == (0.5, 64.0, 0.5):
+                        if time.monotonic() >= deadline:
+                            raise AssertionError(f"Replay did not release the arena: {replay}")
+                        time.sleep(0.2)
                     for winner, owner in [(1, "RedTest"), (0, "BlueTest")]:
                         query = (
                             "SELECT player_data FROM strikepractice.fight_players p JOIN strikepractice.fights f "
@@ -370,7 +669,7 @@ def server(folder, port, restart=False):
         or re.search(r"ERROR|Exception|Caused by:|Error:", log)
     ):
         raise AssertionError(path)
-    if not restart:
+    if not restart and not (args.extended or args.parties or args.events or args.editor or args.replay_errors):
         if log.count("Successfully found the block at") != 2:
             raise AssertionError("block placement or rollback")
         if (
@@ -378,6 +677,21 @@ def server(folder, port, restart=False):
             or not re.search(r"INFO\]: 0$", log, re.MULTILINE)
         ):
             raise AssertionError("PlaceholderAPI")
+
+    return saved
+
+
+def replay_error_marker():
+    if args.replay_errors == "file":
+        return "Deleted an invalid replay file in matches folder: invalid.yml"
+    return "Deleted an invalid replay file in replays database: invalid"
+
+
+def wait_for_backup_minute():
+    # Backup directory names only have minute precision.
+    stamp = time.strftime("%m-%d-%H.%M")
+    if (folder / "plugins/StrikePractice/backups" / stamp / "config.yml").exists():
+        time.sleep(61 - time.localtime().tm_sec)
 
 
 def sql(query):
@@ -405,6 +719,12 @@ parser.add_argument("--plugin", type=Path, required=True)
 parser.add_argument("--extra", type=Path, nargs="+", required=True)
 parser.add_argument("--bin", type=Path, required=True)
 parser.add_argument("--accept-eula", action="store_true", required=True)
+modes = parser.add_mutually_exclusive_group()
+modes.add_argument("--replay-errors", choices=("file", "database"))
+modes.add_argument("--editor", action="store_true")
+modes.add_argument("--extended", action="store_true")
+modes.add_argument("--events", action="store_true")
+modes.add_argument("--parties", action="store_true")
 args = parser.parse_args()
 flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 folder = smoke.prepare(args)
@@ -447,7 +767,7 @@ try:
         sql(
             f"CREATE DATABASE strikepractice; CREATE USER 'practice'@'127.0.0.1' IDENTIFIED BY '{password}'; GRANT ALL ON strikepractice.* TO 'practice'@'127.0.0.1'"
         )
-    server(folder, port)
+    saved = server(folder, port)
 
     def verify_db():
         for table, n in {
@@ -463,9 +783,35 @@ try:
             if actual != n:
                 raise AssertionError(table)
 
-    verify_db()
-    server(folder, port, True)
-    verify_db()
+    if args.replay_errors == "file":
+        if (folder / "plugins/StrikePractice/matches/invalid.yml").exists():
+            raise AssertionError("Invalid replay file still present")
+        print(replay_error_marker())
+    elif args.replay_errors == "database":
+        sql("INSERT INTO strikepractice.replays (replay_id, name, replay_data) "
+            "VALUES ('a3333333-1234-4567-8abc-000000000001', 'invalid', 'match: invalid')")
+        wait_for_backup_minute()
+        server(folder, port, True)
+        if int(sql("SELECT COUNT(*) FROM strikepractice.replays").splitlines()[1]) != 0:
+            raise AssertionError("Invalid replay row still present")
+        print(replay_error_marker())
+    elif args.editor:
+        if saved is None:
+            raise AssertionError("Editor did not save a layout")
+        wait_for_backup_minute()
+        server(folder, port, True, saved)
+    elif args.extended:
+        result = sql("SELECT username, elo_nodebuffelo FROM strikepractice.stats")
+        ratings = dict(row.split() for row in result.splitlines()[1:])
+        print("Saved Elo", ratings)
+        if ratings != {"RedTest": "1008", "BlueTest": "992"}:
+            raise AssertionError("ranked Elo after shutdown")
+    elif args.parties:
+        server(folder, port, True)
+    elif not args.events:
+        verify_db()
+        server(folder, port, True)
+        verify_db()
     print("PASS")
 finally:
     if db.poll() is None:

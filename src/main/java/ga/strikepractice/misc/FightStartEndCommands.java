@@ -30,6 +30,8 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class FightStartEndCommands implements Listener {
     public static final FightStartEndCommands.CommandContext Companion = new FightStartEndCommands.CommandContext();
 
@@ -40,12 +42,14 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onDuelStart(DuelStartEvent event) {
+        checkNotNullParameter(event, "e");
         Companion.executeStartCommands(event.getPlayer1());
         Companion.executeStartCommands(event.getPlayer2());
     }
 
     @EventHandler
     public final void onPartyFFAStart(PartyFFAStartEvent event) {
+        checkNotNullParameter(event, "e");
         for (Player player : event.getParty().getPlayers()) {
             Companion.executeStartCommands(player);
         }
@@ -53,6 +57,7 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onPartySplitStart(PartySplitStartEvent event) {
+        checkNotNullParameter(event, "e");
         for (Player player : event.getParty().getPlayers()) {
             Companion.executeStartCommands(player);
         }
@@ -60,6 +65,7 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onPartyVsPartyStart(PartyVsPartyStartEvent event) {
+        checkNotNullParameter(event, "e");
         for (Player player : event.getChallangerParty().getPlayers()) {
             Companion.executeStartCommands(player);
         }
@@ -70,6 +76,7 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onDuelEnd(DuelEndEvent event) {
+        checkNotNullParameter(event, "e");
         Player player = PlayerUtil.getPlayer(event.getFight().getP1());
         if (player != null) {
             Companion.executeEndCommands(player);
@@ -82,6 +89,7 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onPartyFFAEnd(PartyFFAEndEvent event) {
+        checkNotNullParameter(event, "e");
         for (Player player : event.getParty().getPlayers()) {
             Companion.executeEndCommands(player);
         }
@@ -89,6 +97,7 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onPartySplitEnd(PartySplitEndEvent event) {
+        checkNotNullParameter(event, "e");
         for (Player player : event.getParty().getPlayers()) {
             Companion.executeEndCommands(player);
         }
@@ -96,6 +105,7 @@ public final class FightStartEndCommands implements Listener {
 
     @EventHandler
     public final void onPartyVsPartyEnd(PartyVsPartyEndEvent event) {
+        checkNotNullParameter(event, "e");
         for (Player player : event.getFight().p1.getPlayers()) {
             Companion.executeEndCommands(player);
         }
@@ -115,6 +125,7 @@ public final class FightStartEndCommands implements Listener {
     public static final class BotFightListener implements Listener {
         @EventHandler
         public final void onPartyVsBotsEnd(PartyVsBotsEndEvent event) {
+            checkNotNullParameter(event, "e");
             for (Player player : event.getParty().getPlayers()) {
                 FightStartEndCommands.Companion.executeEndCommands(player);
             }
@@ -122,6 +133,7 @@ public final class FightStartEndCommands implements Listener {
 
         @EventHandler
         public final void onBotDuelEnd(BotDuelEndEvent event) {
+            checkNotNullParameter(event, "e");
             FightStartEndCommands.CommandContext companion = FightStartEndCommands.Companion;
             Player player = event.getPlayer();
             companion.executeEndCommands(player);
@@ -129,6 +141,7 @@ public final class FightStartEndCommands implements Listener {
 
         @EventHandler
         public final void onPartyVsBotsStart(PartyVsBotsStartEvent event) {
+            checkNotNullParameter(event, "e");
             for (Player player : event.getParty().getPlayers()) {
                 FightStartEndCommands.Companion.executeStartCommands(player);
             }
@@ -136,6 +149,7 @@ public final class FightStartEndCommands implements Listener {
 
         @EventHandler
         public final void onBotDuelStart(BotDuelStartEvent event) {
+            checkNotNullParameter(event, "e");
             FightStartEndCommands.CommandContext companion = FightStartEndCommands.Companion;
             Player player = event.getPlayer();
             companion.executeStartCommands(player);
@@ -146,6 +160,7 @@ public final class FightStartEndCommands implements Listener {
         private CommandContext() {}
 
         public final void executeStartCommands(final Player player) {
+            checkNotNullParameter(player, "p");
             (new BukkitRunnable() {
                 public void run() {
                     if (FightStartEndCommands.startCommands == null) {
@@ -162,6 +177,7 @@ public final class FightStartEndCommands implements Listener {
         }
 
         public final void executeEndCommands(Player player) {
+            checkNotNullParameter(player, "p");
             if (FightStartEndCommands.endCommands == null) {
                 FightStartEndCommands.endCommands = FightStartEndCommands.plugin.getConfiguration()
                         .getStringList("fight-end-commands").stream().collect(Collectors.toList());

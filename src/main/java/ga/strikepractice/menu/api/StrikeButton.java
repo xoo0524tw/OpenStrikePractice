@@ -9,12 +9,17 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class StrikeButton {
     private final ItemStack item;
     private final List<StrikeAction> actions;
     private final String enabled;
 
     public StrikeButton(ItemStack item, List<? extends StrikeAction> actions, String enabled) {
+        checkNotNullParameter(item, "item");
+        checkNotNullParameter(actions, "actions");
+        checkNotNullParameter(enabled, "enabled");
         this.item = item;
         this.actions = (List<StrikeAction>) actions;
         this.enabled = enabled;
@@ -37,10 +42,12 @@ public final class StrikeButton {
     }
 
     public StrikeButton(ItemStack item, StrikeAction... action) {
-        this(item, copyActions(action));
+        this(item, copyActions(item, action));
     }
 
-    private static List<StrikeAction> copyActions(StrikeAction[] actions) {
+    private static List<StrikeAction> copyActions(ItemStack item, StrikeAction[] actions) {
+        checkNotNullParameter(item, "item");
+        checkNotNullParameter(actions, "action");
         if (actions.length == 0) {
             return Collections.unmodifiableList(Collections.emptyList());
         }
@@ -51,6 +58,7 @@ public final class StrikeButton {
     }
 
     public final void execute(ClickType clickType) {
+        checkNotNullParameter(clickType, "clickType");
         for (StrikeAction strikeAction : this.actions) {
             strikeAction.execute(clickType);
         }
@@ -69,6 +77,9 @@ public final class StrikeButton {
     }
 
     public final StrikeButton copy(ItemStack item, List<? extends StrikeAction> actions, String enabled) {
+        checkNotNullParameter(item, "item");
+        checkNotNullParameter(actions, "actions");
+        checkNotNullParameter(enabled, "enabled");
         return new StrikeButton(item, actions, enabled);
     }
 

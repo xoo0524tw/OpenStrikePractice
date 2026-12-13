@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public abstract class Menu implements InventoryHolder {
     private final Player player;
     private final MenuSize size;
@@ -36,6 +38,9 @@ public abstract class Menu implements InventoryHolder {
     private Menu previousMenu;
 
     public Menu(Player player, MenuSize size, String title) {
+        checkNotNullParameter(player, "player");
+        checkNotNullParameter(size, "size");
+        checkNotNullParameter(title, "title");
         this.player = player;
         this.size = size;
         this.title = title;
@@ -98,6 +103,8 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public void loadButton(ConfigurationSection section, TextResolver... resolvers) {
+        checkNotNullParameter(section, "section");
+        checkNotNullParameter(resolvers, "resolvers");
         String enabled = section.getString("enabled");
         String lowerCase = enabled.toLowerCase(Locale.ROOT);
         if (Objects.equals("false", lowerCase)) {
@@ -117,6 +124,8 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public final ItemStack resolveItem(ItemStack item, TextResolver... resolvers) {
+        checkNotNullParameter(item, "item");
+        checkNotNullParameter(resolvers, "resolvers");
         ItemStack otherItem = item.clone();
         ItemMeta meta = otherItem.getItemMeta();
         if (meta == null) {
@@ -141,6 +150,7 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public final TextResolver kitResolver(BattleKit kit) {
+        checkNotNullParameter(kit, "kit");
         TextResolver textResolver = new TextResolver().replace("<kit_name>", kit.getName())
                 .replace("<kit_fancyname>", kit.getFancyName()).replaceObject("<kit_is_ranked>", kit.isElo())
                 .replaceObject("<kit_is_unranked>", !kit.isElo()).replaceObject("<kit_is_build>", kit.isBuild())
@@ -162,6 +172,8 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public List<StrikeAction> deserializeActions(ConfigurationSection section, TextResolver... resolvers) {
+        checkNotNullParameter(section, "section");
+        checkNotNullParameter(resolvers, "resolvers");
         ArrayList<StrikeAction> actions = new ArrayList<>();
         for (String key : section.getKeys(false)) {
             ConfigurationSection configurationSection = section.getConfigurationSection(key);
@@ -175,6 +187,8 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public StrikeAction deserializeAction(ConfigurationSection section, TextResolver... resolvers) {
+        checkNotNullParameter(section, "section");
+        checkNotNullParameter(resolvers, "resolvers");
         String type = section.getString("type");
         String value = section.getString("value", "");
         String resolvedText = this.resolveText(value, Arrays.copyOf(resolvers, resolvers.length));
@@ -188,8 +202,7 @@ public abstract class Menu implements InventoryHolder {
                 clickType = null;
             }
             if (clickType != null) {
-                ClickType resolvedClick = clickType;
-                parsedClickTypes.add(resolvedClick);
+                parsedClickTypes.add(clickType);
             }
         }
         ClickType[] resolvedClicks = parsedClickTypes.toArray(new ClickType[0]);
@@ -197,47 +210,32 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public StrikeAction deserializeAction(String type, String value, ClickType... clickTypes) {
-        switch (type.hashCode()) {
-            case -830962856:
-                if (type.equals("LANGUAGE")) {
-                    return new LanguageAction(this.plugin, this.player, value,
-                            Arrays.copyOf(clickTypes, clickTypes.length));
-                }
-                break;
-            case 2030823:
-                if (type.equals("BACK")) {
-                    return new BackAction(this, Arrays.copyOf(clickTypes, clickTypes.length));
-                }
-                break;
-            case 2067288:
-                if (type.equals("CHAT")) {
-                    return new ChatAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
-                }
-                break;
-            case 64218584:
-                if (type.equals("CLOSE")) {
-                    return new CloseAction(this.player, Arrays.copyOf(clickTypes, clickTypes.length));
-                }
-                break;
-            case 1668377387:
-                if (type.equals("COMMAND")) {
-                    return new CommandAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
-                }
-                break;
-            case 1669493047:
-                if (type.equals("CONSOLE")) {
-                    return new ConsoleAction(value, Arrays.copyOf(clickTypes, clickTypes.length));
-                }
-                break;
-            case 1672907751:
-                if (type.equals("MESSAGE")) {
-                    return new MessageAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
-                }
+        checkNotNullParameter(type, "type");
+        checkNotNullParameter(value, "value");
+        checkNotNullParameter(clickTypes, "clickTypes");
+        switch (type) {
+            case "LANGUAGE":
+                return new LanguageAction(this.plugin, this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
+            case "BACK":
+                return new BackAction(this, Arrays.copyOf(clickTypes, clickTypes.length));
+            case "CHAT":
+                return new ChatAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
+            case "CLOSE":
+                return new CloseAction(this.player, Arrays.copyOf(clickTypes, clickTypes.length));
+            case "COMMAND":
+                return new CommandAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
+            case "CONSOLE":
+                return new ConsoleAction(value, Arrays.copyOf(clickTypes, clickTypes.length));
+            case "MESSAGE":
+                return new MessageAction(this.player, value, Arrays.copyOf(clickTypes, clickTypes.length));
+            default:
+                return null;
         }
-        return null;
     }
 
     public String resolveText(String text, TextResolver... resolvers) {
+        checkNotNullParameter(text, "text");
+        checkNotNullParameter(resolvers, "resolvers");
         String resolvedText = this.menuResolver().resolve(text);
         String result = resolvedText;
         int index = 0;
@@ -254,6 +252,8 @@ public abstract class Menu implements InventoryHolder {
     }
 
     public List<String> resolveLines(List<String> text, TextResolver... resolvers) {
+        checkNotNullParameter(text, "text");
+        checkNotNullParameter(resolvers, "resolvers");
         ArrayList<String> resolvedLines = new ArrayList<>();
         for (String line : text) {
             resolvedLines.add(this.resolveText(line, Arrays.copyOf(resolvers, resolvers.length)));
@@ -271,6 +271,7 @@ public abstract class Menu implements InventoryHolder {
     public void onClose() {}
 
     private static final void deserializeActions(Menu menu) {
+        checkNotNullParameter(menu, "this$0");
         menu.open();
     }
 }

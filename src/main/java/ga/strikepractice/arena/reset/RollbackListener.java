@@ -3,6 +3,7 @@ package ga.strikepractice.arena.reset;
 import ga.strikepractice.StrikePractice;
 import ga.strikepractice.arena.Arena;
 import ga.strikepractice.arena.DefaultCachedBlockChange;
+import ga.strikepractice.battlekit.BattleKit;
 import ga.strikepractice.fights.AbstractFight;
 import ga.strikepractice.fights.Fight;
 import ga.strikepractice.fights.duel.BestOfFight;
@@ -47,6 +48,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class RollbackListener implements Listener {
     public static final RollbackListener.Companion Companion = new RollbackListener.Companion();
 
@@ -55,11 +58,13 @@ public final class RollbackListener implements Listener {
     public static final String NON_BREAKABLE_BLOCK_META = "StrikePracticePlacedInFightNonBreakableBlock";
 
     public RollbackListener(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onBlockFromTo(BlockFromToEvent event) {
+        checkNotNullParameter(event, "e");
         Fight fight = Companion.getFightFromBlock(event.getBlock());
         if (fight != null) {
             if (fight.hasEnded()) {
@@ -100,6 +105,7 @@ public final class RollbackListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onBucketEmpty(PlayerBucketEmptyEvent event) {
+        checkNotNullParameter(event, "e");
         Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
         if (fight == null) {
             return;
@@ -157,6 +163,7 @@ public final class RollbackListener implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public final void onInteract(PlayerInteractEvent event) {
+        checkNotNullParameter(event, "e");
         if (event.getAction() != Action.RIGHT_CLICK_BLOCK) {
             return;
         }
@@ -206,36 +213,13 @@ public final class RollbackListener implements Listener {
                         return;
                     }
 
-                    switch (blockTypeName.hashCode()) {
-                        case -1929562254:
-                            if (!blockTypeName.equals("PODZOL")) {
-                                return;
-                            }
-                            break;
-                        case -1503762939:
-                            if (!blockTypeName.equals("ROOTED_DIRT")) {
-                                return;
-                            }
-                            break;
-                        case -1428361084:
-                            if (!blockTypeName.equals("GRASS_BLOCK")) {
-                                return;
-                            }
-                            break;
-                        case -406612201:
-                            if (!blockTypeName.equals("COARSE_DIRT")) {
-                                return;
-                            }
-                            break;
-                        case 2098567:
-                            if (!blockTypeName.equals("DIRT")) {
-                                return;
-                            }
-                            break;
-                        case 420071651:
-                            if (!blockTypeName.equals("MYCELIUM")) {
-                                return;
-                            }
+                    switch (blockTypeName) {
+                        case "PODZOL":
+                        case "ROOTED_DIRT":
+                        case "GRASS_BLOCK":
+                        case "COARSE_DIRT":
+                        case "DIRT":
+                        case "MYCELIUM":
                             break;
                         default:
                             return;
@@ -271,6 +255,7 @@ public final class RollbackListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onExplosion(EntityExplodeEvent event) {
+        checkNotNullParameter(event, "e");
         Location location = event.getLocation();
         Entity entity = event.getEntity();
         Fight fight;
@@ -317,6 +302,7 @@ public final class RollbackListener implements Listener {
 
     @EventHandler
     public final void onBlockExplode(BlockExplodeEvent event) {
+        checkNotNullParameter(event, "e");
         SPDebugger.debug("BlockExplodeEvent detected");
         Arena arena = null;
         Fight fight = Companion.getFightFromBlock(event.getBlock());
@@ -364,22 +350,16 @@ public final class RollbackListener implements Listener {
             return true;
         }
 
-        arena.getCurrentFight().getKit();
-        blocks.removeIf(RollbackListener::isSoilBlock);
-        SPDebugger.Companion companion = SPDebugger.Companion;
-        if (companion.getDEBUG()) {
-            Logger logger = Bukkit.getLogger();
-            StringBuilder builder = new StringBuilder().append("[SP DEBUG] ");
-            StringBuilder logBuilder = new StringBuilder()
-                    .append("Saving explosion blocks for a later reset (total of ")
-                    .append(blocks.size()).append(" blocks):");
-            ArrayList<String> blockNames = new ArrayList<>(blocks.size());
+        BattleKit kit = arena.getCurrentFight().getKit();
+        blocks.removeIf(block -> isProtectedFromExplosion(kit, block));
+        if (SPDebugger.getDEBUG()) {
+            List<String> blockNames = new ArrayList<>(blocks.size());
             for (Block block : blocks) {
                 blockNames.add(block.getType() + " / "
                         + new SerializableLocation(block.getLocation()).toReadableString());
             }
-            String debugMessage = logBuilder.append(blockNames).toString();
-            logger.info(builder.append(debugMessage).toString());
+            SPDebugger.debug("Saving explosion blocks for a later reset (total of "
+                    + blocks.size() + " blocks):" + blockNames);
         }
         for (Block block : blocks) {
             if (!arena.getCurrentFight().addBlockChange(new DefaultCachedBlockChange(block.getLocation(), block))) {
@@ -389,8 +369,24 @@ public final class RollbackListener implements Listener {
         return false;
     }
 
+    private static boolean isProtectedFromExplosion(BattleKit kit, Block block) {
+        checkNotNullParameter(block, "it");
+        if (kit == null && SPDebugger.getDEBUG()) {
+            SPDebugger.debug("Block " + ItemStackUtil.getBlockTypeName(block) + " exploding because kit is null");
+        }
+        if (kit.canBreakBlock(block)) {
+            return false;
+        }
+        if (SPDebugger.getDEBUG()) {
+            SPDebugger.debug("Block " + ItemStackUtil.getBlockTypeName(block)
+                    + " not exploding because not breakable by the kit");
+        }
+        return true;
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onPlace(BlockPlaceEvent event) {
+        checkNotNullParameter(event, "e");
         Fight fight = AbstractFight.getCurrentFight(event.getPlayer());
         if (fight == null) {
             return;
@@ -425,6 +421,7 @@ public final class RollbackListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onBreak(BlockBreakEvent event) {
+        checkNotNullParameter(event, "e");
         Player player = event.getPlayer();
         Fight fight = AbstractFight.getCurrentFight(player);
         if (fight == null) {
@@ -457,6 +454,7 @@ public final class RollbackListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onBlockSpread(BlockSpreadEvent event) {
+        checkNotNullParameter(event, "e");
         Block block = event.getBlock();
         String blockTypeName = ItemStackUtil.getBlockTypeName(block);
         if (!blockTypeName.contains("COPPER")) {
@@ -470,6 +468,7 @@ public final class RollbackListener implements Listener {
     }
 
     private static final boolean invokePredicate(Function1 callback, Object argument) {
+        checkNotNullParameter(callback, "$tmp0");
         return (Boolean) callback.invoke(argument);
     }
 
@@ -494,6 +493,7 @@ public final class RollbackListener implements Listener {
         }
 
         public final boolean isSoilBlock(Block block) {
+            checkNotNullParameter(block, "b");
             Material type = block.getType();
             return type == Material.GRASS || type == Material.MYCEL || type == Material.DIRT && block.getData() == 2;
         }

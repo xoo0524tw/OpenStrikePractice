@@ -11,6 +11,8 @@ import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class CommonUtil {
     public static final CommonUtil.Companion Companion = new CommonUtil.Companion();
     private static final Pattern pattern = Pattern.compile("#[a-fA-F0-9]{6}");
@@ -43,6 +45,7 @@ public final class CommonUtil {
         }
 
         public final String translateColors(String message) {
+            checkNotNullParameter(message, "message");
             String translated = ChatColor.translateAlternateColorCodes('&', this.hexColors(message));
             return translated;
         }

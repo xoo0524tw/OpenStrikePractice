@@ -28,6 +28,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class ChangeLogFetcher {
     public static final ChangeLogFetcher.Companion Companion = new ChangeLogFetcher.Companion();
 
@@ -80,8 +82,10 @@ public final class ChangeLogFetcher {
                 String releaseVersion = version;
                 String pluginVersion = plugin.getDescription().getVersion();
                 if (releaseVersion.compareTo(pluginVersion) > 0) {
-                    JoinMessages.Companion.getMessages().values()
-                            .removeIf(messageType -> messageType == JoinMessages.MessageType.CHANGELOG);
+                    JoinMessages.Companion.getMessages().values().removeIf(messageType -> {
+                        checkNotNullParameter(messageType, "it");
+                        return messageType == JoinMessages.MessageType.CHANGELOG;
+                    });
                     Map<String, JoinMessages.MessageType> messages = JoinMessages.Companion.getMessages();
                     messages.put(plugin.getPrefix() + "You're on " + pluginVersion + " and the latest version is "
                             + releaseVersion + '.', JoinMessages.MessageType.CHANGELOG);
@@ -122,10 +126,12 @@ public final class ChangeLogFetcher {
         }
 
         private static final boolean filterPredicate(Function1 callback, Object argument) {
+            checkNotNullParameter(callback, "$tmp0");
             return (Boolean) callback.invoke(argument);
         }
 
         private static final boolean mapPredicate(Function1 callback, Object argument) {
+            checkNotNullParameter(callback, "$tmp0");
             return (Boolean) callback.invoke(argument);
         }
 

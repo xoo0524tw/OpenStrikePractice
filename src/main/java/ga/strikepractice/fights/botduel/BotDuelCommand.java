@@ -16,6 +16,7 @@ import ga.strikepractice.utils.CommonUtilKt;
 import ga.strikepractice.utils.ItemStackUtil;
 import ga.strikepractice.utils.SPDebugger;
 
+import kotlin.text.StringsKt;
 
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
@@ -34,15 +35,19 @@ import org.bukkit.inventory.meta.ItemMeta;
 import java.util.Objects;
 import java.util.Set;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class BotDuelCommand implements CommandExecutor, Listener {
     private final StrikePractice plugin;
 
     public BotDuelCommand(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
     }
 
     @EventHandler
     public final void onClick(InventoryClickEvent event) {
+        checkNotNullParameter(event, "e");
         if (!(event.getWhoClicked() instanceof Player)) {
             return;
         }
@@ -115,6 +120,10 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
     }
 
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        checkNotNullParameter(sender, "p");
+        checkNotNullParameter(cmd, "cmd");
+        checkNotNullParameter(label, "label");
+        checkNotNullParameter(args, "args");
         if (!(sender instanceof Player)) {
             return true;
         }
@@ -131,14 +140,7 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
                     + "Bot fights are disabled because Citizens plugin is not installed!");
             return true;
         }
-        Integer normalizedArgument = null;
-        if (args.length > 0 && args[0] != null) {
-            try {
-                normalizedArgument = Integer.valueOf(args[0]);
-            } catch (NumberFormatException ignored) {
-                // Use the default round count for invalid input.
-            }
-        }
+        Integer normalizedArgument = args.length == 0 || args[0] == null ? null : StringsKt.toIntOrNull(args[0]);
         BattleKit kit = null;
         SPDebugger.Companion.debug("Custom rounds in /botduel command: " + normalizedArgument);
         if (args.length > 1) {
@@ -163,11 +165,15 @@ public final class BotDuelCommand implements CommandExecutor, Listener {
     }
 
     private static final void selectArenaAndOpenDifficulty(BotDuel botDuel, Player player, Arena arena) {
+        checkNotNullParameter(botDuel, "$botDuel");
+        checkNotNullParameter(player, "$p");
         botDuel.setArena(arena);
         DifficultySelector.open(player, botDuel);
     }
 
     private static final void selectArenaAndOpenDifficulty(BotDuel botDuel, CommandSender sender, Arena arena) {
+        checkNotNullParameter(botDuel, "$botDuel");
+        checkNotNullParameter(sender, "$p");
         botDuel.setArena(arena);
         DifficultySelector.open((Player) sender, botDuel);
     }

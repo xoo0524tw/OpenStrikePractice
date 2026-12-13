@@ -137,7 +137,11 @@ public interface PvPEvent {
     PvPEvent.EventWinner getType();
 
     enum EventWinner {
-        xR("Brackets"), xS("Sumo"), xT("KOTH"), xU("LMS"), xV("Juggernaut");
+        BRACKETS("Brackets"),
+        SUMO("Sumo"),
+        KOTH("KOTH"),
+        LMS("LMS"),
+        JUGGERNAUT("Juggernaut");
 
         private final String displayName;
 

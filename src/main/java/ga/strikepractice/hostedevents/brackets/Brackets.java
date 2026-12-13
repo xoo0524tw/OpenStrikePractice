@@ -430,6 +430,6 @@ public class Brackets implements PvPEvent {
 
     @Override
     public PvPEvent.EventWinner getType() {
-        return PvPEvent.EventWinner.xR;
+        return PvPEvent.EventWinner.BRACKETS;
     }
 }

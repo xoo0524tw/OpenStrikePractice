@@ -1,28 +1,44 @@
 package ga.strikepractice.hostedevents.automaticevents;
 
 public enum AutomaticEventType {
-    yk, yl, ym, yn, yo;
+    BRACKETS,
+    KOTH,
+    LMS,
+    JUGGERNAUT,
+    SUMO;
+
+    // Keep field references from plugins compiled against earlier builds.
+    @Deprecated
+    public static final AutomaticEventType yk = BRACKETS;
+    @Deprecated
+    public static final AutomaticEventType yl = KOTH;
+    @Deprecated
+    public static final AutomaticEventType ym = LMS;
+    @Deprecated
+    public static final AutomaticEventType yn = JUGGERNAUT;
+    @Deprecated
+    public static final AutomaticEventType yo = SUMO;
 
     public static AutomaticEventType fromString(String serialized) {
         String normalizedName = serialized.toLowerCase().replace(" ", "").replace("_", "").replace("-", "");
         if (normalizedName.equals("lms") || normalizedName.equals("lastmanstanding")) {
-            return ym;
+            return LMS;
         }
         if (normalizedName.equals("koth") || normalizedName.equals("kingofthehill")) {
-            return yl;
+            return KOTH;
         }
         if (normalizedName.equals("juggernaut")) {
-            return yn;
+            return JUGGERNAUT;
         }
         if (normalizedName.equals("brackets") || normalizedName.equals("1v1tournament")) {
-            return yk;
+            return BRACKETS;
         }
-        return !normalizedName.equals("sumo") && !normalizedName.equals("sumoevent") ? null : yo;
+        return !normalizedName.equals("sumo") && !normalizedName.equals("sumoevent") ? null : SUMO;
     }
 
     @Override
     public String toString() {
-        if (!(!this.equals(yl) && !this.equals(ym))) {
+        if (this == KOTH || this == LMS) {
             return super.toString();
         }
 

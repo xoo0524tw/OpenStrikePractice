@@ -27,6 +27,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class FileManager {
     private final StrikePractice plugin;
     private KitFile kitFile;
@@ -46,6 +48,7 @@ public final class FileManager {
     private final Lazy scoreboardConfigDelegate;
 
     public FileManager(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
         this.scoreboardConfigDelegate = LazyKt.lazy((Function0) (new Function0<YamlConfiguration>() {
             public final YamlConfiguration invoke() {
@@ -322,6 +325,7 @@ public final class FileManager {
     }
 
     public final void addFight(BattleKit kit) {
+        checkNotNullParameter(kit, "kit");
         try {
             CompletableFuture.runAsync(() -> FileManager.saveKit(kit, this));
         } catch (Exception ignored) {
@@ -394,6 +398,8 @@ public final class FileManager {
     }
 
     private static final void saveKit(BattleKit kit, FileManager fileManager) {
+        checkNotNullParameter(kit, "$kit");
+        checkNotNullParameter(fileManager, "this$0");
         if (!StrikePractice.getInstance().kits.contains(kit)) {
             return;
         }

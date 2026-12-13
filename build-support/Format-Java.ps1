@@ -2,7 +2,12 @@ param([switch]$Check, [switch]$Reflow, [string]$JavaHome = $env:JAVA_HOME)
 
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$sourceRoots = @((Join-Path $projectRoot 'src'), $PSScriptRoot)
+$sourceRoots = @(
+    Join-Path $projectRoot 'src'
+    Join-Path $projectRoot 'modern/src'
+    Get-ChildItem -Path (Join-Path $projectRoot 'nms/*/src') -Directory | Select-Object -ExpandProperty FullName
+    $PSScriptRoot
+)
 $files = @(Get-ChildItem -LiteralPath $sourceRoots -Recurse -Filter '*.java' -File | Sort-Object FullName)
 
 # Preserve manual wrapping and continuation indentation unless reflow is explicitly requested.

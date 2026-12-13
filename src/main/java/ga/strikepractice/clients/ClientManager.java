@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class ClientManager {
     private final List<ClientManager.Client> clients = new ArrayList<>();
 
@@ -40,6 +42,8 @@ public final class ClientManager {
 
             @Override
             public void sendCooldown(Player player, String cooldownName, Material material, long duration) {
+                checkNotNullParameter(player, "p");
+                checkNotNullParameter(material, "material");
                 TimerApi timerApi = TimerApi.getInstance();
                 Timer timer = timerApi.createTimeTimer(new ItemStack(material),
                         false, duration, TimeUnit.MILLISECONDS);
@@ -66,6 +70,7 @@ public final class ClientManager {
 
             @Override
             public void enable(StrikePractice plugin) {
+                checkNotNullParameter(plugin, "plugin");
                 Messenger messenger = plugin.getServer().getMessenger();
                 messenger.registerOutgoingPluginChannel((Plugin) plugin, this.lunarChannel);
                 messenger.registerIncomingPluginChannel((Plugin) plugin, this.lunarChannel,
@@ -74,6 +79,8 @@ public final class ClientManager {
 
             @Override
             public void sendCooldown(Player player, String cooldownName, Material material, long duration) {
+                checkNotNullParameter(player, "p");
+                checkNotNullParameter(material, "material");
                 ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
                 try {
                     byteArrayOutputStream.write(3);
@@ -124,6 +131,8 @@ public final class ClientManager {
     }
 
     public final void sendCooldown(Player player, String cooldownName, Material material, long duration) {
+        checkNotNullParameter(player, "p");
+        checkNotNullParameter(material, "material");
         for (ClientManager.Client client : this.clients) {
             try {
                 client.sendCooldown(player, cooldownName, material, duration);
@@ -147,7 +156,9 @@ public final class ClientManager {
         boolean isConfigEnabled();
 
         final class DefaultImpls {
-            public static void enable(ClientManager.Client client, StrikePractice plugin) {}
+            public static void enable(ClientManager.Client client, StrikePractice plugin) {
+                checkNotNullParameter(plugin, "plugin");
+            }
 
             public static boolean isEnabled(ClientManager.Client client) {
                 return client.isConfigEnabled();
@@ -164,6 +175,10 @@ public final class ClientManager {
     private static final class PluginMessageHandler implements PluginMessageListener {
         public static final ClientManager.PluginMessageHandler INSTANCE = new ClientManager.PluginMessageHandler();
 
-        public void onPluginMessageReceived(String channel, Player player, byte[] bytes) {}
+        public void onPluginMessageReceived(String channel, Player player, byte[] bytes) {
+            checkNotNullParameter(channel, "s");
+            checkNotNullParameter(player, "player");
+            checkNotNullParameter(bytes, "bytes");
+        }
     }
 }

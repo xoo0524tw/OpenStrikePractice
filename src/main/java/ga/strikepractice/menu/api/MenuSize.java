@@ -1,7 +1,26 @@
 package ga.strikepractice.menu.api;
 
 public enum MenuSize {
-    ONE_ROW(9, 1), TWO_ROWS(18, 2), THREE_ROWS(27, 3), FOUR_ROWS(36, 4), FIVE_ROWS(45, 5), SIX_ROWS(54, 6);
+    SINGLE(9, 1),
+    DOUBLE(18, 2),
+    TRIPLE(27, 3),
+    QUADRUPLE(36, 4),
+    QUINTUPLE(45, 5),
+    SEXTUPLE(54, 6);
+
+    // Keep field references from plugins compiled against earlier builds.
+    @Deprecated
+    public static final MenuSize ONE_ROW = SINGLE;
+    @Deprecated
+    public static final MenuSize TWO_ROWS = DOUBLE;
+    @Deprecated
+    public static final MenuSize THREE_ROWS = TRIPLE;
+    @Deprecated
+    public static final MenuSize FOUR_ROWS = QUADRUPLE;
+    @Deprecated
+    public static final MenuSize FIVE_ROWS = QUINTUPLE;
+    @Deprecated
+    public static final MenuSize SIX_ROWS = SEXTUPLE;
 
     private final int size;
     private final int rows;
@@ -29,6 +48,21 @@ public enum MenuSize {
             }
         } catch (NumberFormatException ignored) {
         }
-        return valueOf(text);
+        switch (text) {
+            case "ONE_ROW":
+                return SINGLE;
+            case "TWO_ROWS":
+                return DOUBLE;
+            case "THREE_ROWS":
+                return TRIPLE;
+            case "FOUR_ROWS":
+                return QUADRUPLE;
+            case "FIVE_ROWS":
+                return QUINTUPLE;
+            case "SIX_ROWS":
+                return SEXTUPLE;
+            default:
+                return valueOf(text);
+        }
     }
 }

@@ -20,6 +20,8 @@ import org.bukkit.potion.PotionEffectType;
 import java.util.ArrayList;
 import java.util.List;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class GoldenHeads implements Listener {
     public static final GoldenHeads.Companion Companion = new GoldenHeads.Companion();
 
@@ -27,6 +29,7 @@ public final class GoldenHeads implements Listener {
     private final List<PotionEffect> goldenHeadEffects;
 
     public GoldenHeads(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
         this.goldenHeadEffects = new ArrayList<>();
         List<?> goldenHeadEffects = this.plugin.getConfiguration().getList("golden-head-effects");
@@ -46,6 +49,7 @@ public final class GoldenHeads implements Listener {
 
     @EventHandler
     public final void onConsume(PlayerItemConsumeEvent event) {
+        checkNotNullParameter(event, "e");
         Player player = event.getPlayer();
         ItemStack item = event.getItem();
         if ((item != null ? item.getType() : null) != Material.GOLDEN_APPLE) {

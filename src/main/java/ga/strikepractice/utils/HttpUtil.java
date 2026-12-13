@@ -1,10 +1,5 @@
 package ga.strikepractice.utils;
 
-import kotlin.Unit;
-import java.util.Objects;
-import kotlin.io.CloseableKt;
-import kotlin.ranges.IntRange;
-
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -12,12 +7,17 @@ import java.io.OutputStreamWriter;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLConnection;
+import java.util.Objects;
+
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
 
 public final class HttpUtil {
     private static final String USER_AGENT =
             "Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.11 (KHTML, like Gecko) Chrome/23.0.1271.95 Safari/537.11";
 
     public static final String postJson(String url, String json) {
+        checkNotNullParameter(url, "url");
+        checkNotNullParameter(json, "json");
         try {
             int responseCode = 0;
             SPDebugger.Companion.debug("sending http post to " + url + " with json string " + json);
@@ -30,20 +30,11 @@ public final class HttpUtil {
             httpURLConnection.setRequestMethod("POST");
             httpURLConnection.setReadTimeout(10000);
             httpURLConnection.setRequestProperty("Content-Type", "application/json");
-            httpURLConnection.setRequestProperty("User-Agent",
-                    "Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.11 (KHTML, like Gecko) Chrome/23.0.1271.95 Safari/537.11");
+            httpURLConnection.setRequestProperty("User-Agent", USER_AGENT);
             httpURLConnection.connect();
-            OutputStreamWriter outputStreamWriter = new OutputStreamWriter(httpURLConnection.getOutputStream());
-            Throwable primaryFailure = null;
-            try {
+            try (OutputStreamWriter outputStreamWriter = new OutputStreamWriter(httpURLConnection.getOutputStream())) {
                 outputStreamWriter.write(json);
                 outputStreamWriter.flush();
-                Unit instance = Unit.INSTANCE;
-            } catch (Throwable failure) {
-                primaryFailure = failure;
-                throw failure;
-            } finally {
-                CloseableKt.closeFinally(outputStreamWriter, primaryFailure);
             }
             responseCode = httpURLConnection.getResponseCode();
             InputStream inputStream = httpURLConnection.getErrorStream();
@@ -52,21 +43,14 @@ public final class HttpUtil {
             }
             BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(inputStream));
             StringBuilder builder = new StringBuilder();
-            String line = null;
-            while (true) {
-                String responseText = bufferedReader.readLine();
-                String currentLine = responseText;
-                line = currentLine;
-                if (responseText == null) {
-                    bufferedReader.close();
-                    String response = builder.toString();
-                    responseText = response;
-                    SPDebugger.debug("go response " + responseText + " from "
-                            + url + " (status=" + responseCode + ')');
-                    return new IntRange(200, 299).contains(responseCode) ? responseText : null;
-                }
+            String line;
+            while ((line = bufferedReader.readLine()) != null) {
                 builder.append(line);
             }
+            bufferedReader.close();
+            String response = builder.toString();
+            SPDebugger.debug("go response " + response + " from " + url + " (status=" + responseCode + ')');
+            return responseCode >= 200 && responseCode < 300 ? response : null;
         } catch (Exception failure) {
             failure.printStackTrace();
             return null;

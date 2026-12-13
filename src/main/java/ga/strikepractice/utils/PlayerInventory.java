@@ -20,6 +20,8 @@ import org.bukkit.plugin.Plugin;
 import java.util.ArrayList;
 import java.util.List;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class PlayerInventory {
     public static final PlayerInventory.Companion Companion = new PlayerInventory.Companion();
     private static final Lazy<Boolean> disableInventoryModLazy = LazyKt.lazy(() ->
@@ -75,6 +77,7 @@ public final class PlayerInventory {
         }
 
         public final void clearInventory(Player player, boolean clearArmor) {
+            checkNotNullParameter(player, "p");
             if (this.isInventoryModDisabled()) {
                 return;
             }
@@ -102,22 +105,28 @@ public final class PlayerInventory {
         }
 
         public final void setContents(Player player, ItemStack[] contents) {
+            checkNotNullParameter(player, "p");
+            checkNotNullParameter(contents, "contents");
             if (!this.isInventoryModDisabled()) {
                 player.getInventory().setContents(contents);
             }
         }
 
         public final void runIfModEnabled(Runnable runnable) {
+            checkNotNullParameter(runnable, "runnable");
             if (!this.isInventoryModDisabled()) {
                 runnable.run();
             }
         }
 
         public final void closeInventorySafe(Player player) {
+            checkNotNullParameter(player, "p");
             this.closeInventorySafe((HumanEntity) player);
         }
 
         public final void dropItems(Entity entity, List<ItemStack> items, int pickupDelay) {
+            checkNotNullParameter(entity, "p");
+            checkNotNullParameter(items, "items");
             ArrayList<Item> droppedItems = new ArrayList<>();
             for (ItemStack item : items) {
                 if (ItemStackUtil.isValid(item)) {
@@ -132,6 +141,7 @@ public final class PlayerInventory {
         }
 
         public final void dropInventory(Player player, int pickupDelay) {
+            checkNotNullParameter(player, "p");
             ArrayList<Item> items = new ArrayList<>();
             for (ItemStack item : player.getInventory()) {
                 if (ItemStackUtil.isValid(item)) {
@@ -156,10 +166,12 @@ public final class PlayerInventory {
         }
 
         public final void closeInventorySafe(HumanEntity humanEntity) {
+            checkNotNullParameter(humanEntity, "<this>");
             Scheduler.runSync(() -> PlayerInventory.Companion.closeInventory(humanEntity));
         }
 
         public final boolean hasTotem(Player player) {
+            checkNotNullParameter(player, "p");
             if (!StrikePractice.getInstance().getNMSProvider().isOver188) {
                 return false;
             }
@@ -173,10 +185,12 @@ public final class PlayerInventory {
         }
 
         public final void clearInventoryOnly(Player player) {
+            checkNotNullParameter(player, "p");
             this.clearInventory(player, false);
         }
 
         private static final void removeDroppedItems(ArrayList<Item> droppedItems) {
+            checkNotNullParameter(droppedItems, "$entities");
             for (Item item : droppedItems) {
                 item.remove();
             }
@@ -184,6 +198,7 @@ public final class PlayerInventory {
         }
 
         private static final void closeInventory(HumanEntity viewer) {
+            checkNotNullParameter(viewer, "$this_closeInventorySafe");
             viewer.closeInventory();
         }
     }

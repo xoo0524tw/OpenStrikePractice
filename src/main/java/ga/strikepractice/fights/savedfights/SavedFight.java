@@ -17,8 +17,6 @@ import ga.strikepractice.utils.CheckedFailure;
 import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.Scheduler;
 
-import kotlin.Unit;
-import kotlin.jdk7.AutoCloseableKt;
 import kotlin.jvm.functions.Function1;
 
 import org.bukkit.Bukkit;
@@ -31,6 +29,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Logger;
+
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
 
 @APIClass
 public final class SavedFight implements Serializable {
@@ -63,6 +63,9 @@ public final class SavedFight implements Serializable {
 
     public SavedFight(UUID replayUUID, Arena arena, BattleKit kit, long ended,
             long started, Fight fight, List<SavedPlayer> losers, List<SavedPlayer> winners) {
+        checkNotNullParameter(kit, "kit");
+        checkNotNullParameter(losers, "losers");
+        checkNotNullParameter(winners, "winners");
         this.replayUUID = replayUUID;
         this.arena = arena;
         this.kit = kit;
@@ -181,11 +184,11 @@ public final class SavedFight implements Serializable {
         databaseManager.executeQuery(
                 "INSERT INTO fight_players(uuid, username, fight, is_winner, player_data)VALUES(?, ?, ?, ?, ?)",
                 playerParameters);
-        Unit instance = Unit.INSTANCE;
         SPDebugger.debug("Saving player " + savedPlayer.getName());
     }
 
     private static final void persistFight(SavedFight savedFight) {
+        checkNotNullParameter(savedFight, "this$0");
         SPDebugger.Companion companion = SPDebugger.Companion;
         SPDebugger.debug("Saving fight to database: " + savedFight);
         companion = SPDebugger.Companion;
@@ -237,6 +240,7 @@ public final class SavedFight implements Serializable {
         private Companion() {}
 
         public final SavedFight byReplayId(final UUID uuid) {
+            checkNotNullParameter(uuid, "uuid");
             StrikePractice plugin = StrikePractice.getInstance();
             if (!plugin.isMySQL) {
                 Bukkit.getLogger().warning("Replay inventories are only available with MySQL database.");
@@ -249,16 +253,13 @@ public final class SavedFight implements Serializable {
                         (Function1<? super Connection, ? extends SavedFight>)
                         (new Function1<Connection, SavedFight>() {
                     public final SavedFight invoke(Connection connection) {
+                        checkNotNullParameter(connection, "conn");
                         try {
-                            java.sql.PreparedStatement statement = connection.prepareStatement(
-                                    "SELECT fight_data FROM fights WHERE replay_id = ?");
-                            Throwable primaryFailure = null;
-                            try {
+                            try (java.sql.PreparedStatement statement = connection.prepareStatement(
+                                    "SELECT fight_data FROM fights WHERE replay_id = ?")) {
                                 statement.setString(1, uuid.toString());
-                                java.sql.ResultSet resultSet = statement.executeQuery();
-                                Throwable resultFailure = null;
                                 SavedFight savedFight;
-                                try {
+                                try (java.sql.ResultSet resultSet = statement.executeQuery()) {
                                     SavedFight loadedFight;
                                     if (resultSet.next()) {
                                         String fightData = resultSet.getString("fight_data");
@@ -268,21 +269,11 @@ public final class SavedFight implements Serializable {
                                         loadedFight = null;
                                     }
                                     savedFight = loadedFight;
-                                } catch (Throwable failure) {
-                                    resultFailure = failure;
-                                    throw failure;
-                                } finally {
-                                    AutoCloseableKt.closeFinally(resultSet, resultFailure);
                                 }
                                 if (savedFight != null) {
                                     savedFight.loadPlayers(connection);
                                 }
                                 return savedFight;
-                            } catch (Throwable failure) {
-                                primaryFailure = failure;
-                                throw failure;
-                            } finally {
-                                AutoCloseableKt.closeFinally(statement, primaryFailure);
                             }
                         } catch (java.sql.SQLException sqlException) {
                             throw CheckedFailure.propagate(sqlException);
@@ -318,6 +309,7 @@ public final class SavedFight implements Serializable {
             private Companion() {}
 
             public final SavedFight.FightOutcome resolve(SavedFight sf) {
+                checkNotNullParameter(sf, "sf");
                 return sf.getKit().getKitTypes().contains(BattleKitType.PREMIUM_QUEUE)
                         ? SavedFight.FightOutcome.DUEL_QUEUE_PREMIUM
                         : (sf.getKit().isElo() ? SavedFight.FightOutcome.DUEL_QUEUE_RANKED

@@ -6,7 +6,6 @@ import ga.strikepractice.data.sql.SQLDatabaseQuerierKt;
 import ga.strikepractice.utils.CheckedFailure;
 
 import kotlin.Unit;
-import kotlin.jdk7.AutoCloseableKt;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Ref.ObjectRef;
 
@@ -19,6 +18,8 @@ import java.sql.ResultSet;
 import java.util.Objects;
 import java.util.UUID;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class DatabaseStoredReplay implements StoredReplay {
     private final StrikePractice plugin;
     private final String name;
@@ -26,6 +27,9 @@ public final class DatabaseStoredReplay implements StoredReplay {
     private YamlConfiguration config;
 
     public DatabaseStoredReplay(StrikePractice plugin, String name, UUID uuid) {
+        checkNotNullParameter(plugin, "plugin");
+        checkNotNullParameter(name, "name");
+        checkNotNullParameter(uuid, "uuid");
         this.plugin = plugin;
         this.name = name;
         this.uuid = uuid;
@@ -39,12 +43,11 @@ public final class DatabaseStoredReplay implements StoredReplay {
             MySQL mySQL = this.plugin.mySQL;
             Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
                 public final Unit invoke(Connection connection) {
+                    checkNotNullParameter(connection, "conn");
                     try {
-                        java.sql.PreparedStatement statement =
-                                connection.prepareStatement("SELECT * FROM replays WHERE replay_id = ?");
                         DatabaseStoredReplay replay = DatabaseStoredReplay.this;
-                        Throwable primaryFailure = null;
-                        try {
+                        try (java.sql.PreparedStatement statement =
+                                connection.prepareStatement("SELECT * FROM replays WHERE replay_id = ?")) {
                             statement.setString(1, replay.uuid.toString());
                             ResultSet resultSet = statement.executeQuery();
                             if (resultSet.next()) {
@@ -52,12 +55,6 @@ public final class DatabaseStoredReplay implements StoredReplay {
                                 replayDataRef.element = replayData;
                                 resultSet.close();
                             }
-                            Unit instance = Unit.INSTANCE;
-                        } catch (Throwable failure) {
-                            primaryFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                         DatabaseStoredReplay.this.config =
                                 YamlConfiguration.loadConfiguration(new StringReader(replayDataRef.element));
@@ -89,12 +86,11 @@ public final class DatabaseStoredReplay implements StoredReplay {
             MySQL mySQL = this.plugin.mySQL;
             Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
                 public final Integer invoke(Connection connection) {
+                    checkNotNullParameter(connection, "conn");
                     try {
-                        java.sql.PreparedStatement statement = connection.prepareStatement(
-                                "INSERT INTO replays (replay_id, name, replay_data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = ?, replay_data = ?");
                         DatabaseStoredReplay replay = DatabaseStoredReplay.this;
-                        Throwable primaryFailure = null;
-                        try {
+                        try (java.sql.PreparedStatement statement = connection.prepareStatement(
+                                "INSERT INTO replays (replay_id, name, replay_data) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE name = ?, replay_data = ?")) {
                             YamlConfiguration config = replay.config;
                             Objects.requireNonNull(config);
                             String serialized = config.saveToString();
@@ -104,11 +100,6 @@ public final class DatabaseStoredReplay implements StoredReplay {
                             statement.setString(4, replay.name);
                             statement.setString(5, serialized);
                             return statement.executeUpdate();
-                        } catch (Throwable failure) {
-                            primaryFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                     } catch (java.sql.SQLException sqlException) {
                         throw CheckedFailure.propagate(sqlException);

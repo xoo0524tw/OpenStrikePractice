@@ -28,6 +28,16 @@ public class PartyVsBotsEndEvent extends FightEndEvent {
     }
 
     public enum Winners {
-        tY, tZ, ua
+        PLAYERS,
+        BOTS,
+        FORCE_END;
+
+        // Keep field references from plugins compiled against earlier builds.
+        @Deprecated
+        public static final Winners tY = PLAYERS;
+        @Deprecated
+        public static final Winners tZ = BOTS;
+        @Deprecated
+        public static final Winners ua = FORCE_END;
     }
 }

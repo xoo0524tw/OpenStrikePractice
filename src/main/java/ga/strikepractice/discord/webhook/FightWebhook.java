@@ -38,10 +38,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.logging.Logger;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class FightWebhook implements Listener {
     private final StrikePractice plugin;
 
     public FightWebhook(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
         this.ensureWebhookFile();
         PluginManager pluginManager = Bukkit.getPluginManager();
@@ -53,6 +56,7 @@ public final class FightWebhook implements Listener {
                     pluginManager.registerEvents(new Listener() {
                         @EventHandler
                         public final void onBotDuelEnd(BotDuelEndEvent event) {
+                            checkNotNullParameter(event, "e");
                             if (!(event.getWinner() != null && event.getPlayer() != null)) {
                                 return;
                             }
@@ -120,6 +124,7 @@ public final class FightWebhook implements Listener {
 
     @EventHandler
     public final void onDuelEnd(DuelEndEvent event) {
+        checkNotNullParameter(event, "e");
         if (!(event.getWinner() != null && event.getLoser() != null)) {
             return;
         }
@@ -131,6 +136,11 @@ public final class FightWebhook implements Listener {
 
     public final void sendWebhook(Player placeholderPlayer, String messageType,
             String winner, String loser, Integer eloChange, Fight fight) {
+        checkNotNullParameter(placeholderPlayer, "placeholderPlayer");
+        checkNotNullParameter(messageType, "messageType");
+        checkNotNullParameter(winner, "winner");
+        checkNotNullParameter(loser, "loser");
+        checkNotNullParameter(fight, "fight");
         try {
             if (!this.plugin.getConfiguration().getBoolean("discord.enable-webhooks")) {
                 SPDebugger.debug("discord.enable-webhooks is disabled");
@@ -164,6 +174,9 @@ public final class FightWebhook implements Listener {
     }
 
     private static final void sendDuelWebhook(FightWebhook webhook, DuelEndEvent event, String messageType) {
+        checkNotNullParameter(webhook, "this$0");
+        checkNotNullParameter(event, "$e");
+        checkNotNullParameter(messageType, "$messageType");
         Player winner = event.getWinner();
         String name = event.getWinner().getName();
         String displayName = event.getLoser().getName();
@@ -173,6 +186,7 @@ public final class FightWebhook implements Listener {
     }
 
     private static final void postWebhook(String webhookUrl, ObjectRef<String> messageRef) {
+        checkNotNullParameter(messageRef, "$message");
         Object webhookBody = messageRef.element;
         Objects.requireNonNull(messageRef.element);
         HttpUtil.postJson(webhookUrl, (String) webhookBody);
@@ -180,6 +194,12 @@ public final class FightWebhook implements Listener {
 
     private static final void resolveAndPostWebhook(ObjectRef<String> messageRef, FightWebhook webhook, String winner,
             String loser, Integer eloChange, Fight fight, Player placeholderPlayer, String webhookUrl) {
+        checkNotNullParameter(messageRef, "$message");
+        checkNotNullParameter(webhook, "this$0");
+        checkNotNullParameter(winner, "$winner");
+        checkNotNullParameter(loser, "$loser");
+        checkNotNullParameter(fight, "$fight");
+        checkNotNullParameter(placeholderPlayer, "$placeholderPlayer");
         if (messageRef.element == null) {
             SPDebugger.debug("invalid webhook message " + messageRef.element);
         } else {
@@ -202,6 +222,12 @@ public final class FightWebhook implements Listener {
 
     private static final void loadAndSendWebhook(FightWebhook webhook, String messageType, String winner,
             String loser, Integer eloChange, Fight fight, Player placeholderPlayer, String webhookUrl) {
+        checkNotNullParameter(webhook, "this$0");
+        checkNotNullParameter(messageType, "$messageType");
+        checkNotNullParameter(winner, "$winner");
+        checkNotNullParameter(loser, "$loser");
+        checkNotNullParameter(fight, "$fight");
+        checkNotNullParameter(placeholderPlayer, "$placeholderPlayer");
         ObjectRef<String> messageRef = new ObjectRef<>();
         messageRef.element = webhook.loadWebhookTemplate(messageType);
         Scheduler.runSync(() -> FightWebhook.resolveAndPostWebhook(messageRef,

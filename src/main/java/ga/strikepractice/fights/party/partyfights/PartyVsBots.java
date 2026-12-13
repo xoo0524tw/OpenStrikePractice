@@ -176,7 +176,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
         if (!this.handleRoundOutcome(false, player)) {
             return;
         }
-        Bukkit.getPluginManager().callEvent(new PartyVsBotsEndEvent(this, party, PartyVsBotsEndEvent.Winners.tZ));
+        Bukkit.getPluginManager().callEvent(new PartyVsBotsEndEvent(this, party, PartyVsBotsEndEvent.Winners.BOTS));
         this.ended = true;
         super.ended = System.currentTimeMillis();
         for (Entry<PracticeBot, Boolean> entry : this.botsAlive.entrySet()) {
@@ -235,7 +235,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
     @Override
     public void forceEnd(String reason) {
         Bukkit.getPluginManager()
-                .callEvent(new PartyVsBotsEndEvent(this, this.party, PartyVsBotsEndEvent.Winners.ua));
+                .callEvent(new PartyVsBotsEndEvent(this, this.party, PartyVsBotsEndEvent.Winners.FORCE_END));
         for (String playerName : this.party.getMembersNames()) {
             Player player = PlayerUtil.getPlayer(playerName);
             if (player != null) {
@@ -501,7 +501,7 @@ public class PartyVsBots extends AbstractFight implements BotFight, BestOfFight,
             return;
         }
         Bukkit.getPluginManager()
-                .callEvent(new PartyVsBotsEndEvent(this, this.party, PartyVsBotsEndEvent.Winners.tY));
+                .callEvent(new PartyVsBotsEndEvent(this, this.party, PartyVsBotsEndEvent.Winners.PLAYERS));
         this.ended = true;
         super.ended = System.currentTimeMillis();
         for (String playerName : this.playersAlive) {

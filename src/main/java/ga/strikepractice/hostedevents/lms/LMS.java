@@ -186,7 +186,7 @@ public class LMS implements PvPEvent {
 
     @Override
     public PvPEvent.EventWinner getType() {
-        return PvPEvent.EventWinner.xU;
+        return PvPEvent.EventWinner.LMS;
     }
 
     public class LMSFight extends SimpleFight {}

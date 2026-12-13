@@ -669,9 +669,10 @@ public class DefaultBattleKit implements BattleKit, ConfigurationSerializable {
         String blockTypeName = ItemStackUtil.getBlockTypeName(block);
         String normalizedType = blockTypeName.replace("LEGACY_", "");
         Set<String> extraMaterials = this.getExtraMaterialNames();
-        return !extraMaterials.contains(blockTypeName) && !extraMaterials.contains(normalizedType)
-                ? this.breakableMaterials.contains(blockTypeName)
-                && !this.breakableMaterials.contains(normalizedType) : true;
+        if (extraMaterials.contains(blockTypeName) || extraMaterials.contains(normalizedType)) {
+            return true;
+        }
+        return breakableMaterials.contains(blockTypeName) && !breakableMaterials.contains(normalizedType);
     }
 
     @Override

@@ -37,15 +37,15 @@ public class AutomaticEvent {
         this.kit = kit;
         String lowerCase = eventName.toLowerCase();
         if (lowerCase.equals("lms")) {
-            this.type = AutomaticEventType.ym;
+            this.type = AutomaticEventType.LMS;
         } else if (lowerCase.equals("brackets")) {
-            this.type = AutomaticEventType.yk;
+            this.type = AutomaticEventType.BRACKETS;
         } else if (lowerCase.equals("juggernaut")) {
-            this.type = AutomaticEventType.yn;
+            this.type = AutomaticEventType.JUGGERNAUT;
         } else if (lowerCase.equals("koth")) {
-            this.type = AutomaticEventType.yl;
+            this.type = AutomaticEventType.KOTH;
         } else if (lowerCase.equals("sumo")) {
-            this.type = AutomaticEventType.yo;
+            this.type = AutomaticEventType.SUMO;
         }
         if (this.canStart()) {
             this.startCountdown();
@@ -79,27 +79,27 @@ public class AutomaticEvent {
     }
 
     private void startCountdown() {
-        if (this.type == AutomaticEventType.ym) {
+        if (this.type == AutomaticEventType.LMS) {
             if (LMSCommand.open) {
                 return;
             }
             LMSCommand.open = true;
-        } else if (this.type == AutomaticEventType.yk) {
+        } else if (this.type == AutomaticEventType.BRACKETS) {
             if (BracketsCommand.brackets != null) {
                 return;
             }
             BracketsCommand.brackets = new Brackets(this.plugin);
-        } else if (this.type == AutomaticEventType.yo) {
+        } else if (this.type == AutomaticEventType.SUMO) {
             if (SumoCommand.sumo != null) {
                 return;
             }
             SumoCommand.sumo = new Sumo(this.plugin);
-        } else if (this.type == AutomaticEventType.yn) {
+        } else if (this.type == AutomaticEventType.JUGGERNAUT) {
             if (JuggernautCommand.open) {
                 return;
             }
             JuggernautCommand.open = true;
-        } else if (this.type == AutomaticEventType.yl) {
+        } else if (this.type == AutomaticEventType.KOTH) {
             if (KOTHCommand.open) {
                 return;
             }
@@ -158,19 +158,19 @@ public class AutomaticEvent {
 
     private boolean isAlreadyRunning() {
         for (PvPEvent event : PvPEvent.getCurrentPvPEvents()) {
-            if (this.type == AutomaticEventType.ym && event instanceof LMS) {
+            if (this.type == AutomaticEventType.LMS && event instanceof LMS) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yk && event instanceof Brackets) {
+            if (this.type == AutomaticEventType.BRACKETS && event instanceof Brackets) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yn && event instanceof Juggernaut) {
+            if (this.type == AutomaticEventType.JUGGERNAUT && event instanceof Juggernaut) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yl && event instanceof KOTH) {
+            if (this.type == AutomaticEventType.KOTH && event instanceof KOTH) {
                 return true;
             }
-            if (this.type == AutomaticEventType.yo && event instanceof Sumo) {
+            if (this.type == AutomaticEventType.SUMO && event instanceof Sumo) {
                 return true;
             }
         }
@@ -179,25 +179,25 @@ public class AutomaticEvent {
 
     private void start() {
         String kitName = this.getKitName();
-        if (this.type == AutomaticEventType.ym) {
+        if (this.type == AutomaticEventType.LMS) {
             this.started = LMSCommand.tryToStart(Bukkit.getConsoleSender(), new String[] {"start", kitName},
             this.plugin);
             AutomaticEventTask.runningEvents.remove(this);
             LMSCommand.open = false;
-        } else if (this.type == AutomaticEventType.yk) {
+        } else if (this.type == AutomaticEventType.BRACKETS) {
             this.started = BracketsCommand.startBrackets(Bukkit.getConsoleSender(), kitName);
             AutomaticEventTask.runningEvents.remove(this);
-        } else if (this.type == AutomaticEventType.yo) {
+        } else if (this.type == AutomaticEventType.SUMO) {
             this.started = SumoCommand.startSumo(Bukkit.getConsoleSender(), kitName);
             AutomaticEventTask.runningEvents.remove(this);
-        } else if (this.type == AutomaticEventType.yn) {
+        } else if (this.type == AutomaticEventType.JUGGERNAUT) {
             this.started = JuggernautCommand.tryToStart(Bukkit.getConsoleSender(), new String[] {
                 "start", this.juggernautPlayer != null ? this.juggernautPlayer : "-random",
                         this.plugin.getConfiguration().getString("automatic-events.juggernaut-kit"), kitName
             },
             this.plugin);
             AutomaticEventTask.runningEvents.remove(this);
-        } else if (this.type == AutomaticEventType.yl) {
+        } else if (this.type == AutomaticEventType.KOTH) {
             this.started = KOTHCommand.tryToStart(Bukkit.getConsoleSender(), new String[] {kitName}, this.plugin);
             AutomaticEventTask.runningEvents.remove(this);
             KOTHCommand.open = StrikePractice.getInstance().getConfiguration().getBoolean("koth.anytime-join");
@@ -219,15 +219,15 @@ public class AutomaticEvent {
             return this.kit.getName();
         }
         switch (this.type) {
-            case ym:
+            case LMS:
                 return this.plugin.getConfiguration().getString("automatic-events.lms-kit");
-            case yk:
+            case BRACKETS:
                 return this.plugin.getConfiguration().getString("automatic-events.brackets-kit");
-            case yo:
+            case SUMO:
                 return this.plugin.getConfiguration().getString("automatic-events.sumo-kit");
-            case yn:
+            case JUGGERNAUT:
                 return this.plugin.getConfiguration().getString("automatic-events.juggernaut-player-kit");
-            case yl:
+            case KOTH:
                 return this.plugin.getConfiguration().getString("automatic-events.koth-kit");
             default:
                 Bukkit.getLogger().warning("Invalid kit in " + this.type + " event! Check configured default kit");

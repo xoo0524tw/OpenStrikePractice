@@ -451,7 +451,7 @@ public class ScoreboardManager {
                 StaffModeHook.StaffPlugin staffPlugin = StaffModeHook.checkVanishState(player);
                 if (staffPlugin != StaffModeHook.StaffPlugin.UNKNOWN) {
                     lines.add(this.adminColor1 + "Invisible: " + this.adminColor2
-                            + (staffPlugin == StaffModeHook.StaffPlugin.VANISHED) + "  ");
+                            + (staffPlugin == StaffModeHook.StaffPlugin.INVISIBLE) + "  ");
                 }
             }
             boolean placeholdersEnabled = activeBoard.getPlaceholderMode() != placeholderMode;

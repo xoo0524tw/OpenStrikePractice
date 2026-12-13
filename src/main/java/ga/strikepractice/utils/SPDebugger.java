@@ -4,6 +4,8 @@ import kotlin.jvm.functions.Function0;
 
 import org.bukkit.Bukkit;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class SPDebugger {
     public static final SPDebugger.Companion Companion = new SPDebugger.Companion();
     private static boolean DEBUG;
@@ -65,26 +67,28 @@ public final class SPDebugger {
         }
 
         public final void debug(Function0<String> message) {
+            checkNotNullParameter(message, "message");
             if (this.getDEBUG()) {
                 Bukkit.getLogger().info("[SP DEBUG] " + message.invoke());
             }
         }
 
         public final void trace(Function0<String> message) {
+            checkNotNullParameter(message, "message");
             if (this.getTRACE()) {
                 Bukkit.getLogger().info("[SP TRACE] " + message.invoke());
             }
         }
 
         public final void trace(String message) {
-            kotlin.jvm.internal.Intrinsics.checkNotNullParameter(message, "message");
+            checkNotNullParameter(message, "message");
             if (this.getTRACE()) {
                 Bukkit.getLogger().info("[SP TRACE] " + message);
             }
         }
 
         public final void debug(String message) {
-            kotlin.jvm.internal.Intrinsics.checkNotNullParameter(message, "message");
+            checkNotNullParameter(message, "message");
             if (this.getDEBUG()) {
                 Bukkit.getLogger().info("[SP DEBUG] " + message);
             }

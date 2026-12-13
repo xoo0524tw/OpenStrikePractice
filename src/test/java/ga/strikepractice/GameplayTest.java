@@ -10,6 +10,8 @@ import ga.strikepractice.utils.MapUtil;
 import ga.strikepractice.utils.SPDebugger;
 import ga.strikepractice.utils.SerializableLocation;
 
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
 import org.junit.Test;
 
 import java.util.Collections;
@@ -78,8 +80,19 @@ public class GameplayTest {
     }
 
     @Test
+    public void buttonChecksItemBeforeReadingTheActionArray() {
+        NullPointerException first = assertThrows(NullPointerException.class,
+                () -> new StrikeButton(null, (StrikeAction[]) null));
+        assertTrue(first.getMessage().endsWith("parameter item"));
+        NullPointerException second = assertThrows(NullPointerException.class,
+                () -> new StrikeButton(new ItemStack(Material.STONE), (StrikeAction[]) null));
+        assertTrue(second.getMessage().endsWith("parameter action"));
+    }
+
+    @Test
     public void emptyActionsRejectEvenNoOpMutations() {
-        List<StrikeAction> actions = new StrikeButton(null, new StrikeAction[0]).getActions();
+        StrikeButton button = new StrikeButton(new ItemStack(Material.STONE), new StrikeAction[0]);
+        List<StrikeAction> actions = button.getActions();
         assertThrows(UnsupportedOperationException.class, actions::clear);
         assertThrows(UnsupportedOperationException.class, () -> actions.remove(null));
         assertThrows(UnsupportedOperationException.class, () -> actions.removeAll(Collections.emptyList()));

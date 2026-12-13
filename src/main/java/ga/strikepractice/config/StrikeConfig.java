@@ -28,9 +28,9 @@ public final class StrikeConfig extends YamlDocument {
     public StrikeConfig(File file, InputStream inputStream, boolean autoUpdate) throws IOException {
         super(file, inputStream, new Settings[] {
             GeneralSettings.builder().setSerializer(BukkitSerializer.getInstance()).build(),
-                    LoaderSettings.builder().setAutoUpdate(autoUpdate).build(),
-                    DumperSettings.builder().setScalarFormatter(CONFIG_FORMATTER).build(),
-                    UpdaterSettings.builder().setAutoSave(autoUpdate).build()
+            LoaderSettings.builder().setAutoUpdate(autoUpdate).build(),
+            DumperSettings.builder().setScalarFormatter(CONFIG_FORMATTER).build(),
+            UpdaterSettings.builder().setKeepAll(autoUpdate).build()
         });
     }
 

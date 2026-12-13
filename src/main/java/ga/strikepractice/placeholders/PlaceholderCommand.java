@@ -19,8 +19,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class PlaceholderCommand {
     public final void handle(CommandSender sender) {
+        checkNotNullParameter(sender, "sender");
         sender.sendMessage(ChatColor.GRAY + "Creating a placeholder view...");
         SPDebugger.debug("sprac placeholders, executing:");
         StrikePractice plugin = StrikePractice.getInstance();
@@ -56,6 +59,8 @@ public final class PlaceholderCommand {
     }
 
     private static final void sendPlaceholdersList(String prefix, CommandSender sender, String token) {
+        checkNotNullParameter(sender, "$sender");
+        checkNotNullParameter(token, "$token");
         SPDebugger.debug("async...");
         String baseUrl = "https://sp-placeholders.toppe.dev";
         String endpoint = baseUrl + "/api/set-data";
@@ -80,6 +85,7 @@ public final class PlaceholderCommand {
         private final String type;
 
         public PlaceholderEntry(String placeholder, String currentValue, String type) {
+            checkNotNullParameter(placeholder, "placeholder");
             this.placeholder = placeholder;
             this.currentValue = currentValue;
             this.type = type;
@@ -106,6 +112,8 @@ public final class PlaceholderCommand {
         private final String token;
 
         public PlaceholderCategory(List<PlaceholderCommand.PlaceholderEntry> placeholders, String token) {
+            checkNotNullParameter(placeholders, "placeholders");
+            checkNotNullParameter(token, "token");
             this.placeholders = placeholders;
             this.token = token;
         }

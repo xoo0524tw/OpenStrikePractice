@@ -22,7 +22,7 @@ public class TBPacketListener extends PacketListener {
     public void onPacketIn(PacketEvent event) {
         Player player = event.getPlayer();
         PacketType packetType = event.getType();
-        if (!(packetType != null && packetType.equals(PacketType.aiD))) {
+        if (!(packetType != null && packetType.equals(PacketType.PLAY_IN_UPDATE_SIGN))) {
             return;
         }
 

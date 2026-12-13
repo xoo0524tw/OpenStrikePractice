@@ -143,7 +143,7 @@ public class PartySettingsListener implements Listener {
     private int getMaxPartySize(Player player) {
         return this.maxPartySizes.computeIfAbsent(player.getUniqueId(), playerId -> {
             if (!(!player.hasPermission("*")
-                    && !PermissionsManager.hasPermission(player, Permission.PARTY_LIMIT))) {
+                    && !PermissionsManager.hasPermission(player, Permission.PARTY_LIMIT_BYPASS))) {
                 return Integer.MAX_VALUE;
             }
 

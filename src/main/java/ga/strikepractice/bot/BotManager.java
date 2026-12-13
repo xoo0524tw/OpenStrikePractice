@@ -40,10 +40,10 @@ public final class BotManager {
             if (!file.exists()) {
                 String configPath;
                 switch (CombatVersion.current()) {
-                    case dY:
+                    case MODERN:
                         configPath = "version-specific/bots/modern-bot-settings.yml";
                         break;
-                    case dX:
+                    case LEGACY:
                     default:
                         configPath = "version-specific/bots/legacy-bot-settings.yml";
                 }
@@ -78,7 +78,7 @@ public final class BotManager {
 
     public boolean isModernBotsEnabled() {
         return this.plugin.getConfiguration().getBoolean("use-modern-bots")
-                && (CombatVersion.current() == CombatVersion.dX || NPCUtil.supportsModernCombat());
+                && (CombatVersion.current() == CombatVersion.LEGACY || NPCUtil.supportsModernCombat());
     }
 
     public PracticeBot spawnModernBot(String name, Location location, List<UUID> targets, Fight fight) {

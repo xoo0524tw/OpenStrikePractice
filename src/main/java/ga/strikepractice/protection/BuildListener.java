@@ -36,6 +36,9 @@ public class BuildListener implements Listener {
             try {
                 this.uI = !LdIdentifier.isFlagged();
             } catch (Exception failure) {
+                if (!(failure instanceof java.io.IOException)) {
+                    throw failure;
+                }
                 failure.printStackTrace();
             }
         });

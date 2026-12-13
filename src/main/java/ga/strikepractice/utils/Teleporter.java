@@ -21,12 +21,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class Teleporter {
     public static final Teleporter INSTANCE = new Teleporter();
 
     private Teleporter() {}
 
     public static final boolean teleport(Player player, Location to, boolean direct) {
+        checkNotNullParameter(player, "p");
+        checkNotNullParameter(to, "to");
         if (direct) {
             teleportDirect((Entity) player, to);
             return true;
@@ -71,35 +75,16 @@ public final class Teleporter {
                     Bukkit.getLogger().info("[SP DEBUG] Teleported " + player.getName()
                             + " to " + CommonUtilKt.toReadableLocation(location) + " async, success: " + teleported);
                 }
-                for (Entity entity : location.getChunk().getEntities()) {
-                    if (entity instanceof Item && entity.hasMetadata("StrikePracticeItemDrop")) {
-                        entity.remove();
-                    }
-                }
+                removeDroppedItems(location);
                 return kotlin.Unit.INSTANCE;
             });
             return true;
         }
-        SPDebugger.Companion companion = SPDebugger.Companion;
         SPDebugger.debug("Teleporting " + player.getName() + " to " + CommonUtilKt.toReadableLocation(location)
                 + " sync");
-        Entity[] entities = location.getChunk().getEntities();
-        Object[] teleportTargets = entities;
-        List<Entity> droppedItems = new ArrayList<>();
-        int index = 0;
-        for (int i = teleportTargets.length; index < i; index++) {
-            Object targetEntity = teleportTargets[index];
-            Entity entity = (Entity) targetEntity;
-            if (entity instanceof Item && entity.hasMetadata("StrikePracticeItemDrop")) {
-                droppedItems.add(entity);
-            }
-        }
-        for (Entity entity : droppedItems) {
-            entity.remove();
-        }
+        removeDroppedItems(location);
         player.setFallDistance(0.0F);
         if (player.teleport(location)) {
-            companion = SPDebugger.Companion;
             SPDebugger.debug("Teleported " + player.getName()
                     + " to " + CommonUtilKt.toReadableLocation(location) + " sync, even success: true");
             Location targetLocation = player.getLocation();
@@ -108,10 +93,22 @@ public final class Teleporter {
                         targetLocation.getZ(), location.getZ()) <= 25.0;
             }
         }
-        companion = SPDebugger.Companion;
         SPDebugger.debug("Teleported " + player.getName() + " to " + CommonUtilKt.toReadableLocation(location)
                 + " sync, even success: false");
         return false;
+    }
+
+    private static void removeDroppedItems(Location location) {
+        // Finish selecting items before removal can change the remaining entities.
+        List<Entity> droppedItems = new ArrayList<>();
+        for (Entity entity : location.getChunk().getEntities()) {
+            if (entity instanceof Item && entity.hasMetadata("StrikePracticeItemDrop")) {
+                droppedItems.add(entity);
+            }
+        }
+        for (Entity item : droppedItems) {
+            item.remove();
+        }
     }
 
     private final double dist(double x1, double z1, double x2, double z2) {
@@ -119,6 +116,7 @@ public final class Teleporter {
     }
 
     public static final Location getLastTeleportingTo(Player player) {
+        checkNotNullParameter(player, "p");
         List<MetadataValue> metadata = player.getMetadata("StrikePracticeTeleportingTo");
         Location location;
         if (metadata.isEmpty()) {
@@ -131,10 +129,14 @@ public final class Teleporter {
     }
 
     public static final boolean teleport(Player player, Location to) {
+        checkNotNullParameter(player, "p");
+        checkNotNullParameter(to, "to");
         return teleport(player, to, false);
     }
 
     private static final void executeTeleport(Player player, Location destination) {
+        checkNotNullParameter(player, "$p");
+        checkNotNullParameter(destination, "$finalTo");
         INSTANCE.execute(player, destination);
     }
 
@@ -150,6 +152,7 @@ public final class Teleporter {
     }
 
     private static final Unit invokeCallback(Function1 callback, Object argument) {
+        checkNotNullParameter(callback, "$tmp0");
         return (Unit) callback.invoke(argument);
     }
 }

@@ -9,6 +9,8 @@ import org.bukkit.block.Block;
 
 import java.lang.reflect.Method;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class BlockDataUtil {
     public static final BlockDataUtil.Companion Companion = new BlockDataUtil.Companion();
     private static final Lazy<Boolean> supportedLazy = LazyKt.lazy(() -> VersionUtil.IS_13_PLUS);
@@ -57,6 +59,7 @@ public final class BlockDataUtil {
         }
 
         public final boolean canBeWaterlogged(Block block) {
+            checkNotNullParameter(block, "block");
             Material type = block.getType();
             if (type != null ? type.isBlock() : false) {
                 try {
@@ -93,6 +96,7 @@ public final class BlockDataUtil {
         }
 
         public final Object getBlockData(Block block) {
+            checkNotNullParameter(block, "block");
             if (!this.isSupported()) {
                 return null;
             }
@@ -112,6 +116,8 @@ public final class BlockDataUtil {
         }
 
         public final void setBlockData(Block block, Object blockData) {
+            checkNotNullParameter(block, "block");
+            checkNotNullParameter(blockData, "blockData");
             if (!this.isSupported()) {
                 return;
             }

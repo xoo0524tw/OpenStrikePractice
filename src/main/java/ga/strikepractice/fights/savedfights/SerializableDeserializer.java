@@ -16,12 +16,17 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Type;
 import java.util.Map;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class SerializableDeserializer implements JsonDeserializer<ConfigurationSerializable> {
     public static final SerializableDeserializer instance = new SerializableDeserializer();
 
     private SerializableDeserializer() {}
 
     public ConfigurationSerializable deserialize(JsonElement el, Type type, JsonDeserializationContext context) {
+        checkNotNullParameter(el, "el");
+        checkNotNullParameter(type, "type");
+        checkNotNullParameter(context, "context");
         try {
             Map<String, Object> serializedValues = context.deserialize(el, CommonUtilKt.getMAP_TYPE());
             if (type == BattleKit.class) {

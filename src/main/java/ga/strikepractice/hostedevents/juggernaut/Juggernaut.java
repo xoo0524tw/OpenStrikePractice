@@ -247,6 +247,6 @@ public class Juggernaut implements PvPEvent {
 
     @Override
     public PvPEvent.EventWinner getType() {
-        return PvPEvent.EventWinner.xV;
+        return PvPEvent.EventWinner.JUGGERNAUT;
     }
 }

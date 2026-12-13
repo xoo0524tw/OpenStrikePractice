@@ -135,10 +135,10 @@ public class InventoryArrangeBehavior implements Behavior {
             return !axe && isAxe ? 1 : 0;
         });
         this.assignFirstSlot(indices, 0, inventoryEntries);
-        this.assignFirstSlot(indices, 1, itemsByCategory.get(ArrangeState.GOLDEN_APPLE));
-        this.assignSlots(indices, 2, 4, itemsByCategory.get(ArrangeState.HEAL_POTION));
+        this.assignFirstSlot(indices, 1, itemsByCategory.get(ArrangeState.HEALING_FOOD));
+        this.assignSlots(indices, 2, 4, itemsByCategory.get(ArrangeState.HEALING_POTION));
         this.assignSlots(indices, 6, 2, itemsByCategory.get(ArrangeState.BUFF_POTION));
-        this.assignFirstSlot(indices, 8, itemsByCategory.get(ArrangeState.OTHER));
+        this.assignFirstSlot(indices, 8, itemsByCategory.get(ArrangeState.UTILITY));
         return indices;
     }
 
@@ -199,7 +199,7 @@ public class InventoryArrangeBehavior implements Behavior {
             return ArrangeState.WEAPON;
         }
         if (item.getType().isBlock() && !item.getType().isEdible()) {
-            return ArrangeState.BLOCK;
+            return ArrangeState.BLOCKS;
         }
         if (itemTypeName.equals("SHIELD")) {
             return ArrangeState.SHIELD;
@@ -213,7 +213,7 @@ public class InventoryArrangeBehavior implements Behavior {
             for (PotionEffect potionEffect : effects) {
                 PotionEffectType potionEffectType = potionEffect.getType();
                 if (potionEffectType == PotionEffectType.HEAL) {
-                    return ArrangeState.HEAL_POTION;
+                    return ArrangeState.HEALING_POTION;
                 }
                 if (potionEffectType == PotionEffectType.INCREASE_DAMAGE
                         || potionEffectType == PotionEffectType.FIRE_RESISTANCE
@@ -222,8 +222,8 @@ public class InventoryArrangeBehavior implements Behavior {
                 }
             }
         }
-        return itemTypeName.equals("GOLDEN_APPLE") ? ArrangeState.GOLDEN_APPLE
-                : ArrangeState.OTHER;
+        return itemTypeName.equals("GOLDEN_APPLE") ? ArrangeState.HEALING_FOOD
+                : ArrangeState.UTILITY;
     }
 
     private void arrangeOffHand(NPC npc, Inventory inventory) {
@@ -328,6 +328,13 @@ public class InventoryArrangeBehavior implements Behavior {
     }
 
     private enum ArrangeState {
-        WEAPON, BLOCK, HEAL_POTION, GOLDEN_APPLE, BUFF_POTION, SHIELD, TOTEM, OTHER
+        WEAPON,
+        BLOCKS,
+        HEALING_POTION,
+        HEALING_FOOD,
+        BUFF_POTION,
+        SHIELD,
+        TOTEM,
+        UTILITY;
     }
 }

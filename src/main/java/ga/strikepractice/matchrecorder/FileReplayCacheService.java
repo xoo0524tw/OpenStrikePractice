@@ -8,13 +8,17 @@ import kotlin.jvm.functions.Function1;
 import java.io.File;
 import java.util.Arrays;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class FileReplayCacheService implements ReplayCacheService {
     @Override
     public void loadCache(final CacheInitContext context) {
+        checkNotNullParameter(context, "context");
         final long now = System.currentTimeMillis();
         final File matchesDirectory = new File(StrikePractice.getInstance().getDataFolder(), "matches");
         matchesDirectory.mkdirs();
         Arrays.stream(matchesDirectory.listFiles()).parallel().forEach(replayFile -> {
+            checkNotNullParameter(replayFile, "f");
             if (!context.isStopTask()) {
                 try {
                     FileStoredReplay fileStoredReplay = new FileStoredReplay(StrikePractice.getInstance(), replayFile);
@@ -28,10 +32,11 @@ public final class FileReplayCacheService implements ReplayCacheService {
                             for (java.util.UUID playerId : ((RecordedMatch) match).getPlayers().keySet()) {
                                 java.util.Map<java.util.UUID, java.util.List<RecordedMatch>> matchesByPlayer =
                                         context.getRecordedDuels();
+                                kotlin.jvm.internal.Intrinsics.checkNotNullExpressionValue(playerId, "uuid");
                                 java.util.List<RecordedMatch> recordedMatches =
                                         matchesByPlayer.getOrDefault(playerId, new java.util.ArrayList<>());
                                 recordedMatches.add((RecordedMatch) match);
-                                matchesByPlayer.put(playerId, recordedMatches);
+                                context.getRecordedDuels().put(playerId, recordedMatches);
                             }
                         }
                     } else {
@@ -49,6 +54,7 @@ public final class FileReplayCacheService implements ReplayCacheService {
     }
 
     private static final void invokeFunction(Function1 callback, Object argument) {
+        checkNotNullParameter(callback, "$tmp0");
         callback.invoke(argument);
     }
 }

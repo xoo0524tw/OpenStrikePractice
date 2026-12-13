@@ -143,7 +143,7 @@ public class BracketsCommand implements CommandExecutor {
                     int bracketsAutoStart = this.plugin.getConfiguration().getInt("brackets.auto-start");
                     if (!starting && autostart == null && bracketsAutoStart == brackets.getPlayers().size()
                             && AutomaticEventTask.runningEvents.keySet().stream()
-                            .noneMatch(event -> event.getType() == AutomaticEventType.yk)) {
+                            .noneMatch(event -> event.getType() == AutomaticEventType.BRACKETS)) {
                         int bracketsAutoStartAfterSeconds =
                                 this.plugin.getConfiguration().getInt("brackets.auto-start-after-seconds");
                         for (Player onlinePlayer : Bukkit.getOnlinePlayers()) {

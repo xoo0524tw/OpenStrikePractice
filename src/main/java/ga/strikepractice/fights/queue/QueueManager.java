@@ -69,6 +69,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 @CommandCompleter(firstArgument = "leave")
 public final class QueueManager implements CommandExecutor, Listener {
     public static final QueueManager.Companion Companion = new QueueManager.Companion();
@@ -93,10 +95,15 @@ public final class QueueManager implements CommandExecutor, Listener {
     private static final int loadTry;
 
     public QueueManager(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
     }
 
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        checkNotNullParameter(sender, "sender");
+        checkNotNullParameter(cmd, "cmd");
+        checkNotNullParameter(label, "label");
+        checkNotNullParameter(args, "args");
         if (sender instanceof Player) {
             if (args.length != 0) {
                 String subcommand = args[0];
@@ -145,6 +152,7 @@ public final class QueueManager implements CommandExecutor, Listener {
 
     @EventHandler
     public final void onQuit(PlayerQuitEvent event) {
+        checkNotNullParameter(event, "e");
         QueueManager.Companion companion = Companion;
         Player player = event.getPlayer();
         companion.leaveQueue(player, true);
@@ -155,6 +163,7 @@ public final class QueueManager implements CommandExecutor, Listener {
 
     @EventHandler
     public final void onInventoryClose(InventoryCloseEvent event) {
+        checkNotNullParameter(event, "e");
         UUID playerId = event.getPlayer().getUniqueId();
         if (openInventories.remove(playerId) != null) {
             SPDebugger.debug(event.getPlayer().getName() + " removed from queue view (close)");
@@ -163,6 +172,7 @@ public final class QueueManager implements CommandExecutor, Listener {
 
     @EventHandler
     public final void onDeath(PlayerDeathEvent event) {
+        checkNotNullParameter(event, "e");
         QueueManager.Companion companion = Companion;
         Player entity = event.getEntity();
         companion.leaveQueue(entity, true);
@@ -170,6 +180,7 @@ public final class QueueManager implements CommandExecutor, Listener {
 
     @EventHandler
     public final void onInventoryClick(InventoryClickEvent event) {
+        checkNotNullParameter(event, "e");
         ItemStack clickedItem = event.getCurrentItem();
         if (!(clickedItem != null && event.getInventory() != null && event.getView().getTitle() != null)) {
             return;
@@ -234,6 +245,7 @@ public final class QueueManager implements CommandExecutor, Listener {
     }
 
     public final void tryJoinQueue(Player player, BattleKit kit, boolean premium) {
+        checkNotNullParameter(player, "p");
         int ping = this.plugin.getNMSProvider().getAccess().getPing(player);
         if (kit == null) {
             player.sendMessage(ChatColor.RED.toString() + "Error: invalid kit... try another kit and contact admins!");
@@ -284,7 +296,7 @@ public final class QueueManager implements CommandExecutor, Listener {
             int kills = DefaultPlayerStats.getStats(player.getUniqueId()).getKills();
             Integer rankedKillsRequired = this.plugin.getConfiguration().getInt("ranked.kills-required");
             boolean hasPermission =
-                    PermissionsManager.hasPermission((CommandSender) player, Permission.QUEUE_BYPASS);
+                    PermissionsManager.hasPermission((CommandSender) player, Permission.BYPASS_REQUIRED_KILLS);
             if (kills < rankedKillsRequired && !hasPermission) {
                 StrikePractice plugin = this.plugin;
                 CommandSender sender = (CommandSender) player;
@@ -297,7 +309,7 @@ public final class QueueManager implements CommandExecutor, Listener {
             }
             if (PermissionsManager.hasPermission((CommandSender) player, Permission.ADMIN)
                     && kills < rankedKillsRequired) {
-                player.sendMessage("§7[SP] Bypassing 'ranked.kills-required' with " + Permission.QUEUE_BYPASS);
+                player.sendMessage("§7[SP] Bypassing 'ranked.kills-required' with " + Permission.BYPASS_REQUIRED_KILLS);
             }
         }
         this.joinQueue(player, kit, premium);
@@ -342,8 +354,10 @@ public final class QueueManager implements CommandExecutor, Listener {
                 Collections.singletonMap("<kit>", kit.getFancyName()));
         if (kit.isElo()) {
             DuelQueueRunnable duelQueueRunnable = new DuelQueueRunnable(this.plugin, player, kit, premium);
-            Collection<DuelQueueRunnable> queuedDuels = unrankedQueue.computeIfAbsent(kit,
-                    ignoredKit -> java.util.Collections.newSetFromMap(new ConcurrentHashMap<>(4)));
+            Collection<DuelQueueRunnable> queuedDuels = unrankedQueue.computeIfAbsent(kit, queueKit -> {
+                checkNotNullParameter(queueKit, "it");
+                return java.util.Collections.newSetFromMap(new ConcurrentHashMap<>(4));
+            });
             queuedDuels.add(duelQueueRunnable);
             PlayerInventory.Companion.closeInventorySafe((HumanEntity) player);
             player.setMetadata("StrikePracticeWaitingQueue",
@@ -437,6 +451,7 @@ public final class QueueManager implements CommandExecutor, Listener {
     }
 
     private static final Collection invokeFunction(Function1 callback, Object argument) {
+        checkNotNullParameter(callback, "$tmp0");
         return (Collection<DuelQueueRunnable>) callback.invoke(argument);
     }
 
@@ -507,8 +522,11 @@ public final class QueueManager implements CommandExecutor, Listener {
         private Companion() {}
 
         public final void leaveQueue(final Player player, boolean closeInventory) {
-            boolean removed = QueueManager.eloQueue.entrySet()
-                    .removeIf(queueEntry -> Objects.equals(queueEntry.getValue(), player.getName()));
+            checkNotNullParameter(player, "p");
+            boolean removed = QueueManager.eloQueue.entrySet().removeIf(queueEntry -> {
+                checkNotNullParameter(queueEntry, "e");
+                return Objects.equals(queueEntry.getValue(), player.getName());
+            });
             DuelQueueRunnable duelQueueRunnable = DuelQueueRunnable.getRanked(player);
             if (duelQueueRunnable != null) {
                 removed = true;
@@ -541,6 +559,7 @@ public final class QueueManager implements CommandExecutor, Listener {
         }
 
         public final boolean isQueueKit(BattleKit kit) {
+            checkNotNullParameter(kit, "k");
             return (kit.getKitTypes().contains(BattleKitType.ANY) || kit.getKitTypes().contains(BattleKitType.QUEUE)
                     || kit.getKitTypes().contains(BattleKitType.PREMIUM_QUEUE)) && kit.getIcon() != null;
         }
@@ -785,6 +804,7 @@ public final class QueueManager implements CommandExecutor, Listener {
         }
 
         private static final boolean testPredicate(Function1 callback, Object argument) {
+            checkNotNullParameter(callback, "$tmp0");
             return (Boolean) callback.invoke(argument);
         }
 

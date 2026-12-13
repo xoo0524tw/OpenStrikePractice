@@ -31,6 +31,8 @@ import java.util.Map.Entry;
 import java.util.Map;
 import java.util.Objects;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class ItemStackUtil {
     public static final ItemStackUtil INSTANCE = new ItemStackUtil();
 
@@ -119,6 +121,7 @@ public final class ItemStackUtil {
     }
 
     public static final ItemStack createItem(Material material, String materialName) {
+        checkNotNullParameter(material, "material");
         ItemStack item = new ItemStack(material);
         if (material == Material.AIR) {
             return item;
@@ -130,6 +133,7 @@ public final class ItemStackUtil {
     }
 
     public static final ItemStack createItem(Material material, String materialName, byte data) {
+        checkNotNullParameter(material, "material");
         ItemStack item = new ItemStack(material);
         if (material == Material.AIR) {
             return item;
@@ -144,6 +148,8 @@ public final class ItemStackUtil {
     }
 
     public static final ItemStack createItem(Material material, String materialName, byte data, String... lore) {
+        checkNotNullParameter(material, "material");
+        checkNotNullParameter(lore, "lore");
         ItemStack item = createItem(material, materialName, data);
         if (lore.length != 0 && item.getType() != Material.AIR) {
             ItemMeta meta = item.getItemMeta();
@@ -154,6 +160,8 @@ public final class ItemStackUtil {
     }
 
     public static final ItemStack createItem(Material material, String materialName, byte data, List<String> lore) {
+        checkNotNullParameter(material, "material");
+        checkNotNullParameter(lore, "lore");
         ItemStack item = createItem(material, materialName, data);
         if (!lore.isEmpty() && item.getType() != Material.AIR) {
             ItemMeta meta = item.getItemMeta();
@@ -164,6 +172,8 @@ public final class ItemStackUtil {
     }
 
     public static final boolean removeItems(Inventory inventory, ItemStack itemStack, int amount) {
+        checkNotNullParameter(inventory, "inventory");
+        checkNotNullParameter(itemStack, "itemStack");
         int remaining = amount;
         int size = inventory.getSize();
         for (int index = 0; index < size; index++) {
@@ -246,6 +256,7 @@ public final class ItemStackUtil {
     }
 
     public static final ItemStack[] getContents(Player player) {
+        checkNotNullParameter(player, "p");
         int index = 0;
         for (int i = player.getInventory().getSize(); index < i; index++) {
             if (player.getInventory().getItem(index) == null) {
@@ -265,6 +276,7 @@ public final class ItemStackUtil {
     }
 
     public static final ItemStack createItemOrNull(String itemName) {
+        checkNotNullParameter(itemName, "itemName");
         ItemStack item;
         try {
             Class<Material> type = Material.class;
@@ -312,6 +324,8 @@ public final class ItemStackUtil {
     }
 
     public static final void setType(ItemStack item, String material) {
+        checkNotNullParameter(item, "item");
+        checkNotNullParameter(material, "material");
         try {
             Method method = INSTANCE.getMATERIAL_BYNAME_METHOD();
             Object setter;
@@ -333,6 +347,7 @@ public final class ItemStackUtil {
     }
 
     public static final boolean isValid(Block block) {
+        checkNotNullParameter(block, "block");
         if (!(block.getType() == Material.AIR && VersionUtil.IS_13_PLUS)) {
             return false;
         }
@@ -343,6 +358,7 @@ public final class ItemStackUtil {
     }
 
     public static final ItemStack itemOrAir(String itemName) {
+        checkNotNullParameter(itemName, "itemName");
         ItemStack itemOrNull = createItemOrNull(itemName);
         if (itemOrNull == null) {
             itemOrNull = new ItemStack(Material.AIR);
@@ -363,6 +379,8 @@ public final class ItemStackUtil {
     }
 
     public static final boolean removePlacedBed(Block block, Fight fight) {
+        checkNotNullParameter(block, "block");
+        checkNotNullParameter(fight, "fight");
         ItemStackUtil.WrappedBed wrappedBed = new ItemStackUtil.WrappedBed(block);
         if (wrappedBed.isValid()) {
             Block headPart = wrappedBed.getHeadPart();
@@ -384,6 +402,7 @@ public final class ItemStackUtil {
         public Block footPart;
 
         public WrappedBed(Block block) {
+            checkNotNullParameter(block, "block");
             this.init(block);
         }
 
@@ -395,6 +414,7 @@ public final class ItemStackUtil {
         }
 
         public final void setHeadPart(Block headPart) {
+            checkNotNullParameter(headPart, "<set-?>");
             this.headPart = headPart;
         }
 
@@ -406,6 +426,7 @@ public final class ItemStackUtil {
         }
 
         public final void setFootPart(Block footPart) {
+            checkNotNullParameter(footPart, "<set-?>");
             this.footPart = footPart;
         }
 

@@ -384,7 +384,7 @@ public class KOTH implements PvPEvent {
 
     @Override
     public PvPEvent.EventWinner getType() {
-        return PvPEvent.EventWinner.xT;
+        return PvPEvent.EventWinner.KOTH;
     }
 
     public static class Team {

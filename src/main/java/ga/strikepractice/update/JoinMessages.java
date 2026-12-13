@@ -14,6 +14,8 @@ import java.util.Map.Entry;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class JoinMessages {
     public static final JoinMessages.Companion Companion = new JoinMessages.Companion();
     private static final Map<String, JoinMessages.MessageType> messages = new ConcurrentHashMap<>();
@@ -42,6 +44,7 @@ public final class JoinMessages {
         }
 
         public final void sendToPlayer(Player player) {
+            checkNotNullParameter(player, "p");
             if (!(player.isOp() || PermissionsManager.hasPermission((CommandSender) player, Permission.UPDATE))) {
                 return;
             }
@@ -49,7 +52,7 @@ public final class JoinMessages {
             Map<String, JoinMessages.MessageType> messages = this.getMessages();
             for (Entry<String, JoinMessages.MessageType> entry : messages.entrySet()) {
                 JoinMessages.MessageType[] messageTypes = new JoinMessages.MessageType[] {
-                    JoinMessages.MessageType.UPDATE_AVAILABLE, JoinMessages.MessageType.CHANGELOG
+                    JoinMessages.MessageType.UPDATE, JoinMessages.MessageType.CHANGELOG
                 };
                 if (Arrays.asList(messageTypes).contains(entry.getValue())) {
                     Boolean notifyUpdates = StrikePractice.getInstance().getConfiguration()
@@ -59,7 +62,7 @@ public final class JoinMessages {
                     }
                 }
                 player.sendMessage(entry.getKey());
-                if (entry.getValue() == JoinMessages.MessageType.ONE_TIME) {
+                if (entry.getValue() == JoinMessages.MessageType.ONCE) {
                     JoinMessages.Companion.getMessages().remove(entry.getKey());
                 }
             }
@@ -67,6 +70,17 @@ public final class JoinMessages {
     }
 
     public enum MessageType {
-        UPDATE_AVAILABLE, CHANGELOG, WARNING, ONE_TIME
+        UPDATE,
+        CHANGELOG,
+        ALWAYS,
+        ONCE;
+
+        // Keep field references from plugins compiled against earlier builds.
+        @Deprecated
+        public static final MessageType UPDATE_AVAILABLE = UPDATE;
+        @Deprecated
+        public static final MessageType WARNING = ALWAYS;
+        @Deprecated
+        public static final MessageType ONE_TIME = ONCE;
     }
 }

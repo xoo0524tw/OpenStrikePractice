@@ -10,7 +10,6 @@ import ga.strikepractice.utils.CheckedFailure;
 import ga.strikepractice.utils.SPDebugger;
 
 import kotlin.Unit;
-import kotlin.jdk7.AutoCloseableKt;
 import kotlin.jvm.functions.Function1;
 import kotlin.jvm.internal.Ref.IntRef;
 import kotlin.text.Regex;
@@ -26,6 +25,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.UUID;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class SQLDatabaseQuerier implements DatabaseQuerier {
     private final StrikePractice plugin;
     private String eloColumnsSql;
@@ -33,6 +34,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
     private String updateStatsSql;
 
     public SQLDatabaseQuerier(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
     }
 
@@ -80,6 +82,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public LinkedHashMap<String, Double> getTopStats(final String stats, final int limit) {
+        checkNotNullParameter(stats, "stats");
         if (stats.length() > 30 || stats.contains(" ")) {
             String errorMessage = "invalid 'stats':" + stats;
             throw new IllegalArgumentException(errorMessage.toString());
@@ -97,33 +100,19 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
             public final Unit invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
-                    java.sql.Statement statement = connection.createStatement();
-                    Throwable primaryFailure = null;
-                    try {
+                    try (Statement statement = connection.createStatement()) {
                         String sql = "SELECT username, " + stats + " from stats order by "
                                 + stats + " desc limit " + limit;
-                        java.sql.ResultSet resultSet = statement.executeQuery(sql);
-                        Throwable resultFailure = null;
-                        try {
+                        try (ResultSet resultSet = statement.executeQuery(sql)) {
                             while (resultSet.next()) {
                                 String username = resultSet.getString("username");
                                 if (!scoresByPlayer.containsKey(username)) {
                                     scoresByPlayer.put(username, resultSet.getDouble(stats));
                                 }
                             }
-                            Unit instance = Unit.INSTANCE;
-                        } catch (Throwable failure) {
-                            resultFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(resultSet, resultFailure);
                         }
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                     return kotlin.Unit.INSTANCE;
                 } catch (java.sql.SQLException sqlException) {
@@ -150,40 +139,26 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
             public final Unit invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
                     String query = "SELECT username, COUNT(*) as count\n"
                             + "FROM fight_players fp\n"
                             + "         JOIN fights f ON f.started = fp.fight\n"
                             + "WHERE is_winner = ? " + (kit != null ? "AND kit=?" : "")
                             + "\nGROUP BY uuid\nORDER BY count DESC\nLIMIT " + limit;
-                    java.sql.PreparedStatement statement = connection.prepareStatement(query);
-                    Throwable primaryFailure = null;
-                    try {
+                    try (PreparedStatement statement = connection.prepareStatement(query)) {
                         statement.setBoolean(1, wins);
                         if (kit != null) {
                             statement.setString(2, kit.getName());
                         }
-                        java.sql.ResultSet resultSet = statement.executeQuery();
-                        Throwable resultFailure = null;
-                        try {
+                        try (ResultSet resultSet = statement.executeQuery()) {
                             while (resultSet.next()) {
                                 String username = resultSet.getString("username");
                                 if (!countsByPlayer.containsKey(username)) {
                                     countsByPlayer.put(username, resultSet.getDouble("count"));
                                 }
                             }
-                            Unit instance = Unit.INSTANCE;
-                        } catch (Throwable failure) {
-                            resultFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(resultSet, resultFailure);
                         }
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                     return kotlin.Unit.INSTANCE;
                 } catch (java.sql.SQLException sqlException) {
@@ -197,6 +172,8 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public int getStat(final UUID uuid, final String stats) {
+        checkNotNullParameter(uuid, "uuid");
+        checkNotNullParameter(stats, "stats");
         if (!this.hasPlayerRow(uuid)) {
             return stats.startsWith("elo_") ? DatabaseManager.startingElo : 0;
         }
@@ -204,30 +181,17 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
             public final Integer invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
-                    java.sql.PreparedStatement statement =
-                            connection.prepareStatement("SELECT * FROM stats WHERE uuid= ?");
-                    Throwable primaryFailure = null;
-                    try {
+                    try (PreparedStatement statement =
+                            connection.prepareStatement("SELECT * FROM stats WHERE uuid= ?")) {
                         statement.setString(1, uuid.toString());
-                        java.sql.ResultSet resultSet = statement.executeQuery();
-                        Throwable resultFailure = null;
                         int statValue;
-                        try {
+                        try (ResultSet resultSet = statement.executeQuery()) {
                             statValue = resultSet.next() ? resultSet.getInt(stats)
                                     : (stats.startsWith("elo_") ? DatabaseManager.startingElo : 0);
-                        } catch (Throwable failure) {
-                            resultFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(resultSet, resultFailure);
                         }
                         return statValue;
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                 } catch (java.sql.SQLException sqlException) {
                     throw CheckedFailure.propagate(sqlException);
@@ -240,27 +204,24 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public void loadStats(final PlayerStats stats) {
+        checkNotNullParameter(stats, "stats");
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
             public final Unit invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
-                    java.sql.PreparedStatement statement =
-                            connection.prepareStatement("SELECT * FROM stats WHERE uuid = ?");
-                    SQLDatabaseQuerier querier = SQLDatabaseQuerier.this;
-                    Throwable primaryFailure = null;
-                    try {
+                    try (PreparedStatement statement =
+                            connection.prepareStatement("SELECT * FROM stats WHERE uuid = ?")) {
                         statement.setString(1, stats.getUUID().toString());
-                        java.sql.ResultSet resultSet = statement.executeQuery();
-                        Throwable resultFailure = null;
-                        try {
+                        try (ResultSet resultSet = statement.executeQuery()) {
                             if (resultSet.next()) {
                                 stats.setBracketsWins(resultSet.getInt("brackets"));
                                 stats.setDeaths(resultSet.getInt("deaths"));
                                 stats.setKills(resultSet.getInt("kills"));
                                 stats.setLmsWins(resultSet.getInt("lms"));
                                 stats.setPartyVsPartyWins(resultSet.getInt("party_vs_party_wins"));
-                                HashMap<String, Integer> ratings = new HashMap<>(querier.plugin.kits.size());
-                                for (BattleKit kit : querier.plugin.kits) {
+                                HashMap<String, Integer> ratings = new HashMap<>(SQLDatabaseQuerier.this.plugin.kits.size());
+                                for (BattleKit kit : SQLDatabaseQuerier.this.plugin.kits) {
                                     if (!kit.isElo()) {
                                         continue;
                                     }
@@ -270,18 +231,7 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                                 }
                                 stats.setPlayerElos(ratings);
                             }
-                            Unit instance = Unit.INSTANCE;
-                        } catch (Throwable failure) {
-                            resultFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(resultSet, resultFailure);
                         }
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                     return kotlin.Unit.INSTANCE;
                 } catch (java.sql.SQLException sqlException) {
@@ -294,23 +244,19 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public void saveStat(final UUID uuid, final String stats, final int statValue) {
+        checkNotNullParameter(uuid, "uuid");
+        checkNotNullParameter(stats, "stats");
         this.hasPlayerNameRow(uuid);
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
             public final Integer invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
-                    java.sql.PreparedStatement statement =
-                            connection.prepareStatement("UPDATE stats SET " + stats + " = ? WHERE uuid = ?");
-                    Throwable primaryFailure = null;
-                    try {
+                    try (PreparedStatement statement =
+                            connection.prepareStatement("UPDATE stats SET " + stats + " = ? WHERE uuid = ?")) {
                         statement.setInt(1, statValue);
                         statement.setString(2, uuid.toString());
                         return statement.executeUpdate();
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                 } catch (java.sql.SQLException sqlException) {
                     throw CheckedFailure.propagate(sqlException);
@@ -322,16 +268,15 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public void saveStats(final PlayerStats stats) {
+        checkNotNullParameter(stats, "stats");
         final UUID playerId = stats.getUUID();
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
             public final Integer invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
-                    java.sql.PreparedStatement statement = connection.prepareStatement("UPDATE stats SET "
-                            + SQLDatabaseQuerier.this.updateStatsSql + " WHERE uuid = ?");
-                    SQLDatabaseQuerier querier = SQLDatabaseQuerier.this;
-                    Throwable primaryFailure = null;
-                    try {
+                    try (PreparedStatement statement = connection.prepareStatement("UPDATE stats SET "
+                            + SQLDatabaseQuerier.this.updateStatsSql + " WHERE uuid = ?")) {
                         int count = 1;
                         statement.setInt(count++, stats.getKills());
                         statement.setInt(count++, stats.getDeaths());
@@ -341,18 +286,13 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         statement.setInt(count++, stats.getGlobalElo());
                         statement.setInt(count++, stats.getSumoWins());
                         statement.setInt(count++, stats.getJuggernautWins());
-                        for (BattleKit kit : querier.plugin.kits) {
+                        for (BattleKit kit : SQLDatabaseQuerier.this.plugin.kits) {
                             if (kit.isElo()) {
                                 statement.setInt(count++, stats.getElo(kit));
                             }
                         }
                         statement.setString(count, playerId.toString());
                         return statement.executeUpdate();
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                 } catch (java.sql.SQLException sqlException) {
                     throw CheckedFailure.propagate(sqlException);
@@ -364,24 +304,19 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public void loadPlayer(final Player player) {
+        checkNotNullParameter(player, "player");
         final UUID playerId = player.getUniqueId();
         this.hasPlayerNameRow(playerId);
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
             public final Integer invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
-                    java.sql.PreparedStatement statement =
-                            connection.prepareStatement("UPDATE stats SET username = ? WHERE uuid = ?");
-                    Throwable primaryFailure = null;
-                    try {
+                    try (PreparedStatement statement =
+                            connection.prepareStatement("UPDATE stats SET username = ? WHERE uuid = ?")) {
                         statement.setString(1, player.getName());
                         statement.setString(2, playerId.toString());
                         return statement.executeUpdate();
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                 } catch (java.sql.SQLException sqlException) {
                     throw CheckedFailure.propagate(sqlException);
@@ -393,16 +328,19 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
 
     @Override
     public int countLosses(UUID uuid, BattleKit kit) {
+        checkNotNullParameter(uuid, "uuid");
         return this.saveStat(uuid, kit, false);
     }
 
     @Override
     public int countWins(UUID uuid, BattleKit kit) {
+        checkNotNullParameter(uuid, "uuid");
         return this.saveStat(uuid, kit, true);
     }
 
     @Override
     public int countWinStreak(final UUID uuid, final BattleKit kit) {
+        checkNotNullParameter(uuid, "uuid");
         final IntRef winStreak = new IntRef();
         long now = System.currentTimeMillis();
         try {
@@ -411,36 +349,22 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             MySQL mySQL = this.plugin.mySQL;
             Function1<Connection, Unit> operation = new Function1<Connection, Unit>() {
                 public final Unit invoke(Connection connection) {
+                    checkNotNullParameter(connection, "conn");
                     try {
                         String query = "SELECT is_winner FROM fight_players fp\n"
                                 + "JOIN fights f ON f.started = fp.fight\n"
                                 + "WHERE uuid = ? \n" + (kit != null ? "AND kit = ?" : "")
                                 + "\nORDER BY f.started DESC LIMIT 200";
-                        java.sql.PreparedStatement statement = connection.prepareStatement(query);
-                        Throwable primaryFailure = null;
-                        try {
+                        try (PreparedStatement statement = connection.prepareStatement(query)) {
                             statement.setString(1, uuid.toString());
                             if (kit != null) {
                                 statement.setString(2, kit.getName());
                             }
-                            java.sql.ResultSet resultSet = statement.executeQuery();
-                            Throwable resultFailure = null;
-                            try {
+                            try (ResultSet resultSet = statement.executeQuery()) {
                                 while (resultSet.next() && resultSet.getBoolean("is_winner")) {
                                     winStreak.element++;
                                 }
-                                Unit instance = Unit.INSTANCE;
-                            } catch (Throwable failure) {
-                                resultFailure = failure;
-                                throw failure;
-                            } finally {
-                                AutoCloseableKt.closeFinally(resultSet, resultFailure);
                             }
-                        } catch (Throwable failure) {
-                            primaryFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                         return kotlin.Unit.INSTANCE;
                     } catch (java.sql.SQLException sqlException) {
@@ -465,74 +389,29 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             SPDebugger.debug("counting fights for " + playerId + " kit=" + (kit != null ? kit.getName() : null)
                     + " wins=" + wins);
             MySQL mySQL = this.plugin.mySQL;
-            Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
-                public final Integer invoke(Connection connection) {
-                    try {
-                        int fightCount;
+            return SQLDatabaseQuerierKt.withConnection(mySQL, new Function1<Connection, Integer>() {
+                @Override
+                public Integer invoke(Connection connection) {
+                    checkNotNullParameter(connection, "conn");
+                    String sql = kit == null
+                            ? "SELECT COUNT(*) FROM fight_players WHERE is_winner=? AND uuid=?"
+                            : "SELECT COUNT(*) FROM fight_players fp JOIN fights f ON f.started=fp.fight "
+                                    + "WHERE kit=? AND is_winner=? AND uuid=? ";
+                    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                        int index = 1;
                         if (kit != null) {
-                            java.sql.PreparedStatement statement = connection.prepareStatement(
-                                    "SELECT COUNT(*) FROM fight_players fp JOIN fights f ON f.started=fp.fight WHERE kit=? AND is_winner=? AND uuid=? ");
-                            Throwable primaryFailure = null;
-                            int filteredCount;
-                            try {
-                                statement.setString(1, kit.getName());
-                                statement.setBoolean(2, wins);
-                                statement.setString(3, playerId.toString());
-                                java.sql.ResultSet resultSet = statement.executeQuery();
-                                Throwable resultFailure = null;
-                                int count;
-                                try {
-                                    count = resultSet.next() ? resultSet.getInt(1) : 0;
-                                } catch (Throwable failure) {
-                                    resultFailure = failure;
-                                    throw failure;
-                                } finally {
-                                    AutoCloseableKt.closeFinally(resultSet, resultFailure);
-                                }
-                                filteredCount = count;
-                            } catch (Throwable failure) {
-                                primaryFailure = failure;
-                                throw failure;
-                            } finally {
-                                AutoCloseableKt.closeFinally(statement, primaryFailure);
-                            }
-                            fightCount = filteredCount;
-                        } else {
-                            java.sql.PreparedStatement statement = connection.prepareStatement(
-                                    "SELECT COUNT(*) FROM fight_players WHERE is_winner=? AND uuid=?");
-                            Throwable primaryFailure = null;
-                            int totalCount;
-                            try {
-                                statement.setBoolean(1, wins);
-                                statement.setString(2, playerId.toString());
-                                java.sql.ResultSet resultSet = statement.executeQuery();
-                                Throwable resultFailure = null;
-                                int count;
-                                try {
-                                    count = resultSet.next() ? resultSet.getInt(1) : 0;
-                                } catch (Throwable failure) {
-                                    resultFailure = failure;
-                                    throw failure;
-                                } finally {
-                                    AutoCloseableKt.closeFinally(resultSet, resultFailure);
-                                }
-                                totalCount = count;
-                            } catch (Throwable failure) {
-                                primaryFailure = failure;
-                                throw failure;
-                            } finally {
-                                AutoCloseableKt.closeFinally(statement, primaryFailure);
-                            }
-                            fightCount = totalCount;
+                            statement.setString(index++, kit.getName());
                         }
-                        return fightCount;
-                    } catch (java.sql.SQLException sqlException) {
-                        throw CheckedFailure.propagate(sqlException);
+                        statement.setBoolean(index++, wins);
+                        statement.setString(index, playerId.toString());
+                        try (ResultSet rows = statement.executeQuery()) {
+                            return rows.next() ? rows.getInt(1) : 0;
+                        }
+                    } catch (java.sql.SQLException failure) {
+                        throw CheckedFailure.propagate(failure);
                     }
                 }
-            };
-            return SQLDatabaseQuerierKt.<Number>withConnection(
-                    mySQL, (Function1<? super Connection, ? extends Number>) operation).intValue();
+            });
         } finally {
             SPDebugger.Companion.debug("counting fights took " + (System.currentTimeMillis() - now) + "ms");
             if (System.currentTimeMillis() - now > 2000L) {
@@ -548,29 +427,16 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
             MySQL mySQL = this.plugin.mySQL;
             Function1<Connection, Boolean> operation = new Function1<Connection, Boolean>() {
                 public final Boolean invoke(Connection connection) {
+                    checkNotNullParameter(connection, "conn");
                     try {
-                        java.sql.PreparedStatement statement =
-                                connection.prepareStatement("SELECT * FROM stats WHERE uuid=?");
-                        Throwable primaryFailure = null;
-                        try {
+                        try (PreparedStatement statement =
+                                connection.prepareStatement("SELECT * FROM stats WHERE uuid=?")) {
                             statement.setString(1, playerId.toString());
-                            java.sql.ResultSet resultSet = statement.executeQuery();
-                            Throwable resultFailure = null;
                             boolean found;
-                            try {
+                            try (ResultSet resultSet = statement.executeQuery()) {
                                 found = resultSet.next();
-                            } catch (Throwable failure) {
-                                resultFailure = failure;
-                                throw failure;
-                            } finally {
-                                AutoCloseableKt.closeFinally(resultSet, resultFailure);
                             }
                             return found;
-                        } catch (Throwable failure) {
-                            primaryFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                     } catch (java.sql.SQLException sqlException) {
                         throw CheckedFailure.propagate(sqlException);
@@ -599,15 +465,14 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
         MySQL mySQL = this.plugin.mySQL;
         Function1<Connection, Integer> operation = new Function1<Connection, Integer>() {
             public final Integer invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
                     String query = "INSERT INTO stats \n"
                             + "(uuid, username, kills, deaths, lms, brackets, \n"
                             + "party_vs_party_wins, " + SQLDatabaseQuerier.this.eloColumnsSql
                             + ")\nVALUES (?, ?, '0', '0', '0', '0', '0', "
                             + SQLDatabaseQuerier.this.defaultEloValuesSql + ")";
-                    java.sql.PreparedStatement statement = connection.prepareStatement(query);
-                    Throwable primaryFailure = null;
-                    try {
+                    try (PreparedStatement statement = connection.prepareStatement(query)) {
                         statement.setString(1, playerId.toString());
                         String playerName = name;
                         if (name == null) {
@@ -615,11 +480,6 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                         }
                         statement.setString(2, playerName);
                         return statement.executeUpdate();
-                    } catch (Throwable failure) {
-                        primaryFailure = failure;
-                        throw failure;
-                    } finally {
-                        AutoCloseableKt.closeFinally(statement, primaryFailure);
                     }
                 } catch (java.sql.SQLException sqlException) {
                     throw CheckedFailure.propagate(sqlException);

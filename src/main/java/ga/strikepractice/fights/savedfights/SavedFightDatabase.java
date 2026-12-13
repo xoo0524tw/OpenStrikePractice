@@ -32,69 +32,38 @@ public class SavedFightDatabase {
     }
 
     public String[] get(UUID replayId) {
-        if (this.exists(replayId)) {
-            try {
-                Connection connection = this.plugin.mySQL.getConnection();
-                String[] parts;
-                try {
-                    PreparedStatement statement =
-                            connection.prepareStatement("SELECT * FROM fights WHERE playback=?");
-                    try {
-                        statement.setString(1, replayId.toString());
-                        ResultSet resultSet = statement.executeQuery();
-                        String[] columns = new String[16];
-                        if (resultSet.next()) {
-                            columns[0] = resultSet.getString("winners");
-                            columns[1] = resultSet.getString("losers");
-                            columns[2] = resultSet.getString("kit_info");
-                            columns[3] = resultSet.getString("arena");
-                            columns[4] = resultSet.getString("started");
-                            columns[5] = resultSet.getString("ended");
-                            columns[6] = resultSet.getString("winners_old_elos");
-                            columns[7] = resultSet.getString("losers_old_elos");
-                            columns[8] = resultSet.getString("winners_new_elos");
-                            columns[9] = resultSet.getString("losers_new_elos");
-                            columns[10] = resultSet.getString("inventories");
-                            columns[11] = resultSet.getString("hits");
-                            columns[12] = resultSet.getString("longest_combo");
-                            columns[13] = resultSet.getString("potions_thrown");
-                            columns[14] = resultSet.getString("potions_missed");
-                            columns[15] = resultSet.getString("potion_accuracy");
-                        }
-                        resultSet.close();
-                        parts = columns;
-                    } catch (Throwable failure) {
-                        if (statement != null) {
-                            try {
-                                statement.close();
-                            } catch (Throwable throwable) {
-                                failure.addSuppressed(throwable);
-                            }
-                        }
-                        throw failure;
-                    }
-                    if (statement != null) {
-                        statement.close();
-                    }
-                } catch (Throwable failure) {
-                    if (connection != null) {
-                        try {
-                            connection.close();
-                        } catch (Throwable throwable) {
-                            failure.addSuppressed(throwable);
-                        }
-                    }
-                    throw failure;
-                }
-                if (connection != null) {
-                    connection.close();
-                }
-                return parts;
-            } catch (Exception failure) {
-                failure.printStackTrace();
-            }
+        if (!exists(replayId)) {
+            return null;
         }
-        return null;
+        try (Connection connection = plugin.mySQL.getConnection();
+                PreparedStatement statement = connection.prepareStatement("SELECT * FROM fights WHERE playback=?")) {
+            statement.setString(1, replayId.toString());
+            ResultSet resultSet = statement.executeQuery();
+            String[] columns = new String[16];
+            if (resultSet.next()) {
+                columns[0] = resultSet.getString("winners");
+                columns[1] = resultSet.getString("losers");
+                columns[2] = resultSet.getString("kit_info");
+                columns[3] = resultSet.getString("arena");
+                columns[4] = resultSet.getString("started");
+                columns[5] = resultSet.getString("ended");
+                columns[6] = resultSet.getString("winners_old_elos");
+                columns[7] = resultSet.getString("losers_old_elos");
+                columns[8] = resultSet.getString("winners_new_elos");
+                columns[9] = resultSet.getString("losers_new_elos");
+                columns[10] = resultSet.getString("inventories");
+                columns[11] = resultSet.getString("hits");
+                columns[12] = resultSet.getString("longest_combo");
+                columns[13] = resultSet.getString("potions_thrown");
+                columns[14] = resultSet.getString("potions_missed");
+                columns[15] = resultSet.getString("potion_accuracy");
+            }
+            resultSet.close();
+            return columns;
+        } catch (Exception failure) {
+            failure.printStackTrace();
+            return null;
+        }
     }
 
     private boolean exists(UUID replayId) {

@@ -19,12 +19,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class DatabaseReplayCacheService implements ReplayCacheService {
     @Override
     public void loadCache(CacheInitContext context) {
+        checkNotNullParameter(context, "context");
         long now = System.currentTimeMillis();
         MySQL mySQL = context.getPlugin().mySQL;
         ResultSet resultSet = SQLDatabaseQuerierKt.withConnection(mySQL, (Connection conn) -> {
+            checkNotNullParameter(conn, "conn");
             try {
                 return conn.prepareStatement("SELECT replay_id, name FROM replays").executeQuery();
             } catch (java.sql.SQLException queryFailure) {
@@ -78,6 +82,7 @@ public final class DatabaseReplayCacheService implements ReplayCacheService {
         MySQL mySQL = cacheInitContext.getPlugin().mySQL;
         SQLDatabaseQuerierKt.withConnection(mySQL, (Function1) (new Function1<Connection, PreparedStatement>() {
             public final PreparedStatement invoke(Connection connection) {
+                checkNotNullParameter(connection, "conn");
                 try {
                     PreparedStatement statement =
                             connection.prepareStatement("DELETE FROM replays WHERE replay_id = ?");

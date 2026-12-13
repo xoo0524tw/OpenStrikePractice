@@ -22,12 +22,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class EventGUI implements CommandExecutor, Listener {
     private final StrikePractice plugin;
     private final List<EventGUIItem> items;
     private final String title;
 
     public EventGUI(StrikePractice plugin) {
+        checkNotNullParameter(plugin, "plugin");
         this.plugin = plugin;
         List<?> configuredItems = this.plugin.getConfiguration().getList("events-gui.items");
         List<EventGUIItem> items = new ArrayList<>();
@@ -44,6 +47,10 @@ public final class EventGUI implements CommandExecutor, Listener {
     }
 
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
+        checkNotNullParameter(sender, "sender");
+        checkNotNullParameter(cmd, "cmd");
+        checkNotNullParameter(label, "label");
+        checkNotNullParameter(args, "args");
         if (sender instanceof Player) {
             Integer eventsGuiSize = this.plugin.getConfiguration().getInt("events-gui.size");
             Inventory inventory = Bukkit.createInventory(null, eventsGuiSize.intValue(), this.title);
@@ -87,6 +94,7 @@ public final class EventGUI implements CommandExecutor, Listener {
 
     @EventHandler
     public final void onClick(InventoryClickEvent event) {
+        checkNotNullParameter(event, "e");
         if (!(event.getWhoClicked() instanceof Player)) {
             return;
         }

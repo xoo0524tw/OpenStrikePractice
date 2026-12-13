@@ -320,11 +320,11 @@ public class StrikePractice extends JavaPlugin {
 
         logServerVersion();
         registerSerializables();
-        migrateRanksConfig();
         try {
+            migrateRanksConfig();
             File configFile = new File(getDataFolder(), "config.yml");
             configuration = new StrikeConfig(configFile, getResource("config.yml"), true);
-        } catch (IOException configLoadFailure) {
+        } catch (IOException | RuntimeException configLoadFailure) {
             getLogger().log(Level.SEVERE, "Failed to load config.yml", configLoadFailure);
             Bukkit.getPluginManager().disablePlugin(this);
             return;
@@ -332,7 +332,11 @@ public class StrikePractice extends JavaPlugin {
 
         deleteLegacyConfig();
         initializeServerServices();
-        connectDatabase();
+        if (!connectDatabase()) {
+            getLogger().severe("Configured database is unavailable. Disabling StrikePractice.");
+            Bukkit.getPluginManager().disablePlugin(this);
+            return;
+        }
         initializeGameplay();
         restoreOnlinePlayers();
         initializeBackgroundTasks();
@@ -410,10 +414,10 @@ public class StrikePractice extends JavaPlugin {
         getFileManager().loadKits();
     }
 
-    private void connectDatabase() {
+    private boolean connectDatabase() {
         StrikeConfig config = getConfiguration();
         if (!config.getBoolean("database.mysql")) {
-            return;
+            return true;
         }
 
         isMySQL = true;
@@ -424,7 +428,11 @@ public class StrikePractice extends JavaPlugin {
         String name = config.getString("database.name");
         mySQL = new MySQL(host, port, user, password, name);
         mySQL.connect();
+        if (!mySQL.connected) {
+            return false;
+        }
         mySQL.createTables();
+        return true;
     }
 
     private void initializeGameplay() {
@@ -666,6 +674,11 @@ public class StrikePractice extends JavaPlugin {
     public void onDisable() {
         long shutdownStart = System.currentTimeMillis();
         disabling = true;
+        if (arenasManager == null) {
+            // Configuration or database initialization failed before gameplay started.
+            closeServices();
+            return;
+        }
         this.getArenasManager().saveArenas();
         this.getFileManager().saveKits();
         this.getFileManager().saveLanguageItems();
@@ -746,13 +759,7 @@ public class StrikePractice extends JavaPlugin {
         if (stackArenasWorld != null) {
             Bukkit.unloadWorld(stackArenasWorld, true);
         }
-        if (this.mySQL != null) {
-            this.mySQL.close();
-        }
-        if (this.audiences != null) {
-            this.audiences.close();
-            this.audiences = null;
-        }
+        closeServices();
         Duel.eloFights.clear();
         this.getArenasManager().getArenaFile().save();
         long shutdownEnd = System.currentTimeMillis();
@@ -761,6 +768,16 @@ public class StrikePractice extends JavaPlugin {
         }
         this.getLogger()
                 .info("StrikePractice was disabled in " + (shutdownEnd - shutdownStart) + " ms.");
+    }
+
+    private void closeServices() {
+        if (this.mySQL != null) {
+            this.mySQL.close();
+        }
+        if (this.audiences != null) {
+            this.audiences.close();
+            this.audiences = null;
+        }
     }
 
     private void setupEconomy() {

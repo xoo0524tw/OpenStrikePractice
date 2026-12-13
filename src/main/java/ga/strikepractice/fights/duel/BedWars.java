@@ -59,6 +59,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.logging.Logger;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class BedWars implements Listener {
     public static final BedWars.Companion Companion = new BedWars.Companion();
     private static final Material[] COLORABLE_MATERIALS;
@@ -90,6 +92,7 @@ public final class BedWars implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public final void onEntityShootBow(EntityShootBowEvent event) {
+        checkNotNullParameter(event, "e");
         if (!(event.getProjectile() instanceof Projectile)) {
             return;
         }
@@ -104,6 +107,7 @@ public final class BedWars implements Listener {
 
     @EventHandler
     public final void onBlockBreak(BlockBreakEvent event) {
+        checkNotNullParameter(event, "e");
         SPDebugger.Companion.trace(event.getPlayer().getName() + " broke " + event.getBlock().getType().name()
                 + '/' + ItemStackUtil.getBlockTypeName(event.getBlock()));
         if (!ItemStackUtil.getBlockTypeName(event.getBlock()).contains("BED")) {
@@ -194,6 +198,7 @@ public final class BedWars implements Listener {
 
     @EventHandler
     public final void onItemSpawn(ItemSpawnEvent event) {
+        checkNotNullParameter(event, "e");
         if (ga.strikepractice.utils.PlayerInventory.Companion.isInventoryModDisabled()) {
             return;
         }
@@ -206,6 +211,7 @@ public final class BedWars implements Listener {
 
     @EventHandler
     public final void onPlayerPortal(PlayerPortalEvent event) {
+        checkNotNullParameter(event, "e");
         Player player = event.getPlayer();
         Fight fight = AbstractFight.getCurrentFight(player);
         SPDebugger.Companion companion = SPDebugger.Companion;
@@ -234,11 +240,13 @@ public final class BedWars implements Listener {
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onEntityExplode(EntityExplodeEvent event) {
+        checkNotNullParameter(event, "e");
         event.blockList().removeIf(block -> block != null && block.getType() == Material.BED_BLOCK);
     }
 
     @EventHandler(ignoreCancelled = true)
     public final void onDamage(EntityDamageEvent event) {
+        checkNotNullParameter(event, "e");
         if (!(event.getEntity() instanceof Damageable)) {
             return;
         }
@@ -268,6 +276,7 @@ public final class BedWars implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public final void onPlayerBedEnter(PlayerBedEnterEvent event) {
+        checkNotNullParameter(event, "e");
         BattleKit kit = StrikePractice.getAPI().getKit(event.getPlayer());
         if ((kit != null ? kit.isBedwars() : false) || (kit != null ? kit.isBridges() : false)) {
             event.setCancelled(true);
@@ -276,12 +285,14 @@ public final class BedWars implements Listener {
     }
 
     private static final void reloadArrowsIfOnline(ProjectileSource projectileSource, BedWars bedWars) {
+        checkNotNullParameter(bedWars, "this$0");
         if (((Player) projectileSource).isOnline()) {
             bedWars.checkReloadArrows((Player) projectileSource);
         }
     }
 
     private static final boolean handleDeath(Function1 callback, Object deathContext) {
+        checkNotNullParameter(callback, "$tmp0");
         return (Boolean) callback.invoke(deathContext);
     }
 
@@ -330,16 +341,19 @@ public final class BedWars implements Listener {
         private Companion() {}
 
         public final ChatColor getTeamColor(Player player) {
+            checkNotNullParameter(player, "p");
             boolean firstTeam = this.getTeamNumber(player, AbstractFight.getCurrentFight(player)) == 1;
             return firstTeam ? ChatColor.BLUE : ChatColor.RED;
         }
 
         public final ChatColor getOpponentColor(Player player) {
+            checkNotNullParameter(player, "p");
             boolean firstTeam = this.getTeamNumber(player, AbstractFight.getCurrentFight(player)) == 1;
             return !firstTeam ? ChatColor.BLUE : ChatColor.RED;
         }
 
         public final void colorArmorAndItems(Player player) {
+            checkNotNullParameter(player, "p");
             Fight fight = AbstractFight.getCurrentFight(player);
             if (fight == null) {
                 return;
@@ -406,6 +420,7 @@ public final class BedWars implements Listener {
         }
 
         public final boolean handleDeath(Player player, Fight fight) {
+            checkNotNullParameter(player, "p");
             int teamNumber = this.getTeamNumber(player, fight);
             if (fight != null && ((AbstractFight) fight).getKit() != null) {
                 if (((AbstractFight) fight).getKit().isBridges()) {
@@ -426,6 +441,7 @@ public final class BedWars implements Listener {
         }
 
         public final void respawn(Player player, Fight fight) {
+            checkNotNullParameter(player, "p");
             if (!(fight != null && fight.getKit() != null)) {
                 return;
             }
@@ -488,6 +504,8 @@ public final class BedWars implements Listener {
         }
 
         public final Location getOwnSpawn(Player player, Fight fight) {
+            checkNotNullParameter(player, "p");
+            checkNotNullParameter(fight, "fight");
             Location location;
             switch (this.getTeamNumber(player, fight)) {
                 case 1:
@@ -504,6 +522,7 @@ public final class BedWars implements Listener {
         }
 
         public final int getTeamNumber(Player player, Fight fight) {
+            checkNotNullParameter(player, "p");
             int teamNumber;
             if (fight instanceof Duel) {
                 if (Objects.equals(((Duel) fight).getP1(), player.getName())) {
@@ -526,10 +545,12 @@ public final class BedWars implements Listener {
         }
 
         public final boolean handleDeathDefault(Player player) {
+            checkNotNullParameter(player, "p");
             return this.handleDeath(player, null);
         }
 
         public final void respawnDefault(Player player) {
+            checkNotNullParameter(player, "p");
             this.respawn(player, null);
         }
 
@@ -545,6 +566,7 @@ public final class BedWars implements Listener {
         }
 
         private static final void updateInventory(Player player) {
+            checkNotNullParameter(player, "$p");
             player.updateInventory();
         }
 
@@ -567,6 +589,8 @@ public final class BedWars implements Listener {
 
         private static final void finishRespawn(Player player, StrikePractice plugin,
                 Fight fight, Location destination, BattleKit kit, KitEditorGUI.KitEditorSession kitEditorSession) {
+            checkNotNullParameter(player, "$p");
+            checkNotNullParameter(destination, "$to");
             if (!player.isOnline()) {
                 return;
             }
@@ -579,6 +603,7 @@ public final class BedWars implements Listener {
 
         private static final void respawnPlayer(Fight fight, Player player, BattleKit kit,
                 StrikePractice plugin, KitEditorGUI.KitEditorSession kitEditorSession) {
+            checkNotNullParameter(player, "$p");
             if (fight.hasEnded()) {
                 return;
             }

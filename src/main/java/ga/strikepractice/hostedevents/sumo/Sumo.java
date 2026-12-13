@@ -207,6 +207,6 @@ public class Sumo extends Brackets {
 
     @Override
     public PvPEvent.EventWinner getType() {
-        return PvPEvent.EventWinner.xS;
+        return PvPEvent.EventWinner.SUMO;
     }
 }

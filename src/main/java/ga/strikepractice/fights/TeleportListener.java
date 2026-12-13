@@ -15,9 +15,12 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class TeleportListener implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public final void onPlayerTeleport(PlayerTeleportEvent event) {
+        checkNotNullParameter(event, "e");
         if (event.getFrom().getWorld() == event.getTo().getWorld()) {
             Location from = event.getFrom().clone();
             Location location = from;

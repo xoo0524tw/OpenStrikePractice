@@ -21,6 +21,8 @@ import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class BotSettings {
     private final List<BotProfile> profiles;
     private final ItemStack icon;
@@ -46,6 +48,7 @@ public final class BotSettings {
     private final boolean wTap;
 
     public BotSettings(ConfigurationSection section) {
+        checkNotNullParameter(section, "section");
         Set<String> profileNames = section.getConfigurationSection("profiles").getKeys(false);
         ArrayList<BotProfile> profiles = new ArrayList<>(profileNames.size());
         for (String pathfinderName : profileNames) {
@@ -53,18 +56,16 @@ public final class BotSettings {
         }
         this.profiles = profiles;
         this.icon = section.getItemStack("icon");
-        String pathfinder = section.getString("pathfinder", "CITIZENS");
-        pathfinder = pathfinder.toUpperCase(Locale.ROOT);
-        String pathfinderType = pathfinder;
+        String pathfinderType = section.getString("pathfinder", "CITIZENS").toUpperCase(Locale.ROOT);
         PathfinderType selectedPathfinderType;
         try {
             selectedPathfinderType = PathfinderType.valueOf(pathfinderType);
         } catch (IllegalArgumentException ignored) {
-            pathfinder = section.getCurrentPath();
+            String pathfinder = section.getCurrentPath();
             String invalidType = pathfinder.substring(pathfinder.lastIndexOf('.') + 1);
             Bukkit.getLogger().warning("Invalid pathfinder type '" + pathfinderType + "' for bot '" + invalidType
                     + "' in bots.yml. Valid values: " + PathfinderType.values() + " Falling back to CITIZENS.");
-            selectedPathfinderType = PathfinderType.dP;
+            selectedPathfinderType = PathfinderType.CITIZENS;
         }
         this.pathfinderType = selectedPathfinderType;
         this.cps = section.getInt("cps", 10);
@@ -177,6 +178,7 @@ public final class BotSettings {
     }
 
     public final NPC createNPC(Location location) {
+        checkNotNullParameter(location, "location");
         NPC npc = this.profiles.get(new Random().nextInt(this.profiles.size())).spawnNPC(this.tagColor);
         if (npc == null) {
             return null;
@@ -192,20 +194,21 @@ public final class BotSettings {
     }
 
     public final void applyToNPC(NPC npc) {
+        checkNotNullParameter(npc, "npc");
         NavigatorParameters navigatorParameters = npc.getNavigator().getLocalParameters();
         navigatorParameters.attackRange(this.reach);
         navigatorParameters.range(this.searchRange);
         navigatorParameters.speedModifier(this.speedModifier);
         navigatorParameters.updatePathRate(this.pathUpdateRate);
         switch (this.pathfinderType) {
-            case dO:
+            case MINECRAFT:
                 navigatorParameters.useNewPathfinder(false);
                 break;
-            case dQ:
-            case dP:
+            case CUSTOM:
+            case CITIZENS:
                 navigatorParameters.useNewPathfinder(true);
         }
-        if (CombatVersion.current() == CombatVersion.dX) {
+        if (CombatVersion.current() == CombatVersion.LEGACY) {
             navigatorParameters.attackDelayTicks(this.attackDelay);
         } else if (npc.isSpawned() && npc.getEntity() instanceof Player) {
             Entity entity = npc.getEntity();

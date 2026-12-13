@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import time
+import zipfile
 
 
 DEFAULT_CORE = (Path.home() / ".m2/repository/org/spigotmc/spigot/1.8.8-R0.1-SNAPSHOT"
@@ -61,7 +62,7 @@ def capture(stream, messages):
     messages.put(None)
 
 
-def run(java, folder, index):
+def run(java, folder, index, failure=None):
     log = folder / f"console-{index}.log"
     command = [java, "-Xms256M", "-Xmx1G", "-Dfile.encoding=UTF-8",
                "-Dlog4j2.formatMsgNoLookups=true", "-jar", "spigot.jar", "--nojline", "nogui"]
@@ -102,6 +103,21 @@ def run(java, folder, index):
                 except subprocess.TimeoutExpired:
                     server.kill()
     console = log.read_text(encoding="utf-8", errors="replace")
+    # Paper derivatives insert ANSI color codes between the plugin name and version.
+    console = re.sub(r"\x1b\[[0-9;]*m", "", console)
+    if failure:
+        reason, cause = failure
+        required = ("Enabling StrikePractice", reason, "Disabling StrikePractice", "Done (", "Saving worlds")
+        forbidden = ("NullPointerException", "Error occurred while", "StrikePractice was enabled in")
+        offset = 0
+        for marker in required:
+            index = console.find(marker, offset)
+            if index < 0:
+                raise AssertionError(f"Missing {marker} in {log}")
+            offset = index + len(marker)
+        if server.returncode or cause not in console or any(text in console for text in forbidden):
+            raise AssertionError(log)
+        return True
     markers = ["Enabling StrikePractice", "StrikePractice was enabled in", "Done (",
                "StrikePractice version", "Debug mode enabled", "Debug/trace mode disabled",
                "Disabling StrikePractice", "StrikePractice was disabled in", "Saving worlds"]
@@ -125,15 +141,33 @@ def main():
     parser.add_argument("--core", type=Path, default=DEFAULT_CORE)
     parser.add_argument("--plugin", type=Path, required=True)
     parser.add_argument("--java", default="java")
+    parser.add_argument("--single-world", action="store_true",
+                        help="Use one normal world for spawn and arenas, without arena stacking")
     parser.add_argument("--accept-eula", required=True, action="store_true",
                         help="Confirm acceptance of https://aka.ms/MinecraftEULA for this instance")
     args = parser.parse_args()
     folder = prepare(args)
+    if args.single_world:
+        properties = folder / "server.properties"
+        properties.write_text(properties.read_text().replace("level-type=FLAT", "level-type=DEFAULT"))
+        config = folder / "plugins/StrikePractice/config.yml"
+        config.parent.mkdir()
+        with zipfile.ZipFile(args.plugin) as jar:
+            content = jar.read("config.yml").decode("utf-8")
+        content = content.replace("arenas-world: Arenas", "arenas-world: world")
+        content = content.replace("autostack-arenas-on-enable: 2", "autostack-arenas-on-enable: 0")
+        config.write_text(content, encoding="utf-8")
     for index in (1, 2):
         if index == 2:
             for name in ("config.yml", "arenas.yml", "kits.yml", "data.dat"):
                 if not (folder / "plugins/StrikePractice" / name).is_file():
                     raise FileNotFoundError(name)
+            # 4.0.0 names backups to the minute and refuses to overwrite a file.
+            # A preseeded config is already backed up during the first boot.
+            stamp = time.strftime("%m-%d-%H.%M")
+            if (folder / "plugins/StrikePractice/backups" / stamp / "config.yml").exists():
+                print("Waiting for a distinct backup minute", flush=True)
+                time.sleep(61 - time.localtime().tm_sec)
         if not run(args.java, folder, index):
             return 1
     return 0

@@ -50,25 +50,9 @@ public class StatsMigration_v3_8_1 {
     }
 
     private boolean needsMigration(Connection connection) {
-        try {
-            PreparedStatement statement = connection.prepareStatement("SHOW COLUMNS FROM stats LIKE 'sumo_wins'");
-            boolean needsMigration;
-            try {
-                needsMigration = !statement.executeQuery().next();
-            } catch (Throwable failure) {
-                if (statement != null) {
-                    try {
-                        statement.close();
-                    } catch (Throwable throwable) {
-                        failure.addSuppressed(throwable);
-                    }
-                }
-                throw failure;
-            }
-            if (statement != null) {
-                statement.close();
-            }
-            return needsMigration;
+        String query = "SHOW COLUMNS FROM stats LIKE 'sumo_wins'";
+        try (PreparedStatement statement = connection.prepareStatement(query)) {
+            return !statement.executeQuery().next();
         } catch (Exception failure) {
             Bukkit.getLogger().warning("Failed to check if migration is needed.");
             failure.printStackTrace();

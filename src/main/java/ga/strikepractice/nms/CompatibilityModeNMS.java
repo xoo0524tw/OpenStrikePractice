@@ -21,6 +21,8 @@ import org.bukkit.entity.Player;
 
 import java.lang.reflect.Method;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class CompatibilityModeNMS implements NMSAccess {
     private final Lazy pingFallbackPlaceholder = LazyKt.lazy(() -> {
         String pingFallbackPlaceholder = StrikePractice.getInstance().getConfiguration()
@@ -83,6 +85,8 @@ public final class CompatibilityModeNMS implements NMSAccess {
 
     @Override
     public void sendJsonMessage(Player player, String jsonMessage) {
+        checkNotNullParameter(player, "p");
+        checkNotNullParameter(jsonMessage, "string");
         if (Bukkit.getPlayer(player.getUniqueId()) != null) {
             Scheduler.runSync(() -> CompatibilityModeNMS.sendTellrawCommand(player, jsonMessage));
         }
@@ -131,6 +135,8 @@ public final class CompatibilityModeNMS implements NMSAccess {
     public void moveEntity(Entity entity, float yaw, float pitch) {}
 
     private static final void sendTellrawCommand(Player player, String json) {
+        checkNotNullParameter(player, "$p");
+        checkNotNullParameter(json, "$string");
         SPDebugger.debug("Sending via tellraw console command (" + player.getName() + ')');
         Bukkit.dispatchCommand((CommandSender) Bukkit.getConsoleSender(), "tellraw " + player.getName() + ' ' + json);
     }

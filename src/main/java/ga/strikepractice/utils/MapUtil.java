@@ -8,6 +8,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class MapUtil {
     public static final MapUtil.Companion Companion = new MapUtil.Companion();
 
@@ -27,6 +29,7 @@ public final class MapUtil {
         private Companion() {}
 
         public final Map<String, Object> mapOf(Object... kv) {
+            checkNotNullParameter(kv, "kv");
             if (kv.length % 2 != 0) {
                 String errorMessage = "mapOf requires an even number of arguments (key-value pairs), but got "
                         + kv.length + " arguments";
@@ -40,6 +43,7 @@ public final class MapUtil {
         }
 
         public final <E> Set<E> setOf(E... elements) {
+            checkNotNullParameter(elements, "elements");
             int size = elements.length;
             int capacity = size < 3 ? size + 1 : size < (1 << 30) ? (int) (size / 0.75f + 1) : Integer.MAX_VALUE;
             Set<E> result = new HashSet<>(capacity);
@@ -48,6 +52,7 @@ public final class MapUtil {
         }
 
         public final <T> T randomElement(Set<? extends T> set) {
+            checkNotNullParameter(set, "set");
             if (set.isEmpty()) {
                 return null;
             }

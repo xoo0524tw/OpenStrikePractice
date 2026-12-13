@@ -309,6 +309,9 @@ public class MatchListener implements Listener {
                 try {
                     this.licenseVerified = !Identifier.check();
                 } catch (Exception failure) {
+                    if (!(failure instanceof java.io.IOException)) {
+                        throw failure;
+                    }
                     failure.printStackTrace();
                 }
             });

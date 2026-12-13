@@ -54,6 +54,7 @@ public class MySQL {
     }
 
     public void connect() {
+        this.connected = false;
         try {
             HikariConfig hikariConfig = new HikariConfig();
             String databaseOverrideConnectionUrl = StrikePractice.getInstance()
@@ -83,8 +84,8 @@ public class MySQL {
             hikariConfig.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");
             hikariConfig.addDataSourceProperty("useServerPrepStmts", "true");
             this.dataSource = new HikariDataSource(hikariConfig);
-            this.connected = true;
             this.getConnection().close();
+            this.connected = true;
             Bukkit.getLogger().info("------------------------------------------");
             Bukkit.getLogger().info("Connected to the StrikePractice database");
             Bukkit.getLogger().info("------------------------------------------");
@@ -248,40 +249,9 @@ public class MySQL {
 
     @Deprecated
     public ResultSet getResult(String sql) {
-        try {
-            Connection connection = this.getConnection();
-            ResultSet resultSet;
-            try {
-                Statement statement = connection.createStatement();
-                try {
-                    resultSet = statement.executeQuery(sql);
-                } catch (Throwable failure) {
-                    if (statement != null) {
-                        try {
-                            statement.close();
-                        } catch (Throwable throwable) {
-                            failure.addSuppressed(throwable);
-                        }
-                    }
-                    throw failure;
-                }
-                if (statement != null) {
-                    statement.close();
-                }
-            } catch (Throwable failure) {
-                if (connection != null) {
-                    try {
-                        connection.close();
-                    } catch (Throwable throwable) {
-                        failure.addSuppressed(throwable);
-                    }
-                }
-                throw failure;
-            }
-            if (connection != null) {
-                connection.close();
-            }
-            return resultSet;
+        try (Connection connection = getConnection();
+                Statement statement = connection.createStatement()) {
+            return statement.executeQuery(sql);
         } catch (SQLException sqlException) {
             sqlException.printStackTrace();
             Scheduler.runSync(() -> {

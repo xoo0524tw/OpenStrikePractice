@@ -111,12 +111,12 @@ public class ShieldBlockBehavior implements Behavior {
         }
         if (this.isOpponentBlocking(target) && distance < 4.0) {
             this.blockDurationTicks = 25;
-            this.blockReason = ShieldBlockBehavior.BlockState.OPPONENT_SHIELD;
+            this.blockReason = ShieldBlockBehavior.BlockState.MIRROR_SHIELD;
             return true;
         }
         if (distance > 15.0 && this.hasIncomingArrow(botPlayer)) {
             this.blockDurationTicks = 25;
-            this.blockReason = ShieldBlockBehavior.BlockState.INCOMING_ARROW;
+            this.blockReason = ShieldBlockBehavior.BlockState.ARROW_DEFENSE;
             return true;
         }
         if (botPlayer.getHealth() < botPlayer.getMaxHealth() * 0.35 && distance < 5.0
@@ -131,7 +131,7 @@ public class ShieldBlockBehavior implements Behavior {
         }
 
         this.blockDurationTicks = 15;
-        this.blockReason = ShieldBlockBehavior.BlockState.MELEE_ATTACK;
+        this.blockReason = ShieldBlockBehavior.BlockState.MELEE_DEFENSE;
         return true;
     }
 
@@ -188,6 +188,18 @@ public class ShieldBlockBehavior implements Behavior {
     }
 
     public enum BlockState {
-        AXE_CRIT, OPPONENT_SHIELD, INCOMING_ARROW, LOW_HEALTH, MELEE_ATTACK
+        AXE_CRIT,
+        MIRROR_SHIELD,
+        ARROW_DEFENSE,
+        LOW_HEALTH,
+        MELEE_DEFENSE;
+
+        // Keep field references from plugins compiled against earlier builds.
+        @Deprecated
+        public static final BlockState OPPONENT_SHIELD = MIRROR_SHIELD;
+        @Deprecated
+        public static final BlockState INCOMING_ARROW = ARROW_DEFENSE;
+        @Deprecated
+        public static final BlockState MELEE_ATTACK = MELEE_DEFENSE;
     }
 }

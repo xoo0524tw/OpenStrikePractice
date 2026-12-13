@@ -2,8 +2,6 @@ package ga.strikepractice.data.sql.migration;
 
 import ga.strikepractice.StrikePractice;
 
-import kotlin.jdk7.AutoCloseableKt;
-
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -17,8 +15,11 @@ import java.util.Map.Entry;
 import java.util.Map;
 import java.util.Objects;
 
+import static kotlin.jvm.internal.Intrinsics.checkNotNullParameter;
+
 public final class FightsReplaceMigration_v3_3_2 {
     public final void perform(StrikePractice plugin, Connection connection) {
+        checkNotNullParameter(plugin, "plugin");
         Boolean legacyFightFormat = plugin.getConfiguration().getBoolean("legacy-fight-format");
         if (legacyFightFormat) {
             Bukkit.getLogger().warning(
@@ -80,15 +81,8 @@ public final class FightsReplaceMigration_v3_3_2 {
                     Bukkit.getLogger().info("Migration progress " + (queryIndex + 1) + '/' + queries.size());
                     try {
                         Objects.requireNonNull(connection);
-                        java.sql.PreparedStatement statement = connection.prepareStatement(sql);
-                        Throwable primaryFailure = null;
-                        try {
+                        try (java.sql.PreparedStatement statement = connection.prepareStatement(sql)) {
                             statement.execute();
-                        } catch (Throwable failure) {
-                            primaryFailure = failure;
-                            throw failure;
-                        } finally {
-                            AutoCloseableKt.closeFinally(statement, primaryFailure);
                         }
                     } catch (Exception failure) {
                         Bukkit.getLogger().warning("Failed to run migration query (" + queryIndex + "): " + sql);

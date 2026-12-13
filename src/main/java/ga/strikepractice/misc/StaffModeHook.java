@@ -30,7 +30,7 @@ public class StaffModeHook {
         if (examined > 0.0) {
             double ratio = vanished / examined;
             if (ratio > 0.6) {
-                return StaffModeHook.StaffPlugin.VANISHED;
+                return StaffModeHook.StaffPlugin.INVISIBLE;
             }
             if (ratio < 0.4) {
                 return StaffModeHook.StaffPlugin.VISIBLE;
@@ -40,6 +40,12 @@ public class StaffModeHook {
     }
 
     public enum StaffPlugin {
-        VANISHED, VISIBLE, UNKNOWN
+        INVISIBLE,
+        VISIBLE,
+        UNKNOWN;
+
+        // Keep field references from plugins compiled against earlier builds.
+        @Deprecated
+        public static final StaffPlugin VANISHED = INVISIBLE;
     }
 }
