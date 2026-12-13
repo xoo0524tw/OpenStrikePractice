@@ -86,7 +86,9 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
                                     try {
                                         editSession.close();
                                     } catch (Throwable throwable) {
-                                        failure.addSuppressed(throwable);
+                                        if (throwable != failure) {
+                                            failure.addSuppressed(throwable);
+                                        }
                                     }
                                 }
                                 throw failure;
@@ -144,7 +146,9 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
                             try {
                                 editSession.close();
                             } catch (Throwable throwable) {
-                                failure.addSuppressed(throwable);
+                                if (throwable != failure) {
+                                    failure.addSuppressed(throwable);
+                                }
                             }
                         }
                         throw failure;
@@ -229,7 +233,9 @@ public class FAWEArenaResetStrategy implements ArenaResetStrategy {
                                     try {
                                         editSession.close();
                                     } catch (Throwable throwable) {
-                                        failure.addSuppressed(throwable);
+                                        if (throwable != failure) {
+                                            failure.addSuppressed(throwable);
+                                        }
                                     }
                                 }
                                 throw failure;

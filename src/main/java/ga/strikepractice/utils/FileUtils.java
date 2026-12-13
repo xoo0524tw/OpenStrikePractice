@@ -18,7 +18,9 @@ public class FileUtils {
                     try {
                         directoryStream.close();
                     } catch (Throwable throwable) {
-                        failure.addSuppressed(throwable);
+                        if (throwable != failure) {
+                            failure.addSuppressed(throwable);
+                        }
                     }
                 }
                 throw failure;

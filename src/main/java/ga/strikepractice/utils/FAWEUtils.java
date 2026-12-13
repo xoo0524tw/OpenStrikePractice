@@ -67,7 +67,9 @@ public final class FAWEUtils {
                                 try {
                                     editSession.close();
                                 } catch (Throwable throwable) {
-                                    failure.addSuppressed(throwable);
+                                    if (throwable != failure) {
+                                        failure.addSuppressed(throwable);
+                                    }
                                 }
                             }
                             throw failure;

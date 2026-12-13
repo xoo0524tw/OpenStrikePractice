@@ -105,7 +105,9 @@ public class TopStatsCache {
                 try {
                     fileWriter.close();
                 } catch (Throwable throwable) {
-                    failure.addSuppressed(throwable);
+                    if (throwable != failure) {
+                        failure.addSuppressed(throwable);
+                    }
                 }
                 throw failure;
             }

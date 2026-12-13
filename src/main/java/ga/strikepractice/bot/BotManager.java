@@ -56,7 +56,9 @@ public final class BotManager {
                             try {
                                 inputStream.close();
                             } catch (Throwable throwable) {
-                                failure.addSuppressed(throwable);
+                                if (throwable != failure) {
+                                    failure.addSuppressed(throwable);
+                                }
                             }
                         }
                         throw failure;

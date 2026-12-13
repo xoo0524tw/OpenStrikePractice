@@ -34,7 +34,9 @@ public class StatsMigration_v3_8_1 {
                         try {
                             statement.close();
                         } catch (Throwable throwable) {
-                            failure.addSuppressed(throwable);
+                            if (throwable != failure) {
+                                failure.addSuppressed(throwable);
+                            }
                         }
                     }
                     throw failure;

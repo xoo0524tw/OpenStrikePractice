@@ -397,19 +397,35 @@ public final class SQLDatabaseQuerier implements DatabaseQuerier {
                             ? "SELECT COUNT(*) FROM fight_players WHERE is_winner=? AND uuid=?"
                             : "SELECT COUNT(*) FROM fight_players fp JOIN fights f ON f.started=fp.fight "
                                     + "WHERE kit=? AND is_winner=? AND uuid=? ";
-                    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                    PreparedStatement statement = null;
+                    ResultSet rows = null;
+                    int result = 0;
+                    Throwable failure = null;
+                    try {
+                        statement = connection.prepareStatement(sql);
                         int index = 1;
                         if (kit != null) {
                             statement.setString(index++, kit.getName());
                         }
                         statement.setBoolean(index++, wins);
                         statement.setString(index, playerId.toString());
-                        try (ResultSet rows = statement.executeQuery()) {
-                            return rows.next() ? rows.getInt(1) : 0;
-                        }
-                    } catch (java.sql.SQLException failure) {
-                        throw CheckedFailure.propagate(failure);
+                        rows = statement.executeQuery();
+                        result = rows.next() ? rows.getInt(1) : 0;
+                    } catch (Throwable throwable) {
+                        failure = throwable;
                     }
+                    failure = CheckedFailure.close(failure, rows);
+                    failure = CheckedFailure.close(failure, statement);
+                    if (failure instanceof java.sql.SQLException) {
+                        throw CheckedFailure.propagate((java.sql.SQLException) failure);
+                    }
+                    if (failure instanceof RuntimeException) {
+                        throw (RuntimeException) failure;
+                    }
+                    if (failure instanceof Error) {
+                        throw (Error) failure;
+                    }
+                    return result;
                 }
             });
         } finally {

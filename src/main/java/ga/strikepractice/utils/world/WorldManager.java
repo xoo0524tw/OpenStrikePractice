@@ -76,7 +76,9 @@ public class WorldManager {
                     try {
                         stream.close();
                     } catch (Throwable throwable) {
-                        failure.addSuppressed(throwable);
+                        if (throwable != failure) {
+                            failure.addSuppressed(throwable);
+                        }
                     }
                 }
                 throw failure;
